@@ -49,10 +49,10 @@ def build(params=None):
         (gen(p.get("burning", "r_burning"), 0.8, 2.4, amb=MUTE),                 [(SFXR + "fire_roar.wav", 0.0, -11)], [("l3", 0.6)], None),
         # cart: the raiders ride past behind him from ~2 s
         (gen(p.get("cart", "r_cart"), 1.5, 3.2, amb=MUTE),             [(SFXR + "hooves_gallop.wav", 0.9, -15), (SFXR + "fire_roar.wav", 0.0, -22)], [], None),
-        (gen(p.get("father", "r_father"), 2.8, 2.6, amb=MUTE),         [(SFXR + "fire_roar.wav", 0.0, -15)], [], None),   # he sinks to his knees and falls forward; no blood
+        (gen(p.get("father", "r_father"), 2.8, 2.2, amb=MUTE),         [(SFXR + "fire_roar.wav", 0.0, -15)], [], None),   # he sinks to his knees; cut before he lands by the bonfire (it reads as falling into it)
         # ashes: clean from ~2.6 s (earlier frames smear the lion)
         (gen(p.get("ashes", "r_ashes"), p.get("ashes_in", 2.7), 3.0, grade="none", amb=MUTE), [(SFXR + "wind_cold.wav", 0.0, -17), (SFXR + "fire_embers.wav", 0.0, -21)], [("l4a", 0.3)], None),
-        (gen(p.get("oath", "r_oath"), 0.7, 4.0, grade="none", amb=MUTE), [(SFXR + "wind_cold.wav", 0.0, -19)], [("l4b", 1.3)], None),   # his face hardens ~2-4 s
+        (gen(p.get("oath", "r_oath"), 0.7, 4.4, grade="none", amb=MUTE), [(SFXR + "wind_cold.wav", 0.0, -19)], [("l4b", 1.3)], None),   # his face hardens ~2-4 s
     ]
     skip = [   # the time skip, 3 bars (12 beats) of B before the climax downbeat
         (gen(p.get("training", "r_training"), 0.6, 6 * BEAT_B, grade="none"),

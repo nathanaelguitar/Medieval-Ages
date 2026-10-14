@@ -47,7 +47,7 @@
   {
    "src": "../../../out/promo/revenge/fasth3/r_father.mp4",
    "in": 2.8,
-   "dur": 2.6,
+   "dur": 2.2,
    "grade": "default",
    "amb": -90
   },
@@ -61,7 +61,7 @@
   {
    "src": "../../../out/promo/revenge/fasth3/r_oath.mp4",
    "in": 0.7,
-   "dur": 4.0,
+   "dur": 4.4,
    "grade": "none",
    "amb": -90
   },
@@ -170,13 +170,13 @@
   {
    "png": "../text/revenge/sub_l2a.png",
    "at": 6.63,
-   "dur": 1.346,
+   "dur": 1.206,
    "fade": 0.12
   },
   {
    "png": "../text/revenge/sub_l2b.png",
    "at": 7.896,
-   "dur": 2.68,
+   "dur": 2.324,
    "fade": 0.08
   },
   {
@@ -187,26 +187,26 @@
   },
   {
    "png": "../text/revenge/sub_l4a.png",
-   "at": 18.18,
+   "at": 17.78,
    "dur": 2.888,
    "fade": 0.12
   },
   {
    "png": "../text/revenge/sub_l4b.png",
-   "at": 22.18,
+   "at": 21.78,
    "dur": 2.744,
    "fade": 0.12
   },
   {
    "png": "../text/revenge/sub_l5a.png",
    "at": 25.1,
-   "dur": 3.344,
+   "dur": 3.284,
    "fade": 0.12
   },
   {
    "png": "../text/revenge/sub_l5b.png",
    "at": 28.444,
-   "dur": 1.35,
+   "dur": 1.29,
    "fade": 0.08
   },
   {
@@ -224,7 +224,7 @@
   {
    "png": "../text/revenge/sub_l7a.png",
    "at": 43.309,
-   "dur": 1.26,
+   "dur": 1.12,
    "fade": 0.12
   },
   {
@@ -277,17 +277,17 @@
   },
   {
    "path": "../../../out/promo/revenge/sfx/wind_cold.wav",
-   "at": 18.0,
+   "at": 17.6,
    "db": -17
   },
   {
    "path": "../../../out/promo/revenge/sfx/fire_embers.wav",
-   "at": 18.0,
+   "at": 17.6,
    "db": -21
   },
   {
    "path": "../../../out/promo/revenge/sfx/wind_cold.wav",
-   "at": 21.0,
+   "at": 20.6,
    "db": -19
   },
   {

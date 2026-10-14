@@ -107,6 +107,11 @@ def build_bed(e, bed_db):
             else:
                 a0 = v["at"] + bounds[i] - (0.08 if i else 0.12); a1 = v["at"] + (bounds[i + 1] if i < len(keys) - 1 else d + 0.35)
             subs.append({"png": M.TXT + key + ".png", "at": round(a0, 3), "dur": round(a1 - a0, 3), "fade": 0.08 if i else 0.12})
+    # captions never overlap: each one ends 0.06 s before the next one comes up
+    subs.sort(key=lambda o: o["at"])
+    for k in range(len(subs) - 1):
+        lim = subs[k + 1]["at"] - 0.06
+        if subs[k]["at"] + subs[k]["dur"] > lim: subs[k]["dur"] = round(lim - subs[k]["at"], 3)
     # ducking: -dB scaled by how loud the music is locally (quiet passages are barely touched)
     t = np.arange(n) / SR; duck = np.zeros(n, np.float32)
     mono = np.abs(bed).max(1); win = int(0.4 * SR)
