@@ -1,0 +1,6 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `ref_man.png`. The attached images are references; follow the instructions about which reference is used for what.
+
+Character reference portrait: the boy in the attached reference, twenty years later, now a man of about twenty-eight. Keep his identity unmistakable: the same grey-blue eyes, the same face shape and straight dark eyebrows, faint freckles on the left cheekbone; thick dark-brown hair now shoulder-length and tied back, a short dark beard, a thin pale old scar through the left eyebrow. Head and shoulders, three-quarter view, hard and grave expression. He wears a mail coif pushed back on his shoulders and a deep royal-blue surcoat with a gold lion rampant on the chest over mail. Overcast soft light, dark out-of-focus background. No red anywhere.
+
+Style: a photorealistic live-action film still, 35mm film, anamorphic lens, fine film grain, shallow depth of field, realistic and grave, England in the 1360s. Portrait orientation, 1024x1536. Keep every important element inside the central 80% of the width (the left and right edges will be cropped). NO text, NO letters, NO logos, NO watermark, no modern objects, no blood, no gore.
+When done, print the file path.

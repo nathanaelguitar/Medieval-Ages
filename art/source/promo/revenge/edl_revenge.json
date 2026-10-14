@@ -1,0 +1,374 @@
+{
+ "amb_db": -17,
+ "crf": 18,
+ "music": {
+  "path": "/home/nathanaelguitar/ma_revenge/art/out/promo/revenge/work/bed.wav",
+  "start": 0,
+  "db": 0,
+  "fade_in": 0.02,
+  "fade_out": 0.6,
+  "tail": 0.3
+ },
+ "shots": [
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_village.mp4",
+   "in": 0.4,
+   "dur": 4.2,
+   "grade": "warm"
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_forge.mp4",
+   "in": 2.9,
+   "dur": 2.4,
+   "grade": "warm",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_riders.mp4",
+   "in": 0.3,
+   "dur": 3.2,
+   "grade": "default",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_burning.mp4",
+   "in": 0.8,
+   "dur": 2.4,
+   "grade": "default",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_cart.mp4",
+   "in": 1.5,
+   "dur": 3.2,
+   "grade": "default",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_father.mp4",
+   "in": 2.8,
+   "dur": 2.6,
+   "grade": "default",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_ashes.mp4",
+   "in": 2.7,
+   "dur": 3.0,
+   "grade": "none",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_oath.mp4",
+   "in": 0.7,
+   "dur": 4.0,
+   "grade": "none",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_training.mp4",
+   "in": 0.6,
+   "dur": 3.3438,
+   "grade": "none"
+  },
+  {
+   "src": "../../../out/promo/revenge/game/timelapse.mp4",
+   "in": 3.6,
+   "dur": 3.3438,
+   "grade": "game",
+   "amb": -90,
+   "z0": 1.32,
+   "z1": 1.4,
+   "ax": 0.72,
+   "ay": 0.12
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_hero.mp4",
+   "in": 0.3,
+   "dur": 3.7896,
+   "grade": "warm"
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_army.mp4",
+   "in": 0.3,
+   "dur": 2.4521,
+   "grade": "warm",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/game/march.mp4",
+   "in": 1.0,
+   "dur": 2.675,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/game/battle.mp4",
+   "in": 2.2,
+   "dur": 2.675,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/fasth3/r_keep.mp4",
+   "in": 2.3,
+   "dur": 2.0063,
+   "grade": "default",
+   "amb": -90
+  },
+  {
+   "src": "../../../out/promo/revenge/game/tc_burn.mp4",
+   "in": 6.3,
+   "dur": 2.0063,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "title": {
+    "bg": "../text/revenge/end_bg.jpg",
+    "text": "../text/revenge/end_text.png",
+    "soon": "../text/revenge/end_soon.png",
+    "dur": 7.25,
+    "text_at": 0.5,
+    "soon_at": 1.4
+   },
+   "xf": 0,
+   "xfk": "fadeblack"
+  }
+ ],
+ "overlays": [
+  {
+   "png": "../text/revenge/tag_timelapse.png",
+   "at": 28.344,
+   "dur": 3.3438,
+   "fade": 0.1
+  },
+  {
+   "png": "../text/revenge/tag_gameplay.png",
+   "at": 37.929,
+   "dur": 2.675,
+   "fade": 0.1
+  },
+  {
+   "png": "../text/revenge/tag_gameplay.png",
+   "at": 40.604,
+   "dur": 2.675,
+   "fade": 0.1
+  },
+  {
+   "png": "../text/revenge/tag_gameplay.png",
+   "at": 45.286,
+   "dur": 2.0063,
+   "fade": 0.1
+  },
+  {
+   "png": "../text/revenge/sub_l1.png",
+   "at": 0.33,
+   "dur": 3.952,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l2a.png",
+   "at": 6.63,
+   "dur": 1.346,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l2b.png",
+   "at": 7.896,
+   "dur": 2.68,
+   "fade": 0.08
+  },
+  {
+   "png": "../text/revenge/sub_l3.png",
+   "at": 10.28,
+   "dur": 3.433,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l4a.png",
+   "at": 18.18,
+   "dur": 2.888,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l4b.png",
+   "at": 22.18,
+   "dur": 2.744,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l5a.png",
+   "at": 25.1,
+   "dur": 3.344,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l5b.png",
+   "at": 28.444,
+   "dur": 1.35,
+   "fade": 0.08
+  },
+  {
+   "png": "../text/revenge/sub_l5c.png",
+   "at": 29.794,
+   "dur": 1.302,
+   "fade": 0.08
+  },
+  {
+   "png": "../text/revenge/sub_l6.png",
+   "at": 32.118,
+   "dur": 4.144,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l7a.png",
+   "at": 43.309,
+   "dur": 1.26,
+   "fade": 0.12
+  },
+  {
+   "png": "../text/revenge/sub_l7b.png",
+   "at": 44.489,
+   "dur": 1.84,
+   "fade": 0.08
+  }
+ ],
+ "sfx": [
+  {
+   "path": "../../../out/promo/revenge/sfx/village_dusk.wav",
+   "at": 0.0,
+   "db": -20
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/anvil.wav",
+   "at": 2.6,
+   "db": -20
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_embers.wav",
+   "at": 4.2,
+   "db": -20
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/hooves_gallop.wav",
+   "at": 6.6,
+   "db": -10
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_roar.wav",
+   "at": 9.8,
+   "db": -11
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/hooves_gallop.wav",
+   "at": 13.1,
+   "db": -15
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_roar.wav",
+   "at": 12.2,
+   "db": -22
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_roar.wav",
+   "at": 15.4,
+   "db": -15
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/wind_cold.wav",
+   "at": 18.0,
+   "db": -17
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_embers.wav",
+   "at": 18.0,
+   "db": -21
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/wind_cold.wav",
+   "at": 21.0,
+   "db": -19
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/rain_heavy.wav",
+   "at": 25.0,
+   "db": -13
+  },
+  {
+   "path": "../../../out/sfx/game/axe_chop_1.wav",
+   "at": 25.7,
+   "db": -14
+  },
+  {
+   "path": "../../../out/sfx/game/axe_chop_2.wav",
+   "at": 26.6,
+   "db": -14
+  },
+  {
+   "path": "../../../out/sfx/game/axe_chop_3.wav",
+   "at": 27.5,
+   "db": -15
+  },
+  {
+   "path": "../../../out/sfx/game/hammer_hit_1.wav",
+   "at": 28.744,
+   "db": -17
+  },
+  {
+   "path": "../../../out/sfx/game/hammer_hit_2.wav",
+   "at": 29.644,
+   "db": -17
+  },
+  {
+   "path": "../../../out/sfx/game/hammer_hit_3.wav",
+   "at": 30.544,
+   "db": -18
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/hooves_walk.wav",
+   "at": 31.688,
+   "db": -14
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/army_march.wav",
+   "at": 35.477,
+   "db": -14
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/army_march.wav",
+   "at": 37.929,
+   "db": -19
+  },
+  {
+   "path": "../../../out/sfx/game/sword_hit_1.wav",
+   "at": 41.004,
+   "db": -12
+  },
+  {
+   "path": "../../../out/sfx/game/sword_hit_3.wav",
+   "at": 41.804,
+   "db": -12
+  },
+  {
+   "path": "../../../out/sfx/game/sword_hit_5.wav",
+   "at": 42.604,
+   "db": -13
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_roar.wav",
+   "at": 43.279,
+   "db": -12
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/collapse_big.wav",
+   "at": 46.286,
+   "db": -7
+  },
+  {
+   "path": "../../../out/promo/revenge/sfx/fire_roar.wav",
+   "at": 45.286,
+   "db": -18
+  }
+ ]
+}

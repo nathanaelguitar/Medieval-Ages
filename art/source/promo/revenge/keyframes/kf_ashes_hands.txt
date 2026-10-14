@@ -1,0 +1,6 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `kf_ashes_hands.png`. The attached images are references; follow the instructions about which reference is used for what.
+
+A grey, quiet morning. Tight close-up, high angle, looking down at grey ash and blackened splinters of wood on the ground. A child's two small hands, in the sleeves of a rough undyed oatmeal wool tunic, lift a folded deep-blue cloth out of the ash; a fold falls open to show part of an embroidered gold lion rampant, exactly the design of the attached banner reference. Fine grey ash dusts the cloth and slides off it. Soft, cold, desaturated light, still and solemn. Only the hands and forearms are in frame; no face.
+
+Style: a photorealistic live-action film still, 35mm film, anamorphic lens, fine film grain, shallow depth of field, realistic and grave, England in the 1360s. Portrait orientation, 1024x1536. Keep every important element inside the central 80% of the width (the left and right edges will be cropped). NO text, NO letters, NO logos, NO watermark, no modern objects, no blood, no gore.
+When done, print the file path.

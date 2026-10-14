@@ -1,0 +1,5 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `ref_banner_blue.png`. Portrait orientation, 1024x1536.
+
+The attached image is a studio logo; use ONLY its heraldry as the design reference: a deep royal-blue field with a single GOLD lion rampant (standing on its hind legs, facing left, claws raised, tail curled up). Ignore the text, crown, swords and wreath.
+Create a photorealistic live-action film still, 35mm, natural light: a tall medieval cloth war banner (a vertical rectangular standard hanging from a horizontal crossbar on a wooden pole) in deep royal blue with ONE large embroidered gold lion rampant filling it, gold fringe at the bottom. It flutters gently in the wind against an overcast grey sky over a green English hillside. The lion is clearly readable, single lion only. Keep the banner in the central 80% of the width. NO text, NO letters, NO logos, NO watermark, no red anywhere.
+When done, print the file path.

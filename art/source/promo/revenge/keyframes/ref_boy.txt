@@ -1,0 +1,5 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `ref_boy.png`. Portrait orientation, 1024x1536.
+
+A photorealistic live-action film still, 35mm film, fine grain, natural light, England in the year 1360. Character reference portrait of an eight-year-old peasant boy, head and shoulders, three-quarter view, looking slightly off camera with a solemn, gentle expression. Distinctive, memorable face: thick dark-brown hair, tousled and cut roughly at the ears; grey-blue eyes; straight dark eyebrows; a small pale freckle cluster on the left cheekbone; slightly sunburnt cheeks with a smudge of dirt. He wears a rough undyed oatmeal-coloured wool tunic with a brown hood lying on his shoulders. Soft warm dusk light from the left, plain dark out-of-focus thatched-cottage background. No armour, no heraldry, no red and no blue clothing.
+Keep his head in the central 80% of the width. NO text, NO letters, NO logos, NO watermark, no modern objects.
+When done, print the file path.

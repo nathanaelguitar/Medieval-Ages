@@ -1,0 +1,6 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `kf_cart.png`. The attached images are references; follow the instructions about which reference is used for what.
+
+Night in a village. Ground-level shot beneath a wooden farm cart: the same eight-year-old boy as in the attached boy reference: identical face, thick tousled dark-brown hair, grey-blue eyes, freckles on the left cheekbone, rough undyed oatmeal wool tunic with a brown hood, lies flat on the ground under the cart, hidden, watching very still and wide-eyed between the spokes of a wheel, warm orange firelight flickering across his face. Beyond him, out of focus, a thatched roof glows with fire and the dark shapes of horses pass. Cinematic, tense, quiet.
+
+Style: a photorealistic live-action film still, 35mm film, anamorphic lens, fine film grain, shallow depth of field, realistic and grave, England in the 1360s. Portrait orientation, 1024x1536. Keep every important element inside the central 80% of the width (the left and right edges will be cropped). NO text, NO letters, NO logos, NO watermark, no modern objects, no blood, no gore.
+When done, print the file path.
