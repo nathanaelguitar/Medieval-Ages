@@ -68,6 +68,9 @@ Fidelity notes (what differs from a live game):
   damage numbers included.
 - **Kept from the pitch kit:** hit flashes are capped to a flicker, and the "++10" pickup label is
   shown as "+10" (a game bug; see launch_checklist.md §C.15). The x-ray unit silhouettes are back on.
+- **No safe-area insets:** headless WebKit has none, so the HUD sits flush to the frame edges. On a
+  real 6.9" iPhone in landscape, the resource bar, Select button and stick are inset to clear the
+  Dynamic Island and the corners.
 - **No touch dot** in the screenshots. The preview's HUD shots keep a white touch-point dot. 2.3.3
   names "an animated touch point" as an acceptable overlay.
 - **No blood frames:** the combat stills are taken before the lines meet (Guideline 2.3.8).

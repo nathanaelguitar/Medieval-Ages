@@ -101,6 +101,9 @@ Notes:
   in the name or subtitle), "game"/"games"/"strategy"/"free" (category words or wasted), "king" (too
   close to "kingdom" to be worth the bytes), and "tower defense" (the game has towers, but it is not
   a tower-defense game, and Apple disallows irrelevant terms).
+- **Watch:** "conquer" shares a stem with the company name "Victors & Conquerors", which Apple
+  already indexes. If Apple stems words, those bytes are partly spent twice; `realm` or `crusade` is the
+  swap candidate for a later version.
 - **Room left:** the validator prints the spare bytes. Candidates if a later version frees space:
   `crusade`, `knights` (no: plural), `realm`, `warfare`, `base builder`.
 
@@ -304,8 +307,8 @@ actually owns the code and art.
 
 ## 11. Second localization: English (U.K.)
 
-The UK storefront uses English (U.K.) as its primary language, and Apple lists English (U.K.) as an
-additional language in many other storefronts, for example Mexico and Colombia
+The UK storefront's primary language is expected to be English (U.K.) (the UK row of Apple's table
+was not checked), and Apple lists English (U.K.) as an additional language in many other storefronts, for example Mexico and Colombia
 ([App Store localizations](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations)).
 Apple says keywords are searchable "in all countries or regions where the App Store supports" that
 language. So a UK localization with *different* keywords widens search reach outside the US. It

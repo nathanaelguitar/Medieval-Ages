@@ -102,7 +102,7 @@ CPP The Vow (revenge short)
 
 <!-- field: cpp3.cpp_promo -->
 ```
-They burned the village. Rebuild it: farms, a mill, stone walls and a gate. Then raise an army under your banner and take their Town Center.
+A vow kept in stone and steel: raise farms, a mill, walls and a gate, then march your army under its banner and take the enemy's Town Center.
 ```
 
 - **Screenshot order:** 03_village (BUILD A LIVING VILLAGE), 04_gate, 06_banners, 07_conquer,
