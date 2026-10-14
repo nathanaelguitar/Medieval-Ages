@@ -251,3 +251,26 @@ SCENES.update({
         """,
         cam="__pan(f, 9, [24.6,31.4,2.5], [24.6,31.0,2.75])"),
 })
+
+# ---------------------------------------------------------------------------------------------
+# Chess short: the enemy Town Center, already smoking (under 45% hp), stormed by the blue army and
+# brought down at 5.5 s. checkEnd is stubbed so the win does not set `over` (which stops update()
+# and freezes the frame) and the Victory card never opens.
+SCENES.update({
+    "tcfall": dict(dur=9, warm=1.2, setup=CLEAR + r"""
+        __clearAnimals(5, 15, 45, 45);
+        checkEnd = () => {};
+        window.__rtc = mkBuilding(1,'tc',25,28,true); completeB(__rtc); __rtc.hp = __rtc.maxhp * 0.32;
+        window.__RD = __army(1,'swords',6,27.6,30.6,3,0.8);
+        // the blue army storms it from the foreground (screen-down is +x+y), backs to the camera
+        window.__A = __army(0,'swords',15,30.0,33.6,5,0.75).concat(__army(0,'archer',8,31.6,36.0,4,0.8));
+        __A.forEach(u => { u.order = {type:'attack', target: __rtc}; u.path = null; u.nT = 0; });
+        // the stormed TC would otherwise flash white under every blow and read as a ghost
+        // and must not fall before the scripted blow at 5.5 s
+        const d0 = damage; damage = (t, amt, ...a) => { if (t === __rtc && !window.__fell) amt = Math.max(1, Math.min(amt, t.hp - 40));
+          const r = d0(t, amt, ...a); if (t === __rtc) t.flash = Math.min(t.flash || 0, 0.035); return r; };
+        0;
+        """,
+        events=[(5.5, "window.__fell = true; damage(__rtc, __rtc.hp + 5, 0, __A[0]);")],
+        cam="__pan(f, 9, [__rtc.cx+1.7, __rtc.cy+2.1, 2.0], [__rtc.cx+1.3, __rtc.cy+1.7, 2.2])"),
+})

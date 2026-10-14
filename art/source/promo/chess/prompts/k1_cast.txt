@@ -1,0 +1,19 @@
+Use your image generation tool to create FOUR photoreal images and save them in the current directory with exactly these names. They are keyframes for one live-action film scene, so the two kings, their costumes, the chessboard, the pieces and the hall must be IDENTICAL in all four. Portrait orientation, 1024x1536 each.
+
+Look of every image: a still from a live-action historical feature film shot on 35mm, England in the year 1380, at night. A great stone hall lit only by many beeswax candles and a hearth fire: warm amber candlelight, deep black shadows, rich contrast, fine film grain, shallow depth of field. Realistic, grave, no fantasy. NO text, NO letters, NO watermarks, NO modern objects.
+
+The two kings (keep their faces exactly the same in every image):
+- THE BLUE KING (the hero): about 40, strong weathered face, short dark-brown beard, dark hair to the jaw, a simple heavy gold crown. He wears a royal blue surcoat with a gold rampant lion embroidered on the chest (the lion exactly like the attached herald_lion.png: a single gold lion standing on its hind legs, red tongue), over mail, a dark fur-trimmed cloak.
+- THE RED KING (the enemy): about 60, hard lined face, short grey beard, grey hair, a heavier gold crown. He wears a deep red surcoat with three gold lions walking one above the other on the chest (exactly like the attached herald_lions3.png), over mail, a dark fur-trimmed cloak, gold rings.
+
+The chessboard: a heavy, old, hand-carved chessboard of light oak and dark walnut squares (8x8), with a thick carved wooden border, on a massive oak table. Real full-size wooden chess pieces in the classic shapes everyone recognises (pawns, rooks shaped like castle towers, knights shaped like horse heads, bishops with a mitre cut, a queen with a coronet, a king topped with a cross): the BLUE king plays the pale boxwood pieces, the RED king plays the dark walnut pieces. The pieces are tall and heavy, hand-turned and slightly worn. Candles in iron holders stand at the end of the table.
+
+1) k_hall.png — establishing shot. Camera low at the end of the table, looking along it. The board in the lower third of the frame with all pieces in their starting positions. The BLUE king sits on the LEFT side of the table, the RED king on the RIGHT side, facing each other across the board, both in three-quarter profile, both silent with mouths closed, both looking down at the board. Behind and above the blue king hangs a tall royal blue banner with the gold rampant lion; behind and above the red king hangs a tall red banner with three gold lions. Stone arches and candlelight above them fill the tall frame.
+
+2) k_red.png — close-up of the RED king from the chest up, slightly low angle, leaning forward over the board (blurred board edge and a dark walnut piece in the foreground bottom), candlelight from below and the side, half his face in shadow. He looks straight across toward the left of frame (toward his opponent) with a calm, cold, patient expression, mouth closed. The three gold lions on his red surcoat are visible.
+
+3) k_blue.png — close-up of the BLUE king from the chest up, slightly low angle, candlelight on his face, eyes lowered to the board, focused and grave, mouth closed. The gold rampant lion on his royal blue surcoat is visible. Blurred pale boxwood pieces in the foreground bottom.
+
+4) k_board.png — macro close-up of the board from the BLUE king's side: camera low, just above the board surface, looking across the board toward the red king's dark walnut pieces in the background (blurred, with the red king's red sleeve and a candle out of focus behind them). In the foreground, sharp, the blue king's pale boxwood pawns and pieces in their starting rank. No hands. Shallow depth of field, candlelight glinting on the polished wood.
+
+When done, print the four file paths.
