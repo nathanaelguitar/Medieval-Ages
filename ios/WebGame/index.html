@@ -35,6 +35,9 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
  .pmBtn{padding:8px 12px;margin-top:5px;font-size:14px}
  .pmSlider{margin:5px 2px 0}
 }
+/* Privacy Policy / Support: one row of two quieter buttons (App Review 5.1.1 wants the policy in-app). */
+.pmRow{display:flex;gap:7px}
+.pmRow .pmBtn{box-sizing:border-box;width:auto;flex:1;white-space:nowrap;padding-left:6px;padding-right:6px;text-decoration:none;text-align:center;font-size:13px;font-weight:600;color:#d9d1bd}
 .pmAsk{margin:0 0 4px;font-size:13px;line-height:1.35;color:#d9d1bd}
 #hud{position:absolute;inset:0;pointer-events:none;color:#fff;z-index:10}
 .ui{pointer-events:auto;touch-action:none}
@@ -306,6 +309,10 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
    <label class="pmSlider"><span>Music</span><input type="range" id="pmVolMusic" min="0" max="100" step="1"></label>
    <button class="pmBtn" id="pmMusic">Music: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
+   <div class="pmRow">
+    <a class="pmBtn pmLink" id="pmPrivacy" href="https://nathanaelguitar.github.io/Medieval-Ages/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+    <a class="pmBtn pmLink" id="pmSupport" href="https://nathanaelguitar.github.io/Medieval-Ages/support.html" target="_blank" rel="noopener">Support</a>
+   </div>
    <button class="pmBtn pmDanger" id="pmResign">Resign</button>
   </div>
   <div id="pmConfirm" style="display:none">
@@ -981,6 +988,13 @@ function checkEnd(){if(over)return;
 function end(win,resigned){if(over)return;over=true;sfx(win?'done':'crash');
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
  const hasNext=win&&level<LEVELS.length;
+ /* Rating prompt (native, once per app version): only after a win on level 2 or later, ~1.5 s after the
+    Victory card appears (the card shows at +900 ms), and only if the card is still up. Level 2 is the
+    first moment the player has beaten the tutorial level and come back for more; "or later" keeps the
+    prompt reachable for someone whose first win happens deeper in. Never tied to a button or mid-match. */
+ if(win&&level>=2)setTimeout(()=>{if($('endOv').style.display==='flex'){
+  const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
+  if(h)try{h.postMessage(level)}catch(_){}}},1500);
  setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';$('endOv').style.display='flex'},900)}
 function acquire(u,r){
  let best=null,bd=r*r;
@@ -3220,6 +3234,11 @@ refreshPanel(true);
  $('pauseOv').addEventListener('click',()=>{if(paused)setPaused(false)});   /* tap outside the card */
  $('pauseCard').addEventListener('click',e=>e.stopPropagation());
  $('pmResume').addEventListener('click',()=>setPaused(false));
+ /* In the iOS app the page is bundled and the web view has no browser chrome, so a link click is
+    handed to native code, which opens it in Safari. In a normal browser the plain target=_blank link works. */
+ document.querySelectorAll('.pmLink').forEach(a=>a.addEventListener('click',e=>{
+  const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.openURL;
+  if(h){e.preventDefault();h.postMessage(a.href)}}));
  $('pmMusic').addEventListener('click',()=>setMusic(!musicOn));
  const vs=$('pmVolSfx'),vm=$('pmVolMusic');vs.value=volSfx;vm.value=volMusic;
  /* The menu pauses the game, which suspends audio; while a slider moves, let it play so the new

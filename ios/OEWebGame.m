@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #import "OEWebGame.h"
 #import <WebKit/WebKit.h>
+#import <StoreKit/StoreKit.h>
 
 @interface OEWebGame () <WKNavigationDelegate,WKScriptMessageHandler>
 @property(nonatomic,readwrite,getter=isRunning) BOOL running;
@@ -9,11 +10,45 @@
 
 @implementation OEWebGame
 
-/* window.webkit.messageHandlers.oelog.postMessage(str) prints to stderr, which
-   `devicectl device process launch --console` streams to the Mac. */
+/* Page-to-native messages (window.webkit.messageHandlers.<name>.postMessage):
+   oelog          print a string to stderr, which `devicectl device process launch --console` streams.
+   openURL        open a https URL on nathanaelguitar.github.io (privacy policy, support) in Safari.
+   requestReview  ask StoreKit for the system rating prompt, at most once per app version. */
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     (void)controller;
+    if ([message.name isEqualToString:@"openURL"]) { [self openExternalURL:message.body]; return; }
+    if ([message.name isEqualToString:@"requestReview"]) { [self requestReviewOncePerVersion]; return; }
     fprintf(stderr,"[page] %s\n",[[message.body description] UTF8String]); fflush(stderr);
+}
+
+/* Only the game's own GitHub Pages site may be opened; the page is bundled, but the allowlist keeps
+   this handler from ever becoming a general "open any link" door. */
+- (void)openExternalURL:(id)body {
+    if (![body isKindOfClass:NSString.class]) return;
+    NSURL *url=[NSURL URLWithString:(NSString *)body];
+    if (!url || ![url.scheme.lowercaseString isEqualToString:@"https"] ||
+        ![url.host.lowercaseString isEqualToString:@"nathanaelguitar.github.io"]) {
+        NSLog(@"Medieval Ages: refused to open %@",body); return;
+    }
+    [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+}
+
+/* The page posts this from the Victory card (level 2 or later). Apple's HIG: ask after the player
+   has had a good moment, never from a button, and the system itself caps how often it shows. This
+   adds a once-per-app-version guard on top, stored as the last version prompted (UserDefaults, covered
+   by the CA92.1 entry in PrivacyInfo.xcprivacy). */
+- (void)requestReviewOncePerVersion {
+    NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"";
+    NSUserDefaults *defaults=NSUserDefaults.standardUserDefaults;
+    if ([[defaults stringForKey:@"pe_review_prompted_version"] isEqualToString:version]) return;
+    UIWindowScene *scene=self.webView.window.windowScene;
+    if (!scene || scene.activationState!=UISceneActivationStateForegroundActive) return;
+    [defaults setObject:version forKey:@"pe_review_prompted_version"];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"   /* deprecated in iOS 18; AppStore.requestReview is Swift-only */
+    [SKStoreReviewController requestReviewInScene:scene];
+#pragma clang diagnostic pop
+    fprintf(stderr,"[native] requested review for %s\n",version.UTF8String); fflush(stderr);
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
@@ -43,6 +78,8 @@
     if (@available(iOS 10.0,*))
         configuration.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeNone;
     [configuration.userContentController addScriptMessageHandler:self name:@"oelog"];
+    [configuration.userContentController addScriptMessageHandler:self name:@"openURL"];
+    [configuration.userContentController addScriptMessageHandler:self name:@"requestReview"];
     /* The app plays the intro film natively (see main.m); the page's own intro is for browsers. */
     [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:@"window.OE_NATIVE_INTRO=true"
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];

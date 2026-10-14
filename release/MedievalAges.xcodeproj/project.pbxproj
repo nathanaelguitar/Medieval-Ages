@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		794940061BEDD74A534633B4 /* open-empire-mobile in Resources */ = {isa = PBXBuildFile; fileRef = 4E30C57DA6390F46F0DEC7CE /* open-empire-mobile */; };
+		91AB41FD52399C908CDEE0DB /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 47ADDF95DE235118E81D6309 /* StoreKit.framework */; };
 		B4A2B2EED32E91E032E0EC2E /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 9DB3DE21D54F555ECA8EC66B /* main.m */; };
 		D8FC404698ABEF8940DA0C40 /* OEWebGame.m in Sources */ = {isa = PBXBuildFile; fileRef = 321AB1283D63E485483E9801 /* OEWebGame.m */; };
 		DABBAF1743FC9EDA01D27095 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4E83E29B867A0668DEBF0558 /* PrivacyInfo.xcprivacy */; };
@@ -19,10 +20,22 @@
 		2CD4D29EF85D4CB347DB58EB /* OEWebGame.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OEWebGame.h; sourceTree = "<group>"; };
 		2F904631C260CFB7600D3E7D /* MedievalAges.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MedievalAges.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		321AB1283D63E485483E9801 /* OEWebGame.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OEWebGame.m; sourceTree = "<group>"; };
+		47ADDF95DE235118E81D6309 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		4E30C57DA6390F46F0DEC7CE /* open-empire-mobile */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "open-empire-mobile"; sourceTree = SOURCE_ROOT; };
 		4E83E29B867A0668DEBF0558 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		9DB3DE21D54F555ECA8EC66B /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3F932A833C30B67C84EDC048 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				91AB41FD52399C908CDEE0DB /* StoreKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		0FC2041EF37760A7B44F11FC /* Products */ = {
@@ -51,8 +64,17 @@
 			children = (
 				4E30C57DA6390F46F0DEC7CE /* open-empire-mobile */,
 				C8789E31CC4E1B8296B754F4 /* ios */,
+				F2A4EACC5FB928C84C1F9FC7 /* Frameworks */,
 				0FC2041EF37760A7B44F11FC /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		F2A4EACC5FB928C84C1F9FC7 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				47ADDF95DE235118E81D6309 /* StoreKit.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -64,6 +86,7 @@
 			buildPhases = (
 				6112D552A961C6972F33AD2F /* Sources */,
 				5B81B29D2BA173FC5C50CA31 /* Resources */,
+				3F932A833C30B67C84EDC048 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -217,7 +240,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = YPHP5T7N84;
 				ENABLE_BITCODE = NO;
@@ -284,7 +307,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = YPHP5T7N84;
 				ENABLE_BITCODE = NO;
