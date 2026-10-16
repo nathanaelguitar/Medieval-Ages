@@ -38,6 +38,13 @@ step; more civilizations would follow (each side today = a name, a banner and a 
 - **Cheap civs first:** units are too small on a phone for unique sprites to matter, so a civ = a name +
   a banner + whichever team colour (blue/red sprite set) is free in that match, plus optionally one small
   AoE-style bonus (one line each, e.g. England: archers +1 range). Unlimited civs for the cost of a flag.
+- **Home colours:** each civ has a fixed colour (England red, Holy Roman Empire red, Franks blue, Scotland blue);
+  when both sides share one, the second side takes an alternate colour (AoE-style player colours).
+- **More than two colours:** today only blue and red sprite sets exist (~37 MB per colour across man-at-arms,
+  archer and both villagers). Preferred path: one team-colour MASK sprite set (~15 MB) and runtime tinting via
+  canvas compositing (no getImageData, so file:// tainting is fine), cached per frame and colour, giving any
+  number of colours. Fallback: offline hue-shifted copies of the blue set (+37 MB per colour; iOS app size
+  approaches the 200 MB cellular-download prompt after about two extra colours).
 - **What it needs:** scenario scripting (fixed maps, starting armies, triggers and objectives),
   narration per mission (the existing narrator pipeline), cinematic intros (the promo pipeline),
   and possibly unique units per civ.
