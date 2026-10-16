@@ -226,6 +226,16 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 .lvBtn.sel{color:#241a08;background:linear-gradient(#ecd29a,#c9a253);border-color:#8a6a2c}
 .lvBtn.lock{opacity:.4;color:#b9b29c}
 .lvBtn svg{width:14px;height:14px;vertical-align:-2px}
+/* Banner choice: which side the player leads. Two crests; the chosen one glows like an action button. */
+#sideBox{margin-top:14px}
+#sideBox .sideLbl{font:700 11px Palatino,Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:#c99c4f;margin-bottom:6px}
+#sideRow{display:flex;gap:10px}
+.sideBtn{display:flex;align-items:center;gap:9px;padding:6px 14px 6px 8px;text-align:left;font-family:Palatino,'Palatino Linotype',Georgia,serif;color:#e4dcc6;background:rgba(10,14,9,.78);border:1px solid rgba(255,255,255,.2);border-radius:12px;cursor:pointer}
+.sideBtn img{height:42px;width:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.sideBtn b{display:block;font-size:14px;letter-spacing:.04em;color:#efe8d6}
+.sideBtn small{display:block;font-size:11px;font-style:italic;color:#b9b29c}
+.sideBtn[data-c="0"] b{color:#8fb4f0}.sideBtn[data-c="1"] b{color:#f09a93}
+.sideBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.30);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}
 @media (max-width:480px){
@@ -244,6 +254,7 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
  #lvRow{margin-top:9px;gap:5px}
  .lvBtn{min-width:36px;height:30px;font-size:13.5px;border-radius:8px}
  #lvName{margin-top:3px;font-size:11px}
+ #sideBox{margin-top:7px}#sideBox .sideLbl{font-size:9.5px;margin-bottom:3px}.sideBtn{padding:3px 10px 3px 6px}.sideBtn img{height:30px}.sideBtn b{font-size:12px}.sideBtn small{font-size:10px}
 }
 /* Desktop (a fine pointer, set as body.desk by the script): mouse and keys replace the stick and
    the Select button, so those go, the command button shrinks, and the bar takes the freed width.
@@ -329,6 +340,9 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
   <h1 class="title">MEDIEVAL<span>AGES</span></h1>
   <p class="tag">Build a village. Raise an army. Hold the realm.</p>
   <div id="lvRow"></div><div id="lvName"></div>
+  <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
+   <button class="sideBtn" data-c="0" aria-label="Scotland, blue team, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
+   <button class="sideBtn" data-c="1" aria-label="England, red team, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button></div></div>
   <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="howLink" id="tutBtn">Tutorial</button></div>
  </div>
 </div>
@@ -356,7 +370,8 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
 const MAP=56,TW=64,TH=32,TW2=32,TH2=16;
 const w2s=(x,y)=>[(x-y)*TW2,(x+y)*TH2];
-const TEAMC=[{m:'#4d84dd',d:'#2c5aa6',s:'#9dbcf0'},{m:'#d85048',d:'#a02f2c',s:'#f0a09a'}];
+const SIDE_C=[{m:'#4d84dd',d:'#2c5aa6',s:'#9dbcf0'},{m:'#d85048',d:'#a02f2c',s:'#f0a09a'}];
+const TEAMC=[SIDE_C[0],SIDE_C[1]];   /* indexed by team (0 = you, 1 = the AI); setSide() maps teams onto the Blue/Red banners */
 const BLD={tc:{w1:'#dcbd82',w2:'#c2a468',roof:'#a06a35',trim:'#7c4f24'},
  barracks:{w1:'#a89a88',w2:'#8e8071',roof:'#6f4e2e',trim:'#54391f'},
  house:{w1:'#d3ae74',w2:'#b8935c',roof:'#916034',trim:'#6d431f'},
@@ -1371,7 +1386,7 @@ function queueOrders(e,wx,wy){const f=selUnits(0);
   /* a unit on a finite errand (or already queued) takes it after; an idle or gathering one starts now */
   if(u.oq||u.order.type==='move'||u.order.type==='amove'||u.order.type==='attack'||u.order.type==='build')(u.oq=u.oq||[]).push(o);
   else{rememberTask(u);u.oq=[];if(!runOrd(u,o))u.oq=null}});
- const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===1?'#ff8a7a':'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
+ const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===1?TEAMPING[1]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
 function orderMove(list,wx,wy){list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
@@ -2455,15 +2470,22 @@ function drawRes(r){
   ctx.fillStyle='#356a31';ctx.beginPath();ctx.ellipse(sx-3,sy-1,5,4,0,0,7);ctx.fill();
   const n=Math.max(1,Math.ceil(r.amt/40));ctx.fillStyle='#c9364b';
   for(let i=0;i<n;i++){const a=i*2.4;ctx.beginPath();ctx.arc(sx+Math.cos(a)*4.5,sy-4+Math.sin(a)*3,1.6,0,7);ctx.fill()}}}
-const TEAMR=['#3d8bff','#ff3b30'];
+const SIDE_R=['#3d8bff','#ff3b30'],SIDE_SEL=['rgba(140,180,255,.95)','rgba(255,120,110,.95)'],SIDE_FILL=['rgba(140,180,255,.10)','rgba(255,120,110,.10)'],SIDE_PING=['#8ab4ff','#ff8a7a'];
+const TEAMR=[SIDE_R[0],SIDE_R[1]],TEAMSEL=[],TEAMFILL=[],TEAMPING=[];
 /* Standards, Total War style: soldiers of one side standing together form a company, and one of
    them (the lowest id, so the honour does not hop around) carries its banner on a tall pole -- a
-   gold crossbar, a notched cloth in the side's colour and the side's arms: your lion rampant (the
-   lion on the men-at-arms' shields), the enemy's three lions of England.
+   gold crossbar, a notched cloth in the side's colour and the side's arms: Scotland's lion rampant or
+   England's three lions, whichever banner each side chose (setSide).
    It reads from across the map where the tabards do not. Tapping your own banner selects the
    whole company. Drawn in world space but held at a readable on-screen size when zoomed out. */
 let standardHits=[];
-const ARMS=['img/herald_lion.png','img/herald_lions3.png'].map(src=>{const im=new Image();im.src=src;return im});
+const SIDE_ARMS=['img/herald_scotland.png','img/herald_lions3.png'].map(src=>{const im=new Image();im.src=src;return im});
+const ARMS=[SIDE_ARMS[0],SIDE_ARMS[1]];
+/* Banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that); the
+   choice only decides which colour set / arms each team wears: 0 = Blue (Lion Rampant), 1 = Red (Three Lions). */
+let sideC=0;
+function setSide(c){sideC=c;for(let t=0;t<2;t++){const k=t?1-c:c;TEAMC[t]=SIDE_C[k];TEAMR[t]=SIDE_R[k];ARMS[t]=SIDE_ARMS[k];TEAM_COL[t]=k?'red':'blue';TEAMSEL[t]=SIDE_SEL[k];TEAMFILL[t]=SIDE_FILL[k];TEAMPING[t]=SIDE_PING[k]}}
+try{setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
 function companies(pool){
  const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill').sort((a,b)=>a.id-b.id),used=new Set();
  for(const a of mil){if(used.has(a))continue;const g=[a];used.add(a);
@@ -2476,7 +2498,9 @@ function drawStandards(){
  for(const g of companies()){
   const u=g[0],[sx,sy]=w2s(u.x,u.y),top=sy-46*k-18,bx=sx+5,c=TEAMC[u.team],sway=Math.sin(time*2.2+u.id)*1.2*k;
   ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle='#2e2114';ctx.lineWidth=1.7*k;ctx.beginPath();ctx.moveTo(bx,sy-14);ctx.lineTo(bx,top-3*k);ctx.stroke();
+  ctx.strokeStyle='#2e2114';ctx.lineWidth=1.7*k;ctx.beginPath();ctx.moveTo(bx,sy-14);ctx.lineTo(bx,top-13*k);ctx.stroke();
+  /* team pennant at the head of the pole: the side's colour reads even when both banners are red and gold */
+  ctx.beginPath();ctx.moveTo(bx,top-13*k);ctx.lineTo(bx+13*k+sway,top-10.2*k+sway*0.3);ctx.lineTo(bx,top-6.5*k);ctx.closePath();ctx.fillStyle=c.m;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=0.9*k;ctx.stroke();ctx.strokeStyle='#2e2114';
   /* cloth: notched top, pointed foot, gold edge */
   const w=10*k,y0=top+1.5*k,y1=top+21*k,y2=top+28*k;
   ctx.beginPath();ctx.moveTo(bx-w,y0);ctx.lineTo(bx-w+sway*0.4,y1);ctx.lineTo(bx+sway,y2);ctx.lineTo(bx+w+sway*0.4,y1);ctx.lineTo(bx+w,y0);
@@ -2486,7 +2510,7 @@ function drawStandards(){
   ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=1.1*k;ctx.stroke();
   /* the side's arms */
   const im=ARMS[u.team];
-  if(im.complete&&im.naturalWidth){const eh=15*k,ew=eh*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,bx+sway*0.25-ew/2,top+4.5*k,ew,eh)}
+  if(im.complete&&im.naturalWidth){const tall=im.naturalWidth/im.naturalHeight<0.7,eh=(tall?25:15)*k,ew=eh*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,bx+sway*0.25-ew/2,top+(tall?3:4.5)*k,ew,eh)}   /* a tall banner fills the cloth, leaving a team-colour frame */
   /* crossbar with finials and a jewel */
   ctx.strokeStyle='#d9a93a';ctx.lineWidth=1.6*k;ctx.beginPath();ctx.moveTo(bx-11*k,top);ctx.lineTo(bx+11*k,top);ctx.stroke();
   ctx.fillStyle='#e8bf55';[-11,11].forEach(d=>{ctx.beginPath();ctx.arc(bx+d*k,top,1.4*k,0,7);ctx.fill()});
@@ -2898,9 +2922,9 @@ function render(){
  for(const s of selection){if(s.dead)continue;
   if(s.kind==='unit'){const[sx,sy]=w2s(s.x,s.y);
    const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
-   ctx.strokeStyle=s.team===0?'rgba(240,255,240,.95)':'rgba(255,120,110,.95)';ctx.lineWidth=1.6;
+   ctx.strokeStyle=s.team===0?'rgba(240,255,240,.95)':TEAMSEL[1];ctx.lineWidth=1.6;
    ctx.beginPath();ctx.ellipse(sx,sy,11*pu,5.5*pu,0,0,7);ctx.stroke();
-   ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':'rgba(255,120,110,.10)';ctx.fill()}
+   ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':TEAMFILL[1];ctx.fill()}
   else{const A=w2s(s.tx,s.ty),B=w2s(s.tx+s.size,s.ty),C=w2s(s.tx+s.size,s.ty+s.size),D=w2s(s.tx,s.ty+s.size);
    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
  for(const p of parts)if(p.ring){const t=p.life/p.max;
@@ -3266,6 +3290,9 @@ refreshPanel(true);
   $('startOv').style.display='none';started=true;sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
+ function drawSides(){document.querySelectorAll('.sideBtn').forEach(b=>b.classList.toggle('on',+b.dataset.c===sideC))}
+ document.querySelectorAll('.sideBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const c=+b.dataset.c;if(c!==sideC)sfx('sel');setSide(c);try{localStorage.setItem('pe_side',String(c))}catch(_){}drawSides()}));
+ drawSides();
  const ICO_LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
  function drawLevels(){
   $('lvRow').innerHTML='';
