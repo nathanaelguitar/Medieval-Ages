@@ -35,6 +35,9 @@ step; more civilizations would follow (each side today = a name, a banner and a 
 - **Ages tie-in:** a Feudal Age (mail and surcoats, as in the 1314 concept art in
   scratchpad/history mock-ups) and a Castle Age (the current plate-limbed units) would let
   campaigns span eras.
+- **Cheap civs first:** units are too small on a phone for unique sprites to matter, so a civ = a name +
+  a banner + whichever team colour (blue/red sprite set) is free in that match, plus optionally one small
+  AoE-style bonus (one line each, e.g. England: archers +1 range). Unlimited civs for the cost of a flag.
 - **What it needs:** scenario scripting (fixed maps, starting armies, triggers and objectives),
   narration per mission (the existing narrator pipeline), cinematic intros (the promo pipeline),
   and possibly unique units per civ.
