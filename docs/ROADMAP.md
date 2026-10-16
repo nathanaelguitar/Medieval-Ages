@@ -22,3 +22,22 @@ and its build and train choices. A level would be a table of these values plus m
 (resource richness, distance between the Town Centers).
 
 Not now: the user wants other work finished first.
+
+## Historical campaigns (idea, 2026-10-16, deferred until adoption justifies it)
+
+Single-player campaigns based on real events, in the spirit of Age of Empires' historical campaigns.
+The banner picker (Scotland under the Lion Rampant vs England under the three lions) is the first
+step; more civilizations would follow (each side today = a name, a banner and a team colour).
+
+- **First candidate: the Wars of Scottish Independence (1296–1328).** Scenarios such as Stirling
+  Bridge (1297), Falkirk (1298) and Bannockburn (1314), told by a narrator between missions, with
+  scripted objectives (hold a bridge, survive a cavalry charge, relieve or take Stirling Castle).
+- **Ages tie-in:** a Feudal Age (mail and surcoats, as in the 1314 concept art in
+  scratchpad/history mock-ups) and a Castle Age (the current plate-limbed units) would let
+  campaigns span eras.
+- **What it needs:** scenario scripting (fixed maps, starting armies, triggers and objectives),
+  narration per mission (the existing narrator pipeline), cinematic intros (the promo pipeline),
+  and possibly unique units per civ.
+- **Marketing link:** each scenario doubles as a history Short (the Bannockburn short is the template).
+
+Not now: the user wants to see adoption first.
