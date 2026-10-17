@@ -6,12 +6,13 @@ Concept art: `art/source/castle_age/`. Review board: `art/out/castle_age/overvie
 
 ## Ages
 
-The game has two ages. There is no Age I or Dark Age.
+The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV) may come later; the only thing decided for it so far is that the Castle then trains trebuchets (see the Siege Workshop section).
 
 | Age | Era and look | What you have |
 |---|---|---|
 | **Feudal Age (II)**: every game starts here | mail, surcoats, kettle hats (c. 1250-1300) | everything in the game today |
-| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles | Castle, Mounted Knight, Pikeman, England's Longbowmen |
+| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles |
+| *Imperial Age (IV), maybe later* | *full plate* | *trebuchets from the Castle; nothing else decided* | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, scorpion) |
 
 **Advancing to Castle Age (III).** You research it at the Town Center as a queue entry, the same way you train a unit (`b.queue`).
 
@@ -51,7 +52,7 @@ A stone fortress. It is the Castle Age's only new building, and it does three jo
 | Trains | Mounted Knight | |
 | Limit | none; the cost is the limit | |
 
-- **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. Siege is the counter, and that is backlog.
+- **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and scorpions (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
 - **5×5, not 4×4:** the mockup shows why. At 4×4 the castle reads smaller than the 2×2 Guard Tower next to it, because the tower is tall and the castle is wide. At 5×5 it reads as the biggest thing on the map.
 - **No Stable:** knights come from the Castle. That keeps the building count and the sprite count down. Pikemen come from the Barracks.
 
@@ -101,6 +102,50 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 - **Longbowman, decided:** the upgrade is automatic at Castle Age, with no research button. That means zero UI and fits "England's archers *are* longbowmen".
   - Alternative: a 150 wood / 150 gold research at the Castle, which would give the Castle a second job.
 - **Cavalry archer, backlog:** the user called it "for down the line, totally irrelevant for western Europe", so it moved to the "later / other civs" list below. Hobelars were mounted *infantry*, not horse archers. A horse archer belongs to a future eastern civ (Mongols, Saracens, Magyars, Byzantines). No concept sheet was made.
+
+## The Siege Workshop (user, 2026-10-17)
+
+A Castle Age (III) building that trains **rams, mangonels and scorpions**. It gives a Castle Age army a way to crack castles, towers and walls, and a way to punish packed formations (schiltrons, archer blobs).
+
+| | Value |
+|---|---|
+| Unlocked by | Castle Age (III) |
+| Cost and time | 200 wood, 30 s |
+| HP and footprint | 900 HP, 3×3 (the Barracks size) |
+| Trains | Ram, Mangonel, Scorpion |
+
+| Unit | Cost | HP | Atk | Range | Cooldown | Speed | Train | Role |
+|---|---|---|---|---|---|---|---|---|
+| **Ram** | 160 wood, 75 gold | 220 | 4 (×10 vs buildings) | 1.2 | 3.0 | 1.2 | 18 | attacks **buildings only**; takes ×0.2 from arrows (unit, tower or castle); dies to melee |
+| **Mangonel** | 160 wood, 135 gold | 70 | 30, splash radius 1.0 | 7, minimum 3 | 6.0 | 1.0 | 20 | area damage vs packed units; hurts its own side in the splash at half damage; slow shot that can be walked out of |
+| **Scorpion** | 75 wood, 75 gold | 50 | 10, the bolt passes through every unit on its line | 7 | 3.6 | 1.0 | 14 | anti-infantry lines; ×0.2 vs buildings |
+
+**How they fit the counter loop.**
+
+- **Ram beats Castle and towers:** arrows barely scratch it, so defenders must sally out with melee. Knights and men-at-arms kill rams fast.
+- **Mangonel beats braced pikes and massed archers:** Bannockburn's schiltrons and England's longbow lines are exactly the packed targets it wants. Knights run it down inside its 3-tile minimum range.
+- **Scorpion beats infantry lines** at range, and loses to knights and to anything that closes the gap.
+- None of the three outranges the Castle (8). Only rams survive walking up to it.
+
+**Engine notes.**
+
+- The ram's buildings-only targeting is one check in target selection; the ×10 vs buildings and the scorpion's ×0.2 go into the same `BONUS` table as pike→knight (keyed on `t.kind==='bld'`).
+- The ram's ×0.2 from arrows goes in `damage()`, beside the brace check, for any ranged source (units, towers and the castle).
+- **Mangonel:** a new projectile kind in `arrows[]`: lobbed to a ground point (not homing), splash on landing, minimum-range check in `combat()`.
+- **Scorpion:** a bolt that keeps flying to full range and damages each enemy unit it passes within 0.4 tiles of, once each. Both are small additions to the existing arrow code (`spawnArrow`, about line 1055).
+- Siege units are not villagers or soldiers: they don't garrison, don't brace, and don't count toward the "return fire" logic as melee.
+- **AI:** in Castle Age, the AI builds one Siege Workshop when the player has a Castle or two or more towers, and sends 2 rams with its next wave. Mangonels come at levels 8-10 only.
+
+**Sprites.** Siege engines are rigid props, which makes them the cheapest units to make: a Codex turntable, then a TRELLIS mesh with no skeleton. Animation is keyed in Blender: wheels roll for walk, the ram's log swings, the mangonel's arm throws, the scorpion recoils; death is a collapse into planks. About 6 frames per clip instead of 12 is enough. The team colour is a small pennon or cloth, so a mask set is tiny. Roughly 3 MB each, base + mask.
+
+**History note.** In 1300s western Europe the bolt thrower was the **springald**; "scorpion" is the Roman name. Edward I brought springalds and the great trebuchet *Warwolf* to the siege of Stirling Castle in 1304. Keeping the name Scorpion is fine for a game. "Springald" is the period-correct option if we want it.
+
+## Imperial Age (IV): maybe later
+
+Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop).
+
+- A trebuchet would be the one engine that outranges the Castle: range about 16, with pack/unpack (it can't move while set up and can't fire while packed), huge damage vs buildings, near-useless vs units.
+- Campaign missions can still script trebuchets earlier (scripted units ignore the age), for example Warwolf at Stirling Castle 1304.
 
 ## The visual era change
 
@@ -153,9 +198,10 @@ Castle Age could also change how existing units look, for example plate limbs an
 2. **Runtime tinting.** Start with the castle flags, then convert the existing red sets to masks. Do this before any new unit sprite, so new units ship as base + mask from day one.
 3. **Pikeman.** The sprite, the `BONUS` table, brace as a pikeman trait with the split factor, and Scotland's speed extended to pikes. The Falkirk and Bannockburn schiltrons become real pikemen.
 4. **Mounted Knight.** The sprite, the Castle trains it, the charge, and the AI knight share. The campaign's mounted commanders and English knights become real knights.
-5. **AI aging and levels.** The `ageAt` and `knight` columns, "Start in Castle Age" for levels 8-10, and the campaign `age` field, with Bannockburn in Castle Age.
+5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the scorpion bolt, then the mangonel's lobbed splash shot. The AI's rams.
+6. **AI aging and levels.** The `ageAt` and `knight` columns, "Start in Castle Age" for levels 8-10, and the campaign `age` field, with Bannockburn in Castle Age.
 
-**Later / other civs (backlog):** cavalry archer (an eastern civ's unique unit); siege (ram, trebuchet) to answer castles; age-III costumes for existing units; age variants of buildings; more civs with one-line bonuses and home colours.
+**Later / other civs (backlog):** cavalry archer (an eastern civ's unique unit); the Imperial Age (IV) with trebuchets from the Castle; age-III costumes for existing units; age variants of buildings; more civs with one-line bonuses and home colours.
 
 ## Concept art (phase 1)
 
