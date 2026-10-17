@@ -239,6 +239,7 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}
 #pla{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(48px + env(safe-area-inset-top));pointer-events:none;color:#e6cf9a;letter-spacing:.04em}#pla b{font-weight:800}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
+body.camp #pla{position:static;top:auto;left:auto}
 #ageBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-10px) scale(.96);width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:10px 26px 11px;white-space:nowrap;border-radius:14px;background:rgba(18,13,5,.88);border:1px solid rgba(217,179,106,.75);box-shadow:0 8px 30px rgba(0,0,0,.55);color:#ffe08a;font:800 26px/1.1 Georgia,'Times New Roman',serif;letter-spacing:.06em;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:9}
 #ageBanner.in{opacity:1;transform:translate(-50%,0) scale(1)}
 #ageBanner small{display:block;margin-top:6px;font:600 12.5px/1.3 -apple-system,system-ui,sans-serif;letter-spacing:.02em;color:#e8dfc6;white-space:normal}
@@ -522,10 +523,14 @@ const DEFS={
  tower:{name:'Guard Tower',hp:700,size:2,hh:58,t:18,garrison:5,cost:{w:80,s:100},range:30,atk:13,cdr:1.4},
  market:{name:'Market',hp:450,size:2,hh:30,t:14,cost:{w:100}},
  castle:{name:'Castle',hp:4800,size:5,hh:96,t:75,garrison:15,cost:{w:200,s:650},minAge:3,range:64,atk:11,cdr:2,arrows:2,pop:10},   /* range is squared tiles: 64 = 8 tiles (tower 30 = 5.5, Town Center 36 = 6) */
+ treb:{name:'Trebuchet',hp:150,atk:40,rng:16,minRng:4,cdr:8,spd:0.8,ranged:true,siege:true,splash:1.3,bld:4,cost:{w:200,g:150},t:30,campOnly:true},
+ /* Trebuchet: campaign-only for now (England gets exactly one in each mission); nothing trains it. In the Imperial Age (IV) the Castle will
+    (docs/CASTLE_AGE.md). rng 16 and minRng 4 are tiles, atk is the splash damage to a unit, bld the multiplier against buildings.
+    TODO: pack/unpack (it fires only while set up and moves only packed). */
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8}};
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
-   The AI does not age up yet (docs/CASTLE_AGE.md, step 5). Campaign missions stay Feudal. */
+   The AI does not age up yet (docs/CASTLE_AGE.md, step 5). Campaign missions start both sides in the Castle Age (campSetup). */
 const AGE=[2,2];
 /* Civ bonuses, one row per civ (keyed by team colour) and one value per age: [Feudal II, Castle III].
    England (red): archers +1 range in the Feudal Age, +2 once they are Longbowmen (the hp is a flat
@@ -554,6 +559,7 @@ const ICO={
 const ICO_GEAR='<svg viewBox="0 0 24 24"><path fill="#e6dcc4" fill-rule="evenodd" d="M18.4 13a6.6 6.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L5.6 11a6.6 6.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z"/></svg>';
 const ICON={
  vill:'<svg viewBox="0 0 20 20"><circle cx="10" cy="5.4" r="2.6" fill="#e8e2d2"/><path d="M4.6 16.6c0-3.4 2.4-5.4 5.4-5.4s5.4 2 5.4 5.4z" fill="#e8e2d2"/></svg>',
+ treb:'<svg viewBox="0 0 20 20"><path d="M3 17h14M6 17 10 5l4 12" stroke="#c89b52" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 3 5 12" stroke="#e8e2d2" stroke-width="1.9" stroke-linecap="round"/><rect x="3" y="11.5" width="4" height="4" fill="#8a9098" stroke="#e8e2d2" stroke-width=".8"/></svg>',
  swords:'<svg viewBox="0 0 20 20"><path d="M16.5 3.5 8 12" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.4 10.4l3.2 3.2" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.6 14.6l-2.4 2.4" stroke="#c89b52" stroke-width="2.6" stroke-linecap="round"/></svg>',
  archer:'<svg viewBox="0 0 20 20"><path d="M6 3c5 2 5 12 0 14" stroke="#e8e2d2" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M6 3v14" stroke="#e8e2d2" stroke-width="1"/><path d="M4 10h11m0 0-2.5-2M15 10l-2.5 2" stroke="#e8e2d2" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
  house:'<svg viewBox="0 0 20 20"><path d="M3 10 10 3.5 17 10v7H3z" fill="#e8e2d2"/><rect x="8.4" y="12" width="3.2" height="5" fill="#5b4a33"/></svg>',
@@ -1046,7 +1052,7 @@ function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(M
    minute without the map turning permanently red. */
 let stains=[];
 function bleed(t,amt){
- if(t.kind!=='unit')return;
+ if(t.kind!=='unit'||t.type==='treb')return;
  const[sx,sy]=w2s(t.x,t.y);
  const n=Math.min(12,3+Math.round(amt*0.6));
  for(let i=0;i<n;i++){const a=rnd(-Math.PI*0.95,-Math.PI*0.05);const v=rnd(18,58);
@@ -1083,7 +1089,46 @@ function spawnArrow(src,target,dmg){
  const ox=(c[0]-sx0)/d0*(bld?0:0.3),oy=(c[1]-sy0)/d0*(bld?0:0.3);   /* start at the bow, not the feet */
  arrows.push({x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:9,dmg,team:src.team,life:3,dead:false,
   trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):20,h1:target.kind==='bld'?18:14,arc:Math.min(46,8+d0*3.6),trail:[]})}
+/* Trebuchet stone. A lobbed shot to a ground point: it does not home, so a unit that walks out of the
+   marked ring is missed, and it splashes where it lands. Everything within `splash` of the point takes the
+   unit's damage (less toward the rim), buildings take it times `bld`, and a shot that lands on its own side
+   does half. TREB counts the shots for the balance runs. */
+const TREB={shots:0,hits:0,dmg:0,kills:0,own:0};
+function spawnStone(src,gx,gy){
+ const d0=Math.hypot(gx-src.x,gy-src.y)||1;
+ arrows.push({kind:'stone',x:src.x,y:src.y,px:src.x,py:src.y,tx:gx,ty:gy,target:null,src,sp:6.5,dmg:DEFS[src.type].atk,team:src.team,life:8,dead:false,
+  trav:0,h0:84,h1:0,arc:Math.min(120,26+d0*6),trail:[]});TREB.shots++}
+function updStone(a,dt){
+ a.px=a.x;a.py=a.y;
+ const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),st=a.sp*dt;
+ a.trav=(a.trav||0)+Math.min(st,d);a.rem=d;
+ if(d<=st+0.05){stoneLands(a);a.dead=true}
+ else{a.x+=dx/d*st;a.y+=dy/d*st}
+ a.life-=dt;if(a.life<=0)a.dead=true}
+function stoneLands(a){
+ const D=DEFS[a.src.type],R=D.splash,x=a.tx,y=a.ty;
+ burst(x,y,'#b9a47a',18,78);burst(x,y,'#8a7a5c',9,44);
+ {const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.cos(an)*4,y:sy+Math.sin(an)*2,vx:Math.cos(an)*rnd(10,34),vy:-rnd(2,12),g:-6,life:0,max:rnd(0.6,1.1),r:rnd(3.5,6),col:'rgba(176,160,128,.5)'})}}
+ ping(x,y,'rgba(220,200,150,.8)');shake=Math.max(shake,1.8);playAt('building_collapse',x,y,0.5);
+ let sally=false;
+ for(const t of units){if(t.dead||t.garrisoned||t.animal)continue;const d=Math.hypot(t.x-x,t.y-y);if(d>R)continue;
+  const own=t.team===a.team,amt=a.dmg*(1-0.4*d/R)*(own?0.5:1);
+  damage(t,amt,a.team,a.src);TREB.dmg+=amt;if(own)TREB.own++;else TREB.hits++;if(t.dead&&!own)TREB.kills++;
+  if(!own&&t.team===1)sally=true}
+ for(const b of buildings){if(b.dead)continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
+  const own=b.team===a.team,amt=a.dmg*D.bld*(own?0.5:1);damage(b,amt,a.team,a.src);TREB.dmg+=amt}
+ if(sally)trebSally(a.src)}
+/* Campaign AI troops hold their ground, so a trebuchet shelling them from beyond their sight would be
+   unanswerable. When its stone hurts the AI, the nearest held men sally out against it (every 12 s). */
+function trebSally(treb){
+ if(!CAMP||time<(treb.sallyT||0))return;treb.sallyT=time+12;
+ const foes=units.filter(u=>!u.dead&&!u.garrisoned&&u.team!==treb.team&&u.team===1&&u.hold&&u.type==='swords'&&!u.hero)
+  .sort((p,q)=>dist2(p.x,p.y,treb.x,treb.y)-dist2(q.x,q.y,treb.x,treb.y)).slice(0,6);
+ if(!foes.length)return;
+ foes.forEach(u=>{u.hold=false;u.leash=null;u.order={type:'attack',target:treb};u.path=null;u.nT=0});
+ notice('The enemy rushes the trebuchet!')}
 function updArrow(a,dt){
+ if(a.kind==='stone')return updStone(a,dt);
  a.px=a.x;a.py=a.y;
  if(a.target&&a.target.garrisoned){a.dead=true;return}
  if(a.target&&!a.target.dead&&a.target.hp>0){const c=closestPoint(a.target,a.x,a.y);a.tx=c[0];a.ty=c[1]}
@@ -1095,7 +1140,7 @@ function updArrow(a,dt){
  else{a.x+=dx/d*st;a.y+=dy/d*st}
  a.life-=dt;if(a.life<=0)a.dead=true}
 /* How far a unit fighting on its own initiative may stray from its post. */
-const leash=u=>u.leash||(u.team===0?4.5:9);
+const leash=u=>u.leash||(u.type==='treb'?40:u.team===0?4.5:9);
 function damage(t,amt,fromTeam,src){
  if(t.dead||t.hp<=0)return;
  if(t.animal){hurtGame(t,amt,src);return}
@@ -1138,7 +1183,8 @@ function kill(t){
  if(CAMP&&t.kind==='unit')campKill(t);
  hitStop(t.kind==='unit'?0.12:0.2);
  if(t.kind==='unit'){burst(t.x,t.y,TEAMC[t.team].m,10,55);shake=Math.max(shake,2.4);hitFx(t.x,t.y);
-  bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}
+  if(t.type==='treb'){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7)}   /* it splinters; no blood */
+  else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
  else{playAt('building_collapse',t.cx,t.cy,0.8);if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
   shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash');if(t.type==='tc')checkEnd()}}
@@ -1158,7 +1204,28 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
   if(h)try{h.postMessage(level)}catch(_){}}},1500);
  setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';$('endOv').style.display='flex'},900)}
+/* A trebuchet picks the unit with the most enemies in a splash around it (a clump), never one that would
+   put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
+function trebTarget(u){
+ if(time<(u.acqT||0))return null;u.acqT=time+0.4;
+ const D=DEFS[u.type],hi=urng(u)-0.4,lo=D.minRng+0.4,R=D.splash+0.35;
+ const foes=units.filter(t=>!t.dead&&!t.garrisoned&&!t.animal&&t.team!==u.team),mine=units.filter(t=>!t.dead&&!t.garrisoned&&t.team===u.team&&t!==u);
+ let best=null,bs=0;
+ for(const t of foes){const d=Math.hypot(t.x-u.x,t.y-u.y);if(d>hi||d<lo)continue;
+  /* a walking unit will have left the spot by the time the stone lands (about 2.5 s), so it counts a third; friends within
+     a tile of the splash count against, since the stone lands late and the melee moves */
+  let sc=0;for(const f of foes)if(Math.hypot(f.x-t.x,f.y-t.y)<=R)sc+=f.moving?0.3:1;
+  for(const m of mine)if(Math.hypot(m.x-t.x,m.y-t.y)<=R+1)sc-=1.5;
+  if(t.moving)sc*=0.4;
+  sc-=d*0.01;if(sc>bs+0.2){bs=sc;best=t}}
+ if(best)return best;
+ let bd=1e9;
+ for(const b of buildings){if(b.dead||b.team===u.team)continue;const c=closestPoint(b,u.x,u.y),d=Math.hypot(c[0]-u.x,c[1]-u.y);
+  if(d>hi||d<lo||d>=bd)continue;
+  if(mine.some(m=>Math.hypot(m.x-c[0],m.y-c[1])<=R+1))continue;bd=d;best=b}
+ return best}
 function acquire(u,r){
+ if(u.type==='treb')return trebTarget(u);
  let best=null,bd=r*r;
  for(const t of units){if(t.dead||t.garrisoned||t.team===u.team)continue;const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
  if(best)return best;
@@ -1171,9 +1238,31 @@ function acquire(u,r){
    lightly burdened foot: its men-at-arms move 10% faster. */
 function uspd(u){const s=u.spd||DEFS[u.type].spd,m=civ(u.team,'infSpd',1);return m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s}
 function urng(u){const r=DEFS[u.type].rng;return u.type==='archer'?r+civ(u.team,'archerRng',0):r}
+/* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
+   and the stone leaves the sling 0.65 s after the arm starts to swing (u.tp, released in updUnit). The AI's
+   trebuchets never chase a target out of range: they drop it and pick another. Auto-targeting ones re-pick
+   the best clump at every shot, since the first target may have moved on. */
+function siegeCombat(u,t,c,d,def,dt){
+ if(d<=urng(u)+1.6){u.engaged=time;u.foe=t}
+ if(d<def.minRng){u.path=null;stepMove(u,u.x-(c[0]-u.x)/Math.max(d,0.01)*3,u.y-(c[1]-u.y)/Math.max(d,0.01)*3,dt);return}
+ if(d<=urng(u)+0.12){
+  u.path=null;u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
+  if(u.cd<=0&&!u.tp){
+   let aim=t;if(u.order.auto||u.team===1){u.acqT=0;aim=trebTarget(u);if(!aim){u.order={type:'idle'};return}}   /* nothing worth a stone: hold fire (never the stale target, which may sit among friends) */
+   let ax,ay;
+   if(aim.kind==='bld'){const cc=closestPoint(aim,u.x,u.y);ax=cc[0];ay=cc[1]}
+   else{ /* the middle of the clump around it */
+    let sx=0,sy=0,n=0;for(const f of units)if(!f.dead&&!f.garrisoned&&!f.animal&&f.team!==u.team&&Math.hypot(f.x-aim.x,f.y-aim.y)<=1.0){sx+=f.x;sy+=f.y;n++}
+    ax=n?sx/n:aim.x;ay=n?sy/n:aim.y}
+   ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
+   u.cd=def.cdr;u.fire=time;u.tp={t:time+0.65,x:ax,y:ay};playAt('sword_swing',u.x,u.y,0.9)}}
+ else if(u.team===1&&u.hold){u.order={type:'idle'};u.path=null}
+ else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
+ else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
 function combat(u,t,dt){
  const c=closestPoint(t,u.x,u.y);
  const d=Math.hypot(c[0]-u.x,c[1]-u.y),def=DEFS[u.type];
+ if(def.siege)return siegeCombat(u,t,c,d,def,dt);
  /* Anything within reach of a target counts as engaged, whether or not this frame lands a blow:
     the stance should hold through the whole exchange, not blink on each swing. */
  if(d<=urng(u)+1.6){u.engaged=time;u.foe=t}
@@ -1460,6 +1549,7 @@ function updUnit(u,dt){
  /* applyJoy runs earlier in the same tick and has already moved stick-driven units, so keep its
     verdict instead of clearing it -- otherwise they glide across the map in their idle pose. */
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
+ if(u.tp&&time>=u.tp.t){spawnStone(u,u.tp.x,u.tp.y);u.tp=null}   /* the trebuchet's stone leaves the sling */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
   if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y);let best=null,bd=1e9;
@@ -1680,7 +1770,7 @@ function unitAtScreen(px,py){
  const[wx,wy]=scr2wS(px,py);let best=null,bd=1e9;
  for(const u of units){if(u.dead||u.garrisoned)continue;
   const[sx,sy]=w2s(u.x,u.y),dx=wx-sx,dy=wy-sy;
-  if(Math.abs(dx)<10&&dy<5&&dy>-38){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
+  const tb=u.type==='treb';if(Math.abs(dx)<(tb?28:10)&&dy<5&&dy>(tb?-70:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
  return best}
 function entityAt(wx,wy){
  let best=null,bd=0.3;
@@ -2677,7 +2767,7 @@ let sideC=0;
 function setSide(c){sideC=c;for(let t=0;t<2;t++){const k=t?1-c:c;TEAMC[t]=SIDE_C[k];TEAMR[t]=SIDE_R[k];ARMS[t]=SIDE_ARMS[k];TEAM_COL[t]=k?'red':'blue';TEAMSEL[t]=SIDE_SEL[k];TEAMFILL[t]=SIDE_FILL[k];TEAMPING[t]=SIDE_PING[k]}}
 try{setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
 function companies(pool){
- const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill').sort((a,b)=>a.id-b.id),used=new Set();
+ const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.type!=='treb').sort((a,b)=>a.id-b.id),used=new Set();
  for(const a of mil){if(used.has(a))continue;const g=[a];used.add(a);
   for(const b of mil)if(!used.has(b)&&b.team===a.team&&g.some(m=>dist2(m.x,m.y,b.x,b.y)<6.25)){g.push(b);used.add(b)}
   out.push(g)}
@@ -2743,6 +2833,73 @@ function silhouette(h,o){
  silX.globalCompositeOperation='source-in';silX.fillStyle=TEAMR[h.u.team];silX.fillRect(rx,ry,rw,rh);
  }finally{ctx=mainCtx;silX.restore();mskX.restore();silX.globalCompositeOperation='source-over';mskX.globalCompositeOperation='source-over'}
  mainCtx.save();mainCtx.setTransform(1,0,0,1,0,0);mainCtx.globalAlpha=0.62;mainCtx.drawImage(silC,rx,ry,rw,rh,rx,ry,rw,rh);mainCtx.restore()}
+/* The trebuchet, drawn on the canvas (there is no baked sprite for it yet): a counterweight engine seen side-on and
+   mirrored by u.face, about twice a soldier's height. The long arm rests cocked down and back; a shot swings it
+   190 degrees up and over in 0.9 s (the stone leaves at 0.65 s, see siegeCombat), it hangs spent with the
+   counterweight low, and is winched back for the last 3 s of the 8 s reload. Team cloth: the pennon and the
+   counterweight's band. */
+function trebPose(u){
+ const D=DEFS.treb,REST=2.094,SWING=3.32,T=time-u.fire,w0=D.cdr-3.2,w1=D.cdr-0.4;
+ const sm=p=>p*p*(3-2*p);
+ if(T<0||T>=w1)return{th:REST,f:0,T};
+ if(T<0.9)return{th:REST+SWING*sm(T/0.9),f:sm(T/0.9),T};
+ if(T<w0)return{th:REST+SWING+Math.sin((T-0.9)*8)*0.06*Math.exp(-(T-0.9)*1.6),f:1,T};
+ const f=1-sm((T-w0)/(w1-w0));return{th:REST+SWING*f,f,T}}
+function drawTreb(u,sx,sy){
+ const tc=TEAMC[u.team],INK='#1b140d',W1='#8d653a',W2='#5d4122',WH='#bb9360',IRON='#5b626c',F=u.face||1,S=1.3;
+ const ps=trebPose(u),th=ps.th,loaded=ps.T<0||ps.T<0.65||ps.T>=DEFS.treb.cdr-1.2;
+ /* soft ground shadow, wider than a soldier's */
+ const sg=ctx.createRadialGradient(sx+3*F,sy+1,2,sx+3*F,sy+1,30);sg.addColorStop(0,'rgba(0,0,0,.34)');sg.addColorStop(.6,'rgba(0,0,0,.14)');sg.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(sx+3*F,sy+2,33,11.5,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(sx,sy-(u.moving?Math.abs(Math.sin(u.anim*2))*0.8:0));ctx.scale(F*S,S);ctx.lineCap='round';ctx.lineJoin='round';
+ const bm=(x1,y1,x2,y2,w,col)=>{
+  ctx.strokeStyle=INK;ctx.lineWidth=w+1.7;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.strokeStyle=col||W1;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.strokeStyle=WH;ctx.globalAlpha=col===W2?0.35:0.8;ctx.lineWidth=Math.max(0.6,w*0.24);ctx.beginPath();ctx.moveTo(x1,y1-w*0.22);ctx.lineTo(x2,y2-w*0.22);ctx.stroke();ctx.globalAlpha=1};
+ const dx=7,dy=-3.5,AX=0,AY=-33;                      /* depth offset of the far frame; near apex */
+ /* far frame: skid and legs, in shade */
+ bm(-19+dx,2+dy,25+dx,2+dy,3.4,W2);
+ bm(-11+dx,2+dy,AX+dx,AY+dy,2.8,W2);bm(13+dx,2+dy,AX+dx,AY+dy,2.8,W2);
+ /* the arm turns on the axle between the two apexes */
+ const px=AX+dx/2,py=AY+dy/2,c=Math.cos(th),s=Math.sin(th),L1=35,L2=10;
+ const tip=[px+c*L1,py+s*L1],end=[px-c*L2,py-s*L2];
+ /* counterweight hangs from the short end */
+ const sw=Math.sin(time*2.3+u.id)*0.03+(ps.T>=0.9&&ps.T<2.8?Math.sin((ps.T-0.9)*7)*0.18*Math.exp(-(ps.T-0.9)*1.2):0);
+ ctx.save();ctx.translate(end[0],end[1]);ctx.rotate(sw);
+ bm(-4,0,-4,6,0.9,IRON);bm(4,0,4,6,0.9,IRON);
+ ctx.fillStyle='#74706a';ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.beginPath();ctx.rect(-7,6,14,12);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#8b867e';ctx.fillRect(-6,7,12,3.2);
+ ctx.fillStyle=tc.m;ctx.fillRect(-6.4,11.2,12.8,3.4);ctx.strokeStyle=INK;ctx.lineWidth=.7;ctx.strokeRect(-6.4,11.2,12.8,3.4);
+ ctx.restore();
+ /* the arm: heavy at the pivot, tapering to the tip */
+ {const nx=-s,ny=c;ctx.beginPath();
+  ctx.moveTo(end[0]+nx*2.3,end[1]+ny*2.3);ctx.lineTo(px+nx*2.4,py+ny*2.4);ctx.lineTo(tip[0]+nx*1.2,tip[1]+ny*1.2);
+  ctx.lineTo(tip[0]-nx*1.2,tip[1]-ny*1.2);ctx.lineTo(px-nx*2.4,py-ny*2.4);ctx.lineTo(end[0]-nx*2.3,end[1]-ny*2.3);ctx.closePath();
+  ctx.fillStyle=W1;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke();
+  ctx.strokeStyle=WH;ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(end[0]-nx*0.9,end[1]-ny*0.9);ctx.lineTo(tip[0]-nx*0.5,tip[1]-ny*0.5);ctx.stroke()}
+ /* sling: lies along the ground at rest, trails behind the tip in the swing, hangs when spent */
+ {let sa;if(ps.T<0||ps.T>=DEFS.treb.cdr-0.4||ps.f===0)sa=th+0.7;
+  else if(ps.T<0.9)sa=th+0.7-2.3*Math.min(1,ps.f*1.3);else sa=1.57+Math.sin(time*4+u.id)*0.08;
+  const sl=13,ex=tip[0]+Math.cos(sa)*sl,ey=Math.min(1.5,tip[1]+Math.sin(sa)*sl);
+  ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.strokeStyle='#d6c9a4';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.fillStyle='#8a6a3e';ctx.beginPath();ctx.ellipse(ex,ey,2.4,1.8,0,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke();
+  if(loaded){const sg2=ctx.createRadialGradient(ex-.8,ey-1.6,.3,ex,ey-1,3.4);sg2.addColorStop(0,'#b4b8bc');sg2.addColorStop(.6,'#7d838a');sg2.addColorStop(1,'#464b51');
+   ctx.fillStyle=sg2;ctx.beginPath();ctx.arc(ex,ey-1.9,3,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.9;ctx.stroke()}}
+ /* near frame, in light, over the arm */
+ bm(-21,2,27,2,4,W1);
+ bm(-13,2,AX,AY,3.4,W1);bm(14,2,AX,AY,3.4,W1);
+ bm(-13+(AX+13)*0.43,-14,14+(AX-14)*0.43,-14,2.2,W1);
+ bm(-14,2,-14+dx,2+dy,2.6,W2);bm(15,2,15+dx,2+dy,2.6,W2);   /* ties from skid to skid */
+ ctx.fillStyle=IRON;ctx.beginPath();ctx.arc(AX,AY,2.3,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke();
+ /* pennon on a short pole above the frame */
+ {const fx=AX+dx/2,fy=AY+dy/2-2,wv=Math.sin(time*3.2+u.id)*1.6;
+  bm(fx,fy,fx,fy-13,1.1,W2);
+  ctx.fillStyle=tc.m;ctx.beginPath();ctx.moveTo(fx,fy-13);ctx.lineTo(fx+11,fy-10.5+wv);ctx.lineTo(fx+9+wv*.3,fy-8.2+wv*.5);ctx.lineTo(fx,fy-7);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke()}
+ ctx.restore();
+ if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-18,16,13,0,0,7);ctx.fill();ctx.globalAlpha=1}
+ if(showHP(u))drawBar(sx,sy-66,26,u.hp/u.maxhp)}
 function drawUnit(u){
  if(u.garrisoned)return;
  const[sx,sy]=w2s(u.x,u.y),tc=TEAMC[u.team];
@@ -2759,6 +2916,7 @@ function drawUnit(u){
   ctx.beginPath();ctx.ellipse(sx,sy+1.5,8.5,3.9,0,0,7);ctx.fill();ctx.stroke()}
  /* Directional units (dirSprite) carry their own facing, team colours and swing. Until a clip's
     frames have decoded the procedural figure below stands in. */
+ if(u.type==='treb'){drawTreb(u,sx,sy);return}
  const ds=dirSprite(u);
  if(ds){
   drawDirFrame(ds,sx,sy,u.big||1);
@@ -3050,7 +3208,7 @@ function renderMM(){
   mctx.fillRect(mX((r.tx-r.ty)*TW2)-1,mY((r.tx+r.ty)*TH2)-1,2,2)}
  for(const b of buildings){if(b.dead)continue;
   mctx.fillStyle=TEAMC[b.team].m;
-  const sz=b.type==='tc'?5:3;
+  const sz=b.type==='tc'||b.type==='castle'?5:3;
   mctx.fillRect(mX((b.cx-b.cy)*TW2)-sz/2,mY((b.cx+b.cy)*TH2)-sz/2,sz,sz);
   if(selection.includes(b)){mctx.strokeStyle='#fff';mctx.strokeRect(mX((b.cx-b.cy)*TW2)-sz/2-1,mY((b.cx+b.cy)*TH2)-sz/2-1,sz+2,sz+2)}}
  for(const u of units){if(u.dead||u.garrisoned)continue;
@@ -3115,7 +3273,7 @@ function render(){
   if(s.kind==='unit'){const[sx,sy]=w2s(s.x,s.y);
    const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
    ctx.strokeStyle=s.team===0?'rgba(240,255,240,.95)':TEAMSEL[1];ctx.lineWidth=1.6;
-   ctx.beginPath();ctx.ellipse(sx,sy,11*pu,5.5*pu,0,0,7);ctx.stroke();
+   const rz=s.type==='treb'?2.1:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
    ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':TEAMFILL[1];ctx.fill()}
   else{const A=w2s(s.tx,s.ty),B=w2s(s.tx+s.size,s.ty),C=w2s(s.tx+s.size,s.ty+s.size),D=w2s(s.tx,s.ty+s.size);
    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
@@ -3183,6 +3341,18 @@ function render(){
   const p=a.trav!==undefined?clamp(a.trav/(a.trav+(a.rem||0)+1e-6),0,1):1;
   const g=w2s(a.x,a.y),h=(a.h0??16)+((a.h1??14)-(a.h0??16))*p+(a.arc??0)*4*p*(1-p);
   const x=g[0],y=g[1]-h,tr=a.trail||(a.trail=[]);
+  if(a.kind==='stone'){
+   /* the landing ring marks the splash on the ground, the shadow slides under the stone, the stone noses over at the top */
+   const[lx,ly]=w2s(a.tx,a.ty),R=DEFS.treb.splash*1.4142,pu=0.55+0.45*p;
+   ctx.strokeStyle='rgba(255,226,170,'+(0.25+0.3*p)+')';ctx.fillStyle='rgba(255,226,170,'+(0.05+0.07*p)+')';ctx.lineWidth=1.2;
+   ctx.beginPath();ctx.ellipse(lx,ly,R*TW2*pu,R*TH2*pu,0,0,7);ctx.fill();ctx.stroke();
+   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(g[0],g[1],4.4-1.8*Math.min(1,h/90),2.1-0.8*Math.min(1,h/90),0,0,7);ctx.fill();
+   const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>9)tr.shift()}
+   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle='rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=2.2*k;
+    ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
+   const sg=ctx.createRadialGradient(x-1.1,y-1.2,0.3,x,y,4);sg.addColorStop(0,'#b4b8bc');sg.addColorStop(0.55,'#7d838a');sg.addColorStop(1,'#464b51');
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,3.7,0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
+   continue}
   const last=tr.length?tr[tr.length-1]:null;
   if(!last||Math.hypot(x-last[0],y-last[1])>0.5){tr.push([x,y]);if(tr.length>6)tr.shift()}
   /* direction: from the oldest trail point, so the arrow noses over at the top of its arc */
@@ -3487,9 +3657,13 @@ function campGroup(nat,type,n,u,v,o){const out=[],cols=Math.ceil(Math.sqrt(n*1.6
 function campRing(nat,n,u,v,o){const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'swords',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
 const HERO={type:'swords',hp:420,atk:15,big:1.18,hero:true,spd:2.5};   /* commanders are mounted: a little quicker than their men */
 const LEADER={hp:170,atk:11,big:1.06};
+/* England's one trebuchet: it sits with the army at (u,v). When England is the AI it holds its ground (never released,
+   never routed or ordered, never counted as a soldier) and shells whatever clump comes within its 16 tiles. */
+function campTreb(u,v){const[x,y]=P(u,v),t=campUnit('eng','treb',x,y,{tag:'treb'});
+ if(AI('eng')){t.hold=true;t.leash=40}return t}
 function campHero(nat,name,u,v){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...HERO,name})}
 function campLeader(nat,name,u,v,extra){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...LEADER,name,...(extra||{})})}
-function campCastle(nat,tx,ty,towers,walls){const t=CAMP.team[nat],b=mkBuilding(t,'tc',tx,ty,true);b.name='Stirling Castle';
+function campCastle(nat,tx,ty,towers,walls){const t=CAMP.team[nat],b=mkBuilding(t,'castle',tx,ty,true);b.name='Stirling Castle';   /* a real 5x5 castle; (tx,ty) is its north corner */
  towers.forEach(([x,y])=>mkBuilding(t,'tower',x,y,true));walls.forEach(([x,y])=>mkBuilding(t,'stonewall',x,y,true));return b}
 /* ---- orders ---- */
 const alive=l=>l.filter(u=>!u.dead);
@@ -3502,9 +3676,9 @@ function campRoutes(){for(const u of units){if(u.dead||!u.route||u.order.type!==
  u.order={type:'amove',x:p[0]+f[0]*0.7,y:p[1]+f[1]*0.7,tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)}}
 /* AI defenders: hold their ground (short leash, short sight) until released */
 function campHold(list){alive(list).forEach(u=>{if(u.team!==1)return;u.hold=true;u.leash=u.brace?1.8:3;u.acq=u.type==='archer'?5.8:3.6})}
-function campRelease(list){alive(list).forEach(u=>{u.hold=false;u.leash=u.hero?6:null;u.acq=u.type==='vill'?4.5:null})}
+function campRelease(list){alive(list).forEach(u=>{if(u.type==='treb')return;u.hold=false;u.leash=u.hero?6:null;u.acq=u.type==='vill'?4.5:null})}
 const tagged=g=>units.filter(u=>!u.dead&&u.tag===g);
-const soldiersOf=nat=>units.filter(u=>!u.dead&&u.nat===nat&&u.type!=='vill');
+const soldiersOf=nat=>units.filter(u=>!u.dead&&u.nat===nat&&u.type!=='vill'&&u.type!=='treb');   /* the trebuchet is not one of the line */
 const heroOf=nat=>CAMP.heroes[nat];
 const heroDead=nat=>!heroOf(nat)||heroOf(nat).dead;
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -3536,12 +3710,13 @@ const MISS=[null,
    return{t:0}});
   this.E=P(c(57)+4.5,57);this.W=P(c(57)-4.5,57);this.S=P(c(57)-6.5,57);this.EB=P(c(57)+10,57);
   this.safe={eng:P(36,57),sco:P(-36,60)};
-  campCastle('eng',29,5,[[33,6],[28,9]],[[29,3],[30,3],[31,3],[32,3],[33,4]]);
+  campCastle('eng',28,4,[[33,6],[28,9]],[[29,3],[30,3],[31,3],[32,3],[33,4]]);
   campWood(-41,50,4,9,24);campWood(-38,76,4,5,14);campWood(-12,92,6,5,14);campWood(30,74,6,6,16);campWood(14,24,5,4,10);campWood(-20,24,6,4,12);
   CAMP.heroes.eng=campHero('eng','Surrey',24,57);
   campLeader('eng','Cressingham',11,57,{tag:'van'});
   campGroup('eng','swords',12,12.5,57,{tag:'van'});campGroup('eng','archer',4,16.5,57,{tag:'van'});
   campGroup('eng','swords',6,22,61,{tag:'main'});campGroup('eng','archer',4,24,52,{tag:'main'});
+  campTreb(12,62);
   CAMP.heroes.sco=campHero('sco','Wallace',-29,55);
   campGroup('sco','swords',12,-26,55,{tag:'craig'});campGroup('sco','archer',6,-32,55,{tag:'craig'});
   campLeader('sco','Andrew Moray',-23,73,{tag:'moray'});campGroup('sco','swords',7,-21.5,73,{tag:'moray'});
@@ -3584,7 +3759,8 @@ const MISS=[null,
    this.phase2?{s:`Hold the far bank with 10 soldiers: ${mmss(90-this.held)} (${this.acrossN||0} there)`,bad:(this.acrossN||0)<10}:{s:'Then hold the far bank for 90 s',sub:1},
    {s:'Surrey must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
  hints:{sco:[{t:'Wait. Let the English vanguard come over the bridge, then strike it while the rest are still across the river.',tg:m=>({w:P(m.c(57),57)})}],
-  eng:[{t:'The bridge is narrow: only a few men can cross at once. Your archers can shoot across the river to cover the crossing.',tg:m=>({w:P(m.c(57),57)})}]}},
+  eng:[{t:'The bridge is narrow: only a few men can cross at once. Your archers can shoot across the river to cover the crossing.',tg:m=>({w:P(m.c(57),57)})},
+   {t:'You have a trebuchet. Select it, then tap an enemy within 16 tiles. It cannot fire up close, and it misses anything that moves, so keep it behind your line.',tg:()=>({grp:tagged('treb')})}]}},
 
 /* 2. Falkirk, 22 July 1298 (English victory) */
 {name:'Falkirk',date:'22 July 1298',place:'Near Falkirk, central Scotland',winner:'eng',
@@ -3609,6 +3785,7 @@ const MISS=[null,
   CAMP.heroes.eng=campHero('eng','Edward I',32,55);
   campGroup('eng','swords',4,30,55,{tag:'guard'});
   campGroup('eng','swords',20,15,55,{tag:'kn'});campGroup('eng','archer',4,24,55,{tag:'arch'});
+  campTreb(8,55);
   if(AI('sco'))campHold([...tagged('sch'),...tagged('sarch'),heroOf('sco')]);
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')]);
   this.safe={eng:P(40,55),sco:P(-30,55)};
@@ -3638,7 +3815,8 @@ const MISS=[null,
   const f=CAMP.scoN-sco;return[{s:`Break the Scottish line (${Math.min(30,f)}/30 fallen)`,ok:f>=30},
    t<60?{s:'Your archers arrive in '+mmss(60-t),sub:1}:{s:'Archers thin the rings; charges cost dear',sub:1},{s:'Supplies last '+mmss(600-t),bad:600-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
  hints:{sco:[{t:'A schiltron standing still is braced: a charge barely hurts it. Arrows still do, so do not stand forever.',tg:()=>({grp:tagged('sch').filter(u=>u.ring===1)})}],
-  eng:[{t:'Charging braced spears is costly. Your archers arrive in a minute: thin the rings first, then charge.',tg:()=>({grp:tagged('kn')})}]}},
+  eng:[{t:'Charging braced spears is costly. Your archers arrive in a minute: thin the rings first, then charge.',tg:()=>({grp:tagged('kn')})},
+   {t:'You have a trebuchet. Select it, then tap an enemy within 16 tiles. It cannot fire up close, and it misses anything that moves, so keep it behind your line.',tg:()=>({grp:tagged('treb')})}]}},
 
 /* 3. Bannockburn, 23-24 June 1314 (Scottish victory) */
 {name:'Bannockburn',date:'23–24 June 1314',place:'The Bannock Burn, south of Stirling Castle',winner:'sco',
@@ -3661,7 +3839,7 @@ const MISS=[null,
    for(let i=0;i<3;i++){const[a,b]=road[i],[c2,d2]=road[i+1],L=Math.hypot(c2-a,d2-b),tt=clamp(((x-a)*(c2-a)+(y-b)*(d2-b))/(L*L),0,1);
     if(Math.hypot(x-(a+(c2-a)*tt),y-(b+(d2-b)*tt))<0.8)return{t:1}}
    return{t:0}});
-  this.castle=campCastle('eng',6,3,[[10,3],[4,7]],[[9,7],[10,7],[11,6],[12,5],[3,4],[3,5]]);this.cz=[this.castle.cx,this.castle.cy];
+  this.castle=campCastle('eng',5,2,[[10,3],[4,7]],[[9,7],[10,7],[11,6],[12,5],[3,4],[3,5]]);this.cz=[this.castle.cx,this.castle.cy];
   for(const[u,v,ru,rv,n]of[[-12,36,4,4,14],[-20,46,4,5,16],[-8,52,3,4,10],[-26,58,5,5,16],[-14,64,4,4,12],[-30,40,3,4,8],[-4,70,4,3,8],[-36,62,4,4,10]])campWood(u,v,ru,rv,n);
   campWood(30,90,6,8,18);campWood(-28,22,4,4,8);
   const at=(x,y)=>[x-y,x+y+1];   /* screen (u,v) of a tile's centre */
@@ -3677,6 +3855,7 @@ const MISS=[null,
   {const[u,v]=at(41,18);campGroup('eng','archer',10,u,v,{tag:'main'})}
   this.route=[[26,17],[16,11],[9.5,8]];
   {const[u,v]=at(42,23);campGroup('eng','swords',4,u,v,{tag:'guard'})}
+  {const[u,v]=at(36,13);campTreb(u,v)}
   this.safe={eng:[51,15],sco:[8,24]};
   if(AI('sco')){campHold([...tagged('div'),heroOf('sco')]);alive([...tagged('div'),heroOf('sco')]).forEach(u=>{u.leash=4;u.acq=u.type==='archer'?5.8:4.5})}
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')])},
@@ -3711,7 +3890,8 @@ const MISS=[null,
   const e=heroOf('eng'),ein=e&&!e.dead&&this.inZone(e);
   return[{s:`Bring Edward and 10 soldiers to the castle (${z}/10${ein?', king there':''})`,ok:ein&&z>=10},{s:'Midsummer in '+mmss(720-t),bad:720-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay the Bruce',sub:1}]},
  hints:{sco:[{t:'The carse is bog: men wading through it move slowly. Meet the English there, and keep them from the castle road.',tg:()=>({w:[36,22]})}],
-  eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})}]}}];
+  eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})},
+   {t:'You have a trebuchet. Select it, then tap an enemy within 16 tiles. It cannot fire up close, and it misses anything that moves, so keep it behind your line.',tg:()=>({grp:tagged('treb')})}]}}];
 
 /* ---- setup, tick, end ---- */
 function campSetup(m,side){
@@ -3721,13 +3901,14 @@ function campSetup(m,side){
  document.body.classList.add('camp');
  res=[{w:0,f:0,g:0,s:0},{w:0,f:0,g:0,s:0}];
  LV=LEVELS[5];
+ AGE[0]=AGE[1]=3;   /* every mission is fought in the Castle Age: set before the armies exist, so England's archers are Longbowmen from the start */
  M.build();recalcPop();
  for(const n of['sco','eng']){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=600}}
- $('plv').textContent=M.name;$('pla').style.display='none';   /* campaign missions are fixed-age: no badge */
+ $('plv').textContent=M.name;{const a=$('pla'),v=$('plv');if(a&&v&&v.parentNode)v.parentNode.insertBefore(a,v.nextSibling)}   /* the age pill (III) sits beside the mission name, in the pill row; there is no age-up button in a mission */
  /* the camera opens on the player's commander */
  const h=heroOf(side);if(h){const c=w2s(h.x,h.y);camX=c[0];camY=c[1];clampCam()}
  campStatus(true)}
-function campKill(t){if(t.type!=='vill')CAMP.fallen[t.team]++;if(t.hero&&!over)setTimeout(campCheck,0)}
+function campKill(t){if(t.type!=='vill'&&t.type!=='treb')CAMP.fallen[t.team]++;if(t.hero&&!over)setTimeout(campCheck,0)}
 function campCheck(){if(!CAMP||over||!started)return;const r=CAMP.M.check(CAMP.t);if(r)campEnd(r[0],r[1])}
 function campTick(){
  if(!CAMP||!started||over)return;
@@ -3882,7 +4063,7 @@ function campMenu(view,side){
 window.PE_CAMP={win:()=>campEnd(true,'(debug) forced win'),lose:()=>campEnd(false,'(debug) forced loss'),
  state:()=>CAMP&&{m:CAMP.m,side:CAMP.side,t:CAMP.t,started,over,units:units.length,mine:units.filter(u=>u.team===0).length,theirs:units.filter(u=>u.team===1).length,
   heroes:Object.fromEntries(Object.entries(CAMP.heroes).map(([k,h])=>[k,h&&{name:h.name,team:h.team,hp:h.hp,dead:!!h.dead}])),fallen:CAMP.fallen.slice(),
-  obj:$('objBox').innerText,unlocked:{sco:campUnlocked('sco'),eng:campUnlocked('eng')}},
+  treb:{...TREB},obj:$('objBox').innerText,unlocked:{sco:campUnlocked('sco'),eng:campUnlocked('eng')}},
  skip:s=>{if(CAMP)CAMP.t+=s},begin:()=>campBegin()};
 
 /* ============ init ============ */
