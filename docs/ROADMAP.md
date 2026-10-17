@@ -32,12 +32,13 @@ step; more civilizations would follow (each side today = a name, a banner and a 
 - **First candidate: the Wars of Scottish Independence (1296–1328).** Scenarios such as Stirling
   Bridge (1297), Falkirk (1298) and Bannockburn (1314), told by a narrator between missions, with
   scripted objectives (hold a bridge, survive a cavalry charge, relieve or take Stirling Castle).
-- **Ages tie-in:** a Feudal Age (mail and surcoats, as in the 1314 concept art in
-  scratchpad/history mock-ups) and a Castle Age (the current plate-limbed units) would let
-  campaigns span eras.
+- **Ages tie-in:** the current game is the Feudal Age (II); the Castle Age (III) adds the castle,
+  pikeman, mounted knight and England's Longbowman upgrade. There is no Age I. Plan and concepts:
+  docs/CASTLE_AGE.md. Stirling Bridge and Falkirk stay Feudal; Bannockburn 1314 is Castle Age.
 - **Cheap civs first:** units are too small on a phone for unique sprites to matter, so a civ = a name +
   a banner + whichever team colour (blue/red sprite set) is free in that match, plus optionally one small
-  AoE-style bonus (one line each, e.g. England: archers +1 range). Unlimited civs for the cost of a flag.
+  AoE-style bonus (one line each). Live: England archers +1 range (+2 as Longbowmen in Castle Age);
+  Scotland men-at-arms +10% speed. Unlimited civs for the cost of a flag.
 - **Home colours:** each civ has a fixed colour (England red, Holy Roman Empire red, Franks blue, Scotland blue);
   when both sides share one, the second side takes an alternate colour (AoE-style player colours).
 - **More than two colours:** today only blue and red sprite sets exist (~37 MB per colour across man-at-arms,
