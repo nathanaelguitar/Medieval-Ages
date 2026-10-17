@@ -1,6 +1,6 @@
 # Castle Age (III): design plan
 
-Status: phase 1 design (2026-10-16). **Build step 1 (age-up, Castle, Longbowmen, `CIV` table) is in `ios/WebGame/index.html` as of 2026-10-17**; steps 2-6 are not. **The campaign moved to the Castle Age on 2026-10-17** (all three missions, real Stirling Castle, one English trebuchet; see "Levels and campaign").
+Status: phase 1 design (2026-10-16). **Build step 1 (age-up, Castle, Longbowmen, `CIV` table) is in `ios/WebGame/index.html` as of 2026-10-17**; steps 2-6 are not. **The campaign moved to the Castle Age on 2026-10-17** (all three missions, real Stirling Castle; see "Levels and campaign").
 Concept art: `art/source/castle_age/`. Review board: `art/out/castle_age/overview.png` (gitignored, so rebuild it with
 `art/source/castle_age/tools/overview.py`).
 
@@ -11,8 +11,8 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 | Age | Era and look | What you have |
 |---|---|---|
 | **Feudal Age (II)**: every game starts here | mail, surcoats, kettle hats (c. 1250-1300) | everything in the game today |
-| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles |
-| *Imperial Age (IV), maybe later* | *full plate* | *trebuchets from the Castle; nothing else decided* | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, scorpion) |
+| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, scorpion) |
+| *Imperial Age (IV), maybe later* | *full plate* | *trebuchets from the Castle; nothing else decided* |
 
 **Advancing to Castle Age (III).** You research it at the Town Center as a queue entry, the same way you train a unit (`b.queue`).
 
@@ -33,7 +33,7 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 - **Skirmish:** levels 1-7 start in the Feudal Age. Levels 8-10 could offer "Start in Castle Age (III)" for both sides.
 - **Campaign (decided 2026-10-17, in the game):** every mission is fought in the **Castle Age (III) for both sides**, because the missions have castles. `campSetup` sets `AGE[0]=AGE[1]=3` before the armies are built, so England's archers are Longbowmen (7.5 range, 55 HP) from the first second and the HUD pill reads III (it sits beside the mission name). There is no age-up in a mission, and no building (the `!CAMP` gates stay).
   - **Stirling Castle is a real `castle` building** (5x5, 4800 HP, 8-tile arrows, the med_castle sprite, red flags for England) instead of a renamed Town Center. In Stirling Bridge it stands at (28,4) and in Bannockburn at (5,2): one tile north-west of the old 3x3, so its centre, the objective zone and the road are unchanged. England owns it in both missions and in both sides' games, so it shoots at Scots who come within 8 tiles.
-  - **England has exactly one trebuchet in each mission**, whether England is the player or the AI (see the next section). It is campaign-only; nothing trains it yet.
+  - **No trebuchet in the campaign** (user, 2026-10-17). One was added and removed the same day: Warwolf was at the 1304 siege of Stirling Castle, not at any of these three battles. The trebuchet code stays in the game, unused, for the Imperial Age.
   - Scripted armies can still include knights, because scripted units ignore the age. The campaign currently stands in men-at-arms for knights (the `HERO`/`LEADER` overrides) and for schiltron spearmen (`brace:true`). Phases 1 and 3 replace them with the real units.
 
 ## The Castle
@@ -145,7 +145,7 @@ A Castle Age (III) building that trains **rams, mangonels and scorpions**. It gi
 Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop).
 
 - A trebuchet would be the one engine that outranges the Castle: range about 16, with pack/unpack (it can't move while set up and can't fire while packed), huge damage vs buildings, near-useless vs units.
-- Campaign missions script trebuchets earlier (scripted units ignore the age): **England has one in each of the three missions** (`DEFS.treb`, `campTreb()`). For now it is campaign-only; when the Imperial Age arrives, training it at the Castle is a `cost`/`t` and a button, since the stats are already in `DEFS`.
+- **The code already exists, unused** (`DEFS.treb`, `campTreb()`, the stone projectile, `drawTreb`). It was in the campaign briefly on 2026-10-17 and the user removed it (no trebuchet at the three battles). When the Imperial Age arrives, training it at the Castle is a `cost`/`t` and a button, since the stats are already in `DEFS`.
   - **Stats:** 150 HP, speed 0.8, range 16 tiles, minimum range 4, one shot every 8 s. The stone is lobbed to a ground point (it does not home, so a walking unit leaves the marked ring and is missed), with splash radius 1.3: 40 to a unit at the centre (60% at the rim), x4 to a building (160), half to its own side. Arrows do full damage to it, and it cannot attack in melee, so men-at-arms and knights are its answer.
   - **Behaviour:** an AI trebuchet holds the spot where it was placed, picks the clump with the most enemies in a splash (never one near its own men), drops targets that leave its range instead of walking after them, and backs away from anything inside 4 tiles. When it hurts held AI troops, the nearest six of them sally against it (once per 12 s), so a trebuchet cannot shell a held line for free. A player's trebuchet is a normal unit with attack orders, and fires at the best clump in range on its own when idle.
   - **Art:** drawn on the canvas for now (`drawTreb`): a wooden A-frame, beam, counterweight box and sling, about twice a soldier's height, with the team pennon and a band of team cloth on the counterweight. The arm swings 190 degrees in 0.9 s and is winched back during the reload. No Codex image: the castle sprite's image came from a manual Codex paste, with no script in `tools/`. A baked sprite pair can replace it later.

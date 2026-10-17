@@ -524,7 +524,7 @@ const DEFS={
  market:{name:'Market',hp:450,size:2,hh:30,t:14,cost:{w:100}},
  castle:{name:'Castle',hp:4800,size:5,hh:96,t:75,garrison:15,cost:{w:200,s:650},minAge:3,range:64,atk:11,cdr:2,arrows:2,pop:10},   /* range is squared tiles: 64 = 8 tiles (tower 30 = 5.5, Town Center 36 = 6) */
  treb:{name:'Trebuchet',hp:150,atk:40,rng:16,minRng:4,cdr:8,spd:0.8,ranged:true,siege:true,splash:1.3,bld:4,cost:{w:200,g:150},t:30,campOnly:true},
- /* Trebuchet: campaign-only for now (England gets exactly one in each mission); nothing trains it. In the Imperial Age (IV) the Castle will
+ /* Trebuchet: not placed anywhere yet (the user removed it from the campaign, 2026-10-17); nothing trains it. In the Imperial Age (IV) the Castle will
     (docs/CASTLE_AGE.md). rng 16 and minRng 4 are tiles, atk is the splash damage to a unit, bld the multiplier against buildings.
     TODO: pack/unpack (it fires only while set up and moves only packed). */
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
@@ -3716,7 +3716,6 @@ const MISS=[null,
   campLeader('eng','Cressingham',11,57,{tag:'van'});
   campGroup('eng','swords',12,12.5,57,{tag:'van'});campGroup('eng','archer',4,16.5,57,{tag:'van'});
   campGroup('eng','swords',6,22,61,{tag:'main'});campGroup('eng','archer',4,24,52,{tag:'main'});
-  campTreb(12,62);
   CAMP.heroes.sco=campHero('sco','Wallace',-29,55);
   campGroup('sco','swords',12,-26,55,{tag:'craig'});campGroup('sco','archer',6,-32,55,{tag:'craig'});
   campLeader('sco','Andrew Moray',-23,73,{tag:'moray'});campGroup('sco','swords',7,-21.5,73,{tag:'moray'});
@@ -3759,8 +3758,7 @@ const MISS=[null,
    this.phase2?{s:`Hold the far bank with 10 soldiers: ${mmss(90-this.held)} (${this.acrossN||0} there)`,bad:(this.acrossN||0)<10}:{s:'Then hold the far bank for 90 s',sub:1},
    {s:'Surrey must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
  hints:{sco:[{t:'Wait. Let the English vanguard come over the bridge, then strike it while the rest are still across the river.',tg:m=>({w:P(m.c(57),57)})}],
-  eng:[{t:'The bridge is narrow: only a few men can cross at once. Your archers can shoot across the river to cover the crossing.',tg:m=>({w:P(m.c(57),57)})},
-   {t:'You have a trebuchet. Select it, then tap an enemy within 16 tiles. It cannot fire up close, and it misses anything that moves, so keep it behind your line.',tg:()=>({grp:tagged('treb')})}]}},
+  eng:[{t:'The bridge is narrow: only a few men can cross at once. Your archers can shoot across the river to cover the crossing.',tg:m=>({w:P(m.c(57),57)})}]}},
 
 /* 2. Falkirk, 22 July 1298 (English victory) */
 {name:'Falkirk',date:'22 July 1298',place:'Near Falkirk, central Scotland',winner:'eng',
@@ -3785,7 +3783,6 @@ const MISS=[null,
   CAMP.heroes.eng=campHero('eng','Edward I',32,55);
   campGroup('eng','swords',4,30,55,{tag:'guard'});
   campGroup('eng','swords',20,15,55,{tag:'kn'});campGroup('eng','archer',4,24,55,{tag:'arch'});
-  campTreb(8,55);
   if(AI('sco'))campHold([...tagged('sch'),...tagged('sarch'),heroOf('sco')]);
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')]);
   this.safe={eng:P(40,55),sco:P(-30,55)};
@@ -3815,8 +3812,7 @@ const MISS=[null,
   const f=CAMP.scoN-sco;return[{s:`Break the Scottish line (${Math.min(30,f)}/30 fallen)`,ok:f>=30},
    t<60?{s:'Your archers arrive in '+mmss(60-t),sub:1}:{s:'Archers thin the rings; charges cost dear',sub:1},{s:'Supplies last '+mmss(600-t),bad:600-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
  hints:{sco:[{t:'A schiltron standing still is braced: a charge barely hurts it. Arrows still do, so do not stand forever.',tg:()=>({grp:tagged('sch').filter(u=>u.ring===1)})}],
-  eng:[{t:'Charging braced spears is costly. Your archers arrive in a minute: thin the rings first, then charge.',tg:()=>({grp:tagged('kn')})},
-   {t:'You have a trebuchet. Select it, then tap an enemy within 16 tiles. It cannot fire up close, and it misses anything that moves, so keep it behind your line.',tg:()=>({grp:tagged('treb')})}]}},
+  eng:[{t:'Charging braced spears is costly. Your archers arrive in a minute: thin the rings first, then charge.',tg:()=>({grp:tagged('kn')})}]}},
 
 /* 3. Bannockburn, 23-24 June 1314 (Scottish victory) */
 {name:'Bannockburn',date:'23–24 June 1314',place:'The Bannock Burn, south of Stirling Castle',winner:'sco',
@@ -3855,7 +3851,6 @@ const MISS=[null,
   {const[u,v]=at(41,18);campGroup('eng','archer',10,u,v,{tag:'main'})}
   this.route=[[26,17],[16,11],[9.5,8]];
   {const[u,v]=at(42,23);campGroup('eng','swords',4,u,v,{tag:'guard'})}
-  {const[u,v]=at(36,13);campTreb(u,v)}
   this.safe={eng:[51,15],sco:[8,24]};
   if(AI('sco')){campHold([...tagged('div'),heroOf('sco')]);alive([...tagged('div'),heroOf('sco')]).forEach(u=>{u.leash=4;u.acq=u.type==='archer'?5.8:4.5})}
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')])},
@@ -3890,8 +3885,7 @@ const MISS=[null,
   const e=heroOf('eng'),ein=e&&!e.dead&&this.inZone(e);
   return[{s:`Bring Edward and 10 soldiers to the castle (${z}/10${ein?', king there':''})`,ok:ein&&z>=10},{s:'Midsummer in '+mmss(720-t),bad:720-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay the Bruce',sub:1}]},
  hints:{sco:[{t:'The carse is bog: men wading through it move slowly. Meet the English there, and keep them from the castle road.',tg:()=>({w:[36,22]})}],
-  eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})},
-   {t:'You have a trebuchet. Select it, then tap an enemy within 16 tiles. It cannot fire up close, and it misses anything that moves, so keep it behind your line.',tg:()=>({grp:tagged('treb')})}]}}];
+  eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})}]}}];
 
 /* ---- setup, tick, end ---- */
 function campSetup(m,side){
