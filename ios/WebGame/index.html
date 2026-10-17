@@ -3675,14 +3675,15 @@ function campGroup(nat,type,n,u,v,o){const out=[],cols=Math.ceil(Math.sqrt(n*1.6
  return out}
 /* a schiltron: a ring of pikemen facing out (they brace by trade: see damage()) */
 function campRing(nat,n,u,v,o){const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'pike',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
-const HERO={type:'swords',hp:420,atk:15,big:1.18,hero:true,spd:2.5,mounted:true};   /* commanders are mounted: a little quicker than their men,
-   and braced pikes treat them as horsemen (mounted: x0.35, as against knights) until the real knight arrives (step 4) */
+const HERO={type:'swords',hp:420,atk:15,big:1.18,hero:true,spd:2.5};   /* a commander: a man-at-arms hero, a little quicker than his men.
+   Wallace fought on foot and stays a foot hero (user, 2026-10-17). Mounted commanders add {mounted:true}: braced pikes treat
+   them as horsemen (x0.35, as against knights) until the real knight arrives (step 4) */
 const LEADER={hp:170,atk:11,big:1.06};
 /* England's one trebuchet: it sits with the army at (u,v). When England is the AI it holds its ground (never released,
    never routed or ordered, never counted as a soldier) and shells whatever clump comes within its 16 tiles. */
 function campTreb(u,v){const[x,y]=P(u,v),t=campUnit('eng','treb',x,y,{tag:'treb'});
  if(AI('eng')){t.hold=true;t.leash=40}return t}
-function campHero(nat,name,u,v){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...HERO,name})}
+function campHero(nat,name,u,v,mounted){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...HERO,name,...(mounted?{mounted:true}:{})})}
 function campLeader(nat,name,u,v,extra){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...LEADER,name,...(extra||{})})}
 function campCastle(nat,tx,ty,towers,walls){const t=CAMP.team[nat],b=mkBuilding(t,'castle',tx,ty,true);b.name='Stirling Castle';   /* a real 5x5 castle; (tx,ty) is its north corner */
  towers.forEach(([x,y])=>mkBuilding(t,'tower',x,y,true));walls.forEach(([x,y])=>mkBuilding(t,'stonewall',x,y,true));return b}
@@ -3733,7 +3734,7 @@ const MISS=[null,
   this.safe={eng:P(36,57),sco:P(-36,60)};
   campCastle('eng',28,4,[[33,6],[28,9]],[[29,3],[30,3],[31,3],[32,3],[33,4]]);
   campWood(-41,50,4,9,24);campWood(-38,76,4,5,14);campWood(-12,92,6,5,14);campWood(30,74,6,6,16);campWood(14,24,5,4,10);campWood(-20,24,6,4,12);
-  CAMP.heroes.eng=campHero('eng','Surrey',24,57);
+  CAMP.heroes.eng=campHero('eng','Surrey',24,57,true);
   campLeader('eng','Cressingham',11,57,{tag:'van'});
   campGroup('eng','swords',12,12.5,57,{tag:'van'});campGroup('eng','archer',4,16.5,57,{tag:'van'});
   campGroup('eng','swords',6,22,61,{tag:'main'});campGroup('eng','archer',4,24,52,{tag:'main'});
@@ -3801,7 +3802,7 @@ const MISS=[null,
   rings.forEach(([u,v],i)=>campRing('sco',8,u,v,{tag:'sch',ring:i}));
   [[-16,45.5],[-17.5,55],[-16,64.5]].forEach(([u,v])=>campGroup('sco','archer',3,u-1,v,{tag:'sarch'}));
   CAMP.heroes.sco=campHero('sco','Wallace',-21,55);heroOf('sco').brace=true;
-  CAMP.heroes.eng=campHero('eng','Edward I',32,55);
+  CAMP.heroes.eng=campHero('eng','Edward I',32,55,true);
   campGroup('eng','swords',4,30,55,{tag:'guard'});
   campGroup('eng','swords',20,15,55,{tag:'kn',mounted:true});   /* knights, stood in by men-at-arms until step 4 */
   campGroup('eng','archer',4,24,55,{tag:'arch'});
@@ -3861,12 +3862,12 @@ const MISS=[null,
   for(const[u,v,ru,rv,n]of[[-12,36,4,4,14],[-20,46,4,5,16],[-8,52,3,4,10],[-26,58,5,5,16],[-14,64,4,4,12],[-30,40,3,4,8],[-4,70,4,3,8],[-36,62,4,4,10]])campWood(u,v,ru,rv,n);
   campWood(30,90,6,8,18);campWood(-28,22,4,4,8);
   const at=(x,y)=>[x-y,x+y+1];   /* screen (u,v) of a tile's centre */
-  {const[u,v]=at(20,19);CAMP.heroes.sco=campHero('sco','The Bruce',u,v)}
+  {const[u,v]=at(20,19);CAMP.heroes.sco=campHero('sco','The Bruce',u,v,true)}
   {const[u,v]=at(21,20);campGroup('sco','pike',8,u,v,{tag:'div'})}   /* the Scottish divisions are pike schiltrons */
   {const[u,v]=at(15,11);campLeader('sco','Randolph',u-2,v,{tag:'div'});campGroup('sco','pike',8,u,v,{tag:'div'})}
   {const[u,v]=at(22,27);campLeader('sco','Edward Bruce',u-2,v,{tag:'div'});campGroup('sco','pike',8,u,v,{tag:'div'})}
   {const[u,v]=at(14,23);campLeader('sco','Douglas',u-2,v,{tag:'div'});campGroup('sco','pike',6,u,v,{tag:'div'});campGroup('sco','archer',4,u-4,v+2,{tag:'div'})}
-  {const[u,v]=at(40,22);CAMP.heroes.eng=campHero('eng','Edward II',u,v)}
+  {const[u,v]=at(40,22);CAMP.heroes.eng=campHero('eng','Edward II',u,v,true)}
   {const[u,v]=at(31,20);campLeader('eng','Henry de Bohun',u,v,{tag:'bohun',hp:190,atk:12,mounted:true})}
   {const[u,v]=at(33,17);campGroup('eng','swords',10,u,v,{tag:'van',mounted:true})}   /* the English horse */
   {const[u,v]=at(37,26);campGroup('eng','swords',14,u,v,{tag:'main'})}
