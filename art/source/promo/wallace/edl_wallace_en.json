@@ -1,0 +1,519 @@
+{
+ "amb_db": -90,
+ "crf": 18,
+ "music": {
+  "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/en/work/bed.wav",
+  "start": 0,
+  "db": 5.3,
+  "fade_in": 0.02,
+  "fade_out": 0.05,
+  "tail": 0.0
+ },
+ "shots": [
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_hook.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.8,
+   "dur": 2.0333
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_face.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.62,
+   "dur": 7.7333
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_lanark.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.824,
+   "dur": 6.2
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/e_bridge.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.675,
+   "dur": 7.5667
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_charge.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "dur": 1.6333
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_knight.mp4",
+   "in": 0.2,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.8,
+   "dur": 4.2667
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/e_archers.mp4",
+   "in": 0.1,
+   "grade": "default",
+   "amb": -90,
+   "dur": 3.7333
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/e_arrows.mp4",
+   "in": 0.2,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 1.6
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_forest.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 2.6667
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/gen/w_capture.mp4",
+   "in": 0.2,
+   "grade": "default",
+   "amb": -90,
+   "dur": 3.2
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/en/work/w_london2_crop.mp4",
+   "in": 0.0,
+   "speed": 0.77,
+   "grade": "default",
+   "amb": -90,
+   "dur": 6.6333
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/en/work/black.mp4",
+   "in": 0.0,
+   "grade": "none",
+   "amb": -90,
+   "dur": 2.6667
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/gen/s_banner.mp4",
+   "in": 0.0,
+   "speed": 0.8,
+   "grade": "default",
+   "amb": -90,
+   "dur": 4.6
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/clips/bridge.mp4",
+   "in": 1.0,
+   "grade": "game",
+   "amb": -90,
+   "z0": 1.0,
+   "z1": 1.04,
+   "dur": 3.2
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/clips/charge.mp4",
+   "in": 0.0,
+   "grade": "game",
+   "amb": -90,
+   "z0": 1.0,
+   "z1": 1.05,
+   "dur": 1.6
+  },
+  {
+   "title": {
+    "bg": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/end_bg.jpg",
+    "text": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/end_text.png",
+    "soon": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/end_cta.png",
+    "dur": 5.333,
+    "text_at": 0.5,
+    "soon_at": 1.3
+   },
+   "xf": 0.4,
+   "xfk": "fadeblack"
+  }
+ ],
+ "overlays": [
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/hook.png",
+   "at": 0.12,
+   "dur": 1.863,
+   "fade": 0
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/myth_1.png",
+   "at": 3.467,
+   "dur": 1.113,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/myth_2.png",
+   "at": 4.579,
+   "dur": 1.006,
+   "fade": 0
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/myth_3.png",
+   "at": 5.585,
+   "dur": 4.082,
+   "fade": 0
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_lanark.png",
+   "at": 9.967,
+   "dur": 5.95,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_bridge.png",
+   "at": 16.167,
+   "dur": 8.95,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_falkirk.png",
+   "at": 29.633,
+   "dur": 5.083,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_capture.png",
+   "at": 37.633,
+   "dur": 2.95,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_london.png",
+   "at": 40.833,
+   "dur": 6.383,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_bannock.png",
+   "at": 50.133,
+   "dur": 4.35,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/tag_gameplay.png",
+   "at": 54.533,
+   "dur": 4.8,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l1.png",
+   "at": 2.033,
+   "dur": 1.384,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l2a.png",
+   "at": 6.748,
+   "dur": 1.285,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l2b.png",
+   "at": 8.093,
+   "dur": 1.663,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l3a.png",
+   "at": 9.816,
+   "dur": 4.36,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l3b.png",
+   "at": 14.236,
+   "dur": 1.663,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l4a.png",
+   "at": 15.967,
+   "dur": 3.663,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l4b.png",
+   "at": 19.69,
+   "dur": 3.072,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l5.png",
+   "at": 22.822,
+   "dur": 1.653,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l6a.png",
+   "at": 25.375,
+   "dur": 1.347,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l6b.png",
+   "at": 26.782,
+   "dur": 2.52,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l7a.png",
+   "at": 29.433,
+   "dur": 1.802,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l7b.png",
+   "at": 31.295,
+   "dur": 3.211,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l8a.png",
+   "at": 34.906,
+   "dur": 2.376,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l8b.png",
+   "at": 37.433,
+   "dur": 3.2,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l9a.png",
+   "at": 40.799,
+   "dur": 0.765,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l9b.png",
+   "at": 41.624,
+   "dur": 5.643,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l10.png",
+   "at": 47.425,
+   "dur": 2.466,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l11.png",
+   "at": 50.091,
+   "dur": 4.442,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/sub_l12.png",
+   "at": 54.706,
+   "dur": 3.889,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/text_en/note_menteith.png",
+   "at": 37.592,
+   "dur": 3.041,
+   "fade": 0.1
+  }
+ ],
+ "sfx": [
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 0.0,
+   "db": -14.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 0.05,
+   "db": -3.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 0.1,
+   "db": -5.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 2.033,
+   "db": -13.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/fire_embers.wav",
+   "at": 9.767,
+   "db": -11.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/sword_draw.wav",
+   "at": 10.167,
+   "db": -10.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/hooves_walk.wav",
+   "at": 15.967,
+   "db": -10.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/army_march.wav",
+   "at": 15.967,
+   "db": -14.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 23.548,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 23.598,
+   "db": -4.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/march.wav",
+   "at": 23.598,
+   "db": -5.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/army_march.wav",
+   "at": 23.548,
+   "db": -9.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 25.167,
+   "db": -18.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 30.033,
+   "db": -3.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 33.267,
+   "db": -4.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/rain_heavy.wav",
+   "at": 34.767,
+   "db": -11.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/rain_heavy.wav",
+   "at": 37.433,
+   "db": -13.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/sword_draw.wav",
+   "at": 37.733,
+   "db": -11.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 40.833,
+   "db": -13.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/village_dusk.wav",
+   "at": 40.633,
+   "db": -14.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/en/work/bell.wav",
+   "at": 47.317,
+   "db": -2.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 49.933,
+   "db": -15.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 50.833,
+   "db": -9.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/army_march.wav",
+   "at": 54.533,
+   "db": -14.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l0.wav",
+   "at": 0.35,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l1.wav",
+   "at": 2.128,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l2.wav",
+   "at": 6.848,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l3.wav",
+   "at": 9.916,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l4.wav",
+   "at": 16.059,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l5.wav",
+   "at": 22.922,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l6.wav",
+   "at": 25.475,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l7.wav",
+   "at": 29.462,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l8.wav",
+   "at": 35.006,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l9.wav",
+   "at": 40.899,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l10.wav",
+   "at": 47.525,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l11.wav",
+   "at": 50.191,
+   "db": 4.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/wallace/vox_en/pick/l12.wav",
+   "at": 54.806,
+   "db": 4.3
+  }
+ ]
+}
