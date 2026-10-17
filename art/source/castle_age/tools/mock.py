@@ -1,3 +1,6 @@
+# Castle mockup capture (scratch tool). Run from a scratch dir holding a COPY of ios/WebGame/ (as ./WebGame, with
+# med_castle.png + med_castle_red.png added to its sprites/) and med_castle.json; adjust CH (Mac Chromium headless shell).
+# usage: SIZE=5 python mock.py <outdir>   -- injects the castle at capture time; index.html is never edited.
 import os, sys, json
 sys.path.insert(0, os.path.expanduser('~/Documents/Python/Medieval-Ages/art/source/promo'))
 from playwright.sync_api import sync_playwright

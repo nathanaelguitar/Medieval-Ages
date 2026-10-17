@@ -34,4 +34,4 @@ g.alpha_composite(b, (0, COL // 2 - b.height // 2 - 60)); g.alpha_composite(r, (
 img.paste(g, (x0, y0), g)
 d.text((x0, y0 + COL + 10), 'Castle sprite · team colour', font=fH, fill=TXT)
 d.text((x0, y0 + COL + 58), 'Blue (Scotland) / red (England) via flag mask', font=fS, fill=DIM)
-out = R + '/art/out/castle_age/overview.png'; img.save(out); print(out, img.size)
+out = R + '/art/out/castle_age/overview.png'; img.save(out); img.save(out[:-4] + '.jpg', quality=90); print(out, img.size)

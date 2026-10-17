@@ -138,11 +138,13 @@ Castle Age could also change how existing units look, for example plate limbs an
   - Converting the existing red sets to masks saves about 22 MB (37 MB of red becomes about 15 MB of masks).
   - Net: about +3 MB, so the app stays around 140 MB, and there can be any number of colours (civs with home colours, alternates when two civs share one).
 - **Tinting with no `getImageData`** (file:// taints every canvas on the phone):
-  1. In an offscreen canvas, draw the mask.
-  2. Set `source-in` and fill the team colour.
-  3. Over the base, `multiply` that layer, then apply `destination-in` with the base's alpha.
+  1. In an offscreen canvas, draw the base frame.
+  2. In a second canvas, draw the mask, set `source-in` and fill the team colour.
+  3. Draw that layer over the base with `globalCompositeOperation = 'color'`. That keeps the base's lightness and takes hue and saturation from the team colour. Where the mask is empty, the base is unchanged.
   4. Cache the result per frame and colour, lazily, with an LRU cap.
-  - Bake the base with **neutral light-grey cloth**, not blue, so that multiply gives clean colours.
+  - This works on the **existing blue sets as they are**, with no re-bake. It is the canvas equivalent of `tools/tint.py`, which made `med_castle_red.png`. That is why the red sets can become masks.
+  - Use `'color'`, not `multiply`: multiply over blue cloth gives near-black.
+  - **Verify `'color'` in WebKit against the file:// page** (the Spark WebKit test) before relying on it. Chromium passing is not enough.
   - Each concept sheet already marks the tint areas as flat blue: surcoat, caparison, shield, pennon, tabard.
 
 ## Build order (each step playable)
