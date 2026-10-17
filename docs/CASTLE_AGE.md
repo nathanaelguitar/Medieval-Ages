@@ -1,6 +1,6 @@
 # Castle Age (III): design plan
 
-Status: phase 1, design and concept art only (2026-10-16). Nothing here is in `ios/WebGame/index.html` yet.
+Status: phase 1 design (2026-10-16). **Build step 1 (age-up, Castle, Longbowmen, `CIV` table) is in `ios/WebGame/index.html` as of 2026-10-17**; steps 2-6 are not.
 Concept art: `art/source/castle_age/`. Review board: `art/out/castle_age/overview.png` (gitignored, so rebuild it with
 `art/source/castle_age/tools/overview.py`).
 
