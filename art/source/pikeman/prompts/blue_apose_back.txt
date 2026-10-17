@@ -1,0 +1,4 @@
+
+VIEW: BACK, the man faces directly AWAY from the camera (we see his back, the back of the helmet and the back of the tabard; no face). The buckler hangs on HIS LEFT hip, which is on the LEFT side of this image when seen from behind; the knife on his right hip appears on the RIGHT side of the image. Tabard colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_back.png
+When done, print the file path.

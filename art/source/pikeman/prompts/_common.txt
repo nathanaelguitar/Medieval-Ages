@@ -1,0 +1,12 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the pikeman TURNTABLE sheet (the look), the SECOND is the A-POSE reference (pose, framing, background, render style only; ignore its clothing, quiver and colours).
+
+SUBJECT (the pikeman from the attached TURNTABLE sheet, same man, same kit): a Scottish schiltron pikeman, about 1298-1314. Steel kettle hat (chapel de fer, wide brim) over a mail coif; a padded quilted aketon in natural off-white linen; a short mail shirt (haubergeon) over it with MAIL SLEEVES to the elbow and the quilted linen sleeves showing below; over the mail a short SLEEVELESS tabard in PLAIN SOLID ROYAL BLUE, front and back, reaching mid-thigh, with a frayed natural linen hem of the aketon showing under it; a brown leather belt with a long knife (dagger) on the right hip and a SMALL ROUND WOODEN BUCKLER (about 30 cm, iron boss) hanging on the LEFT hip; brown leather gloves; dark brown-grey wool hose; brown leather short boots / turnshoes. A short dark beard. Weathered, used, muddy materials.
+
+The pike is NOT in this image: BOTH HANDS ARE EMPTY, open, fingers relaxed. No spear, no weapon in hand, no shield on the arm, no bow, no quiver, no cape, no cloak.
+
+POSE AND FRAMING (match the attached A-POSE reference image exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the helmet to the soles of the boots, centred, the same size and position in the frame as the reference, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the reference.
+
+TEAM COLOUR: the tabard is the ONLY coloured cloth, a PLAIN SOLID FLAT colour with no heraldry, no lion, no griffin, no cross, no saltire, no stripes, no quartering, no pattern, no trim. Everything else (steel, mail, linen, leather, wood, wool) is neutral and contains no blue and no red.
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery.

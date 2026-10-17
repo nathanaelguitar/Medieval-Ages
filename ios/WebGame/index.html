@@ -477,6 +477,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 
 <script src="sprites/manifest_man_at_arms.js"></script>
 <script src="sprites/manifest_archer.js"></script>
+<script src="sprites/manifest_pike.js"></script>
 <script src="sprites/manifest_villager_m.js"></script>
 <script src="sprites/manifest_villager_f.js"></script>
 <script src="sprites/manifest_buildings.js"></script>
@@ -511,6 +512,7 @@ const DEFS={
  vill:{name:'Villager',hp:40,atk:3,rng:1.05,cdr:1.1,spd:2.4,cost:{f:50},t:12},
  swords:{name:'Man-at-Arms',hp:95,atk:9,rng:1.1,cdr:1.0,spd:2.1,cost:{f:60,g:20},t:9},
  archer:{name:'Archer',hp:50,atk:6,rng:5.5,cdr:1.5,spd:2.25,ranged:true,cost:{w:40,g:30},t:9},
+ pike:{name:'Pikeman',hp:80,atk:6,rng:1.6,cdr:1.3,spd:2.0,cost:{f:45,w:25},t:8,minAge:3},   /* Barracks, Castle Age (III); rng 1.6 = reach, the second rank strikes over the first; braces (braced()) */
  house:{name:'House',hp:250,size:2,hh:26,t:10,cost:{w:30},pop:5},
  farm:{name:'Farm',hp:120,size:2,hh:9,t:12,cost:{w:60}},
  barracks:{name:'Barracks',hp:550,size:3,hh:40,t:16,cost:{w:125}},
@@ -538,10 +540,14 @@ const AGE=[2,2];
    Scotland (blue): infTypes lists the unit types that move infSpd times faster. */
 const CIV={
  red:{archerRng:[1,2],archerHp:[0,5],archerName:['Archer','Longbowman']},
- blue:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords']]}};
+ blue:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']]}};
 function civ(team,k,def){const c=CIV[TEAM_COL[team]],a=c&&c[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[type].name}
+/* Bonus damage by attacker type, then target type (no armour classes): pikes x3 against knights, archers
+   (England's Longbowmen are archers) x1.5 against pikes, knights x1.5 against archers. The knight entry waits
+   for Castle Age step 4 (docs/CASTLE_AGE.md). Applied in damage() before the brace check. */
+const BONUS={pike:{knight:3},archer:{pike:1.5},knight:{archer:1.5}};
 /* Buildings that shoot: Town Center, Guard Tower and Castle. */
 const SHOOTS={tc:1,tower:1,castle:1};
 const shootR2=b=>DEFS[b.type].range||36;
@@ -561,6 +567,7 @@ const ICON={
  vill:'<svg viewBox="0 0 20 20"><circle cx="10" cy="5.4" r="2.6" fill="#e8e2d2"/><path d="M4.6 16.6c0-3.4 2.4-5.4 5.4-5.4s5.4 2 5.4 5.4z" fill="#e8e2d2"/></svg>',
  treb:'<svg viewBox="0 0 20 20"><path d="M3 17h14M6 17 10 5l4 12" stroke="#c89b52" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 3 5 12" stroke="#e8e2d2" stroke-width="1.9" stroke-linecap="round"/><rect x="3" y="11.5" width="4" height="4" fill="#8a9098" stroke="#e8e2d2" stroke-width=".8"/></svg>',
  swords:'<svg viewBox="0 0 20 20"><path d="M16.5 3.5 8 12" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.4 10.4l3.2 3.2" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.6 14.6l-2.4 2.4" stroke="#c89b52" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ pike:'<svg viewBox="0 0 20 20"><path d="M3.5 18.5 14.6 5.4" stroke="#c89b52" stroke-width="1.9" stroke-linecap="round"/><path d="M14 6.1 17.6 1.9 16.4 7.4z" fill="#e8e2d2" stroke="#e8e2d2" stroke-width=".8" stroke-linejoin="round"/></svg>',
  archer:'<svg viewBox="0 0 20 20"><path d="M6 3c5 2 5 12 0 14" stroke="#e8e2d2" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M6 3v14" stroke="#e8e2d2" stroke-width="1"/><path d="M4 10h11m0 0-2.5-2M15 10l-2.5 2" stroke="#e8e2d2" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
  house:'<svg viewBox="0 0 20 20"><path d="M3 10 10 3.5 17 10v7H3z" fill="#e8e2d2"/><rect x="8.4" y="12" width="3.2" height="5" fill="#5b4a33"/></svg>',
  mill:'<svg viewBox="0 0 20 20"><circle cx="10" cy="8.5" r="5" fill="#e8e2d2"/><circle cx="10" cy="8.5" r="1.5" fill="#5b4a33"/><path d="M10 3.5v10M5 8.5h10" stroke="#5b4a33" stroke-width="1.2"/><path d="M6 16.5h8l-1.6-3H7.6z" fill="#c89b52"/></svg>',
@@ -612,7 +619,7 @@ const keys=new Set();
    only): Q economic, W military. Market: sell on the top row, buy below. */
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
- barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',ungarrison:'G',back:'Esc'};
+ barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',ungarrison:'G',back:'Esc'};
 const ECO=['house','mill','mine','woodyard','farm','market'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
 let bPage=null;   /* desktop build page open on the bar: null (villager root), 'eco' or 'mil' */
@@ -1155,7 +1162,12 @@ function damage(t,amt,fromTeam,src){
   const reach=leash(t)+urng(t);
   if(o.type==='idle'&&dist2(t.x,t.y,src.x,src.y)<=reach*reach){t.order={type:'attack',target:src,auto:true,ax:t.x,ay:t.y};t.path=null;t.nT=0}
   else if(o.type==='amove'&&(!o.tgt||o.tgt.dead||o.tgt.kind==='bld'))o.tgt=src}
- if(t.brace&&src&&src.kind==='unit'&&!DEFS[src.type].ranged&&braced(t))amt*=0.35;
+ if(src&&src.kind==='unit'){const bt=BONUS[src.type];if(bt&&bt[t.type])amt*=bt[t.type]}
+ /* Brace: three or more friends within 3 tiles, standing still, blunt a melee blow. A pikeman braces by
+    trade: x0.35 against knights (and the campaign's mounted stand-ins, u.mounted), x0.75 against foot, so
+    men-at-arms still beat a schiltron. Campaign units flagged brace:true keep the flat x0.35. */
+ if((t.brace||t.type==='pike')&&src&&src.kind==='unit'&&!DEFS[src.type].ranged&&braced(t))
+  amt*=t.type!=='pike'||src.type==='knight'||src.mounted?0.35:0.75;
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
@@ -1513,6 +1525,7 @@ function ageBanner(){
  sfx('horn');setTimeout(()=>sfx('done'),380);setTimeout(()=>{sfx('horn');sfx('done')},900)}
 function tryQueue(b,type){const d=DEFS[type];
  if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast('The Town Center is busy advancing to the Castle Age');sfx('no')}return}
+ if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast('Needs the Castle Age');sfx('no')}return}
  if(b.queue.length>=5){if(b.team===0){toast('Queue is full');sfx('no')}return}
  if(!canAfford(b.team,d.cost)){if(b.team===0){toast('Not enough resources');sfx('no')}return}
  pay(b.team,d.cost);b.queue.push({type,t:0,total:d.t});if(b.team===0)sfx('ok')}
@@ -2131,7 +2144,8 @@ function refreshPanel(force){
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:'Sell 100 '+RESLABEL[k]+' for '+mktSell(k)+' gold',s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
    for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
-  if(counts.barracks)acts.push({l:'Man-at-Arms',s:'Man-at-Arms',c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1})}
+  if(counts.barracks)acts.push({l:'Man-at-Arms',s:'Man-at-Arms',c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
+  if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1})}
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -2319,7 +2333,7 @@ const KEYMAP=()=>[
  ['#','Command grid · AoE2 positions'],
  ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market'],
  ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Palisade <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle (Castle Age) · <kbd>T</kbd> Garrison'],
- ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
+ ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
  ['#','Game'],
  ['Pause','<kbd>F3</kbd> or <kbd>P</kbd> pause · <kbd>F10</kbd> menu · <kbd>?</kbd> this card'],
  ['Esc','Closes the menu, cancels a placement, leaves a build page, then deselects'],
@@ -2428,7 +2442,7 @@ function buildingSprite(b){
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
    view. The heading is the unit's screen-space direction of travel (or towards its target while
    fighting); DIR_UNIT names the baked set per unit type and the colour per team. */
-const DIR_UNIT={swords:'man_at_arms',archer:'archer',vill:'villager'};
+const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',vill:'villager'};
 /* Baked set for a unit: villagers come as a man and a woman sharing every work clip. */
 function dirSet(u){const s=DIR_UNIT[u.type];return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Which work clip a villager plays at a job: an axe at trees, a pickaxe at ore, picking at
@@ -2999,6 +3013,12 @@ function drawUnit(u){
   ctx.strokeStyle=INK;ctx.lineWidth=3.3;ctx.beginPath();ctx.moveTo(3.2,-8.0);ctx.lineTo(8.9,-16.4);ctx.stroke();
   ctx.strokeStyle='#e2e7ed';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(3.2,-8.0);ctx.lineTo(8.9,-16.4);ctx.stroke();
   ctx.strokeStyle='#b08c4a';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(2.6,-11.2);ctx.lineTo(5.1,-9.6);ctx.stroke();
+ }else if(u.type==='pike'){
+  const lv=!u.moving;   /* levelled at rest (braced), upright on the march */
+  const x1=lv?15:4.2,y1=lv?-14:-30;
+  ctx.strokeStyle=INK;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(lv?-5:3.6,lv?-6:-1);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.strokeStyle='#9a7446';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(lv?-5:3.6,lv?-6:-1);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.fillStyle='#d5dbe2';ctx.beginPath();ctx.arc(x1,y1,1.4,0,7);ctx.fill();
  }else{
   ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.arc(4.6,-10.5,5.2,-1.25,1.25);ctx.stroke();
   ctx.strokeStyle='#8a5a33';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(4.6,-10.5,5.2,-1.25,1.25);ctx.stroke();
@@ -3653,9 +3673,10 @@ function campUnit(nat,type,x,y,o){const p=campFree(x,y),u=mkUnit(CAMP.team[nat],
 function campGroup(nat,type,n,u,v,o){const out=[],cols=Math.ceil(Math.sqrt(n*1.6));
  for(let i=0;i<n;i++){const cu=(i%cols-(cols-1)/2)*1.6,cv=(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*1.6;const[x,y]=P(u+cu,v+cv);out.push(campUnit(nat,type,x,y,o))}
  return out}
-/* a schiltron: a ring of spearmen facing out */
-function campRing(nat,n,u,v,o){const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'swords',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
-const HERO={type:'swords',hp:420,atk:15,big:1.18,hero:true,spd:2.5};   /* commanders are mounted: a little quicker than their men */
+/* a schiltron: a ring of pikemen facing out (they brace by trade: see damage()) */
+function campRing(nat,n,u,v,o){const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'pike',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
+const HERO={type:'swords',hp:420,atk:15,big:1.18,hero:true,spd:2.5,mounted:true};   /* commanders are mounted: a little quicker than their men,
+   and braced pikes treat them as horsemen (mounted: x0.35, as against knights) until the real knight arrives (step 4) */
 const LEADER={hp:170,atk:11,big:1.06};
 /* England's one trebuchet: it sits with the army at (u,v). When England is the AI it holds its ground (never released,
    never routed or ordered, never counted as a soldier) and shells whatever clump comes within its 16 tiles. */
@@ -3675,7 +3696,7 @@ function campRoutes(){for(const u of units){if(u.dead||!u.route||u.order.type!==
  const p=u.route.shift();if(!p){u.route=null;continue}const f=FORM[(u.fi||0)%FORM.length];
  u.order={type:'amove',x:p[0]+f[0]*0.7,y:p[1]+f[1]*0.7,tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)}}
 /* AI defenders: hold their ground (short leash, short sight) until released */
-function campHold(list){alive(list).forEach(u=>{if(u.team!==1)return;u.hold=true;u.leash=u.brace?1.8:3;u.acq=u.type==='archer'?5.8:3.6})}
+function campHold(list){alive(list).forEach(u=>{if(u.team!==1)return;u.hold=true;u.leash=u.brace||u.type==='pike'?1.8:3;u.acq=u.type==='archer'?5.8:3.6})}
 function campRelease(list){alive(list).forEach(u=>{if(u.type==='treb')return;u.hold=false;u.leash=u.hero?6:null;u.acq=u.type==='vill'?4.5:null})}
 const tagged=g=>units.filter(u=>!u.dead&&u.tag===g);
 const soldiersOf=nat=>units.filter(u=>!u.dead&&u.nat===nat&&u.type!=='vill'&&u.type!=='treb');   /* the trebuchet is not one of the line */
@@ -3777,12 +3798,13 @@ const MISS=[null,
    return{t:0}});
   campWood(-36,52,4,14,34);campWood(-30,82,6,5,12);campWood(30,84,6,6,14);campWood(28,24,6,5,12);campWood(-8,22,5,4,8);
   const rings=[[-15,41],[-17,50],[-17,60],[-15,69]];
-  rings.forEach(([u,v],i)=>campRing('sco',8,u,v,{tag:'sch',ring:i,brace:true}));
+  rings.forEach(([u,v],i)=>campRing('sco',8,u,v,{tag:'sch',ring:i}));
   [[-16,45.5],[-17.5,55],[-16,64.5]].forEach(([u,v])=>campGroup('sco','archer',3,u-1,v,{tag:'sarch'}));
   CAMP.heroes.sco=campHero('sco','Wallace',-21,55);heroOf('sco').brace=true;
   CAMP.heroes.eng=campHero('eng','Edward I',32,55);
   campGroup('eng','swords',4,30,55,{tag:'guard'});
-  campGroup('eng','swords',20,15,55,{tag:'kn'});campGroup('eng','archer',4,24,55,{tag:'arch'});
+  campGroup('eng','swords',20,15,55,{tag:'kn',mounted:true});   /* knights, stood in by men-at-arms until step 4 */
+  campGroup('eng','archer',4,24,55,{tag:'arch'});
   if(AI('sco'))campHold([...tagged('sch'),...tagged('sarch'),heroOf('sco')]);
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')]);
   this.safe={eng:P(40,55),sco:P(-30,55)};
@@ -3791,7 +3813,7 @@ const MISS=[null,
   if(t>=60&&once('arch')){const w=campSpawnWave('eng',[['archer',8,37,55,'arch'],['swords',4,40,55,'esc']]);
    campNote(AI('eng')?'King Edward’s archers come up.':'Your archers have arrived.');
    if(AI('eng')){const c=centroid(soldiersOf('sco'))||P(-16,55);campOrder(tagged('arch'),c[0],c[1]);campOrder(tagged('esc'),c[0]+3,c[1]-3)}}
-  if(t>=200&&once('kn2')){const w=campSpawnWave('eng',[['swords',8,37,48,'kn2']]);toast(AI('eng')?'More English knights join the field.':'More knights have joined you.')}
+  if(t>=200&&once('kn2')){const w=campSpawnWave('eng',[['swords',8,37,48,'kn2']]);w.forEach(u=>{u.mounted=true});toast(AI('eng')?'More English knights join the field.':'More knights have joined you.')}
   if(AI('eng')){
    /* the cavalry tries the spears first, finds them unbreakable and draws off; then the archers come up */
    if(t>=15&&once('kn')){const r=tagged('sch').filter(u=>u.ring===3),c=centroid(r.length?r:tagged('sch'))||P(-15,69);campOrder(tagged('kn'),c[0],c[1]);campNote('The English knights charge the schiltrons!')}
@@ -3840,13 +3862,13 @@ const MISS=[null,
   campWood(30,90,6,8,18);campWood(-28,22,4,4,8);
   const at=(x,y)=>[x-y,x+y+1];   /* screen (u,v) of a tile's centre */
   {const[u,v]=at(20,19);CAMP.heroes.sco=campHero('sco','The Bruce',u,v)}
-  {const[u,v]=at(21,20);campGroup('sco','swords',8,u,v,{tag:'div'})}
-  {const[u,v]=at(15,11);campLeader('sco','Randolph',u-2,v,{tag:'div'});campGroup('sco','swords',8,u,v,{tag:'div'})}
-  {const[u,v]=at(22,27);campLeader('sco','Edward Bruce',u-2,v,{tag:'div'});campGroup('sco','swords',8,u,v,{tag:'div'})}
-  {const[u,v]=at(14,23);campLeader('sco','Douglas',u-2,v,{tag:'div'});campGroup('sco','swords',6,u,v,{tag:'div'});campGroup('sco','archer',4,u-4,v+2,{tag:'div'})}
+  {const[u,v]=at(21,20);campGroup('sco','pike',8,u,v,{tag:'div'})}   /* the Scottish divisions are pike schiltrons */
+  {const[u,v]=at(15,11);campLeader('sco','Randolph',u-2,v,{tag:'div'});campGroup('sco','pike',8,u,v,{tag:'div'})}
+  {const[u,v]=at(22,27);campLeader('sco','Edward Bruce',u-2,v,{tag:'div'});campGroup('sco','pike',8,u,v,{tag:'div'})}
+  {const[u,v]=at(14,23);campLeader('sco','Douglas',u-2,v,{tag:'div'});campGroup('sco','pike',6,u,v,{tag:'div'});campGroup('sco','archer',4,u-4,v+2,{tag:'div'})}
   {const[u,v]=at(40,22);CAMP.heroes.eng=campHero('eng','Edward II',u,v)}
-  {const[u,v]=at(31,20);campLeader('eng','Henry de Bohun',u,v,{tag:'bohun',hp:190,atk:12})}
-  {const[u,v]=at(33,17);campGroup('eng','swords',10,u,v,{tag:'van'})}
+  {const[u,v]=at(31,20);campLeader('eng','Henry de Bohun',u,v,{tag:'bohun',hp:190,atk:12,mounted:true})}
+  {const[u,v]=at(33,17);campGroup('eng','swords',10,u,v,{tag:'van',mounted:true})}   /* the English horse */
   {const[u,v]=at(37,26);campGroup('eng','swords',14,u,v,{tag:'main'})}
   {const[u,v]=at(41,18);campGroup('eng','archer',10,u,v,{tag:'main'})}
   this.route=[[26,17],[16,11],[9.5,8]];

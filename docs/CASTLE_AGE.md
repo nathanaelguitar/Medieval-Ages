@@ -1,6 +1,6 @@
 # Castle Age (III): design plan
 
-Status: phase 1 design (2026-10-16). **Build step 1 (age-up, Castle, Longbowmen, `CIV` table) is in `ios/WebGame/index.html` as of 2026-10-17**; steps 2-6 are not. **The campaign moved to the Castle Age on 2026-10-17** (all three missions, real Stirling Castle; see "Levels and campaign").
+Status: phase 1 design (2026-10-16). **Build step 1 (age-up, Castle, Longbowmen, `CIV` table) is in `ios/WebGame/index.html` as of 2026-10-17**, and so is **step 3 (the pikeman)**, built ahead of step 2 (runtime tinting) as baked blue + red sets; steps 2 and 4-6 are not. **The campaign moved to the Castle Age on 2026-10-17** (all three missions, real Stirling Castle; see "Levels and campaign").
 Concept art: `art/source/castle_age/`. Review board: `art/out/castle_age/overview.png` (gitignored, so rebuild it with
 `art/source/castle_age/tools/overview.py`).
 
@@ -201,6 +201,8 @@ Castle Age could also change how existing units look, for example plate limbs an
 1. **Age-up and Castle.** The Town Center research, the requirement check, the II/III badge, and the Castle using the finished sprite, the flag mask and arrows. England's Longbowmen are stats only. Civ bonuses move into the `CIV` table. This needs *zero new unit art* and is playable at once: the castle is a stone sink and strongpoint, and English archers get +2.
 2. **Runtime tinting.** Start with the castle flags, then convert the existing red sets to masks. Do this before any new unit sprite, so new units ship as base + mask from day one.
 3. **Pikeman.** The sprite, the `BONUS` table, brace as a pikeman trait with the split factor, and Scotland's speed extended to pikes. The Falkirk and Bannockburn schiltrons become real pikemen.
+   - **Done 2026-10-17.** Body: Codex A-pose views (`art/source/pikeman/`, prompts + `run_codex.sh`) → TRELLIS.2 → `art/pipeline/run_pike_v1.sh`. No video: walk = the man-at-arms walk with the pike arm damped to 0.12; idle = braced (keyed, pike levelled ~19° up, two-handed); attack = a keyed two-handed thrust with a short lunge; death = the man-at-arms death with the pike dropped on the ground. The pike is `rig_body.py` prop kind `pike` (7.1 units, 1.7× his height) in three placements (`pike_up` walk, `pike_lvl` idle/attack, `pike_down` death, a `bone=none` ground prop). Baked blue + red, about 6 MB per colour (cells 100-124 px @1x).
+   - Rules: `DEFS.pike` (`minAge:3`, Barracks, hotkey E); `BONUS` in `damage()`; braced pikes take ×0.35 from knights and ×0.75 from foot. Until step 4 the campaign's horsemen are men-at-arms with `mounted:true` (commanders, Falkirk's knights, Bannockburn's vanguard and de Bohun), and braced pikes treat them as knights for the brace factor only (no ×3). `brace:true` units keep the old flat ×0.35.
 4. **Mounted Knight.** The sprite, the Castle trains it, the charge, and the AI knight share. The campaign's mounted commanders and English knights become real knights.
 5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the scorpion bolt, then the mangonel's lobbed splash shot. The AI's rams.
 6. **AI aging and levels.** The `ageAt` and `knight` columns, "Start in Castle Age" for levels 8-10, and the campaign `age` field, with Bannockburn in Castle Age.

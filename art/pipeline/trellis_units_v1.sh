@@ -1,5 +1,5 @@
 #!/bin/bash
-# TRELLIS.2 bodies for the archer and the two villagers on the Spark (GPU half of run_archer_v1.sh /
+# TRELLIS.2 bodies for the archer, the two villagers and the pikeman (`pike`, Castle Age) on the Spark (GPU half of run_archer_v1.sh /
 # run_villagers_v1.sh). Same recipe as the man-at-arms v2 build (docker/trellis2/run_v2.sh): BiRefNet
 # cut-outs of the four A-pose views per team, one shape from the blue front, one texture pass per
 # view through the generation path, normal-weighted merge per team onto the shared UV mesh.
@@ -10,8 +10,8 @@
 # rig_body.py, so no prop images go through TRELLIS.
 set -e
 T=~/trellis2; M=~/medieval; HY=~/hunyuan3d/.venv/bin/python
-SRC_OF() { case $1 in archer) echo $M/art/source/archer/gen;; villager_*) echo $M/art/source/villager/gen;; esac; }
-PFX_OF() { case $1 in archer) echo "";; villager_m) echo "male_";; villager_f) echo "female_";; esac; }
+SRC_OF() { case $1 in archer) echo $M/art/source/archer/gen;; pike) echo $M/art/source/pikeman/gen;; villager_*) echo $M/art/source/villager/gen;; esac; }
+PFX_OF() { case $1 in archer|pike) echo "";; villager_m) echo "male_";; villager_f) echo "female_";; esac; }
 for U in "$@"; do
     SRC=$(SRC_OF $U); PFX=$(PFX_OF $U); W=/trellis2/work/$U; P=$W/prep
     mkdir -p $T/work/$U/prep $M/art/models/${U}_v1

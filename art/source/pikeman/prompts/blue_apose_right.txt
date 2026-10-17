@@ -1,0 +1,2 @@
+
+(Not generated: blue_apose_right.png is the mirror of the first left-view generation, which faced left but showed the right side — i.e. a correct right view once mirrored.)

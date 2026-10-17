@@ -1,0 +1,3 @@
+
+Save as exactly: red_apose_front.png
+When done, print the file path.

@@ -108,7 +108,8 @@ def parse_args():
                     help="degrees to swing the rig's upper arms outward (default: measured from the mesh)")
     ap.add_argument("--sword", default="auto", help="'auto' builds a procedural sword; 'none' skips it; or a GLB path")
     # v1 archer/villagers: generic props. Fields separated by ';' (vectors use ','):
-    #   name=<kind or GLB path>  kind: bow, axe, pickaxe, hoe, hammer, basket, log
+    #   name=<kind or GLB path>  kind: bow, axe, pickaxe, hoe, hammer, basket, log, pike (grip=, radius=)
+    #   bone=none                no bone: a static prop parented to the Rig object, placed at pos (world)
     #   bone=Biped_hand_R        clips=chop|carry (bake visibility; omit = every clip)
     #   at=chop:0.4              clip and phase the prop is placed at (default: base clip, frame 1)
     #   pos=x,y,z                world offset from the bone head
@@ -545,7 +546,8 @@ def build_sword(length, name="sword", blade_w=0.17, guard_w=0.55, blade_t=0.035)
 
 PROP_MATS = {"wood": ((0.42, 0.27, 0.13, 1), 0.0, 0.7), "iron": ((0.36, 0.36, 0.38, 1), 1.0, 0.45),
              "wicker": ((0.62, 0.45, 0.22, 1), 0.0, 0.85), "leather": ((0.22, 0.12, 0.06, 1), 0.0, 0.8),
-             "string": ((0.75, 0.72, 0.6, 1), 0.0, 0.9), "bark": ((0.30, 0.20, 0.10, 1), 0.0, 0.9)}
+             "string": ((0.75, 0.72, 0.6, 1), 0.0, 0.9), "bark": ((0.30, 0.20, 0.10, 1), 0.0, 0.9),
+             "ash": ((0.34, 0.24, 0.14, 1), 0.0, 0.75)}   # pike haft: a touch duller than "wood" (it read gold at 4x)
 
 
 def _prop_object(name, bm, mats):
@@ -614,7 +616,7 @@ def _handle(bm, length, grip, r0, r1, mat=0):
     return y1
 
 
-def build_prop(kind, name, size=None):
+def build_prop(kind, name, size=None, opts=None):
     """Procedural props in the rig's units (4.2 = 1.8 m). Local +Y is the long axis (bow tip to tip,
     tool butt to head, basket handle top to bottom), local +X the 'edge' (axe blade, hoe blade,
     hammer face, basket handle arc plane). Materials: 0 wood, 1 iron/wicker, 2 extras."""
@@ -687,6 +689,26 @@ def build_prop(kind, name, size=None):
             if all(v in res["verts"] for v in f.verts):
                 f.material_index = 1
         return _prop_object(name, bm, ["wood", "wicker"])
+    if kind == "pike":                       # pikeman's pike (Castle Age): ~1.7x his height, origin at the
+        # grip, `grip` = fraction of the length behind the hand (butt end); iron leaf head and butt
+        # ferrule. The haft is thicker than a real 3.5 cm pole so it still reads at ~30 px on a phone.
+        L = size or 7.1
+        grip = float(opts.get("grip", 0.3)) if opts else 0.3
+        r = float(opts.get("radius", 0.085)) if opts else 0.085
+        y0 = -grip * L
+        head_len = 0.62
+        y1 = y0 + L - head_len
+        _tube(bm, [Vector((0, y0 + 0.12, 0)), Vector((0, (y0 + y1) / 2, 0)), Vector((0, y1, 0))],
+              [r * 1.1, r, r * 0.85], 0, sides=6)
+        _tube(bm, [Vector((0, y0, 0)), Vector((0, y0 + 0.14, 0))], [r * 1.15, r * 1.15], 1, sides=6)   # ferrule
+        _tube(bm, [Vector((0, y1 - 0.16, 0)), Vector((0, y1 + 0.04, 0))], [r * 1.05, r * 1.05], 1, sides=6)  # socket
+        nv = len(bm.verts)                                                       # leaf head: a flattened tube
+        prof = [(0.0, 0.07), (0.15, 0.13), (0.35, 0.14), (0.6, 0.11), (0.85, 0.055), (1.0, 0.006)]
+        _tube(bm, [Vector((0, y1 + t * head_len, 0)) for t, _ in prof], [w for _, w in prof], 1, sides=6)
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts[nv:]:
+            v.co.z *= 0.4
+        return _prop_object(name, bm, ["ash", "iron"])
     if kind == "log":
         L = size or 1.6
         res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=0.2, radius2=0.18, depth=L)
@@ -1060,7 +1082,7 @@ def main():
                 lo2, hi2 = bounds(obj)
                 obj.data.transform(Matrix.Scale(float(d["size"]) / (hi2 - lo2).length, 4) @ Matrix.Translation(-(lo2 + hi2) / 2))
         else:
-            obj = build_prop(kind, pname, float(d["size"]) if "size" in d else None)
+            obj = build_prop(kind, pname, float(d["size"]) if "size" in d else None, opts=d)
         obj.name = pname
         if "clips" in d:
             obj["clips"] = ",".join(d["clips"].split("|"))
@@ -1076,6 +1098,19 @@ def main():
             bind(first)
             scene.frame_set(1)
         bpy.context.view_layer.update()
+        if d["bone"] == "none":
+            # unparented from any bone (v1 pike: lying on the ground in the death clip): parented to
+            # the Rig object so bake_sprites.py still finds it, placed in world terms at `pos`
+            m = basis_matrix(Vector(vec3(d.get("pos", "0,0,0"))), Vector(vec3(d["dir"])).normalized(),
+                             Vector(vec3(d.get("edge", "1,0,0"))))
+            bpy.context.view_layer.update()
+            obj.parent = rig
+            obj.parent_type = "OBJECT"
+            obj.matrix_world = m
+            bpy.context.view_layer.update()
+            props.append(obj)
+            print(f"   prop {pname} ({kind}) on the ground at {d.get('pos')}: dir {d['dir']}, clips {obj.get('clips', 'all')}")
+            continue
         pb = rig.pose.bones[d["bone"]]
         head = rig.matrix_world @ pb.head
         tail = rig.matrix_world @ pb.tail

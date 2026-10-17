@@ -1,0 +1,4 @@
+
+VIEW: a TRUE SIDE PROFILE (90 degrees, not three-quarter), the man faces toward the LEFT edge of the image, exactly like the pose reference. Because he faces left, we see HIS LEFT SIDE: the small round wooden buckler on his LEFT hip is nearest the camera and clearly visible in full on the near side of his belt; the knife on his right hip is on the far side, hidden behind his body. The near (left) arm hangs slightly out from the body as in the pose reference. Tabard colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_left.png
+When done, print the file path.
