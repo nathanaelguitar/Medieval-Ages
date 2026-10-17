@@ -1,0 +1,8 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `castle_view.png`.
+
+The FIRST attached image is a 16-view turntable of a stone castle. Re-render THAT SAME castle (same design: square curtain wall with four round corner towers with conical-less crenellated tops, a square central keep with a grey slate pyramid roof, timber hoardings/walkways inside, a gatehouse with an arched gate and a wooden drawbridge ramp, weathered pale limestone with moss at the base, blue flags on poles) as ONE large, high-resolution view, seen exactly like the TOP-LEFT cell of that sheet: corner-on (the castle's diagonal pointing at the camera, 45 degrees yaw, one round corner tower nearest the viewer at the bottom centre), from an elevated camera about 30-35 degrees above the horizon, orthographic-looking (minimal perspective), the gate and drawbridge on the front-right wall.
+
+Framing and ground (match the SECOND attached image, a building from the same game): the castle stands on a flat square patch of packed brown earth that is exactly its footprint, aligned with its walls, seen as a diamond; the whole castle and the whole earth diamond fit inside the image with a margin; plain flat light-grey studio background around it, soft even daylight from the upper left, photoreal pre-rendered 3D game-asset style matching the second image's materials and detail.
+
+The flags are a PLAIN SOLID ROYAL BLUE with no emblems (they are the team colour and will be re-tinted). Square image 1024x1024. NO text, NO letters, NO watermark, no people, no scenery, no trees. Historically plausible late-13th-century castle (Edwardian/Scottish wars era).
+When done, save the file in the current working directory and print the file path.
