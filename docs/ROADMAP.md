@@ -51,3 +51,12 @@ step; more civilizations would follow (each side today = a name, a banner and a 
 - **Marketing link:** each scenario doubles as a history Short (the Bannockburn short is the template).
 
 Not now: the user wants to see adoption first.
+
+**Built 2026-10-16 (on the phone for review, not yet shipped):** the first campaign, *The Wars of Scottish
+Independence*: Stirling Bridge (1297), Falkirk (1298) and Bannockburn (1314), each playable as Scotland or
+England on the same map with the same scripted events (Campaign button on the title screen; progress per
+side in `pe_camp_sco` / `pe_camp_eng`). Code: the campaign block in `ios/WebGame/index.html` (`MISS`,
+`campSetup`, `campTick`); narration: `art/source/campaign/make_vo_campaign.py` -> `audio/camp_<m><s>_bank.js`;
+WebKit checks: `art/source/campaign/test_campaign.py`. Engine additions it needed: impassable water (campaign
+maps only), a bridge deck, bog tiles (55% speed), per-unit attack/leash/sight, braced schiltrons (melee damage
+x0.4 when standing in a group), named heroes. Next: cavalry and spearmen sprites, more civs, cinematic intros.

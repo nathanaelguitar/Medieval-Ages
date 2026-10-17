@@ -1,0 +1,45 @@
+1.00  1_date  Stirling Bridge, the eleventh of September, twelve ninety-seven.
+1.00  1s_b1   the Earl of Surrey has brought an English army to the River Forth.
+1.00  1s_b2   To reach you, it must cross a narrow wooden bridge, only two horsemen wide.
+1.00  1s_b3   You command William Wallace and Andrew Moray, waiting on the high ground beyond.
+1.00  1s_b4   Let the Vanguard cross. Strike when only part of their army is over and destroy it before the rest can follow.
+1.00  1s_b5   Wallace must not fall.
+0.98  1e_b1   You are John de Warren, Earl of Surrey, commanding King Edward's army in Scotland.
+1.00  1e_b2   the rebels William Wallace and Andrew Moray hold the high ground across the River Forth.
+1.00  1e_b3   The only way over is a narrow wooden bridge, only two horsemen wide.
+1.00  1e_b4   Get your army across and hold the far bank, or bring down Wallace himself.
+1.00  1e_b5   Surrey must survive.
+1.00  1s_v    The vanguard is destroyed and the bridge is ours. Scotland has its victory.
+1.00  1s_d    The English are across the river and the day is lost.
+1.00  1e_v1   The bridge is held and the rebels are scattered.
+1.00  1e_v2   but history records otherwise. At Stirling Bridge, the English vanguard was cut to pieces.
+1.00  1e_d    your vanguard is cut off and destroyed, just as it was in twelve ninety-seven.
+1.00  2_date  Falkirk, the twenty-second of July, twelve ninety-eight.
+1.00  2s_b1   King Edward the First has marched north himself after the defeat at Stirling Bridge.
+0.99  2s_b2   Wallace has drawn up his spearmen in shiltrons, rings of spears that no horseman can break.
+1.00  2s_b3   but Edward has archers. Stand still too long, and their arrows will thin your ranks.
+1.00  2s_b4   Hold your ground until the English are spent. Wallace must survive.
+1.00  2e_b1   You are King Edward the First, marching north to crush Wallace's rebellion.
+0.99  2e_b2   His spearmen stand in Shiltrons, rings of spears that will break any charge.
+1.00  2e_b3   Do not throw your knights against them. Bring up your archers, shoot the rings apart, then charge.
+1.00  2e_b4   Break the Scottish line. The King must survive.
+1.00  2s_v1   The Schiltrons stood, and the English withdrew.
+1.00  2s_v2   but history records otherwise. At Falkirk, the English archers broke Wallace's army.
+1.00  2s_d    The rings of spears are broken, as they were at Falkirk.
+1.00  2e_v    The Schiltrons are broken and Wallace flees the field. Falkirk is yours.
+1.00  2e_d    Your army is spent and the Scots still stand.
+1.00  3_date  Bannockburn, the twenty-third and twenty-fourth of June, thirteen fourteen.
+1.00  3s_b1   King Edward the Second marches to relieve Stirling Castle with an army two or three times the size of yours.
+1.00  3s_b2   If he is not near the castle by midsummer, its garrison has agreed to surrender.
+1.00  3s_b3   You are Robert the Bruce. Your spearmen hold the woods of the new park.
+1.00  3s_b4   Drive the English onto the boggy ground between the burns and break them there. Bruce must survive.
+1.00  3e_b1   You are King Edward the Second at the head of a great English army.
+1.00  3e_b2   Stirling Castle is besieged. Unless it is relieved by midsummer, its garrison has agreed to surrender.
+1.00  3e_b3   Robert the Bruce bars the road, and the ground before you is soft and boggy.
+1.00  3e_b4   Bring the king and your army to the castle. Edward must survive.
+1.00  3s_v    the English army breaks, and King Edward flees the field. Bannockburn is won.
+1.00  3s_d    The English reach the castle, and the Bruce's cause is lost.
+1.00  3e_v1   Stirling Castle is relieved.
+1.00  3e_v2   but history records otherwise. At Bannockburn, Edward's army was routed, and he fled the field.
+1.00  3e_d    Your army is broken between the burns, and the king flees, as he did in thirteen fourteen.
+worst match 0.98

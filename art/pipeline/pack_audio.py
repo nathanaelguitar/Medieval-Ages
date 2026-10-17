@@ -4,6 +4,12 @@
     python3 art/pipeline/pack_audio.py sfx   art/out/sfx/game/sfx_manifest.json
     python3 art/pipeline/pack_audio.py voice art/out/voice/game/voice_manifest.json
     python3 art/pipeline/pack_audio.py narr  art/out/narr/game/voice_manifest.json   (tutorial narrator)
+    python3 art/pipeline/pack_audio.py camp  art/out/campaign/vo/clips/camp_manifest.json   (campaign narration)
+
+camp writes one bank per mission and side (audio/camp_<m><s>_bank.js, e.g. camp_1s = Stirling Bridge as
+Scotland) so a mission loads only its own clips. Its manifest is {"camp_1s": {"brief": {"files": [..m4a],
+"volume": 1}, "win": ..., "lose": ...}, ...}; sounds come out as "camp_1s_brief" etc. Clips may be AAC
+(.m4a): narration has no impact frame to keep in sync, and AAC keeps the six banks small.
 
 The app's WKWebView blocks fetch() under file://, so sounds ship like the music: base64 inside a
 script (ios/WebGame/audio/<bank>_bank.js) that sets window.PE_AUDIO[<bank>]. The game decodes
@@ -42,9 +48,14 @@ def entries(node):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "narr"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "narr", "camp"):
         sys.exit(__doc__)
     bank, man_path = sys.argv[1], os.path.abspath(sys.argv[2])
+    if bank == "camp":
+        base = os.path.dirname(man_path)
+        for name, sets in sorted(json.load(open(man_path)).items()):
+            write_bank(name, {f"{name}_{k}": entries(v) for k, v in sets.items()}, base, man_path)
+        return
     base = os.path.dirname(man_path)
     man = json.load(open(man_path))
     for nest in ("sounds", "voices"):          # make_sfx.py / make_voices.py nest their sets
@@ -63,6 +74,10 @@ def main():
                 f2, v2 = entries(sub)
                 if f2 is not None:
                     flat[f"{name}_{set_name}"] = (f2, v2)
+    write_bank(bank, flat, base, man_path)
+
+
+def write_bank(bank, flat, base, man_path):
     out, total = {}, 0
     for name, (files, vol) in sorted(flat.items()):
         clips = []
