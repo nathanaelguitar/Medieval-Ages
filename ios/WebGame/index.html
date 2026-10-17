@@ -985,7 +985,7 @@ function steerMove(u,ax,ay,step){
  return tryMove(u,u.x+ax*step,u.y+ay*step)}
 function stepMove(u,tx,ty,dt){const dx=tx-u.x,dy=ty-u.y;const d=Math.hypot(dx,dy);
  if(d<1e-4)return true;
- const sp=(u.spd||DEFS[u.type].spd)*slowAt(u.x,u.y);u.moving=true;u.anim+=dt*7;
+ const sp=uspd(u)*slowAt(u.x,u.y);u.moving=true;u.anim+=dt*7;
  if(Math.abs(dx-dy)>0.05)u.face=(dx-dy)>=0?1:-1;
  tryMove(u,u.x+dx/d*sp*dt,u.y+dy/d*sp*dt);
  return d<sp*dt}
@@ -1138,6 +1138,9 @@ function acquire(u,r){
  return best}
 /* Attack range with civ bonuses. England (the red Three Lions side) draws the longbow: its archers reach
    +1 tile in the Feudal Age (+2 as Longbowmen once the Castle Age exists). */
+/* Move speed with civ bonuses. Scotland (the blue Lion Rampant side) answers the longbow with quick,
+   lightly burdened foot: its men-at-arms move 10% faster. */
+function uspd(u){const s=u.spd||DEFS[u.type].spd;return u.type==='swords'&&TEAM_COL[u.team]==='blue'?s*1.1:s}
 function urng(u){const r=DEFS[u.type].rng;return u.type==='archer'&&TEAM_COL[u.team]==='red'?r+1:r}
 function combat(u,t,dt){
  const c=closestPoint(t,u.x,u.y);
@@ -3182,7 +3185,7 @@ function applyJoy(dt){
    for(const u of own){
     if(u.order.type!=='drive')rememberTask(u);
     u.order={type:'drive'};
-    const sp=(u.spd||DEFS[u.type].spd)*Math.min(1,m*1.4)*slowAt(u.x,u.y);
+    const sp=uspd(u)*Math.min(1,m*1.4)*slowAt(u.x,u.y);
     /* Steering handles single obstacles; a pocket (a clump of trees, the inside corner of two
        buildings) needs a real path. If steering makes no headway for a quarter second, plan a
        route to a point a few tiles ahead along the stick and follow it for as long as the stick
