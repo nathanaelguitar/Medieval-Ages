@@ -16,7 +16,7 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 
 **Advancing to Castle Age (III).** You research it at the Town Center as a queue entry, the same way you train a unit (`b.queue`).
 
-- **Cost:** 600 food and 200 gold. For scale: the starting stock is 600 food and 250 gold, and a man-at-arms costs 60 food and 20 gold, so the age-up costs as much as ten soldiers.
+- **Cost:** 800 food and 200 gold, the same as AoE II (user, 2026-10-17). For scale: the starting stock is 600 food and 250 gold, and a man-at-arms costs 60 food and 20 gold.
 - **Time:** 100 s. The Town Center cannot train villagers during the research. That is the AoE trade-off of army versus age.
 - **Requirements:** a Barracks plus any two of Mill, Wood Yard, Mining Camp and Market, all finished. The button stays visible but greyed out, and its tooltip lists what is missing.
 - **On completion:** a banner and a "Castle Age" sting play, and the HUD age badge changes from II to III. Every new item listed below unlocks. England's archers become Longbowmen on the spot. Existing units keep their sprites.
