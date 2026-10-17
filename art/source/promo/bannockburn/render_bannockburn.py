@@ -3,7 +3,7 @@
 
 make_edl_bannockburn.build() -> assemble_bannockburn.py (../chess/assemble_chess.py, frame-exact) -> integrated loudness; if more than 0.4 LU off -14 LUFS the
 whole mix (music bed + sfx + voices) is shifted via a final gain (segments are cached, so only the mix
-re-runs) -> 2-pass upload copy (<= 9.3 MB, H.264 High, AAC 128k) -> 1 fps contact sheet -> a report of
+re-runs) -> 2-pass upload copy (target 9.1 MB so the 2-pass lands under 9.5 MB; H.264 High, AAC 128k) -> 1 fps contact sheet -> a report of
 the last 3 s (peak sample jump, final 300 ms level: must be true silence).
 
 Outputs: art/out/promo/bannockburn/medieval_ages_bannockburn_9x16.mp4, upload/medieval_ages_bannockburn_9x16.mp4,
@@ -40,7 +40,7 @@ def tail_report(p):
     return f"tail jump {jump:.3f}  last300ms peak {20 * math.log10(end + 1e-9):.0f} dBFS"
 
 def upload(src, dst):
-    d = dur(src); vb = int(min(8000, (9.3e6 * 8 / d - 128000) / 1000))
+    d = dur(src); vb = int(min(8000, (9.1e6 * 8 / d - 128000) / 1000))
     log = os.path.join(OUTD, "upload", ".2pass")
     base = ["ffmpeg", "-y", "-v", "error", "-i", src, "-c:v", "libx264", "-preset", "veryslow", "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-b:v", f"{vb}k", "-maxrate", f"{int(vb * 1.5)}k", "-bufsize", f"{vb * 2}k", "-passlogfile", log]

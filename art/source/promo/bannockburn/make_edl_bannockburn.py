@@ -84,6 +84,16 @@ def reframe(name, x, y, w, h):
                         "-an", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", p], check=True)
     return p
 
+def mud(name):
+    """e_bog: H3 drew the splashes as glossy yellow blobs; the yellows of the lower 2/3 of the frame (below
+    the banner, whose gold lions stay untouched) are desaturated and darkened so they read as muddy water."""
+    p = os.path.join(WORK, f"{name}_mud.mp4")
+    if not os.path.exists(p) or os.path.getmtime(p) < os.path.getmtime(GEN + name + ".mp4"):
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", GEN + name + ".mp4", "-filter_complex",
+                        "[0:v]split[a][b];[b]crop=768:880:0:464,huesaturation=colors=y:saturation=-1:intensity=-0.35:strength=6[c];"
+                        "[a][c]overlay=0:464,format=yuv420p", "-an", "-c:v", "libx264", "-crf", "12", p], check=True)
+    return p
+
 def make_black():
     p = os.path.join(WORK, "black.mp4")
     if not os.path.exists(p):
@@ -130,7 +140,7 @@ def build(music_db=0.0):
         (dict(src=make_black(), **{"in": 0.0}, grade="none", amb=MUTE), end_black),
         (g("s_kneel", 0.0),                                    hit_t),                         # the hit: the schiltron attacks
         (g("s_spears", 0.1),                                   snap(sp["l7"][0] + 0.05)),
-        (g("e_bog", 0.3),                                      snap(sp["l8"][0])),             # "Edward fled the field."
+        (dict(src=mud("e_bog"), **{"in": 0.3}, grade="default", amb=MUTE),                                      snap(sp["l8"][0])),             # "Edward fled the field."
         (dict(src=reframe("e_flee2", 0, 288, 549, 960), **{"in": 0.1}, grade="default", amb=MUTE), snap(sp["l9"][0])),             # "The war went on." over the flight
         (g("s_banner", 0.0, speed=0.8),                        snap(V["l10"]["at"] - 0.1)),
         (gp(CAP + "faceoff.mp4", 0.7, z0=1.0, z1=1.06),         snap(V["l11"]["at"] - 0.1)),
@@ -187,8 +197,8 @@ def build(music_db=0.0):
     add(R + "wind_cold.wav", cut["s_kneel"][0], -21)
     add(SFX + "boom.wav", hit_t, -5); add(SFX + "march.wav", hit_t + 0.05, -10)
     add(R + "army_march.wav", hit_t, -14)
-    add(SFX + "hooves.wav", cut["e_bog"][0], -12); add(R + "hooves_gallop.wav", cut["e_bog"][0] + 0.4, -16)
-    add(SFX + "boom.wav", cut["e_bog"][0], -11)
+    add(SFX + "hooves.wav", cut["e_bog_mud"][0], -12); add(R + "hooves_gallop.wav", cut["e_bog_mud"][0] + 0.4, -16)
+    add(SFX + "boom.wav", cut["e_bog_mud"][0], -11)
     add(R + "hooves_gallop.wav", cut["e_flee2_crop"][0], -11)
     add(SFX + "cheer.wav", cut["s_banner"][0] + 1.2, -15); add(R + "wind_cold.wav", cut["s_banner"][0], -22)
     add(R + "army_march.wav", cut["faceoff"][0], -19)
