@@ -1078,7 +1078,7 @@ function damage(t,amt,fromTeam,src){
   const o=t.order;
   /* defensive stance: the player's units only answer a foe they can reach without leaving their
      post; the AI's troops answer from much further (a long leash) */
-  const reach=leash(t)+DEFS[t.type].rng;
+  const reach=leash(t)+urng(t);
   if(o.type==='idle'&&dist2(t.x,t.y,src.x,src.y)<=reach*reach){t.order={type:'attack',target:src,auto:true,ax:t.x,ay:t.y};t.path=null;t.nT=0}
   else if(o.type==='amove'&&(!o.tgt||o.tgt.dead||o.tgt.kind==='bld'))o.tgt=src}
  if(t.brace&&src&&src.kind==='unit'&&!DEFS[src.type].ranged&&braced(t))amt*=0.35;
@@ -1136,13 +1136,16 @@ function acquire(u,r){
  bd=r*r+4;
  for(const b of buildings){if(b.dead||b.team===u.team)continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}
  return best}
+/* Attack range with civ bonuses. England (the red Three Lions side) draws the longbow: its archers reach
+   +1 tile in the Feudal Age (+2 as Longbowmen once the Castle Age exists). */
+function urng(u){const r=DEFS[u.type].rng;return u.type==='archer'&&TEAM_COL[u.team]==='red'?r+1:r}
 function combat(u,t,dt){
  const c=closestPoint(t,u.x,u.y);
  const d=Math.hypot(c[0]-u.x,c[1]-u.y),def=DEFS[u.type];
  /* Anything within reach of a target counts as engaged, whether or not this frame lands a blow:
     the stance should hold through the whole exchange, not blink on each swing. */
- if(d<=def.rng+1.6){u.engaged=time;u.foe=t}
- if(d<=def.rng+0.12){
+ if(d<=urng(u)+1.6){u.engaged=time;u.foe=t}
+ if(d<=urng(u)+0.12){
   u.path=null;
   u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   /* the swing's whoosh builds for ~150ms, so it starts just before the blade lands on the hit */
@@ -1425,7 +1428,7 @@ function updUnit(u,dt){
    if(o.auto){
     const L=leash(u),far=dist2(u.x,u.y,o.ax,o.ay)>L*L;
     if(!t||t.dead||t.hp<=0){const e=acquire(u,4.2);
-     if(e&&dist2(e.x,e.y,o.ax,o.ay)<(L+DEFS[u.type].rng)**2)o.target=e;
+     if(e&&dist2(e.x,e.y,o.ax,o.ay)<(L+urng(u))**2)o.target=e;
      else{u.order={type:'move'};u.path=null;u.nT=0;setPath(u,o.ax,o.ay)}break}
     /* past the leash the fight is over, even if the foe stays just in reach while backing off --
        otherwise a retreating enemy drags the defender along at matching speed */
