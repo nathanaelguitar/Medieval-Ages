@@ -7,27 +7,33 @@
     python3 art/pipeline/make_team_masks.py med_castle             # a single-image building (<key>_red.png)
     python3 art/pipeline/make_team_masks.py archer --preview DIR   # sheets: blue | red | tinted | mask
 
-How the game tints (index.html, tintFrame). No getImageData: file:// taints every canvas on the
-phone. The base frame (blue) is drawn, then two masked layers, each the mask filled with one colour
-(`source-in`):
-  1. a neutral grey with globalCompositeOperation 'color': the cloth becomes grey at its own
+How the game tints (index.html, tintPatch). No getImageData: file:// taints every canvas on the
+phone. Only the frame's cloth box is tinted, into a small patch drawn over the base frame:
+  1. the base, drawn 4 times so its anti-aliased edge is (nearly) opaque;
+  2. a neutral grey filled with globalCompositeOperation 'color': the box turns grey at its own
      luminance L (W3C Lum = .3R + .59G + .11B), so the blue's hue and chroma are gone;
-  2. the team fill c with 'overlay': on a grey backdrop overlay is 2*L*c below L = .5 and a screen
-     above it, so the cloth comes out proportional to its own shading, L * 2c.
+  3. the team fill c with 'overlay': on a grey backdrop overlay is 2*L*c below L = .5 and a screen
+     above it, so the cloth comes out proportional to its own shading;
+  4. the mask, then that box 'source-in' (the patch takes the mask's alpha), then the base
+     'destination-in' (never more coverage than the sprite has).
+Verified in WebKit (Playwright, Linux) and Chromium against a file:// page: identical to the
+formulas simulated here to ~1/255, alpha exact, no exceptions with tainted canvases.
 A plain 'color' blend (the first plan) cannot match the baked red: it gives every cloth pixel the
 same chroma, and the blue texture is a muted navy with a third of the red texture's chroma, so the
-best 'color' fill is a brown (rms 32-37/255 on the man-at-arms against 20-26 with this recipe).
+best 'color' fill is a pinkish brown.
 
-The mask: where the blue and red bakes differ in CIELAB a*b*, the pixel is team cloth. Steel, skin,
-wood and the gold charges are the same in both bakes, so only Cycles noise differs there. To keep
-specular glints on blades and mail out, the difference must point the way the set's cloth moves
-(median blue -> median red chroma) and the red pixel must have the red cloth's hue. A LO..HI ramp
-gives the soft edge, and only near-opaque base pixels are masked, so the tint never adds coverage
-to the anti-aliased silhouette.
+The mask: team cloth is where the base pixel has the blue cloth's hue and the red bake moved it the
+cloth's way (median blue -> median red a*b*) to a pixel of the red cloth's hue. Steel, skin, wood and
+the gold charges are the same in both bakes (only Cycles noise differs) and stay out, and so do
+blue-grey steel highlights and cream panels that only caught a warm bounce in the red render.
+Strongly saturated cloth-blue base pixels are cloth whatever the red bake shows (TRELLIS painted a
+few patches differently per colour). Ramps give a soft edge; lone pixels are dropped.
 
 Output, in ios/WebGame/sprites/:
-  masks/<set>_<clip>_d<dir>.png   one strip per clip and facing, frames left to right; alpha-only
-                                  4-bit palette PNG (16 alpha levels, the colour is unused)
+  masks/<set>_<clip>_d<dir>.png   one strip per clip and facing: each frame's cloth box, cropped and
+                                  packed left to right (manifest "bb": [fx, fy, w, h, strip x] per
+                                  frame, zeros when a frame has no cloth); alpha-only 4-bit palette
+                                  PNG (16 alpha levels, the colour is unused)
   masks/<key>.png                 single-image buildings (med_castle)
   manifest_masks.js               window.PE_TEAM_MASKS, merged per set (other sets are kept)
 Per set, it also fits the overlay fill that best reproduces the baked red (the blends are simulated
@@ -56,6 +62,16 @@ GREY = 0.5           # the neutral fill of pass 1 (any grey works: 'color' keeps
 
 
 # ---------------------------------------------------------------- colour maths
+def lab(rgb):
+    """CIELAB L*, a*, b* of sRGB values in 0..1 (D65)."""
+    c = np.where(rgb <= 0.04045, rgb / 12.92, ((np.maximum(rgb, 0) + 0.055) / 1.055) ** 2.4)
+    m = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]],
+                 np.float32)
+    xyz = c @ m.T / np.array([0.95047, 1.0, 1.08883], np.float32)
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
 def lab_ab(rgb):
     """CIELAB a*, b* of sRGB values in 0..1 (D65)."""
     c = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
@@ -96,17 +112,43 @@ def mix(dst, layer, m):
 
 
 def tint(base, mask, rgb, mode="overlay"):
-    """What the runtime draws: base RGBA (0..1), mask (0..1), fill colour rgb (0..1)."""
+    """What the runtime draws: base RGBA (0..1), mask (0..1), fill colour rgb (0..1). The runtime
+    tints the whole cloth box at full strength (grey 'color', then 'overlay' with the fill) and lays
+    that patch over the base through the mask's alpha, so a partial mask is a linear mix."""
     out = base.copy()
     c = base[..., :3]
     full = lambda v: np.broadcast_to(np.asarray(v, np.float32), c.shape)
     if mode == "color":
-        c = mix(c, blend_color(c, full(rgb)), mask)
+        t = blend_color(c, full(rgb))
     else:
-        c = mix(c, blend_color(c, full([GREY] * 3)), mask)
-        c = mix(c, blend_overlay(c, full(rgb)), mask)
-    out[..., :3] = c
+        t = blend_overlay(blend_color(c, full([GREY] * 3)), full(rgb))
+    out[..., :3] = mix(c, t, mask)
     return out
+
+
+def bbox(q):
+    """[x, y, w, h] of the non-zero mask, or None."""
+    ys, xs = np.nonzero(q)
+    if not len(ys):
+        return None
+    return [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+
+
+def pack(qs):
+    """Pack the masks' boxes left to right in one strip. Returns (strip, [[fx, fy, w, h, sx]]), an
+    all-zero row for a frame without cloth (the runtime draws that frame untinted)."""
+    boxes, x = [], 0
+    for q in qs:
+        b = bbox(q)
+        boxes.append([0, 0, 0, 0, 0] if b is None else b + [x])
+        if b:
+            x += b[2] + 1                       # 1px gap: no bleed under filtering
+    h = max([b[3] for b in boxes] + [1])
+    strip = np.zeros((h, max(x, 1)), np.uint8)
+    for q, b in zip(qs, boxes):
+        if b[2]:
+            strip[:b[3], b[4]:b[4] + b[2]] = q[b[1]:b[1] + b[3], b[0]:b[0] + b[2]]
+    return strip, boxes
 
 
 def hexrgb(h):
@@ -132,7 +174,7 @@ def cloth_dirs(pairs):
         sys.exit("too few differing pixels: are the two sets really different team colours?")
     mb, mr = np.median(ab_b, 0), np.median(ab_r, 0)
     u = (mr - mb) / np.linalg.norm(mr - mb)
-    return u, mr / max(np.linalg.norm(mr), 1e-6)
+    return u, mr / max(np.linalg.norm(mr), 1e-6), mb / max(np.linalg.norm(mb), 1e-6)
 
 
 def box3(x):
@@ -145,12 +187,21 @@ def gate_mask(blue, red, lo, hi, dirs):
     """Where the cloth may be (0..1): the chroma moved the set's cloth way (median blue -> median
     red in a*b*) and the red pixel has the red cloth's hue. Cycles noise and specular glints move
     chroma in random directions and stay out."""
-    u, rh = dirs
+    u, rh = dirs[:2]
     A, B = lab_ab(blue[..., :3]), lab_ab(red[..., :3])
     t = np.clip(((B - A) @ u - lo) / (hi - lo), 0, 1)
     g = t * t * (3 - 2 * t)
     nr = np.linalg.norm(B, axis=-1)
-    g *= np.clip(((B @ rh) / np.maximum(nr, 1e-6) - 0.55) / 0.25, 0, 1) * np.clip((nr - 4) / 6, 0, 1)
+    g *= np.clip(((B @ rh) / np.maximum(nr, 1e-6) - 0.25) / 0.3, 0, 1) * np.clip((nr - 2) / 4, 0, 1)
+    # ... and the base pixel has the base cloth's hue: team cloth in the blue set is blue, so a cream
+    # panel that only picked up a warm bounce in the red bake stays out
+    na = np.linalg.norm(A, axis=-1)
+    g *= np.clip(((A @ dirs[2]) / np.maximum(na, 1e-6) - 0.35) / 0.3, 0, 1) * np.clip((na - 2) / 4, 0, 1)
+    # Strongly saturated base pixels of the cloth's own hue are team cloth whatever the red bake
+    # shows (TRELLIS painted a few patches differently per colour, e.g. a grey strip in the red
+    # man-at-arms where the blue one has team blue). Blue-grey steel highlights stay under 18.
+    cb = (A @ dirs[2]) / np.maximum(na, 1e-6)
+    g = np.maximum(g, np.clip((na - 18) / 8, 0, 1) * np.clip((cb - 0.8) / 0.1, 0, 1))
     g = np.minimum(g, np.clip(box3(g) * 2.2, 0, 1))      # lone pixels out
     # The runtime tints an opaque copy and puts it back source-atop, so alpha stays exact; nearly
     # transparent pixels carry too little colour to judge.
@@ -159,8 +210,11 @@ def gate_mask(blue, red, lo, hi, dirs):
 
 
 def strong_samples(fb, fr, dirs, rng, n=150):
-    """Blue/red RGB pairs on unmistakable cloth, for fitting the fill."""
-    sel = np.flatnonzero(gate_mask(fb, fr, 25, 35, dirs).ravel() > 0.9)
+    """Blue/red RGB pairs on unmistakable cloth (a strong shift the cloth's way, from a pixel of the
+    blue cloth's own hue), for fitting the fill."""
+    A = lab_ab(fb[..., :3])
+    cos_b = (A @ dirs[2]) / np.maximum(np.linalg.norm(A, axis=-1), 1e-6)
+    sel = np.flatnonzero(((gate_mask(fb, fr, 25, 35, dirs) > 0.9) & (cos_b > 0.8)).ravel())
     pick = rng.choice(sel, min(n, sel.size), replace=False) if sel.size else sel
     return fb[..., :3].reshape(-1, 3)[pick], fr[..., :3].reshape(-1, 3)[pick]
 
@@ -175,26 +229,12 @@ def frame_err(fb, fr, q, rgb):
     return f(t), f(fb[..., :3])
 
 
-def derive_mask(blue, red, lo, hi, dirs, rgb=None):
-    """Team-cloth mask (0..1) from aligned blue/red RGBA frames (0..1). With a fill rgb, each pixel
-    takes the mask level (of the 16 stored) whose runtime result is closest to the baked red,
-    judged on the 3x3 neighbourhood so Cycles noise does not speckle it, capped by the gate. A
-    warm bounce on a cream panel then gets a faint tint, not a full one."""
-    g = gate_mask(blue, red, lo, hi, dirs)
-    if rgb is None:
-        return g
-    best_e, best_m = None, np.zeros_like(g)
-    b, r = blue[..., :3], red[..., :3]
-    for k in range(LEVELS):
-        m = np.full(g.shape, k / (LEVELS - 1), np.float32)
-        e = box3((((tint(blue, m, rgb)[..., :3] - r) ** 2).sum(-1)))
-        if best_e is None:
-            best_e = e
-        else:
-            better = e < best_e - 1e-5
-            best_e = np.where(better, e, best_e)
-            best_m = np.where(better, m, best_m)
-    return np.minimum(best_m, g)
+def derive_mask(blue, red, lo, hi, dirs):
+    """Team-cloth mask (0..1) from aligned blue/red RGBA frames (0..1).
+    (A per-pixel least-squares mask level was tried: it gave partial tints mid-cloth wherever the
+    red bake is darker than the blue, and a half-tinted blue reads purple. Full tint on certain
+    cloth, soft only at its edge, looks right.)"""
+    return gate_mask(blue, red, lo, hi, dirs)
 
 
 def quantize(m):
@@ -216,14 +256,22 @@ def rgba(path):
 
 # ---------------------------------------------------------------- fits
 def fit_overlay(b, r):
-    """Overlay fill c (per channel; the channels are independent) minimising the error of
-    overlay(grey L, c) against the baked red, L being the blue pixel's luminance."""
+    """Overlay fill c minimising the CIELAB error of overlay(grey L, c) against the baked red, L
+    being the blue pixel's luminance (coordinate descent over the three channels)."""
     L = np.repeat(lum(b)[:, None], 3, 1)
-    cs = np.linspace(0, 1, 256, dtype=np.float32)
-    c = np.zeros(3, np.float32)
-    for ch in range(3):
-        e = [float(((blend_overlay(L[:, ch], v) - r[:, ch]) ** 2).mean()) for v in cs]
-        c[ch] = cs[int(np.argmin(e))]
+    rl = lab(r)
+    c = np.full(3, 0.5, np.float32)
+    err = lambda c: float(((lab(blend_overlay(L, c)) - rl) ** 2).sum(-1).mean())
+    for step in (1 / 32, 1 / 128, 1 / 255):
+        for _ in range(3):
+            for ch in range(3):
+                vs = np.clip(c[ch] + np.arange(-8, 9) * step, 0, 1)
+                es = []
+                for v in vs:
+                    cc = c.copy()
+                    cc[ch] = v
+                    es.append(err(cc))
+                c[ch] = vs[int(np.argmin(es))]
     return c
 
 
@@ -321,37 +369,33 @@ def do_unit(set_, a):
             sr.append(r_)
     col, e_o, colc = fit_report(set_, np.concatenate(sb), np.concatenate(sr), a.ref)
     rgb = hexrgb(col)
-    # pass 2: the masks, each pixel at the level that best reproduces the baked red
+    # pass 2: the masks
     sheets, err = [], []
-    nbytes = nframes = 0
+    nbytes = nframes = npx = 0
     for k, clip, d, v in groups:
         files = v["files"]
         frames = [rgba(SPRITES / f) for f in files]
         reds = [rgba(SPRITES / rfile(f)) for f in files]
-        h = max(f.shape[0] for f in frames)
-        w = max(f.shape[1] for f in frames)
-        strip = np.zeros((h, w * len(frames)), np.uint8)
-        cells = []
+        qs = []
         for i, (fb, fr) in enumerate(zip(frames, reds)):
-            m = derive_mask(fb, fr, a.lo, a.hi, dirs, rgb)
+            m = derive_mask(fb, fr, a.lo, a.hi, dirs)
             q = quantize(m)
-            strip[:q.shape[0], i * w:i * w + q.shape[1]] = q
-            cells.append([i * w, 0, q.shape[1], q.shape[0]])
+            qs.append(q)
             err.append(frame_err(fb, fr, q, rgb))
             if a.preview and i == 0 and d in (1, 7):
                 sheets.append((fb, fr, m))
+        strip, boxes = pack(qs)
         out = SPRITES / "masks" / f"{set_}_{clip}_d{d}.png"
         save_mask(strip, out)
         nframes += len(frames)
         nbytes += out.stat().st_size
-        e = {"file": f"masks/{out.name}", "n": len(cells), "w": w, "h": h}
-        if not all(c[2] == w and c[3] == h for c in cells):
-            e["cells"] = cells
-        entry["clips"][f"{clip}_d{d}"] = e
+        npx += sum(b[2] * b[3] for b in boxes)
+        entry["clips"][f"{clip}_d{d}"] = {"file": f"masks/{out.name}", "bb": boxes}
     err = np.array(err)
     print(f"{set_}: {nframes} frames -> {len(entry['clips'])} mask strips, {nbytes / 1e6:.2f} MB; "
           f"tinted vs baked red, rms over the opaque sprite: {err[:, 0].mean():.1f}/255 "
-          f"(untinted blue vs red: {err[:, 1].mean():.1f})")
+          f"(untinted blue vs red: {err[:, 1].mean():.1f}); cloth boxes {npx * 4 / 1e6:.1f} MB as RGBA "
+          f"(all frames tinted)")
     entry["tint"] = {a.ref: col}
     entry["fit_rms"] = {a.ref: round(float(err[:, 0].mean()), 1)}
     if a.preview:
@@ -372,10 +416,11 @@ def do_building(key, a):
     dirs = cloth_dirs([(fb, fr)])
     b_, r_ = strong_samples(fb, fr, dirs, np.random.default_rng(1), 40000)
     col, e_o, colc = fit_report(key, b_, r_, a.ref)
-    m = derive_mask(fb, fr, a.lo, a.hi, dirs, hexrgb(col))
+    m = derive_mask(fb, fr, a.lo, a.hi, dirs)
     out = SPRITES / "masks" / f"{key}.png"
     q = quantize(m)
-    save_mask(q, out)
+    strip, boxes = pack([q])
+    save_mask(strip, out)
     e_t, e_b = frame_err(fb, fr, q, hexrgb(col))
     e_o = e_t
     print(f"{key}: mask {out.stat().st_size / 1e3:.1f} KB, {int((m > 0.5).sum())} cloth px; tinted vs "
@@ -393,7 +438,7 @@ def do_building(key, a):
                 del man[k]
                 write_unit_manifest(mf, man, f"{k} pruned by make_team_masks.py: tinted at runtime")
         print(f"{key}: pruned {ref.name}")
-    return {"file": f"masks/{out.name}", "w": fb.shape[1], "h": fb.shape[0],
+    return {"file": f"masks/{out.name}", "bb": boxes[0],
             "tint": {a.ref: col}, "fit_rms": {a.ref: round(e_o, 1)}}
 
 
@@ -442,8 +487,8 @@ def main():
     ap.add_argument("--all", action="store_true", help="every unit set and building that has a red set")
     ap.add_argument("--base", default="blue")
     ap.add_argument("--ref", default="red")
-    ap.add_argument("--lo", type=float, default=7.0, help="a*b* shift where the mask starts")
-    ap.add_argument("--hi", type=float, default=20.0, help="a*b* shift where the mask is full")
+    ap.add_argument("--lo", type=float, default=4.0, help="a*b* shift where the mask starts")
+    ap.add_argument("--hi", type=float, default=10.0, help="a*b* shift where the mask is full")
     ap.add_argument("--prune", action="store_true", help="delete the baked ref set once masked")
     ap.add_argument("--preview", help="directory for blue | red | tinted | mask sheets")
     ap.add_argument("--sprites", help="sprites directory (default ios/WebGame/sprites)")
