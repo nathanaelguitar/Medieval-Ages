@@ -742,7 +742,7 @@ def build_prop(kind, name, size=None, opts=None):
         for v in bm.verts[nv:]:
             v.co.z *= 0.55
         # pennon: a thin swallow-tailed flag in the local X-Y plane, hoist along the shaft below the head
-        ph, pl = 0.95, 1.6                                                       # hoist (along Y), fly (along X)
+        ph, pl = 0.62, 1.05                                                      # hoist (along Y), fly (along X)
         top = y1 - 0.15
         pts = [(0.0, top), (pl, top - 0.18), (pl * 0.72, top - ph * 0.5), (pl, top - ph + 0.18), (0.0, top - ph)]
         vs = []

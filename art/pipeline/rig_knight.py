@@ -23,6 +23,7 @@ to the saddle's rest position) with a gravity ease, never passing below the grou
         --out art/models/knight_v1/knight_rig.blend --diag art/out/knight_v1/previews/knight
 """
 import argparse
+import json
 import math
 import os
 import sys
@@ -92,7 +93,13 @@ def main():
     with bpy.data.libraries.load(os.path.abspath(a.rider), link=False) as (src, dst):
         dst.objects = list(src.objects)
         dst.actions = list(src.actions)
+        dst.images = list(src.images)          # the red team's images have no users (fake user only): load them all
         names_a = list(src.actions)
+        names_i = list(src.images)
+    img_map = {orig: img.name for orig, img in zip(names_i, dst.images) if img is not None}
+    for img in dst.images:
+        if img is not None:
+            img.use_fake_user = True
     new_o = [o for o in dst.objects if o is not None]
     new_a = list(dst.actions)
     for o in new_o:
@@ -107,6 +114,14 @@ def main():
     rsrc.name, rrig.name, rbody.name = "RiderSource", "RiderRig", "Rider"
     rsrc["clip_prefix"] = "rider_"
     rbody["body2"] = 1
+    # his team texture names may have been suffixed where they clash with the horse's (Body_tex_base...)
+    spec = json.loads(rbody["team_textures"])
+    def remap(v):
+        if isinstance(v, str):
+            return img_map.get(v, v)
+        return {k: (img_map.get(n, n) if n else n) for k, n in v.items()}
+    rbody["team_textures"] = json.dumps({t: remap(v) for t, v in spec.items()})
+    print(f"   rider textures: {rbody['team_textures']}")
     rprops = [o for o in new_o if o.type == "MESH" and o is not rbody and o.parent is rrig]
     for o in rprops:
         o["prop"] = 1
@@ -221,7 +236,7 @@ def main():
         d = d.normalized() if d.length > 1e-3 else Vector((0, -1, 0))
         o = m.translation
         rest = Vector((o.x + d.x * 0.8, o.y + d.y * 0.8, 0.12))
-        RB["drop_prop"](lance, rrig, hact, bind_both, a.drop_at, rest, d, Vector((0, 0, 1)), 0.5)
+        RB["drop_prop"](lance, rrig, hact, bind_both, a.drop_at, rest, d, Vector((-d.y, d.x, 0.0)), 0.5)   # pennon flat on the grass
         lance["prop"] = 1
 
     # ---- diagnostics: both bodies and the props of each clip
