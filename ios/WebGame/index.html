@@ -987,14 +987,28 @@ function canPlace(tx,ty,size){for(let j=0;j<size;j++)for(let i=0;i<size;i++){con
    walk through and everyone else is stopped. Pass `team` to admit the owner. */
 const passable=(x,y,team)=>x>=0&&y>=0&&x<MAP&&y<MAP&&(grid[y*MAP+x]===1||grid[y*MAP+x]===2||(team!==undefined&&gateAt.get(y*MAP+x)===team));
 const passableAt=(x,y,team)=>x>0.25&&y>0.25&&x<MAP-0.25&&y<MAP-0.25&&passable(Math.floor(x),Math.floor(y),team);
+/* Straight-line walkability for path smoothing. Like the search itself, it refuses to slip
+   diagonally between two blocked tiles that touch at a corner: units used to squeeze through such
+   gaps into holes in a forest that the search then saw no way out of. */
 function losW(ax,ay,bx,by,team){const d=Math.hypot(bx-ax,by-ay);const n=Math.max(1,Math.ceil(d/0.35));
- for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(!passable(Math.floor(x),Math.floor(y),team))return false}return true}
+ let px=Math.floor(ax),py=Math.floor(ay);
+ for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n,tx=Math.floor(x),ty=Math.floor(y);
+  if(!passable(tx,ty,team))return false;
+  if(tx!==px&&ty!==py&&(!passable(tx,py,team)||!passable(px,ty,team)))return false;
+  px=tx;py=ty}return true}
 function findPath(sx,sy,gx,gy,team){
  if(sx===gx&&sy===gy)return[];
- if(!passable(gx,gy,team)){let best=null,bd=99;
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const nx=gx+i,ny=gy+j;if(passable(nx,ny,team)){const d=i*i+j*j;if(d<bd){bd=d;best=[nx,ny]}}}
-  if(!best)return null;gx=best[0];gy=best[1];if(sx===gx&&sy===gy)return[]}
  const key=(x,y)=>y*MAP+x;
+ /* A solid goal (a tree, a building's middle) is reached by standing on any open tile of the
+    nearest ring around it that has one -- whichever the search gets to first, not one tile picked
+    in advance. The old single pick was the open tile nearest the middle, and when trees or a wall
+    closed that one off there was no path at all, though the other side stood open. */
+ let goals=null;
+ if(!passable(gx,gy,team)){goals=new Set();
+  for(const lim of[2,8]){
+   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(i*i+j*j<=lim&&passable(gx+i,gy+j,team))goals.add(key(gx+i,gy+j));
+   if(goals.size)break}
+  if(!goals.size)return null;if(goals.has(key(sx,sy)))return[]}
  const oct=(x,y)=>{const dx=Math.abs(x-gx),dy=Math.abs(y-gy);return Math.max(dx,dy)+0.42*Math.min(dx,dy)};
  const gsc=new Map([[key(sx,sy),0]]),came=new Map(),open=[{x:sx,y:sy,g:0,f:oct(sx,sy)}];
  let it=0;
@@ -1002,8 +1016,8 @@ function findPath(sx,sy,gx,gy,team){
   if(++it>4000)return null;
   let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f)bi=i;
   const c=open.splice(bi,1)[0];
-  if(c.x===gx&&c.y===gy){
-   const pts=[];let k=key(gx,gy);
+  if(goals?goals.has(key(c.x,c.y)):c.x===gx&&c.y===gy){
+   const pts=[];let k=key(c.x,c.y);
    while(k!==key(sx,sy)){const n=came.get(k);pts.push([n.x+0.5,n.y+0.5]);k=n.p}
    pts.reverse();
    const src=[[sx+0.5,sy+0.5],...pts],out=[];let i0=0;
@@ -1024,7 +1038,9 @@ function setPath(u,tx,ty){u.dx=tx;u.dy=ty;
  if(u.path){if(u.path.length){const l=u.path[u.path.length-1];if(dist2(l[0],l[1],tx,ty)>0.05)u.path.push([tx,ty])}else u.path=[[tx,ty]]}}
 function navTo(u,tx,ty){if(u.path||time<u.nT)return;u.nT=time+0.7;setPath(u,tx,ty)}
 function tryMove(u,nx,ny){
- if(passableAt(nx,ny,u.team)){u.x=nx;u.y=ny;return true}
+ const ox=Math.floor(u.x),oy=Math.floor(u.y),fx=Math.floor(nx),fy=Math.floor(ny);
+ const corner=fx!==ox&&fy!==oy&&(!passable(fx,oy,u.team)||!passable(ox,fy,u.team));   /* no slipping past a corner, as in losW */
+ if(!corner&&passableAt(nx,ny,u.team)){u.x=nx;u.y=ny;return true}
  if(passableAt(nx,u.y,u.team)){u.x=nx;return true}
  if(passableAt(u.x,ny,u.team)){u.y=ny;return true}
  return false}
@@ -1062,7 +1078,10 @@ function separation(){
    if(d2<0.2&&d2>1e-6){const d=Math.sqrt(d2),push=(0.45-d)*0.5,nx=dx/d,ny=dy/d;
     if(passableAt(a.x-nx*push,a.y-ny*push,a.team)){a.x-=nx*push;a.y-=ny*push}
     if(passableAt(b.x+nx*push,b.y+ny*push,b.team)){b.x+=nx*push;b.y+=ny*push}}
-   else if(d2<=1e-6)b.x+=0.01}}}
+   /* two units on the very same point: part them in a random open direction (the old fixed nudge
+      to +x could push one into a tree or a wall) */
+   else if(d2<=1e-6){const t=Math.random()*6.283,nx=b.x+Math.cos(t)*0.02,ny=b.y+Math.sin(t)*0.02;
+    if(passableAt(nx,ny,b.team)){b.x=nx;b.y=ny}}}}}
 
 /* ============ combat ============ */
 function closestPoint(t,x,y){if(t.animal)return[t.gx,t.gy];if(t.kind==='bld')return[clamp(x,t.tx,t.tx+t.size),clamp(y,t.ty,t.ty+t.size)];return[t.x,t.y]}
@@ -1311,11 +1330,11 @@ function combat(u,t,dt){
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
 
 /* ============ economy ============ */
-function findDrop(u){
+function findDrop(u,skip){
  const kind=u.order&&u.order.ctype;
  let best=null,bd=1e9;
  for(const b of buildings){
-  if(b.dead||!b.done||b.team!==u.team)continue;
+  if(b.dead||!b.done||b.team!==u.team||skip&&skip.includes(b))continue;
   /* The Mill is the food half of what the Wood Yard and Mining Camp do for wood and stone: berries,
      farms and hunted game all walk their load here instead of trekking back to the Town Center. */
   const accepts=b.type==='tc'||(kind==='w'&&b.type==='woodyard')||(kind==='f'&&b.type==='mill')||((kind==='g'||kind==='s')&&b.type==='mine');
@@ -1446,8 +1465,16 @@ function gatherStep(u,dt){
  if(o.phase==='go'){
   /* a live boar is shot from a few tiles off; everything else (and the boar's carcass) is worked up close */
   const hunt=r.kind==='boar'&&!r.slain;
-  if(dist2(u.x,u.y,r.gx,r.gy)<(hunt?9:2.1)){u.path=null;o.phase=hunt?'hunt':'work';u.cd=0.3}
-  else{if(hunt&&u.path&&time>u.nT)u.path=null;navTo(u,r.gx,r.gy);followPath(u,dt);
+  if(dist2(u.x,u.y,r.gx,r.gy)<(hunt?9:2.1)){u.path=null;o.phase=hunt?'hunt':'work';u.cd=0.3;o.nearT=0;o.skip=null}
+  else{
+   /* Crowded out: a few steps from the tree but every spot beside it taken, the villager jostles
+      in the crowd without ever counting as stuck or idle. After a couple of seconds of that it
+      moves on to the next tree, as villagers do in AoE. */
+   if(!hunt&&o.kind!=='farm'&&dist2(u.x,u.y,r.gx,r.gy)<9){o.nearT=(o.nearT||0)+dt;
+    if(o.nearT>2.5){o.nearT=0;const nr=findResByKind(o.kind,u.x,u.y,14,(o.skip||[]).concat(r));
+     if(nr){o.skip=(o.skip||[]).concat(r);o.res=nr;u.path=null;u.nT=0;return}}}
+   else o.nearT=0;
+   if(hunt&&u.path&&time>u.nT)u.path=null;navTo(u,r.gx,r.gy);followPath(u,dt);
    /* No route at all (the pathfinder gave up) leaves the villager standing with its tool out and
       never "stuck", since it is not trying to move. After a second of that, try the next nearest
       node of the same kind; with none in reach, go properly idle so the Idle button finds it. */
@@ -1473,17 +1500,28 @@ function gatherStep(u,dt){
   if(r.amt<=0)deplete(r);
   if(u.carry>=10||r.amt<=0){o.phase='ret';u.path=null}
  }else{
-  const d=findDrop(u);
+  /* The drop-off is measured from the building's wall, and the walk aims at the side facing the
+     villager. Aiming at the middle sent every carrier to the same tile beside the front corner;
+     when trees or another building closed that tile off there was no path, and the villagers
+     stood holding their load without ever counting as idle. A drop-off nobody can reach is
+     skipped for the next nearest, and with none left the villager goes properly idle. */
+  const d=findDrop(u,o.dskip);
   if(!d){u.order={type:'idle'};return}
-  if(dist2(u.x,u.y,d.cx,d.cy)<5.8){
-   u.path=null;
+  o.noDrop=o.noDrop||0;
+  const c=closestPoint(d,u.x,u.y);
+  if(dist2(u.x,u.y,c[0],c[1])<2.3){
+   u.path=null;o.dskip=null;
    const amt=Math.floor(u.carry);u.carry=0;
    if(amt>0){res[u.team][o.ctype]+=amt;
     if(u.team===0){texts.push({x:d.cx,y:d.cy-1,str:String(amt),ic:CTI[o.ctype],t:0})   /* the label adds the + itself */}}
    if(r&&!r.dead&&r.amt>0){o.phase='go';u.path=null}
    else{const nr=o.kind==='farm'?null:findResByKind(o.kind,u.x,u.y,12);
     if(nr){o.res=nr;o.phase='go';u.path=null}else u.order={type:'idle'}}
-  }else{navTo(u,d.cx,d.cy);followPath(u,dt)}}
+  }else{
+   /* only a real dead end counts: two searches in a row that find no path at all */
+   if(!u.path&&time>=u.nT){u.nT=time+0.7;setPath(u,c[0],c[1]);
+    if(u.path)o.noDrop=0;else if(++o.noDrop>=2){o.noDrop=0;o.dskip=(o.dskip||[]).concat(d);u.nT=0}}
+   followPath(u,dt)}}
  u.lastRes=r||u.lastRes}
 function buildStep(u,dt){
  const b=u.order.b;
@@ -1585,8 +1623,13 @@ function updUnit(u,dt){
  if(u.tp&&time>=u.tp.t){spawnStone(u,u.tp.x,u.tp.y);u.tp=null}   /* the trebuchet's stone leaves the sling */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
-  if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y);let best=null,bd=1e9;
-   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(passable(fx+i,fy+j,u.team)){const d=i*i+j*j;if(d<bd){bd=d;best=[fx+i,fy+j]}}
+  if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y),cand=[];
+   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(passable(fx+i,fy+j,u.team))cand.push([fx+i,fy+j,i*i+j*j]);
+   cand.sort((p,q)=>p[2]-q[2]);
+   /* the nearest open tile can be a sealed hole between trees; take the nearest one with a way
+      out to the unit's own Town Center (or any of its buildings) */
+   const home=buildings.find(b=>!b.dead&&b.team===u.team&&b.type==='tc')||buildings.find(b=>!b.dead&&b.team===u.team);
+   const best=(home&&cand.slice(0,8).find(c=>findPath(c[0],c[1],Math.floor(home.cx),Math.floor(home.cy),u.team)))||cand[0];
    if(best){u.x=best[0]+0.5;u.y=best[1]+0.5;u.path=null;u.nT=0}}}
  else u.stuckIn=0;
  if(u.oq&&u.order.type==='idle')nextOrd(u);   /* Shift-queued orders (desktop) */
@@ -1621,13 +1664,21 @@ function updUnit(u,dt){
    combat(u,t,dt);break}
   case 'gather':gatherStep(u,dt);break;
   case 'build':buildStep(u,dt);break}
- if(u.moving){if(dist2(u.x,u.y,u.lx,u.ly)<0.0003)u.stuck+=dt;else u.stuck=0}else u.stuck=0;
+ /* Stuck means no real headway for a while: the unit is trying to move but has stayed within a
+    third of a tile. Measured against an anchor rather than frame to frame, because in a crowd the
+    separation shove moves a blocked unit a little every frame and used to hide it for good. */
+ if(u.moving&&u.sax!==undefined&&dist2(u.x,u.y,u.sax,u.say)<0.1)u.stuck+=dt;else{u.stuck=0;u.retries=0;u.sax=u.x;u.say=u.y}
  /* a knight's charge builds over the ground it rides and is lost after 1.5 s standing (see damage()) */
  if(u.type==='knight'){const dd=Math.hypot(u.x-u.lx,u.y-u.ly);if(u.moving&&dd>1e-3){u.runD=(u.runD||0)+dd;u.stillT=0}else if((u.stillT=(u.stillT||0)+dt)>1.5)u.runD=0}
  u.lx=u.x;u.ly=u.y;
  if(u.stuck>1.3){u.stuck=0;
   if(u.path){u.retries++;
-   if(u.retries>2){u.order={type:'idle'};u.path=null;u.retries=0}
+   if(u.retries>2){u.path=null;u.retries=0;u.nT=0;const o=u.order;
+    /* a villager who cannot get through to a crowded tree or ore moves on to the next one, as in
+       AoE, and one jammed on the way to its drop-off just tries again; anything else stops */
+    if(o.type==='gather'&&o.phase==='go'&&o.kind!=='farm'){o.skip=(o.skip||[]).concat(o.res);
+     const nr=findResByKind(o.kind,u.x,u.y,14,o.skip);if(nr)o.res=nr;else u.order={type:'idle'}}
+    else if(o.type!=='gather')u.order={type:'idle'}}
    else setPath(u,u.dx,u.dy)}
   else u.retries=0}
  if(!u.moving)u.anim+=dt*1.5}
@@ -3274,8 +3325,7 @@ function renderMM(){
   i?mctx.lineTo(x,y):mctx.moveTo(x,y)});
  mctx.closePath();mctx.stroke()}
 /* Ambient life. Motes drift over the world on their own slow loops -- world-anchored so they stay
-   put when the camera moves, and skipped over water so the ponds do not fill with fireflies. Birds
-   cross in screen space because they are scenery, not something the player can interact with. */
+   put when the camera moves, and skipped over water so the ponds do not fill with fireflies. */
 const motes=[];
 for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph:rnd(0,7),sp:rnd(0.25,0.6),ax:rnd(1.5,3),ay:rnd(1.5,3)});
 function drawMotes(){
@@ -3290,15 +3340,31 @@ function drawMotes(){
   ctx.fillStyle='#fff2c0';
   ctx.beginPath();ctx.arc(sx,sy-7-m.r,m.r,0,7);ctx.fill()}
  ctx.globalAlpha=1}
-const flocks=[{y:0.16,sp:0.030,ph:0},{y:0.30,sp:0.022,ph:2.4}];
+/* Flocks live in the world, not on the glass: each has its own heading and speed, so a camera pan
+   slides them past like everything else instead of dragging them along with the screen. They are
+   a little above the ground, so they shift slightly more than the map does (parallax). A flock
+   that has flown out of view waits a few seconds and comes back in from a side edge. */
+const BIRD_PAR=1.15,flocks=[{wait:0,first:true},{wait:3.5}];
+let birdT=0;
+const birdScr=f=>[cw/2+(f.x-camX)*zoom*BIRD_PAR,ch/2+(f.y-camY)*zoom*BIRD_PAR];
+function spawnFlock(f,inside){
+ const dir=Math.random()<0.5?1:-1,sp=rnd(26,38)/zoom;
+ const sx=inside?rnd(0.1,0.9)*cw:dir>0?-40:cw+40,sy=rnd(0.08,0.45)*ch;
+ f.x=camX+(sx-cw/2)/(zoom*BIRD_PAR);f.y=camY+(sy-ch/2)/(zoom*BIRD_PAR);
+ f.vx=dir*sp;f.vy=rnd(-0.18,0.18)*sp;f.ph=rnd(0,7);f.live=true}
 function drawBirds(){
+ const dt=Math.min(0.1,Math.max(0,time-birdT));birdT=time;
  ctx.save();ctx.strokeStyle='rgba(30,34,26,.42)';ctx.lineWidth=1.5;ctx.lineCap='round';
  for(const f of flocks){
-  const t=time*f.sp+f.ph,fx=t%1.25*cw-cw*0.12;
+  if(!f.live){if((f.wait-=dt)<=0){spawnFlock(f,!!f.first);f.first=false}if(!f.live)continue}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;
+  const[fx,fy]=birdScr(f);
+  if(fx<-120||fx>cw+120||fy<-80||fy>ch+80){f.live=false;f.wait=rnd(4,12);continue}
+  const dir=f.vx>=0?1:-1;
   for(let i=0;i<5;i++){
-   const bx=fx-i*13,by=f.y*ch+Math.sin(time*1.1+i)*4+i*3;
+   const bx=fx-dir*i*13,by=fy+Math.sin(time*1.1+i+f.ph)*4+i*3;
    if(bx<-20||bx>cw+20)continue;
-   const flap=Math.sin(time*7+i*0.8)*2.6;
+   const flap=Math.sin(time*7+i*0.8+f.ph)*2.6;
    ctx.beginPath();
    ctx.moveTo(bx-4,by+flap);ctx.lineTo(bx,by);ctx.lineTo(bx+4,by+flap);
    ctx.stroke()}}
