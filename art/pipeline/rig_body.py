@@ -547,7 +547,17 @@ def build_sword(length, name="sword", blade_w=0.17, guard_w=0.55, blade_t=0.035)
 PROP_MATS = {"wood": ((0.42, 0.27, 0.13, 1), 0.0, 0.7), "iron": ((0.36, 0.36, 0.38, 1), 1.0, 0.45),
              "wicker": ((0.62, 0.45, 0.22, 1), 0.0, 0.85), "leather": ((0.22, 0.12, 0.06, 1), 0.0, 0.8),
              "string": ((0.75, 0.72, 0.6, 1), 0.0, 0.9), "bark": ((0.30, 0.20, 0.10, 1), 0.0, 0.9),
-             "ash": ((0.34, 0.24, 0.14, 1), 0.0, 0.75)}   # pike haft: a touch duller than "wood" (it read gold at 4x)
+             "ash": ((0.34, 0.24, 0.14, 1), 0.0, 0.75),   # pike haft: a touch duller than "wood" (it read gold at 4x)
+             # pike v2 (weak-spot pass): a lighter haft so the shaft reads at ~30 px, and a pale, mostly
+             # dielectric steel for the head: fully metallic grey mirrored the cool sky fill and came out
+             # blue on both teams
+             "ash_lt": ((0.50, 0.36, 0.20, 1), 0.0, 0.7),
+             "steel_lt": ((0.78, 0.77, 0.74, 1), 0.3, 0.38),
+             # team cloth on procedural props (lance pennon, heater shield face): blue as baked; bake_sprites.py
+             # sets each team's colour from the object's team_rgb property
+             "team": ((0.03, 0.07, 0.30, 1), 0.0, 0.8)}
+# team cloth colours (linear) for procedural props, close to the TRELLIS surcoats after the bake's grade
+TEAM_RGB = {"blue": [0.03, 0.07, 0.30], "red": [0.30, 0.012, 0.018]}
 
 
 def _prop_object(name, bm, mats):
@@ -692,11 +702,14 @@ def build_prop(kind, name, size=None, opts=None):
     if kind == "pike":                       # pikeman's pike (Castle Age): ~1.7x his height, origin at the
         # grip, `grip` = fraction of the length behind the hand (butt end); iron leaf head and butt
         # ferrule. The haft is thicker than a real 3.5 cm pole so it still reads at ~30 px on a phone.
+        # v2 (opts head=1.5 etc.): `head` scales the leaf head's length and width, `mats=v2` picks the
+        # lighter haft and the pale steel head.
         L = size or 7.1
         grip = float(opts.get("grip", 0.3)) if opts else 0.3
         r = float(opts.get("radius", 0.085)) if opts else 0.085
+        hk = float(opts.get("head", 1.0)) if opts else 1.0
         y0 = -grip * L
-        head_len = 0.62
+        head_len = 0.62 * hk
         y1 = y0 + L - head_len
         _tube(bm, [Vector((0, y0 + 0.12, 0)), Vector((0, (y0 + y1) / 2, 0)), Vector((0, y1, 0))],
               [r * 1.1, r, r * 0.85], 0, sides=6)
@@ -704,11 +717,66 @@ def build_prop(kind, name, size=None, opts=None):
         _tube(bm, [Vector((0, y1 - 0.16, 0)), Vector((0, y1 + 0.04, 0))], [r * 1.05, r * 1.05], 1, sides=6)  # socket
         nv = len(bm.verts)                                                       # leaf head: a flattened tube
         prof = [(0.0, 0.07), (0.15, 0.13), (0.35, 0.14), (0.6, 0.11), (0.85, 0.055), (1.0, 0.006)]
-        _tube(bm, [Vector((0, y1 + t * head_len, 0)) for t, _ in prof], [w for _, w in prof], 1, sides=6)
+        _tube(bm, [Vector((0, y1 + t * head_len, 0)) for t, _ in prof], [w * hk for _, w in prof], 1, sides=6)
         bm.verts.ensure_lookup_table()
         for v in bm.verts[nv:]:
-            v.co.z *= 0.4
-        return _prop_object(name, bm, ["ash", "iron"])
+            v.co.z *= 0.4 if hk <= 1.0 else 0.55       # a bigger head keeps some thickness edge-on
+        v2 = opts and opts.get("mats") == "v2"
+        return _prop_object(name, bm, ["ash_lt", "steel_lt"] if v2 else ["ash", "iron"])
+    if kind == "lance":                      # knight's lance (Castle Age): ash shaft, origin at the grip
+        # (`grip` = fraction behind the hand), a steel head and a swallow-tailed pennon below it in the
+        # team colour (material 2 "team", recoloured per team by bake_sprites.py via team_rgb). Thicker
+        # than a real lance so it reads at phone scale, like the pike.
+        L = size or 7.6
+        grip = float(opts.get("grip", 0.22)) if opts else 0.22
+        r = float(opts.get("radius", 0.11)) if opts else 0.11
+        y0 = -grip * L
+        head_len = 0.75
+        y1 = y0 + L - head_len
+        _tube(bm, [Vector((0, y0, 0)), Vector((0, y0 + 0.9, 0)), Vector((0, (y0 + y1) / 2, 0)), Vector((0, y1, 0))],
+              [r * 0.8, r * 1.15, r * 0.95, r * 0.7], 0, sides=6)
+        nv = len(bm.verts)
+        prof = [(0.0, 0.06), (0.2, 0.12), (0.45, 0.13), (0.75, 0.08), (1.0, 0.006)]
+        _tube(bm, [Vector((0, y1 + t * head_len, 0)) for t, _ in prof], [w * 1.3 for _, w in prof], 1, sides=6)
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts[nv:]:
+            v.co.z *= 0.55
+        # pennon: a thin swallow-tailed flag in the local X-Y plane, hoist along the shaft below the head
+        ph, pl = 0.95, 1.6                                                       # hoist (along Y), fly (along X)
+        top = y1 - 0.15
+        pts = [(0.0, top), (pl, top - 0.18), (pl * 0.72, top - ph * 0.5), (pl, top - ph + 0.18), (0.0, top - ph)]
+        vs = []
+        for zz in (-0.025, 0.025):
+            vs.append([bm.verts.new(Vector((x + r * 0.6, y, zz))) for x, y in pts])
+        f1 = bm.faces.new(vs[0][::-1]); f2 = bm.faces.new(vs[1])
+        side = []
+        for i in range(len(pts)):
+            j = (i + 1) % len(pts)
+            side.append(bm.faces.new((vs[0][i], vs[0][j], vs[1][j], vs[1][i])))
+        for f in [f1, f2] + side:
+            f.material_index = 2
+        return _prop_object(name, bm, ["ash_lt", "steel_lt", "team"])
+    if kind == "heater":                     # knight's heater shield: face in the local X-Y plane, +Y up,
+        # facing local +Z; team-colour face (material 2), iron rim, wooden back
+        H = size or 1.75
+        W = H * 0.78
+        n = 14
+        right = [(W / 2 * max(0.0, 1 - (i / n) ** 2.2) ** 0.6, H / 2 - (i / n) * H) for i in range(n + 1)]
+        poly = right + [(-x, y) for x, y in right[::-1][1:]]                    # clockwise from the top right
+        bow = 0.12                                                               # curved face
+        def zc(x):
+            return bow * (1 - (2 * x / W) ** 2)
+        front = [bm.verts.new(Vector((x, y, zc(x) + 0.03))) for x, y in poly]
+        back = [bm.verts.new(Vector((x, y, zc(x) - 0.03))) for x, y in poly]
+        cf = bm.verts.new(Vector((0, -H * 0.05, bow + 0.03)))
+        cb = bm.verts.new(Vector((0, -H * 0.05, bow - 0.03)))
+        N = len(poly)
+        for i in range(N):
+            j = (i + 1) % N
+            bm.faces.new((cf, front[j], front[i])).material_index = 2
+            bm.faces.new((cb, back[i], back[j])).material_index = 0
+            bm.faces.new((front[j], back[j], back[i], front[i])).material_index = 1
+        return _prop_object(name, bm, ["wood", "iron", "team"])
     if kind == "log":
         L = size or 1.6
         res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=0.2, radius2=0.18, depth=L)
@@ -717,6 +785,75 @@ def build_prop(kind, name, size=None, opts=None):
             f.material_index = 1
         return _prop_object(name, bm, ["wood", "bark"])
     sys.exit(f"unknown prop kind {kind}")
+
+
+def drop_prop(obj, rig, act, bind, phase, rest_pos, rest_dir, rest_edge, fall_s):
+    """Pike v2 death: the prop rides the hand bone until `phase` of the clip, is let go, and falls to a
+    rest pose lying on the ground (rest_pos/rest_dir/rest_edge, world, as a bone=none prop) over fall_s
+    seconds with a gravity ease-in, lifted wherever it would pass below the ground. It is then
+    re-parented to the Rig object with one key per frame (an object action: bake_sprites.py's
+    frame_set plays it in step with the clip, no binding needed)."""
+    from mathutils import Quaternion
+    scene = bpy.context.scene
+    bind(act)
+    f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+    fr = f0 + phase * (f1 - f0)
+    dur = max(1.0, fall_s * scene.render.fps)
+    rest = basis_matrix(rest_pos, rest_dir, rest_edge)
+    ys = [v.co.y for v in obj.data.vertices]
+    ends = (Vector((0, min(ys), 0)), Vector((0, max(ys), 0)))
+    mats = {}
+    for f in range(f0, f1 + 1):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        mats[f] = obj.matrix_world.copy()
+    scene.frame_set(int(math.floor(fr)), subframe=fr - math.floor(fr))
+    bpy.context.view_layer.update()
+    rel = obj.matrix_world.copy()
+    rl, rq, _ = rel.decompose()
+    gl, gq, _ = rest.decompose()
+    if rq.dot(gq) < 0:
+        gq = -gq
+    for f in range(f0, f1 + 1):
+        if f <= fr:
+            # still in the hand: where the low end would dig into the ground, tip the prop up about
+            # the grip (its origin) instead of lifting it out of the hand
+            m = mats[f]
+            o = m.translation
+            for k in range(46):
+                if min((m @ p).z for p in ends) >= 0.06:
+                    break
+                lowp = min((m @ p for p in ends), key=lambda v: v.z)
+                ax = (lowp - o).cross(Vector((0, 0, 1)))
+                if ax.length < 1e-6:
+                    break
+                R = Matrix.Translation(o) @ Matrix.Rotation(math.radians(1.0), 4, ax.normalized()) @ Matrix.Translation(-o)
+                m = R @ m
+            mats[f] = m
+            continue
+        t = min(1.0, (f - fr) / dur)
+        e = t * t
+        q = rq.slerp(gq, e)
+        loc = rl.lerp(gl, e)
+        m = Matrix.Translation(loc) @ q.to_matrix().to_4x4()
+        zmin = min((m @ p).z for p in ends)
+        if zmin < 0.06:
+            m = Matrix.Translation((0, 0, 0.06 - zmin)) @ m
+        mats[f] = m
+    obj.parent = rig
+    obj.parent_type = "OBJECT"
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    obj.rotation_mode = "QUATERNION"
+    for f, m in mats.items():
+        obj.matrix_world = m
+        bpy.context.view_layer.update()
+        obj.keyframe_insert("location", frame=f)
+        obj.keyframe_insert("rotation_quaternion", frame=f)
+    if obj.animation_data and obj.animation_data.action:
+        for fc in action_fcurves(obj.animation_data.action):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+    print(f"   prop {obj.name}: let go at frame {fr:.1f} of {f0}..{f1}, on the ground after {dur:.0f} frames")
 
 
 def parse_prop(spec):
@@ -1084,6 +1221,8 @@ def main():
         else:
             obj = build_prop(kind, pname, float(d["size"]) if "size" in d else None, opts=d)
         obj.name = pname
+        if any(m and m.name.endswith("_team") for m in obj.data.materials):
+            obj["team_rgb"] = json.dumps(TEAM_RGB)
         if "clips" in d:
             obj["clips"] = ",".join(d["clips"].split("|"))
         # pose at the placement frame
@@ -1127,6 +1266,10 @@ def main():
         m = basis_matrix(origin, ydir, edge)
         bone_parent(obj, rig, d["bone"], m)
         props.append(obj)
+        if "drop" in d:
+            drop_prop(obj, rig, actions[d["clips"].split("|")[0]], bind, float(d["drop"]),
+                      Vector(vec3(d["rest"])), Vector(vec3(d["restdir"])).normalized(),
+                      Vector(vec3(d.get("restedge", "0,0,1"))), float(d.get("fall", 0.3)))
         print(f"   prop {pname} ({kind}) on {d['bone']} at {d.get('at', 'base frame 1')}: origin "
               f"{tuple(round(v, 2) for v in origin)}, dir {tuple(round(v, 2) for v in ydir)}, "
               f"clips {obj.get('clips', 'all')}")

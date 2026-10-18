@@ -3,9 +3,9 @@
 # video: every clip is derived (derive_clip.py) from the man-at-arms v4 clips and keyed, and the pike
 # is a procedural prop (rig_body.py kind `pike`, ~1.7x his height) in three placements:
 #   pike_up   walk          upright in the right hand (the hand at his side, butt clear of the ground)
-#   pike_lvl  idle, attack  levelled forward ~19 deg up, two-handed: the braced schiltron stance
-#   pike_down death         dropped, lying on the ground beside him (a rigid hand prop would stab
-#                           through the ground as he falls)
+#   pike_lvl  idle, attack  levelled forward ~9 deg up and 22 deg off the facing, two-handed: the braced stance
+#   pike_down death         levelled in his hands as he is hit, let go at 0.24 of the clip, falls to the
+#                           ground beside him (rig_body.py drop=; v1 had it lying there from frame 0)
 # Baked with the man-at-arms v4 camera / lighting / contrast / scale (14.34 px/unit), larger cells.
 #   cd ~/medieval && bash art/pipeline/run_pike_v1.sh 2>&1 | tee art/out/pike_v1/run_pike_v1.log
 #   STAGES=extract,rig bash art/pipeline/run_pike_v1.sh     # iterate on the clips (diag filmstrips)
@@ -20,6 +20,11 @@ LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --w
 STAGES=${STAGES:-extract,skin,rig,bake,previews}
 DRY=${DRY:-}
 HEIGHT=${HEIGHT:-4.2}
+# v2 pike (weak-spot pass, 2026-10-17): a thicker, lighter haft (radius 0.12) and a 1.5x leaf head in
+# pale, mostly dielectric steel (the metallic grey picked up the sky fill and read blue), so it reads at
+# ~30 px; levelled ~9 deg up and yawed 22 deg off the facing (was 19 deg up, straight ahead: at the
+# camera's 30 deg pitch a pike levelled toward the camera foreshortened to a stub)
+PIKE=${PIKE:-radius=0.12;head=1.5;mats=v2}
 has() { [[ ",$STAGES," == *",$1,"* ]]; }
 mkdir -p $V/_cache $OUT/previews $OUT/motion
 cp -n art/models/man_at_arms_v4/_cache/biped.glb $V/_cache/ 2>/dev/null || true
@@ -48,22 +53,28 @@ python3 art/pipeline/derive_clip.py --base $OUT/motion/walk_clip.json --out $OUT
     --set retarget.torso_mode='"absolute"' --set retarget.torso_ref=0 --set retarget.head_counter=0.7 \
     --set retarget.foot_lock=true
 # attack: a two-handed thrust from the brace (phase 0 = the idle's phase 0, where pike_lvl is
-# placed): draw back (0.3), drive forward with a short lunge (impact 0.5 = frame 6 of 12), hold,
-# recover. 1.3 s = the pikeman's cooldown. wrist_R cancels the right forearm's pitch so the pike
-# stays level (and dips ~8 deg at the hit, chest height on a man). v1b: a deeper draw and
-# lunge (root -0.15 -> +0.4) so the jab reads at phone scale.
+# placed). 1.3 s = the pikeman's cooldown. wrist_R cancels the right forearm's pitch so the pike
+# stays level. v2 (weak-spot pass): the anticipation is spread over frames 1-4 (a deeper draw back,
+# root -0.25) and the drive over frames 4-6 (an extra key at 0.42 so frame 5 shows the pike half
+# way, not 7% of the way), the lunge reaches +0.55 at the impact (0.5 = frame 6 of 12), held to frame
+# 7, then recovered over frames 8-11.
 python3 art/pipeline/derive_clip.py --base $OUT/motion/idle_clip.json --out $OUT/motion/attack_clip.json \
     --hold-phase 0 --cycle 1.3 --loop --impact-phase 0.5 \
-    --curve "upperarm_R=0:15,0.3:-5,0.5:50,0.68:44,1:15" --curve "elbow_R=0:45,0.3:40,0.5:38,0.68:40,1:45" \
-    --curve "wrist_R=0:0,0.3:25,0.5:-36,0.68:-30,1:0" \
-    --curve "upperarm_L=0:50,0.3:30,0.5:80,0.68:74,1:50" --curve "elbow_L=0:30,0.3:35,0.5:10,0.68:14,1:30" \
-    --curve "torso=0:12,0.3:6,0.5:22,0.68:20,1:12" \
-    --curve "chest_yaw=0:-6,0.3:-10,0.5:4,0.68:2,1:-6" \
-    --curve "thigh_L=0:22,0.3:20,0.5:30,0.68:29,1:22" --curve "knee_L=0:28,0.3:26,0.5:38,0.68:36,1:28" \
-    --curve "thigh_R=0:-14,0.3:-12,0.5:-22,0.68:-21,1:-14" --curve "knee_R=0:8,0.3:10,0.5:4,0.68:5,1:8" \
-    --curve "root_fwd=0:0,0.3:-0.15,0.5:0.4,0.68:0.36,1:0" \
+    --curve "upperarm_R=0:15,0.15:5.0,0.33:-10,0.42:25.8,0.5:55,0.62:55,1:15" \
+    --curve "elbow_R=0:45,0.15:45.0,0.33:45,0.42:39.5,0.5:35,0.62:35,1:45" \
+    --curve "wrist_R=0:0,0.15:5,0.33:12,0.42:-16.6,0.5:-40,0.62:-40,1:0" \
+    --curve "upperarm_L=0:50,0.15:40.0,0.33:25,0.42:58.0,0.5:85,0.62:85,1:50" \
+    --curve "elbow_L=0:30,0.15:33.2,0.33:38,0.42:21.5,0.5:8,0.62:8,1:30" \
+    --curve "torso=0:12,0.15:8.8,0.33:4,0.42:15.0,0.5:24,0.62:24,1:12" \
+    --curve "chest_yaw=0:-6,0.15:-8.4,0.33:-12,0.42:-2.1,0.5:6,0.62:6,1:-6" \
+    --curve "thigh_L=0:22,0.15:20.8,0.33:19,0.42:26.1,0.5:32,0.62:32,1:22" \
+    --curve "knee_L=0:28,0.15:26.8,0.33:25,0.42:33.2,0.5:40,0.62:40,1:28" \
+    --curve "thigh_R=0:-14,0.15:-12.8,0.33:-11,0.42:-18.1,0.5:-24,0.62:-24,1:-14" \
+    --curve "knee_R=0:8,0.15:9.2,0.33:11,0.42:7.1,0.5:4,0.62:4,1:8" \
+    --curve "root_fwd=0:0,0.15:-0.1,0.33:-0.25,0.42:0.19,0.5:0.55,0.62:0.55,1:0" \
     --curve "head_yaw=0:6,1:6"
-# death: the man-at-arms death as is (hit, stagger, buckle, fall back); the pike lies on the ground
+# death: the man-at-arms death as is (hit, stagger, buckle, fall back); v2: he holds the pike levelled
+# as he is hit, lets go at 0.24 of the clip and it falls to the ground beside him (rig_body.py drop=)
 cp $MAA/death_clip.json $OUT/motion/death_clip.json
 fi
 
@@ -88,9 +99,9 @@ $B --python art/pipeline/rig_body.py -- \
     --clip base=art/source/zeroad_clips/biped/citizen/idle_relax_f.dae --clip idle=$OUT/motion/idle_clip.json \
     --clip walk=$OUT/motion/walk_clip.json --clip attack=$OUT/motion/attack_clip.json \
     --clip death=$OUT/motion/death_clip.json \
-    --prop "name=pike;as=pike_up;bone=Biped_hand_R;clips=walk;grip=${UP_GRIP:-0.2};along=0.6;pos=${UP_POS:-0,0,0};dir=${UP_DIR:-0,0.06,1};edge=1,0,0" \
-    --prop "name=pike;as=pike_lvl;bone=Biped_hand_R;clips=idle|attack;at=idle:0;grip=${LVL_GRIP:-0.3};along=0.6;pos=${LVL_POS:-0,0,0};dir=${LVL_DIR:-0.1,-0.94,0.33};edge=0,0,1" \
-    --prop "name=pike;as=pike_down;bone=none;clips=death;grip=0.45;pos=${DOWN_POS:--1.05,0.2,0.07};dir=${DOWN_DIR:-0.12,-1,0};edge=0,0,1" \
+    --prop "name=pike;as=pike_up;bone=Biped_hand_R;clips=walk;grip=${UP_GRIP:-0.2};along=0.6;pos=${UP_POS:-0,0,0};dir=${UP_DIR:-0,0.06,1};edge=1,0,0;$PIKE" \
+    --prop "name=pike;as=pike_lvl;bone=Biped_hand_R;clips=idle|attack;at=idle:0;grip=${LVL_GRIP:-0.3};along=0.6;pos=${LVL_POS:-0,0,0};dir=${LVL_DIR:-0.37,-0.916,0.156};edge=0,0,1;$PIKE" \
+    --prop "name=pike;as=pike_down;bone=Biped_hand_R;clips=death;at=death:0;grip=${LVL_GRIP:-0.3};along=0.6;pos=${LVL_POS:-0,0,0};dir=${DEATH_DIR:-0.37,-0.916,0.156};edge=0,0,1;drop=${DROP:-0.24};fall=${FALL:-0.32};rest=${DOWN_POS:--1.05,0.2,0.07};restdir=${DOWN_DIR:-0.12,-1,0};restedge=0,0,1;$PIKE" \
     --out $V/pike_rig.blend --diag $OUT/previews/rig_diag --strip-frames 12 \
     2>&1 | grep -E "^==|^   (rest|ground|frame|props|prop|strip|clip|   frame)|Traceback|Error"
 echo "   rig: $(( $(date +%s) - T0 ))s"
@@ -101,7 +112,7 @@ echo "== 3. bake"; T0=$(date +%s)
 [ -z "$DRY" ] && rm -rf $OUT/sprites $OUT/sprites@2x $OUT/_tiles
 $B $V/pike_rig.blend --python art/pipeline/bake_sprites.py -- \
     --name pike --teams blue,red --clip idle=12:${CELL_IDLE:-100} --clip walk=12:${CELL_WALK:-116} \
-    --clip attack=12:${CELL_ATTACK:-124} --clip death=12:${CELL_DEATH:-108} \
+    --clip attack=12:${CELL_ATTACK:-124} --clip death=12:${CELL_DEATH:-116} \
     --size 72 --supersample 2 --out $OUT --px-per-unit 14.34 $DRY \
     $LIGHT --contrast 0.35 2>&1 | grep -E "^==|span|clip |prop|wrote|Traceback|Error"
 echo "   bake: $(( $(date +%s) - T0 ))s"
