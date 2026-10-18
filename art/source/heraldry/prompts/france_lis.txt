@@ -1,0 +1,5 @@
+Use your image generation tool to create ONE image and save it in the current directory as france_lis.png (PNG). Square 1024x1024.
+
+Match the attached reference image (lions_passant.png) EXACTLY in style: the same flat heraldic illustration with clean bold dark-brown outlines, the same warm GOLD fill (#F5C518-ish yellow gold), the same perfectly flat uniform solid magenta #FF00FF background everywhere, no shadow, no gradient, no texture, no frame, no shield.
+
+Subject: ONE single large heraldic FLEUR-DE-LIS, gold with a dark outline, centred, upright, filling about 80% of the height: the classic medieval form of the arms of France (about 1200-1300): a tall pointed central petal, two outer petals curling down and outwards, a horizontal band binding them across the middle, and three short feet below the band (the central foot pointed, the two outer feet curling). Symmetrical left to right. Gold only, no blue, no red, no other colours apart from the outline. NO text, NO watermark. After saving, confirm the file exists and print its pixel size.

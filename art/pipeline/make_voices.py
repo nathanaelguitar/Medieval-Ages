@@ -8,6 +8,26 @@ per tutorial step s00..s24 so the game can key each clip by step).  Kept apart f
     rsync -a --delete --exclude candidates spark:~/voice/out_narr/ art/out/narr/
     python3 art/pipeline/pack_audio.py narr art/out/narr/game/voice_manifest.json   # -> audio/narr_bank.js
 
+Scottish side (Early Scots, voices vill_m_sco / vill_f_sco / soldier_sco), kept in a second bank so the
+English masters stay untouched:
+
+    scp art/pipeline/make_voices.py spark:~/voice/make_voices.py
+    ssh spark 'cd ~/voice && flock ~/fasth3_promo.lock nice -n 10 venv/bin/python make_voices.py seeds gen --voices vill_m_sco,vill_f_sco,soldier_sco --out out_sco'
+    ssh spark 'cd ~/voice && nice -n 10 venv/bin/python make_voices.py post --voices vill_m_sco,vill_f_sco,soldier_sco --out out_sco --no-f0'
+    rsync -a --delete --exclude candidates spark:~/voice/out_sco/ art/out/voice_sco/
+    python3 art/pipeline/pack_audio.py voice_sco art/out/voice_sco/game/voice_manifest.json   # -> audio/voice_sco_bank.js
+
+Frankish side (Old French, c. 1100-1300; voices vill_m_fr / vill_f_fr / soldier_fr).  Needs Chatterbox
+Multilingual (``chatterbox.mtl_tts``, language_id="fr"; weights are in the same MIT ResembleAI/chatterbox repo,
+already in chatterbox-tts 0.1.7) and the multilingual openai/whisper-small forced to French.  Seeds: Kokoro
+ff_siwis (female) and bm_daniel / bm_fable read through the French phonemizer (Kokoro has no French male).
+Trial only, not wired into the game:
+
+    scp art/pipeline/make_voices.py spark:~/voice/make_voices.py
+    ssh spark 'cd ~/voice && flock ~/fasth3_promo.lock nice -n 10 venv/bin/python make_voices.py seeds gen --voices vill_m_fr,vill_f_fr,soldier_fr --out out_fr'
+    ssh spark 'cd ~/voice && nice -n 10 venv/bin/python make_voices.py post --voices vill_m_fr,vill_f_fr,soldier_fr --out out_fr --no-f0'
+    rsync -a --delete --exclude candidates spark:~/voice/out_fr/ art/out/voice_fr/
+
 Models
     ResembleAI/chatterbox  (0.5B English TTS; model card: ``license: mit``, "Don't use this model
         to do bad things.")  Every clip carries Resemble's imperceptible Perth watermark; it is
@@ -51,6 +71,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -101,6 +122,96 @@ SOLDIER_LINES = {
         ("To arms!", "To armes!", "to arms!"),
         ("Avaunt!", "Avaunt!", "forward!"),
         ("Saint George!", "Saint George!", "saint george!"),
+    ],
+}
+
+# Early Scots (Inglis, c. 1375-1400) for the Scottish side. Kokoro has no Scottish voice, so the seeds are
+# British (bm_lewis / bf_isabella / bm_george) and the tts spelling is a phonetic hint ("Sheer" for Schir,
+# "Tae the wid" for To the wod) to pull the model toward a Scots accent. Display = period spelling.
+SCO_VILL_LINES = {
+    "select": [
+        ("Sheer?", "Schir?", "sir?"),
+        ("Whut will ye?|What will ye?", "Quhat will ye?", "what will you?"),
+        ("My lord?", "My lord?", "my lord?"),
+        ("Yah?|Ya?", "\u021da?", "yes?"),
+    ],
+    "ack": [
+        ("Yah, my lord.", "\u021da, my lord.", "yes, my lord."),
+        ("It sall be done.|It sall be dune.", "It sall be done.", "it shall be done."),
+        ("As ye will.", "As ye will.", "as you will."),
+        ("I gang.|I gang!", "I gang.", "I go."),
+        ("Weel, sheer.", "Weill, schir.", "well, sir."),
+        ("Richt gladly.|Rikht gladly.", "Richt gladly.", "right gladly."),
+        ("At yer bidding.", "At your bidding.", "at your bidding."),
+        ("Soon, sheer.", "Sone, schir.", "soon, sir."),
+    ],
+    "work": [
+        ("Tae the wid.|To the wode.", "To the wod.", "to the wood."),
+        ("I sal hew.|I shall hew.", "I sall hew.", "I shall hew."),
+        ("Tae the feelds.", "To the feildis.", "to the fields."),
+    ],
+}
+SCO_SOLDIER_LINES = {
+    "select": [
+        ("My lord!", "My lord!", "my lord!"),
+        ("Reddy!", "Redy!", "ready!"),
+        ("Sheer!", "Schir!", "sir!"),
+        ("Bid me, sheer!", "Bid me, schir!", "command me, sir!"),
+    ],
+    "attack": [
+        ("A Douglas! A Douglas!", "A Douglas! A Douglas!", "a douglas! a douglas!"),
+        ("On thaim!|On them!", "On thaim!", "on them!"),
+        ("Sanct Andro!|Saint Andrew!", "Sanct Andro!", "saint andrew!"),
+        ("For Scotland!", "For Scotland!", "for scotland!"),
+        ("Slay thaim!", "Sla thaim!", "slay them!"),
+        ("Haive at thee!|Have at thee!", "Haif at thee!", "have at thee!"),
+        ("Tae airms!|To arms!", "To armis!", "to arms!"),
+        ("For the King!", "For the King!", "for the king!"),
+    ],
+}
+
+# Old French (c. 1100-1300, Chanson de Roland era) for the Frankish side.  Spoken by Chatterbox Multilingual
+# (language_id="fr"), so the tts spelling is a modern-French phonetic hint toward the Old sound (oi "oy",
+# final consonants and -e voiced); Whisper (fr) hears modern French, so judge intelligibility, not exact match.
+FR_VILL_LINES = {
+    "select": [
+        ("Sire ?", "Sire ?", "sire?"),
+        ("Que volez vos ?|Que voulez-vous ?", "Que volez vos ?", "what do you want?"),
+        ("Mon seignor ?|Monseigneur ?", "Mon seignor ?", "my lord?"),
+        ("O\u00efl ?", "O\u00efl ?", "yes?"),
+    ],
+    "ack": [
+        ("O\u00efl, sire.", "O\u00efl, sire.", "yes, sire."),
+        ("Volentiers.|Volontiers.", "Volentiers.", "gladly."),
+        ("A vostre comandement.|\u00c0 votre commandement.", "A vostre comandement.", "at your command."),
+        ("Si ferai, sire.", "Si ferai, sire.", "so I shall, sire."),
+        ("Je i vois.|J'y vais.", "Je i vois.", "I go."),
+        ("Si com vos plaist.|Si comme vous pla\u00eet.", "Si com vos plaist.", "as you please."),
+        ("Tost, sire.|T\u00f4t, sire.", "Tost, sire.", "at once, sire."),
+        ("Ce iert fait.|Ce sera fait.", "Ce iert fait.", "it shall be done."),
+    ],
+    "work": [
+        ("Al bois.|Au bois.", "Al bois.", "to the wood."),
+        ("Je vois abatre.|Je vais abattre.", "Je vois abatre.", "I go to fell."),
+        ("As chans.|Aux champs.", "As chans.", "to the fields."),
+    ],
+}
+FR_SOLDIER_LINES = {
+    "select": [
+        ("Mon seignor !", "Mon seignor !", "my lord!"),
+        ("Prest !|Pr\u00eat !", "Prest !", "ready!"),
+        ("Sire !", "Sire !", "sire!"),
+        ("Comandez !|Commandez !", "Comandez !", "command!"),
+    ],
+    "attack": [
+        ("Monjoie !|Montjoie !", "Monjoie !", "montjoie!"),
+        ("Ferez, baron !|Frappez, barons !", "Ferez, baron !", "strike, barons!"),
+        ("Sor eus !|Sur eux !", "Sor eus !", "upon them!"),
+        ("Por le roi !|Pour le roi !", "Por le roi !", "for the king!"),
+        ("Avant !|En avant !", "Avant !", "forward!"),
+        ("Oc\u00efez les !|Tuez-les !", "Oc\u00efez les !", "kill them!"),
+        ("As armes !|Aux armes !", "As armes !", "to arms!"),
+        ("Deus a\u00efe !|Dieu aide !", "Deus a\u00efe !", "god help us!"),
     ],
 }
 
@@ -165,11 +276,48 @@ VOICES["narrator"] = dict(
     seed_text="Long ago, when the kingdom was young, a small village stood at the edge of the great forest. "
               "Its people were few, but their hearts were brave, and their lord was wise and patient.")
 
+VOICES["vill_m_sco"] = dict(
+    kokoro="bm_lewis", lang="b", lines=SCO_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="The burn is running high after the rain. We will mend the dyke by the kirk before the "
+              "sheep come down off the hill, and then see to the mill and the barley in the low field.")
+VOICES["vill_f_sco"] = dict(
+    kokoro="bf_isabella", lang="b", lines=SCO_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="The oatcakes are baked and the water is drawn. Take the pails down to the burn, and mind the "
+              "geese by the kirk gate, for they will have your fingers if you let them.")
+VOICES["soldier_sco"] = dict(
+    kokoro="bm_george", lang="b", lines=SCO_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Hold the line and keep your shields up. The English will come over the hill before dawn, "
+              "and when they do we will meet them with steel. Nobody runs. Nobody yields.",
+    shout_texts=["A Douglas! A Douglas! On thaim! Slay thaim all!",
+                 "Sanct Andro! For Scotland! Have at thee, and cut them down!"])
+
+# Old French: Chatterbox Multilingual (language_id "fr").  Kokoro's only French voice is ff_siwis (female);
+# the men are seeded from British Kokoro males (bm_daniel / bm_fable) read through the French phonemizer.
+VOICES["vill_m_fr"] = dict(
+    kokoro="bm_daniel", lang="f", mtl="fr", lines=FR_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="La moisson est rentr\u00e9e et les granges sont pleines. Nous r\u00e9parerons la cl\u00f4ture du champ du nord "
+              "avant les pluies, puis nous ram\u00e8nerons les brebis de la colline et nous irons voir au moulin.")
+VOICES["vill_f_fr"] = dict(
+    kokoro="ff_siwis", lang="f", mtl="fr", lines=FR_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="Le pain est cuit et l'eau est tir\u00e9e. Porte les seaux jusqu'\u00e0 la rivi\u00e8re, et prends garde aux "
+              "oies pr\u00e8s de la porte, elles te pinceront les doigts si tu les laisses faire.")
+VOICES["soldier_fr"] = dict(
+    kokoro="bm_fable", lang="f", mtl="fr", lines=FR_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Tenez la ligne et gardez vos boucliers hauts. L'ennemi viendra \u00e0 la porte avant l'aube, "
+              "et quand il viendra nous le recevrons avec l'acier. Personne ne fuit. Personne ne c\u00e8de.",
+    shout_texts=["Monjoie ! Ferez, baron ! Sor eus ! Oc\u00efez les tous !",
+                 "Por le roi ! As armes ! Avant, et taillez-les en pi\u00e8ces !"])
+
 PICKS_PER_LINE = {"select": 1, "ack": 2, "work": 1, "attack": 2}
 VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
           "vill_m": {"select": 0.8, "ack": 0.8, "work": 0.8},
           "vill_f": {"select": 0.8, "ack": 0.8, "work": 0.8},
           "soldier": {"select": 0.9, "attack": 1.0}}
+for _v in ("vill_m", "vill_f", "soldier"):
+    VOLUME[_v + "_sco"] = VOLUME[_v]
+    VOLUME[_v + "_fr"] = VOLUME[_v]
 
 
 def log(*a):
@@ -177,18 +325,19 @@ def log(*a):
 
 
 def norm_text(s):
-    return re.sub(r"[^a-z]", "", s.lower())
+    s = unicodedata.normalize("NFKD", s.lower())
+    return re.sub(r"[^a-z]", "", "".join(c for c in s if not unicodedata.combining(c)))
 
 
-def match_score(asr, tts_text, gloss):
+def match_score(asr, tts_text, gloss, extra=()):
     a = norm_text(asr)
     if not a:
         return 0.0
-    return max(difflib.SequenceMatcher(None, a, norm_text(t)).ratio() for t in (tts_text, gloss))
+    return max(difflib.SequenceMatcher(None, a, norm_text(t)).ratio() for t in (tts_text, gloss, *extra))
 
 
 def dur_band(text):
-    words = len(text.split())
+    words = len(re.findall(r"\w+", text)) or 1       # French "Sire ?" has a spaced mark: not a word
     return 0.18 * words + 0.12, 0.7 * words + 0.5
 
 
@@ -215,26 +364,30 @@ def stage_seeds(out, voices):
 
 # ----------------------------------------------------------------------------- gen (Chatterbox)
 class Asr:
-    def __init__(self):
+    def __init__(self, lang=None):
         from transformers import pipeline
-        self.pipe = pipeline("automatic-speech-recognition", model="openai/whisper-small.en", device="cuda")
+        self.lang = lang        # None = English (small.en); else multilingual small forced to this language
+        self.pipe = pipeline("automatic-speech-recognition",
+                             model="openai/whisper-small" if lang else "openai/whisper-small.en", device="cuda")
         import librosa
         self.librosa = librosa
 
     def __call__(self, wav, sr):
         a16 = self.librosa.resample(wav.astype(np.float32), orig_sr=sr, target_sr=16000)
-        return self.pipe({"raw": a16, "sampling_rate": 16000})["text"].strip()
+        kw = {"generate_kwargs": {"language": self.lang, "task": "transcribe"}} if self.lang else {}
+        return self.pipe({"raw": a16, "sampling_rate": 16000}, **kw)["text"].strip()
 
 
 def rms_db(w):
     return float(20 * np.log10(np.sqrt(np.mean(w ** 2)) + 1e-9))
 
 
-def gen_take(model, text, exag, cfg, temp, seed):
+def gen_take(model, text, exag, cfg, temp, seed, lang=None):
     import torch
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
-    w = model.generate(text, exaggeration=exag, cfg_weight=cfg, temperature=temp)
+    kw = {"language_id": lang} if lang else {}
+    w = model.generate(text, exaggeration=exag, cfg_weight=cfg, temperature=temp, **kw)
     return w.squeeze().cpu().numpy().astype(np.float32)
 
 
@@ -249,7 +402,7 @@ def build_shout_ref(model, asr, out, v, cfg):
     takes = []
     for ti, text in enumerate(cfg["shout_texts"]):
         for seed in range(4):
-            w = gen_take(model, text, 1.0, 0.3, 0.8, 1000 + ti * 10 + seed)
+            w = gen_take(model, text, 1.0, 0.3, 0.8, 1000 + ti * 10 + seed, cfg.get('mtl'))
             tx = asr(w, SR_GEN) if asr else ""
             m = match_score(tx, text, text) if asr else 1.0
             takes.append(dict(text=text, seed=seed, rms=rms_db(w), match=m, asr=tx, wav=w))
@@ -275,11 +428,19 @@ def build_shout_ref(model, asr, out, v, cfg):
 
 def stage_gen(out, voices, sets, good, max_takes, use_asr=True):
     from chatterbox.tts import ChatterboxTTS
-    model = ChatterboxTTS.from_pretrained(device="cuda")
-    asr = Asr() if use_asr else None
+    models, asrs = {}, {}
     cand = out / "candidates"
     for v in voices:
         cfg = VOICES[v]
+        lang = cfg.get("mtl")
+        if lang not in models:      # English: ChatterboxTTS; others: ChatterboxMultilingualTTS
+            if lang:
+                from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+                models[lang] = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
+            else:
+                models[lang] = ChatterboxTTS.from_pretrained(device="cuda")
+            asrs[lang] = Asr(lang) if use_asr else None
+        model, asr = models[lang], asrs[lang]
         ref = out / "refs" / f"{v}_seed.wav"
         if cfg.get("shout_ref"):
             ref = build_shout_ref(model, asr, out, v, cfg)
@@ -307,9 +468,9 @@ def stage_gen(out, voices, sets, good, max_takes, use_asr=True):
                     exag, cw, temp = grid[take % len(grid)]
                     text = spellings[take % len(spellings)]
                     seed = 100 * li + take + (7 if s == "attack" else 0)
-                    w = gen_take(model, text, exag, cw, temp, seed)
+                    w = gen_take(model, text, exag, cw, temp, seed, cfg.get('mtl'))
                     tx = asr(w, SR_GEN) if asr else ""
-                    m = match_score(tx, text, gloss) if asr else 1.0
+                    m = match_score(tx, text, gloss, spellings + [display]) if asr else 1.0
                     # rough trimmed duration for the early-stop check
                     env = np.abs(w)
                     thr = env.max() * 10 ** (-45 / 20)
@@ -378,7 +539,7 @@ def median_f0(w, sr):
 def score(meta, dur, rms):
     lo, hi = dur_band(meta["text"])
     s = 3.0 * meta.get("match", 1.0)
-    extra = len(re.findall(r"[a-z']+", meta.get("asr", "").lower())) - len(meta["text"].split())
+    extra = len(re.findall(r"[a-z\u00e0-\u00ff']+", meta.get("asr", "").lower())) - len(meta["text"].split())
     if extra > 0:
         s -= 0.8 * extra            # "Oh, full gladly", "to the world, to the world"
     if dur < lo:

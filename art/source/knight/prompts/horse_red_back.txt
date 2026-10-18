@@ -1,0 +1,4 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Square 1024x1024.
+
+EDIT the attached image: change ONLY the colour of the horse's cloth caparison from royal blue to a PLAIN SOLID DEEP CRIMSON RED (the red of an English royal surcoat), with the same cloth texture, folds, hem, wear and shading. Keep EVERYTHING ELSE IDENTICAL: the same horse, coat, mane, tail, legs, hooves, pose, framing, size and position in the frame, saddle, stirrups, bridle, breast strap, flat magenta background and lighting. No other red anywhere, no heraldry, no pattern on the caparison. No text, no watermark.
+Save as exactly: horse_red_back.png

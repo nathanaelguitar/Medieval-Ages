@@ -34,7 +34,7 @@ step; more civilizations would follow (each side today = a name, a banner and a 
   scripted objectives (hold a bridge, survive a cavalry charge, relieve or take Stirling Castle).
 - **Ages tie-in:** the current game is the Feudal Age (II); the Castle Age (III) adds the castle,
   pikeman, mounted knight, England's Longbowman upgrade and a Siege Workshop (ram, mangonel,
-  scorpion). There is no Age I. A possible Imperial Age (IV) would add trebuchets, trained at the Castle. Plan and concepts:
+  springald). There is no Age I. A possible Imperial Age (IV) would add trebuchets, trained at the Castle. Plan and concepts:
   docs/CASTLE_AGE.md. Stirling Bridge and Falkirk stay Feudal; Bannockburn 1314 is Castle Age.
 - **Cheap civs first:** units are too small on a phone for unique sprites to matter, so a civ = a name +
   a banner + whichever team colour (blue/red sprite set) is free in that match, plus optionally one small

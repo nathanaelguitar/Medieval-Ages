@@ -50,7 +50,7 @@ Solo developer (Victors & Conquerors). Built for one-handed play in landscape; t
   1. TestFlight public link: https://testflight.apple.com/join/X7h3uXfW
   2. Gameplay trailer: the YouTube upload of `art/out/pitch/upload/medieval_ages_trailer.mp4`
      (paste the URL once it's public)
-  3. Playable web build: https://nathanaelguitar.github.io/Medieval-Ages/ (leave it out if the Poki deal
+  3. Playable web build: https://medieval-ages.pages.dev/ (leave it out if the Poki deal
      makes the web build exclusive)
   4. Press/marketing page with the App Store badge, once it exists
 

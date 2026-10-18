@@ -226,15 +226,22 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 .lvBtn.sel{color:#241a08;background:linear-gradient(#ecd29a,#c9a253);border-color:#8a6a2c}
 .lvBtn.lock{opacity:.4;color:#b9b29c}
 .lvBtn svg{width:14px;height:14px;vertical-align:-2px}
-/* Banner choice: which side the player leads. Two crests; the chosen one glows like an action button. */
+/* Banner choice: which civ the player leads (three crests; the chosen one glows like an action button) and,
+   below, which of the other two it fights. Names take the colour the civ will wear (data-col, set by drawSides). */
 #sideBox{margin-top:14px}
 #sideBox .sideLbl{font:700 11px Palatino,Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:#c99c4f;margin-bottom:6px}
 #sideRow{display:flex;gap:10px}
 .sideBtn{display:flex;align-items:center;gap:9px;padding:6px 14px 6px 8px;text-align:left;font-family:Palatino,'Palatino Linotype',Georgia,serif;color:#e4dcc6;background:rgba(10,14,9,.78);border:1px solid rgba(255,255,255,.2);border-radius:12px;cursor:pointer}
 .sideBtn img{height:42px;width:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
-.sideBtn b{display:block;font-size:14px;letter-spacing:.04em;color:#efe8d6}
-.sideBtn small{display:block;font-size:11px;font-style:italic;color:#b9b29c}
-.sideBtn[data-c="0"] b{color:#8fb4f0}.sideBtn[data-c="1"] b{color:#f09a93}
+.sideBtn b{display:block;font-size:14px;letter-spacing:.04em;color:#efe8d6;white-space:nowrap}
+.sideBtn small{display:block;font-size:11px;font-style:italic;color:#b9b29c;white-space:nowrap}
+.sideBtn[data-col="blue"] b{color:#8fb4f0}.sideBtn[data-col="red"] b{color:#f09a93}
+#foeRow{display:flex;align-items:center;gap:8px;margin-top:8px}
+#sideBox #foeRow .sideLbl{margin:0 2px 0 0}
+.foeBtn{display:flex;align-items:center;gap:6px;padding:3px 11px 3px 5px;font:600 12.5px Palatino,'Palatino Linotype',Georgia,serif;letter-spacing:.03em;color:#e4dcc6;background:rgba(10,14,9,.78);border:1px solid rgba(255,255,255,.2);border-radius:10px;cursor:pointer}
+.foeBtn img{height:22px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.foeBtn[data-col="blue"]{color:#8fb4f0}.foeBtn[data-col="red"]{color:#f09a93}
+.foeBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.24);box-shadow:0 0 0 1px rgba(255,215,122,.5)}
 .sideBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.30);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}
@@ -261,6 +268,9 @@ body.camp #pla{position:static;top:auto;left:auto}
  .lvBtn{min-width:36px;height:30px;font-size:13.5px;border-radius:8px}
  #lvName{margin-top:3px;font-size:11px}
  #sideBox{margin-top:7px}#sideBox .sideLbl{font-size:9.5px;margin-bottom:3px}.sideBtn{padding:3px 10px 3px 6px}.sideBtn img{height:30px}.sideBtn b{font-size:12px}.sideBtn small{font-size:10px}
+ /* three banners and the foe row must fit a landscape phone: drop the subtitles (the name keeps the colour) and tighten */
+ #sideBox{margin-top:7px}#sideBox>.sideLbl{display:none}.sideBtn{gap:6px;padding:3px 9px 3px 5px}.sideBtn img{height:27px}.sideBtn small{display:none}
+ #foeRow{margin-top:4px;gap:6px}.foeBtn{padding:1px 9px 1px 4px;font-size:11px}.foeBtn img{height:17px}
 }
 /* Desktop (a fine pointer, set as body.desk by the script): mouse and keys replace the stick and
    the Select button, so those go, the command button shrinks, and the bar takes the freed width.
@@ -450,8 +460,10 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
   <p class="tag">Build a village. Raise an army. Hold the realm.</p>
   <div id="lvRow"></div><div id="lvName"></div>
   <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
-   <button class="sideBtn" data-c="0" aria-label="Scotland, blue team, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
-   <button class="sideBtn" data-c="1" aria-label="England, red team, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button></div></div>
+   <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
+   <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
+   <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="François, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>François</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
+   <div id="foeRow"></div></div>
   <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button></div>
  </div>
 </div>
@@ -514,6 +526,10 @@ const DEFS={
  swords:{name:'Man-at-Arms',hp:95,atk:9,rng:1.1,cdr:1.0,spd:2.1,cost:{f:60,g:20},t:9},
  archer:{name:'Archer',hp:50,atk:6,rng:5.5,cdr:1.5,spd:2.25,ranged:true,cost:{w:40,g:30},t:9},
  pike:{name:'Pikeman',hp:80,atk:6,rng:1.6,cdr:1.3,spd:2.0,cost:{f:45,w:25},t:8,minAge:3},   /* Barracks, Castle Age (III); rng 1.6 = reach, the second rank strikes over the first; braces (braced()) */
+ knight:{name:'Mounted Knight',hp:180,atk:14,rng:1.2,cdr:1.2,spd:3.4,cost:{f:70,g:80},t:14,minAge:3,at:'castle',mounted:true},   /* Castle only, Castle Age (III); the fastest unit;
+    charge: the first blow after riding 2+ tiles deals x2 (damage(), u.runD). A mail knight (user, 2026-10-17); in an Imperial Age (IV)
+    knights would upgrade to Chevaliers, named by age the way CIV/uname make England's archers Longbowmen (a knightName:[...]
+    row), with their own sprite set (e.g. chevalier_<team>_...) picked in dirSet(); the Franks' top tier would be the Gendarme. Looks by century: knight 12th, chevalier 13th, gendarme 14th (docs/CASTLE_AGE.md). */
  house:{name:'House',hp:250,size:2,hh:26,t:10,cost:{w:30},pop:5},
  farm:{name:'Farm',hp:120,size:2,hh:9,t:12,cost:{w:60}},
  barracks:{name:'Barracks',hp:550,size:3,hh:40,t:16,cost:{w:125}},
@@ -535,20 +551,40 @@ const DEFS={
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
    The AI does not age up yet (docs/CASTLE_AGE.md, step 5). Campaign missions start both sides in the Castle Age (campSetup). */
 const AGE=[2,2];
-/* Civ bonuses, one row per civ (keyed by team colour) and one value per age: [Feudal II, Castle III].
-   England (red): archers +1 range in the Feudal Age, +2 once they are Longbowmen (the hp is a flat
+/* Civ bonuses, one row per civ and one value per age: [Feudal II, Castle III]. Rows are keyed by the team's civ
+   (TEAM_CIV: sco, eng, fra), not its colour: the colour only picks the baked blue or red sprite set, and the
+   François wear whichever colour their foe leaves free (setCivs).
+   England (eng, always red): archers +1 range in the Feudal Age, +2 once they are Longbowmen (the hp is a flat
    +5 on top of the archer's 50, and existing archers get it when the age arrives).
-   Scotland (blue): infTypes lists the unit types that move infSpd times faster. */
+   Scotland (sco, always blue): infTypes lists the unit types that move infSpd times faster; voice names the Early Scots
+   clips (voice_sco bank) its units answer with (England has no voice key and keeps the Middle English set).
+   The François (fra, Old French for the French; "Franks" in earlier notes): knights x1.5 vs archers, the bonus row
+   merged over BONUS in damage(); Crossbowmen at III come from CIV._all; Old French voices (voice_fr bank). No Feudal
+   bonus yet: an open question (docs/CASTLE_AGE.md), deliberately left empty. */
 const CIV={
- red:{archerRng:[1,2],archerHp:[0,5],archerName:['Archer','Longbowman']},
- blue:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']]}};
-function civ(team,k,def){const c=CIV[TEAM_COL[team]],a=c&&c[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
+ eng:{archerRng:[1,2],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
+ sco:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']},
+ fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']}};
+const CIV_NAME={sco:'Scotland',eng:'England',fra:'François'};
+/* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
+   automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range stays 5.5, HP 50 -> 55. Longbow = range
+   and rate, crossbow = punch. England overrides all of it. */
+CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],archerHp:[0,5]};
+function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
+/* attack and reload with the civ's archer line folded in (campaign heroes and leaders carry their own u.atk) */
+function uatk(u){return u.atk||DEFS[u.type].atk+(u.type==='archer'?civ(u.team,'archerAtk',0):0)}
+function ucdr(u){return DEFS[u.type].cdr+(u.type==='archer'?civ(u.team,'archerCdr',0):0)}
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[type].name}
-/* Bonus damage by attacker type, then target type (no armour classes): pikes x3 against knights, archers
-   (England's Longbowmen are archers) x1.5 against pikes, knights x1.5 against archers. The knight entry waits
-   for Castle Age step 4 (docs/CASTLE_AGE.md). Applied in damage() before the brace check. */
-const BONUS={pike:{knight:3},archer:{pike:1.5},knight:{archer:1.5}};
+/* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
+   archers beat infantry (England's Longbowmen are archers; villagers are not infantry), men-at-arms beat pikes
+   (x1.5), pikes beat knights (x3, and braced pikes take x0.35 from horsemen), and knights beat archers on speed
+   and HP alone, with no bonus: knight x1.5 vs archers is the François' civ bonus. A civ's bonus row in CIV
+   (fra: bonus:{knight:{archer:1.5}}, per age) is merged over BONUS in damage(), keyed on the attacker's civ.
+   archer->swords is x3, not x1.5: in 5v5 tests men-at-arms still beat archers at x1.5, x2 (they win at equal
+   cost) and x2.5 (even); x3 flips it at equal numbers. archer->pike x1.5 already wins 5v5.
+   Applied in damage() before the brace check. */
+const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3}};
 /* Buildings that shoot: Town Center, Guard Tower and Castle. */
 const SHOOTS={tc:1,tower:1,castle:1};
 const shootR2=b=>DEFS[b.type].range||36;
@@ -569,6 +605,7 @@ const ICON={
  treb:'<svg viewBox="0 0 20 20"><path d="M3 17h14M6 17 10 5l4 12" stroke="#c89b52" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 3 5 12" stroke="#e8e2d2" stroke-width="1.9" stroke-linecap="round"/><rect x="3" y="11.5" width="4" height="4" fill="#8a9098" stroke="#e8e2d2" stroke-width=".8"/></svg>',
  swords:'<svg viewBox="0 0 20 20"><path d="M16.5 3.5 8 12" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.4 10.4l3.2 3.2" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.6 14.6l-2.4 2.4" stroke="#c89b52" stroke-width="2.6" stroke-linecap="round"/></svg>',
  pike:'<svg viewBox="0 0 20 20"><path d="M3.5 18.5 14.6 5.4" stroke="#c89b52" stroke-width="1.9" stroke-linecap="round"/><path d="M14 6.1 17.6 1.9 16.4 7.4z" fill="#e8e2d2" stroke="#e8e2d2" stroke-width=".8" stroke-linejoin="round"/></svg>',
+ knight:'<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M15.5 2.5 9 16" stroke="#c89b52" stroke-width="1.3" stroke-linecap="round"/></svg>',
  archer:'<svg viewBox="0 0 20 20"><path d="M6 3c5 2 5 12 0 14" stroke="#e8e2d2" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M6 3v14" stroke="#e8e2d2" stroke-width="1"/><path d="M4 10h11m0 0-2.5-2M15 10l-2.5 2" stroke="#e8e2d2" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
  house:'<svg viewBox="0 0 20 20"><path d="M3 10 10 3.5 17 10v7H3z" fill="#e8e2d2"/><rect x="8.4" y="12" width="3.2" height="5" fill="#5b4a33"/></svg>',
  mill:'<svg viewBox="0 0 20 20"><circle cx="10" cy="8.5" r="5" fill="#e8e2d2"/><circle cx="10" cy="8.5" r="1.5" fill="#5b4a33"/><path d="M10 3.5v10M5 8.5h10" stroke="#5b4a33" stroke-width="1.2"/><path d="M6 16.5h8l-1.6-3H7.6z" fill="#c89b52"/></svg>',
@@ -620,7 +657,7 @@ const keys=new Set();
    only): Q economic, W military. Market: sell on the top row, buy below. */
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
- barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',ungarrison:'G',back:'Esc'};
+ barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',knight:'Q',ungarrison:'G',back:'Esc'};
 const ECO=['house','mill','mine','woodyard','farm','market'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
 let bPage=null;   /* desktop build page open on the bar: null (villager root), 'eco' or 'mil' */
@@ -774,8 +811,9 @@ function playAt(k,wx,wy,vol=1){
 let voiceT=0;
 function voice(set,u){
  if(!u||u.team!==0)return;const now=performance.now();if(now<voiceT)return;
- const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier';
- if(playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
+ const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
+ /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
+ if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
 function tone(type,f0,f1,dur,vol,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(masterG);o.start(t);o.stop(t+dur+0.02)}
 function sfx(k){if(!AC)return;switch(k){
  case 'sel':tone('sine',640,880,0.07,0.5);break;
@@ -971,14 +1009,28 @@ function canPlace(tx,ty,size){for(let j=0;j<size;j++)for(let i=0;i<size;i++){con
    walk through and everyone else is stopped. Pass `team` to admit the owner. */
 const passable=(x,y,team)=>x>=0&&y>=0&&x<MAP&&y<MAP&&(grid[y*MAP+x]===1||grid[y*MAP+x]===2||(team!==undefined&&gateAt.get(y*MAP+x)===team));
 const passableAt=(x,y,team)=>x>0.25&&y>0.25&&x<MAP-0.25&&y<MAP-0.25&&passable(Math.floor(x),Math.floor(y),team);
+/* Straight-line walkability for path smoothing. Like the search itself, it refuses to slip
+   diagonally between two blocked tiles that touch at a corner: units used to squeeze through such
+   gaps into holes in a forest that the search then saw no way out of. */
 function losW(ax,ay,bx,by,team){const d=Math.hypot(bx-ax,by-ay);const n=Math.max(1,Math.ceil(d/0.35));
- for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(!passable(Math.floor(x),Math.floor(y),team))return false}return true}
+ let px=Math.floor(ax),py=Math.floor(ay);
+ for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n,tx=Math.floor(x),ty=Math.floor(y);
+  if(!passable(tx,ty,team))return false;
+  if(tx!==px&&ty!==py&&(!passable(tx,py,team)||!passable(px,ty,team)))return false;
+  px=tx;py=ty}return true}
 function findPath(sx,sy,gx,gy,team){
  if(sx===gx&&sy===gy)return[];
- if(!passable(gx,gy,team)){let best=null,bd=99;
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const nx=gx+i,ny=gy+j;if(passable(nx,ny,team)){const d=i*i+j*j;if(d<bd){bd=d;best=[nx,ny]}}}
-  if(!best)return null;gx=best[0];gy=best[1];if(sx===gx&&sy===gy)return[]}
  const key=(x,y)=>y*MAP+x;
+ /* A solid goal (a tree, a building's middle) is reached by standing on any open tile of the
+    nearest ring around it that has one -- whichever the search gets to first, not one tile picked
+    in advance. The old single pick was the open tile nearest the middle, and when trees or a wall
+    closed that one off there was no path at all, though the other side stood open. */
+ let goals=null;
+ if(!passable(gx,gy,team)){goals=new Set();
+  for(const lim of[2,8]){
+   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(i*i+j*j<=lim&&passable(gx+i,gy+j,team))goals.add(key(gx+i,gy+j));
+   if(goals.size)break}
+  if(!goals.size)return null;if(goals.has(key(sx,sy)))return[]}
  const oct=(x,y)=>{const dx=Math.abs(x-gx),dy=Math.abs(y-gy);return Math.max(dx,dy)+0.42*Math.min(dx,dy)};
  const gsc=new Map([[key(sx,sy),0]]),came=new Map(),open=[{x:sx,y:sy,g:0,f:oct(sx,sy)}];
  let it=0;
@@ -986,8 +1038,8 @@ function findPath(sx,sy,gx,gy,team){
   if(++it>4000)return null;
   let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f)bi=i;
   const c=open.splice(bi,1)[0];
-  if(c.x===gx&&c.y===gy){
-   const pts=[];let k=key(gx,gy);
+  if(goals?goals.has(key(c.x,c.y)):c.x===gx&&c.y===gy){
+   const pts=[];let k=key(c.x,c.y);
    while(k!==key(sx,sy)){const n=came.get(k);pts.push([n.x+0.5,n.y+0.5]);k=n.p}
    pts.reverse();
    const src=[[sx+0.5,sy+0.5],...pts],out=[];let i0=0;
@@ -1008,7 +1060,9 @@ function setPath(u,tx,ty){u.dx=tx;u.dy=ty;
  if(u.path){if(u.path.length){const l=u.path[u.path.length-1];if(dist2(l[0],l[1],tx,ty)>0.05)u.path.push([tx,ty])}else u.path=[[tx,ty]]}}
 function navTo(u,tx,ty){if(u.path||time<u.nT)return;u.nT=time+0.7;setPath(u,tx,ty)}
 function tryMove(u,nx,ny){
- if(passableAt(nx,ny,u.team)){u.x=nx;u.y=ny;return true}
+ const ox=Math.floor(u.x),oy=Math.floor(u.y),fx=Math.floor(nx),fy=Math.floor(ny);
+ const corner=fx!==ox&&fy!==oy&&(!passable(fx,oy,u.team)||!passable(ox,fy,u.team));   /* no slipping past a corner, as in losW */
+ if(!corner&&passableAt(nx,ny,u.team)){u.x=nx;u.y=ny;return true}
  if(passableAt(nx,u.y,u.team)){u.x=nx;return true}
  if(passableAt(u.x,ny,u.team)){u.y=ny;return true}
  return false}
@@ -1046,7 +1100,10 @@ function separation(){
    if(d2<0.2&&d2>1e-6){const d=Math.sqrt(d2),push=(0.45-d)*0.5,nx=dx/d,ny=dy/d;
     if(passableAt(a.x-nx*push,a.y-ny*push,a.team)){a.x-=nx*push;a.y-=ny*push}
     if(passableAt(b.x+nx*push,b.y+ny*push,b.team)){b.x+=nx*push;b.y+=ny*push}}
-   else if(d2<=1e-6)b.x+=0.01}}}
+   /* two units on the very same point: part them in a random open direction (the old fixed nudge
+      to +x could push one into a tree or a wall) */
+   else if(d2<=1e-6){const t=Math.random()*6.283,nx=b.x+Math.cos(t)*0.02,ny=b.y+Math.sin(t)*0.02;
+    if(passableAt(nx,ny,b.team)){b.x=nx;b.y=ny}}}}}
 
 /* ============ combat ============ */
 function closestPoint(t,x,y){if(t.animal)return[t.gx,t.gy];if(t.kind==='bld')return[clamp(x,t.tx,t.tx+t.size),clamp(y,t.ty,t.ty+t.size)];return[t.x,t.y]}
@@ -1163,12 +1220,14 @@ function damage(t,amt,fromTeam,src){
   const reach=leash(t)+urng(t);
   if(o.type==='idle'&&dist2(t.x,t.y,src.x,src.y)<=reach*reach){t.order={type:'attack',target:src,auto:true,ax:t.x,ay:t.y};t.path=null;t.nT=0}
   else if(o.type==='amove'&&(!o.tgt||o.tgt.dead||o.tgt.kind==='bld'))o.tgt=src}
- if(src&&src.kind==='unit'){const bt=BONUS[src.type];if(bt&&bt[t.type])amt*=bt[t.type]}
- /* Brace: three or more friends within 3 tiles, standing still, blunt a melee blow. A pikeman braces by
-    trade: x0.35 against knights (and the campaign's mounted stand-ins, u.mounted), x0.75 against foot, so
-    men-at-arms still beat a schiltron. Campaign units flagged brace:true keep the flat x0.35. */
- if((t.brace||t.type==='pike')&&src&&src.kind==='unit'&&!DEFS[src.type].ranged&&braced(t))
-  amt*=t.type!=='pike'||src.type==='knight'||src.mounted?0.35:0.75;
+ if(src&&src.kind==='unit'){const bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[t.type])||(bt&&bt[t.type]);if(m)amt*=m}   /* the attacker's civ row (the François' knights x1.5 vs archers) over the base table */
+ /* Knight charge: the first blow after riding 2 or more tiles (u.runD, kept in the unit update) deals x2. */
+ if(src&&src.kind==='unit'&&src.type==='knight'){if((src.runD||0)>=2){amt*=2;src.chargeT=time;if(t.kind==='unit'&&(t.team===0||fromTeam===0))texts.push({x:t.x,y:t.y,str:'Charge!',plain:true,t:0,col:'#ffd27a'})}src.runD=0}
+ /* Brace: three or more friends within 3 tiles, standing still, blunt a horseman's blow (x0.35). Pikemen
+    brace by trade; campaign units flagged brace:true (Wallace in Falkirk's rings) brace too. Brace works
+    against mounted units only (knights, and anything flagged mounted), never against foot or arrows, so
+    men-at-arms really do beat a schiltron (user, 2026-10-17). */
+ if((t.brace||t.type==='pike')&&src&&src.kind==='unit'&&(DEFS[src.type].mounted||src.mounted)&&braced(t))amt*=0.35;
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
@@ -1284,20 +1343,20 @@ function combat(u,t,dt){
   u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   /* the swing's whoosh builds for ~150ms, so it starts just before the blade lands on the hit */
   if(!def.ranged&&u.type!=='vill'&&u.cd>0&&u.cd<=0.15&&!u.swung){u.swung=true;playAt('sword_swing',u.x,u.y,0.6)}
-  if(u.cd<=0){u.cd=def.cdr;u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){spawnArrow(u,t,u.atk||def.atk);playAt('bow_release',u.x,u.y,0.8)}
-   else{damage(t,u.atk||def.atk,u.team,u);hitFx(c[0],c[1]);
+  if(u.cd<=0){u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
+   if(def.ranged){spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}
+   else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else playAt('sword_hit',c[0],c[1],0.8)}}
  }else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
 
 /* ============ economy ============ */
-function findDrop(u){
+function findDrop(u,skip){
  const kind=u.order&&u.order.ctype;
  let best=null,bd=1e9;
  for(const b of buildings){
-  if(b.dead||!b.done||b.team!==u.team)continue;
+  if(b.dead||!b.done||b.team!==u.team||skip&&skip.includes(b))continue;
   /* The Mill is the food half of what the Wood Yard and Mining Camp do for wood and stone: berries,
      farms and hunted game all walk their load here instead of trekking back to the Town Center. */
   const accepts=b.type==='tc'||(kind==='w'&&b.type==='woodyard')||(kind==='f'&&b.type==='mill')||((kind==='g'||kind==='s')&&b.type==='mine');
@@ -1428,8 +1487,16 @@ function gatherStep(u,dt){
  if(o.phase==='go'){
   /* a live boar is shot from a few tiles off; everything else (and the boar's carcass) is worked up close */
   const hunt=r.kind==='boar'&&!r.slain;
-  if(dist2(u.x,u.y,r.gx,r.gy)<(hunt?9:2.1)){u.path=null;o.phase=hunt?'hunt':'work';u.cd=0.3}
-  else{if(hunt&&u.path&&time>u.nT)u.path=null;navTo(u,r.gx,r.gy);followPath(u,dt);
+  if(dist2(u.x,u.y,r.gx,r.gy)<(hunt?9:2.1)){u.path=null;o.phase=hunt?'hunt':'work';u.cd=0.3;o.nearT=0;o.skip=null}
+  else{
+   /* Crowded out: a few steps from the tree but every spot beside it taken, the villager jostles
+      in the crowd without ever counting as stuck or idle. After a couple of seconds of that it
+      moves on to the next tree, as villagers do in AoE. */
+   if(!hunt&&o.kind!=='farm'&&dist2(u.x,u.y,r.gx,r.gy)<9){o.nearT=(o.nearT||0)+dt;
+    if(o.nearT>2.5){o.nearT=0;const nr=findResByKind(o.kind,u.x,u.y,14,(o.skip||[]).concat(r));
+     if(nr){o.skip=(o.skip||[]).concat(r);o.res=nr;u.path=null;u.nT=0;return}}}
+   else o.nearT=0;
+   if(hunt&&u.path&&time>u.nT)u.path=null;navTo(u,r.gx,r.gy);followPath(u,dt);
    /* No route at all (the pathfinder gave up) leaves the villager standing with its tool out and
       never "stuck", since it is not trying to move. After a second of that, try the next nearest
       node of the same kind; with none in reach, go properly idle so the Idle button finds it. */
@@ -1455,17 +1522,28 @@ function gatherStep(u,dt){
   if(r.amt<=0)deplete(r);
   if(u.carry>=10||r.amt<=0){o.phase='ret';u.path=null}
  }else{
-  const d=findDrop(u);
+  /* The drop-off is measured from the building's wall, and the walk aims at the side facing the
+     villager. Aiming at the middle sent every carrier to the same tile beside the front corner;
+     when trees or another building closed that tile off there was no path, and the villagers
+     stood holding their load without ever counting as idle. A drop-off nobody can reach is
+     skipped for the next nearest, and with none left the villager goes properly idle. */
+  const d=findDrop(u,o.dskip);
   if(!d){u.order={type:'idle'};return}
-  if(dist2(u.x,u.y,d.cx,d.cy)<5.8){
-   u.path=null;
+  o.noDrop=o.noDrop||0;
+  const c=closestPoint(d,u.x,u.y);
+  if(dist2(u.x,u.y,c[0],c[1])<2.3){
+   u.path=null;o.dskip=null;
    const amt=Math.floor(u.carry);u.carry=0;
    if(amt>0){res[u.team][o.ctype]+=amt;
     if(u.team===0){texts.push({x:d.cx,y:d.cy-1,str:String(amt),ic:CTI[o.ctype],t:0})   /* the label adds the + itself */}}
    if(r&&!r.dead&&r.amt>0){o.phase='go';u.path=null}
    else{const nr=o.kind==='farm'?null:findResByKind(o.kind,u.x,u.y,12);
     if(nr){o.res=nr;o.phase='go';u.path=null}else u.order={type:'idle'}}
-  }else{navTo(u,d.cx,d.cy);followPath(u,dt)}}
+  }else{
+   /* only a real dead end counts: two searches in a row that find no path at all */
+   if(!u.path&&time>=u.nT){u.nT=time+0.7;setPath(u,c[0],c[1]);
+    if(u.path)o.noDrop=0;else if(++o.noDrop>=2){o.noDrop=0;o.dskip=(o.dskip||[]).concat(d);u.nT=0}}
+   followPath(u,dt)}}
  u.lastRes=r||u.lastRes}
 function buildStep(u,dt){
  const b=u.order.b;
@@ -1515,16 +1593,17 @@ function tryAge(b){
  if(b.queue.length>n)toast('Advancing to the Castle Age')}
 function advanceAge(team){
  const hp0=civ(team,'archerHp',0);AGE[team]=3;
- const dh=civ(team,'archerHp',0)-hp0;   /* England's archers become Longbowmen on the spot: +hp now, range and name follow AGE */
+ const dh=civ(team,'archerHp',0)-hp0;   /* archers become Longbowmen (England) or Crossbowmen (everyone else) on the spot: +hp now; range, attack, reload and name follow AGE */
  if(dh)units.forEach(u=>{if(!u.dead&&u.team===team&&u.type==='archer'){u.hp+=dh;u.maxhp+=dh}});
  if(team===0){ageBanner();refreshPanel(true)}}
 let ageBannerT=0;
 function ageBanner(){
  const e=$('ageBanner');if(!e)return;
- e.innerHTML='Castle Age<small>'+(civ(0,'archerName')?'Your archers are now Longbowmen':'You have reached the Castle Age')+'</small>';
+ e.innerHTML='Castle Age<small>'+(civ(0,'archerName')==='Longbowman'?'Your archers are now Longbowmen':civ(0,'archerName')==='Crossbowman'?'Your archers now carry crossbows':'You have reached the Castle Age')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('horn');setTimeout(()=>sfx('done'),380);setTimeout(()=>{sfx('horn');sfx('done')},900)}
 function tryQueue(b,type){const d=DEFS[type];
+ if(d.at&&(b.type!==d.at||!b.done)){if(b.team===0){toast('Trained at a finished '+DEFS[d.at].name);sfx('no')}return}
  if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast('The Town Center is busy advancing to the Castle Age');sfx('no')}return}
  if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast('Needs the Castle Age');sfx('no')}return}
  if(b.queue.length>=5){if(b.team===0){toast('Queue is full');sfx('no')}return}
@@ -1566,8 +1645,13 @@ function updUnit(u,dt){
  if(u.tp&&time>=u.tp.t){spawnStone(u,u.tp.x,u.tp.y);u.tp=null}   /* the trebuchet's stone leaves the sling */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
-  if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y);let best=null,bd=1e9;
-   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(passable(fx+i,fy+j,u.team)){const d=i*i+j*j;if(d<bd){bd=d;best=[fx+i,fy+j]}}
+  if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y),cand=[];
+   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(passable(fx+i,fy+j,u.team))cand.push([fx+i,fy+j,i*i+j*j]);
+   cand.sort((p,q)=>p[2]-q[2]);
+   /* the nearest open tile can be a sealed hole between trees; take the nearest one with a way
+      out to the unit's own Town Center (or any of its buildings) */
+   const home=buildings.find(b=>!b.dead&&b.team===u.team&&b.type==='tc')||buildings.find(b=>!b.dead&&b.team===u.team);
+   const best=(home&&cand.slice(0,8).find(c=>findPath(c[0],c[1],Math.floor(home.cx),Math.floor(home.cy),u.team)))||cand[0];
    if(best){u.x=best[0]+0.5;u.y=best[1]+0.5;u.path=null;u.nT=0}}}
  else u.stuckIn=0;
  if(u.oq&&u.order.type==='idle')nextOrd(u);   /* Shift-queued orders (desktop) */
@@ -1602,11 +1686,21 @@ function updUnit(u,dt){
    combat(u,t,dt);break}
   case 'gather':gatherStep(u,dt);break;
   case 'build':buildStep(u,dt);break}
- if(u.moving){if(dist2(u.x,u.y,u.lx,u.ly)<0.0003)u.stuck+=dt;else u.stuck=0}else u.stuck=0;
+ /* Stuck means no real headway for a while: the unit is trying to move but has stayed within a
+    third of a tile. Measured against an anchor rather than frame to frame, because in a crowd the
+    separation shove moves a blocked unit a little every frame and used to hide it for good. */
+ if(u.moving&&u.sax!==undefined&&dist2(u.x,u.y,u.sax,u.say)<0.1)u.stuck+=dt;else{u.stuck=0;u.retries=0;u.sax=u.x;u.say=u.y}
+ /* a knight's charge builds over the ground it rides and is lost after 1.5 s standing (see damage()) */
+ if(u.type==='knight'){const dd=Math.hypot(u.x-u.lx,u.y-u.ly);if(u.moving&&dd>1e-3){u.runD=(u.runD||0)+dd;u.stillT=0}else if((u.stillT=(u.stillT||0)+dt)>1.5)u.runD=0}
  u.lx=u.x;u.ly=u.y;
  if(u.stuck>1.3){u.stuck=0;
   if(u.path){u.retries++;
-   if(u.retries>2){u.order={type:'idle'};u.path=null;u.retries=0}
+   if(u.retries>2){u.path=null;u.retries=0;u.nT=0;const o=u.order;
+    /* a villager who cannot get through to a crowded tree or ore moves on to the next one, as in
+       AoE, and one jammed on the way to its drop-off just tries again; anything else stops */
+    if(o.type==='gather'&&o.phase==='go'&&o.kind!=='farm'){o.skip=(o.skip||[]).concat(o.res);
+     const nr=findResByKind(o.kind,u.x,u.y,14,o.skip);if(nr)o.res=nr;else u.order={type:'idle'}}
+    else if(o.type!=='gather')u.order={type:'idle'}}
    else setPath(u,u.dx,u.dy)}
   else u.retries=0}
  if(!u.moving)u.anim+=dt*1.5}
@@ -2146,7 +2240,8 @@ function refreshPanel(force){
    for(const k of['w','f','s'])acts.push({l:'Sell 100 '+RESLABEL[k]+' for '+mktSell(k)+' gold',s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
    for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
   if(counts.barracks)acts.push({l:'Man-at-Arms',s:'Man-at-Arms',c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
-  if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1})}
+  if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
+  if(counts.castle&&selection.length===1&&first.done&&!CAMP)acts.push({l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1})}
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -2334,7 +2429,7 @@ const KEYMAP=()=>[
  ['#','Command grid · AoE2 positions'],
  ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market'],
  ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Palisade <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle (Castle Age) · <kbd>T</kbd> Garrison'],
- ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
+ ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · Castle <kbd>Q</kbd> Mounted Knight · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
  ['#','Game'],
  ['Pause','<kbd>F3</kbd> or <kbd>P</kbd> pause · <kbd>F10</kbd> menu · <kbd>?</kbd> this card'],
  ['Esc','Closes the menu, cancels a placement, leaves a build page, then deselects'],
@@ -2443,7 +2538,7 @@ function buildingSprite(b){
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
    view. The heading is the unit's screen-space direction of travel (or towards its target while
    fighting); DIR_UNIT names the baked set per unit type and the colour per team. */
-const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',vill:'villager'};
+const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',vill:'villager'};
 /* Baked set for a unit: villagers come as a man and a woman sharing every work clip. */
 function dirSet(u){const s=DIR_UNIT[u.type];return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Which work clip a villager plays at a job: an axe at trees, a pickaxe at ore, picking at
@@ -2453,6 +2548,8 @@ const WORK_SFX={chop:'axe_chop',mine:'pick_hit',build:'hammer_hit'};
 const WORK_CLIP={tree:'chop',gold:'mine',stone:'mine',berry:'gather',farm:'hoe',boar:'gather',sheep:'gather'};
 const WORK_ALT={berry:'berries',boar:'chop',sheep:'chop'};
 const TEAM_COL=['blue','red'];
+/* Each team's civ (sco, eng, fra), separate from its colour; set with the colours by setCivs(). */
+const TEAM_CIV=['sco','eng'];
 function trackHeading(u){
  if(u.lpx!==undefined){
   const dx=u.x-u.lpx,dy=u.y-u.lpy;
@@ -2601,8 +2698,14 @@ function dirSprite(u){
     clip's impact_frame -- the blade landing, the arrow leaving the string -- shows exactly when
     the hit or the arrow does, and one cycle matches the unit's cooldown. */
  const atkClip=has('attack')?'attack':has('chop')?'chop':null;
- if(atkClip&&!u.moving&&time-u.engaged<0.9&&u.fire>=0&&time-u.fire<def.cdr*1.6){
-  const a=has(atkClip);f=dirFrame(set,u.team,atkClip,d,Math.floor(a.impact+(time-u.fire)/def.cdr*a.keys.length))}
+ if(atkClip&&!u.moving&&time-u.engaged<0.9&&u.fire>=0&&time-u.fire<ucdr(u)*1.6){
+  const a=has(atkClip);
+  /* A knight plays the whole couched-lance clip (horse half-rears, lance driven home) only for the charge
+     (the x2 first blow, u.chargeT, damage()); every later blow in the melee loops the thrust frames around
+     the hit as a short jab, at the same cooldown. Same frames, no extra sprite set. */
+  if(u.type==='knight'&&Math.abs(u.fire-(u.chargeT??-9))>1e-6){const J=KNIGHT_JAB,i=J.indexOf(a.impact);
+   f=dirFrame(set,u.team,atkClip,d,J[(((i+Math.floor((time-u.fire)/ucdr(u)*J.length))%J.length)+J.length)%J.length])}
+  else f=dirFrame(set,u.team,atkClip,d,Math.floor(a.impact+(time-u.fire)/ucdr(u)*a.keys.length))}
  /* Working: the job's own loop, offset per unit so a crew does not swing in lockstep. */
  const wc=u.workClip&&(has(u.workClip)?u.workClip:u.workAlt&&has(u.workAlt)?u.workAlt:null);
  /* Hunting: the bow is drawn over the 1.1 s between shots (u.cd counts down to the next one), so
@@ -2626,6 +2729,8 @@ function dirSprite(u){
    (1.25x the original 28.6, so units read clearly next to the buildings). */
 const DIR_K=35.75/144;
 let TFADE=null;
+const HP_KNIGHT=48;
+const KNIGHT_JAB=[3,4,5,6,7,8];   /* attack-clip frames of the knight's melee jab (6 = the hit): a short draw back, the thrust, the hold */   /* the knight's health bar sits above the rider's helm */
 function drawDirFrame(f,sx,sy,s=1){
  const m=SPRM[f.key],cx=m?m[2]:f.img.width/2,cy=m?m[3]:f.img.height,K=DIR_K*s,x=sx-cx*K,y=sy-cy*K;
  if(f.p&&f.p.width&&ctx.globalAlpha<1){   /* fading: compose first, or the blue under the patch would show through */
@@ -2871,18 +2976,30 @@ const SIDE_R=['#3d8bff','#ff3b30'],SIDE_SEL=['rgba(140,180,255,.95)','rgba(255,1
 const TEAMR=[SIDE_R[0],SIDE_R[1]],TEAMSEL=[],TEAMFILL=[],TEAMPING=[];
 /* Standards, Total War style: soldiers of one side standing together form a company, and one of
    them (the lowest id, so the honour does not hop around) carries its banner on a tall pole -- a
-   gold crossbar, a notched cloth in the side's colour and the side's arms: Scotland's lion rampant or
-   England's three lions, whichever banner each side chose (setSide).
+   gold crossbar, a notched cloth in the side's colour and the side's arms: Scotland's lion rampant,
+   England's three lions or the François' fleurs-de-lis strewn over the cloth (semé, France ancient),
+   whichever civ each side leads (setCivs).
    It reads from across the map where the tabards do not. Tapping your own banner selects the
    whole company. Drawn in world space but held at a readable on-screen size when zoomed out. */
 let standardHits=[];
-const SIDE_ARMS=['img/herald_scotland.png','img/herald_lions3.png'].map(src=>{const im=new Image();im.src=src;return im});
-const ARMS=[SIDE_ARMS[0],SIDE_ARMS[1]];
-/* Banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that); the
-   choice only decides which colour set / arms each team wears: 0 = Blue (Lion Rampant), 1 = Red (Three Lions). */
-let sideC=0;
-function setSide(c){sideC=c;for(let t=0;t<2;t++){const k=t?1-c:c;TEAMC[t]=SIDE_C[k];TEAMR[t]=SIDE_R[k];ARMS[t]=SIDE_ARMS[k];TEAM_COL[t]=k?'red':'blue';TEAMSEL[t]=SIDE_SEL[k];TEAMFILL[t]=SIDE_FILL[k];TEAMPING[t]=SIDE_PING[k]}}
-try{setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
+const armsImg=src=>{const im=new Image();im.src=src;return im};
+/* Arms by civ. The François carry a single gold lis (herald_france_lis.png), strewn over the cloth in
+   drawStandards; the full France ancient banner (herald_france.png) is the picker's. */
+const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png')};
+const ARMS=[CIV_ARMS.sco,CIV_ARMS.eng];
+/* Civ and banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that);
+   setCivs(player, foe) sets each team's civ (TEAM_CIV) and its colour set / arms. Only blue and red
+   sprite sets are baked, so the colours stay two: England is always red, Scotland always blue, and the
+   François take whichever the foe leaves (blue against England, red against Scotland).
+   setSide(c) is the old two-banner call the campaign uses: 0 = Scotland vs England, 1 = England vs Scotland. */
+let sideC=0,myCiv='sco',foeCiv='eng';
+/* The colour a civ wears against a given foe: the one place to change once any team colour can be tinted. */
+function teamColour(c,foe){return c==='eng'?'red':c==='sco'?'blue':foe==='sco'?'red':'blue'}
+function setCivs(a,b){myCiv=a;foeCiv=b;const ca=teamColour(a,b)==='red'?1:0;sideC=ca;
+ for(let t=0;t<2;t++){const k=t?1-ca:ca;TEAM_CIV[t]=t?b:a;TEAMC[t]=SIDE_C[k];TEAMR[t]=SIDE_R[k];ARMS[t]=CIV_ARMS[TEAM_CIV[t]];TEAM_COL[t]=k?'red':'blue';TEAMSEL[t]=SIDE_SEL[k];TEAMFILL[t]=SIDE_FILL[k];TEAMPING[t]=SIDE_PING[k]}}
+function setSide(c){setCivs(c?'eng':'sco',c?'sco':'eng')}
+try{const a=localStorage.getItem('pe_civ'),b=localStorage.getItem('pe_foe');
+ if(CIV_NAME[a]&&CIV_NAME[b]&&a!==b)setCivs(a,b);else setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
 function companies(pool){
  const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.type!=='treb').sort((a,b)=>a.id-b.id),used=new Set();
  for(const a of mil){if(used.has(a))continue;const g=[a];used.add(a);
@@ -2907,7 +3024,11 @@ function drawStandards(){
   ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=1.1*k;ctx.stroke();
   /* the side's arms */
   const im=ARMS[u.team];
-  if(im.complete&&im.naturalWidth){const tall=im.naturalWidth/im.naturalHeight<0.7,eh=(tall?25:15)*k,ew=eh*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,bx+sway*0.25-ew/2,top+(tall?3:4.5)*k,ew,eh)}   /* a tall banner fills the cloth, leaving a team-colour frame */
+  if(im===CIV_ARMS.fra){if(im.complete&&im.naturalWidth){   /* semé de lis: gold lis strewn over the team-colour cloth, cut at its edges */
+    ctx.save();ctx.clip();const lh=7*k,lw=lh*im.naturalWidth/im.naturalHeight,cx=bx+sway*0.25;
+    [[0,5.5],[-1,5.5],[1,5.5],[-0.5,12],[0.5,12],[0,18.5],[-1,18.5],[1,18.5],[-0.5,25],[0.5,25]].forEach(([c,y])=>ctx.drawImage(im,cx+c*w*0.95-lw/2+(y/28)*sway*0.6,top+y*k-lh/2,lw,lh));
+    ctx.restore()}}
+  else if(im.complete&&im.naturalWidth){const tall=im.naturalWidth/im.naturalHeight<0.7,eh=(tall?25:15)*k,ew=eh*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,bx+sway*0.25-ew/2,top+(tall?3:4.5)*k,ew,eh)}   /* a tall banner fills the cloth, leaving a team-colour frame */
   /* crossbar with finials and a jewel */
   ctx.strokeStyle='#d9a93a';ctx.lineWidth=1.6*k;ctx.beginPath();ctx.moveTo(bx-11*k,top);ctx.lineTo(bx+11*k,top);ctx.stroke();
   ctx.fillStyle='#e8bf55';[-11,11].forEach(d=>{ctx.beginPath();ctx.arc(bx+d*k,top,1.4*k,0,7);ctx.fill()});
@@ -3024,9 +3145,10 @@ function drawUnit(u){
  const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
  const INK='#1b140d',SKIN='#e9ba8e';
  /* soft contact shadow: a flat ellipse reads as a sticker, a gradient reads as ground */
- const sg=ctx.createRadialGradient(sx,sy+1,0.5,sx,sy+1,9.5);
+ const SK=u.type==='knight'?1.9:1;   /* a horse throws a longer shadow than a man */
+ const sg=ctx.createRadialGradient(sx,sy+1,0.5,sx,sy+1,9.5*SK);
  sg.addColorStop(0,'rgba(0,0,0,.36)');sg.addColorStop(.55,'rgba(0,0,0,.15)');sg.addColorStop(1,'rgba(0,0,0,0)');
- ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(sx,sy+1.5,9.5,4.2,0,0,7);ctx.fill();
+ ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(sx,sy+1.5,9.5*SK,4.2*SK,0,0,7);ctx.fill();
  /* Villagers stand on a ring of their side's colour; soldiers are told apart by the standard their
     group carries (drawStandards), which reads from much further off at phone scale. */
  if(u.type==='vill'){ctx.fillStyle=TEAMR[u.team]+'33';ctx.strokeStyle=TEAMR[u.team];ctx.lineWidth=1.4;
@@ -3042,7 +3164,7 @@ function drawUnit(u){
    ctx.strokeStyle='#1b140d';ctx.lineWidth=.85;ctx.stroke()}
   if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';
    ctx.beginPath();ctx.arc(sx,sy-9,6,0,7);ctx.fill();ctx.globalAlpha=1}
-  if(showHP(u))drawBar(sx,sy-(u._dir?33:24),16,u.hp/u.maxhp);
+  if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:33)*(u.big||1),u.type==='knight'?22:16,u.hp/u.maxhp);
   return}
  ctx.save();ctx.translate(sx,sy-bob);ctx.scale(u.face*1.12,1.12);
  ctx.lineJoin='round';ctx.lineCap='round';
@@ -3345,8 +3467,7 @@ function renderMM(){
   i?mctx.lineTo(x,y):mctx.moveTo(x,y)});
  mctx.closePath();mctx.stroke()}
 /* Ambient life. Motes drift over the world on their own slow loops -- world-anchored so they stay
-   put when the camera moves, and skipped over water so the ponds do not fill with fireflies. Birds
-   cross in screen space because they are scenery, not something the player can interact with. */
+   put when the camera moves, and skipped over water so the ponds do not fill with fireflies. */
 const motes=[];
 for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph:rnd(0,7),sp:rnd(0.25,0.6),ax:rnd(1.5,3),ay:rnd(1.5,3)});
 function drawMotes(){
@@ -3361,15 +3482,31 @@ function drawMotes(){
   ctx.fillStyle='#fff2c0';
   ctx.beginPath();ctx.arc(sx,sy-7-m.r,m.r,0,7);ctx.fill()}
  ctx.globalAlpha=1}
-const flocks=[{y:0.16,sp:0.030,ph:0},{y:0.30,sp:0.022,ph:2.4}];
+/* Flocks live in the world, not on the glass: each has its own heading and speed, so a camera pan
+   slides them past like everything else instead of dragging them along with the screen. They are
+   a little above the ground, so they shift slightly more than the map does (parallax). A flock
+   that has flown out of view waits a few seconds and comes back in from a side edge. */
+const BIRD_PAR=1.15,flocks=[{wait:0,first:true},{wait:3.5}];
+let birdT=0;
+const birdScr=f=>[cw/2+(f.x-camX)*zoom*BIRD_PAR,ch/2+(f.y-camY)*zoom*BIRD_PAR];
+function spawnFlock(f,inside){
+ const dir=Math.random()<0.5?1:-1,sp=rnd(26,38)/zoom;
+ const sx=inside?rnd(0.1,0.9)*cw:dir>0?-40:cw+40,sy=rnd(0.08,0.45)*ch;
+ f.x=camX+(sx-cw/2)/(zoom*BIRD_PAR);f.y=camY+(sy-ch/2)/(zoom*BIRD_PAR);
+ f.vx=dir*sp;f.vy=rnd(-0.18,0.18)*sp;f.ph=rnd(0,7);f.live=true}
 function drawBirds(){
+ const dt=Math.min(0.1,Math.max(0,time-birdT));birdT=time;
  ctx.save();ctx.strokeStyle='rgba(30,34,26,.42)';ctx.lineWidth=1.5;ctx.lineCap='round';
  for(const f of flocks){
-  const t=time*f.sp+f.ph,fx=t%1.25*cw-cw*0.12;
+  if(!f.live){if((f.wait-=dt)<=0){spawnFlock(f,!!f.first);f.first=false}if(!f.live)continue}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;
+  const[fx,fy]=birdScr(f);
+  if(fx<-120||fx>cw+120||fy<-80||fy>ch+80){f.live=false;f.wait=rnd(4,12);continue}
+  const dir=f.vx>=0?1:-1;
   for(let i=0;i<5;i++){
-   const bx=fx-i*13,by=f.y*ch+Math.sin(time*1.1+i)*4+i*3;
+   const bx=fx-dir*i*13,by=fy+Math.sin(time*1.1+i+f.ph)*4+i*3;
    if(bx<-20||bx>cw+20)continue;
-   const flap=Math.sin(time*7+i*0.8)*2.6;
+   const flap=Math.sin(time*7+i*0.8+f.ph)*2.6;
    ctx.beginPath();
    ctx.moveTo(bx-4,by+flap);ctx.lineTo(bx,by);ctx.lineTo(bx+4,by+flap);
    ctx.stroke()}}
@@ -3778,16 +3915,21 @@ function campGroup(nat,type,n,u,v,o){const out=[],cols=Math.ceil(Math.sqrt(n*1.6
  return out}
 /* a schiltron: a ring of pikemen facing out (they brace by trade: see damage()) */
 function campRing(nat,n,u,v,o){const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'pike',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
-const HERO={type:'swords',hp:420,atk:15,big:1.18,hero:true,spd:2.5};   /* a commander: a man-at-arms hero, a little quicker than his men.
-   Wallace fought on foot and stays a foot hero (user, 2026-10-17). Mounted commanders add {mounted:true}: braced pikes treat
-   them as horsemen (x0.35, as against knights) until the real knight arrives (step 4) */
-const LEADER={hp:170,atk:11,big:1.06};
+/* Commanders. Those who fought on foot are man-at-arms heroes, a little quicker than their men: Wallace (user, 2026-10-17;
+   Stirling Bridge and Falkirk), and the Scottish leaders Moray, Randolph, Edward Bruce and Douglas. Those who fought mounted
+   are knight heroes: Surrey, Edward I, Edward II, and the Bruce, who fought de Bohun from a palfrey on the eve of Bannockburn.
+   Hero and leader boosts are per type; a knight keeps its own speed (3.4). AI heroes get x1.43 HP (campSetup). */
+const HERO={swords:{hp:420,atk:15,big:1.18,spd:2.5},knight:{hp:520,atk:18,big:1.06}};
+/* English knights in the campaign (they stood in as men-at-arms before Castle Age step 4: Falkirk 20 + 8, Bannockburn 10).
+   Knights are far stronger than those stand-ins, so the counts are tuned on the headless sims (docs/CASTLE_AGE.md). */
+const KN_FALKIRK=12,KN_FALKIRK2=5,KN_VAN=6,BOHUN_HP=320;
+const LEADER={swords:{hp:170,atk:11,big:1.06},knight:{hp:260,atk:16,big:1.03}};
 /* England's one trebuchet: it sits with the army at (u,v). When England is the AI it holds its ground (never released,
    never routed or ordered, never counted as a soldier) and shells whatever clump comes within its 16 tiles. */
 function campTreb(u,v){const[x,y]=P(u,v),t=campUnit('eng','treb',x,y,{tag:'treb'});
  if(AI('eng')){t.hold=true;t.leash=40}return t}
-function campHero(nat,name,u,v,mounted){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...HERO,name,...(mounted?{mounted:true}:{})})}
-function campLeader(nat,name,u,v,extra){const[x,y]=P(u,v);return campUnit(nat,'swords',x,y,{...LEADER,name,...(extra||{})})}
+function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
+function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
 function campCastle(nat,tx,ty,towers,walls){const t=CAMP.team[nat],b=mkBuilding(t,'castle',tx,ty,true);b.name='Stirling Castle';   /* a real 5x5 castle; (tx,ty) is its north corner */
  towers.forEach(([x,y])=>mkBuilding(t,'tower',x,y,true));walls.forEach(([x,y])=>mkBuilding(t,'stonewall',x,y,true));return b}
 /* ---- orders ---- */
@@ -3837,8 +3979,8 @@ const MISS=[null,
   this.safe={eng:P(36,57),sco:P(-36,60)};
   campCastle('eng',28,4,[[33,6],[28,9]],[[29,3],[30,3],[31,3],[32,3],[33,4]]);
   campWood(-41,50,4,9,24);campWood(-38,76,4,5,14);campWood(-12,92,6,5,14);campWood(30,74,6,6,16);campWood(14,24,5,4,10);campWood(-20,24,6,4,12);
-  CAMP.heroes.eng=campHero('eng','Surrey',24,57,true);
-  campLeader('eng','Cressingham',11,57,{tag:'van'});
+  CAMP.heroes.eng=campHero('eng','Surrey',24,57,'knight');
+  campLeader('eng','Cressingham',11,57,{tag:'van'},'knight');   /* Hugh de Cressingham rode with the vanguard and was killed at the bridge */
   campGroup('eng','swords',12,12.5,57,{tag:'van'});campGroup('eng','archer',4,16.5,57,{tag:'van'});
   campGroup('eng','swords',6,22,61,{tag:'main'});campGroup('eng','archer',4,24,52,{tag:'main'});
   CAMP.heroes.sco=campHero('sco','Wallace',-29,55);
@@ -3905,9 +4047,9 @@ const MISS=[null,
   rings.forEach(([u,v],i)=>campRing('sco',8,u,v,{tag:'sch',ring:i}));
   [[-16,45.5],[-17.5,55],[-16,64.5]].forEach(([u,v])=>campGroup('sco','archer',3,u-1,v,{tag:'sarch'}));
   CAMP.heroes.sco=campHero('sco','Wallace',-21,55);heroOf('sco').brace=true;
-  CAMP.heroes.eng=campHero('eng','Edward I',32,55,true);
+  CAMP.heroes.eng=campHero('eng','Edward I',32,55,'knight');
   campGroup('eng','swords',4,30,55,{tag:'guard'});
-  campGroup('eng','swords',20,15,55,{tag:'kn',mounted:true});   /* knights, stood in by men-at-arms until step 4 */
+  campGroup('eng','knight',KN_FALKIRK,15,55,{tag:'kn'});   /* Edward's knights */
   campGroup('eng','archer',4,24,55,{tag:'arch'});
   if(AI('sco'))campHold([...tagged('sch'),...tagged('sarch'),heroOf('sco')]);
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')]);
@@ -3917,7 +4059,7 @@ const MISS=[null,
   if(t>=60&&once('arch')){const w=campSpawnWave('eng',[['archer',8,37,55,'arch'],['swords',4,40,55,'esc']]);
    campNote(AI('eng')?'King Edward’s archers come up.':'Your archers have arrived.');
    if(AI('eng')){const c=centroid(soldiersOf('sco'))||P(-16,55);campOrder(tagged('arch'),c[0],c[1]);campOrder(tagged('esc'),c[0]+3,c[1]-3)}}
-  if(t>=200&&once('kn2')){const w=campSpawnWave('eng',[['swords',8,37,48,'kn2']]);w.forEach(u=>{u.mounted=true});toast(AI('eng')?'More English knights join the field.':'More knights have joined you.')}
+  if(t>=200&&once('kn2')){campSpawnWave('eng',[['knight',KN_FALKIRK2,37,48,'kn2']]);toast(AI('eng')?'More English knights join the field.':'More knights have joined you.')}
   if(AI('eng')){
    /* the cavalry tries the spears first, finds them unbreakable and draws off; then the archers come up */
    if(t>=15&&once('kn')){const r=tagged('sch').filter(u=>u.ring===3),c=centroid(r.length?r:tagged('sch'))||P(-15,69);campOrder(tagged('kn'),c[0],c[1]);campNote('The English knights charge the schiltrons!')}
@@ -3965,14 +4107,14 @@ const MISS=[null,
   for(const[u,v,ru,rv,n]of[[-12,36,4,4,14],[-20,46,4,5,16],[-8,52,3,4,10],[-26,58,5,5,16],[-14,64,4,4,12],[-30,40,3,4,8],[-4,70,4,3,8],[-36,62,4,4,10]])campWood(u,v,ru,rv,n);
   campWood(30,90,6,8,18);campWood(-28,22,4,4,8);
   const at=(x,y)=>[x-y,x+y+1];   /* screen (u,v) of a tile's centre */
-  {const[u,v]=at(20,19);CAMP.heroes.sco=campHero('sco','The Bruce',u,v,true)}
+  {const[u,v]=at(20,19);CAMP.heroes.sco=campHero('sco','The Bruce',u,v,'knight')}
   {const[u,v]=at(21,20);campGroup('sco','pike',8,u,v,{tag:'div'})}   /* the Scottish divisions are pike schiltrons */
   {const[u,v]=at(15,11);campLeader('sco','Randolph',u-2,v,{tag:'div'});campGroup('sco','pike',8,u,v,{tag:'div'})}
   {const[u,v]=at(22,27);campLeader('sco','Edward Bruce',u-2,v,{tag:'div'});campGroup('sco','pike',8,u,v,{tag:'div'})}
   {const[u,v]=at(14,23);campLeader('sco','Douglas',u-2,v,{tag:'div'});campGroup('sco','pike',6,u,v,{tag:'div'});campGroup('sco','archer',4,u-4,v+2,{tag:'div'})}
-  {const[u,v]=at(40,22);CAMP.heroes.eng=campHero('eng','Edward II',u,v,true)}
-  {const[u,v]=at(31,20);campLeader('eng','Henry de Bohun',u,v,{tag:'bohun',hp:190,atk:12,mounted:true})}
-  {const[u,v]=at(33,17);campGroup('eng','swords',10,u,v,{tag:'van',mounted:true})}   /* the English horse */
+  {const[u,v]=at(40,22);CAMP.heroes.eng=campHero('eng','Edward II',u,v,'knight')}
+  {const[u,v]=at(31,20);campLeader('eng','Henry de Bohun',u,v,{tag:'bohun',hp:BOHUN_HP,atk:17},'knight')}
+  {const[u,v]=at(33,17);campGroup('eng','knight',KN_VAN,u,v,{tag:'van'})}   /* the English horse */
   {const[u,v]=at(37,26);campGroup('eng','swords',14,u,v,{tag:'main'})}
   {const[u,v]=at(41,18);campGroup('eng','archer',10,u,v,{tag:'main'})}
   this.route=[[26,17],[16,11],[9.5,8]];
@@ -4023,7 +4165,7 @@ function campSetup(m,side){
  LV=LEVELS[5];
  AGE[0]=AGE[1]=3;   /* every mission is fought in the Castle Age: set before the armies exist, so England's archers are Longbowmen from the start */
  M.build();recalcPop();
- for(const n of['sco','eng']){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=600}}
+ for(const n of['sco','eng']){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=Math.round(h.maxhp*600/420)}}
  $('plv').textContent=M.name;{const a=$('pla'),v=$('plv');if(a&&v&&v.parentNode)v.parentNode.insertBefore(a,v.nextSibling)}   /* the age pill (III) sits beside the mission name, in the pill row; there is no age-up button in a mission */
  /* the camera opens on the player's commander */
  const h=heroOf(side);if(h){const c=w2s(h.x,h.y);camX=c[0];camY=c[1];clampCam()}
@@ -4099,7 +4241,7 @@ $('bfVoice').addEventListener('click',e=>{e.stopPropagation();campVoice=!campVoi
  if(!campVoice)campHush();else if(BF.open){BF.said=false;campSay(`camp_${CAMP.m}${CAMP.side[0]}_brief`)&&(BF.said=true)}bfVoiceBtn()});
 function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
- initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');
+ initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost.',tg:()=>({el:$('objBox')})}];
  hintStart(hs)}
@@ -4257,13 +4399,23 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  let wantTut=false;
  $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;picked=1;$('startBtn').click()});
  $('startBtn').addEventListener('click',()=>{
-  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');
+  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
   $('startOv').style.display='none';started=true;sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
- function drawSides(){document.querySelectorAll('.sideBtn').forEach(b=>b.classList.toggle('on',+b.dataset.c===sideC))}
- document.querySelectorAll('.sideBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const c=+b.dataset.c;if(c!==sideC)sfx('sel');setSide(c);try{localStorage.setItem('pe_side',String(c))}catch(_){}drawSides()}));
+ /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
+    fighting swaps in its usual foe. Each name shows the colour that civ will wear in that matchup. */
+ const FOE_DEF={sco:'eng',eng:'sco',fra:'eng'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'},ARMS_TXT={sco:'Lion Rampant',eng:'Three Lions',fra:'Fleur-de-lis'};
+ function drawSides(){
+  document.querySelectorAll('.sideBtn').forEach(b=>{const c=b.dataset.civ,col=teamColour(c,c===myCiv?foeCiv:c===foeCiv?FOE_DEF[c]:foeCiv);
+   b.classList.toggle('on',c===myCiv);b.dataset.col=col;b.querySelector('small').textContent=(col==='red'?'Red':'Blue')+' · '+ARMS_TXT[c]});
+  $('foeRow').innerHTML='<span class="sideLbl">Against</span>'+['sco','eng','fra'].filter(c=>c!==myCiv).map(c=>
+   `<button class="foeBtn${c===foeCiv?' on':''}" data-civ="${c}" data-col="${teamColour(c,myCiv)}" aria-label="Against ${CIV_NAME[c]}"><img src="${PICK_ARMS[c]}" alt="">${CIV_NAME[c]}</button>`).join('')}
+ function pickCivs(a,b){if(a!==myCiv||b!==foeCiv)sfx('sel');setCivs(a,b);
+  try{localStorage.setItem('pe_civ',a);localStorage.setItem('pe_foe',b);localStorage.setItem('pe_side',a==='eng'?'1':'0')}catch(_){}drawSides()}
+ document.querySelectorAll('.sideBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const c=b.dataset.civ;pickCivs(c,c===foeCiv?FOE_DEF[c]:foeCiv)}));
+ $('foeRow').addEventListener('click',e=>{const b=e.target.closest('.foeBtn');if(!b)return;e.stopPropagation();pickCivs(myCiv,b.dataset.civ)});
  drawSides();
  const ICO_LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
  function drawLevels(){

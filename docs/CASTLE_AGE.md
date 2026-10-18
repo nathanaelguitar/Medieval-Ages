@@ -11,7 +11,7 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 | Age | Era and look | What you have |
 |---|---|---|
 | **Feudal Age (II)**: every game starts here | mail, surcoats, kettle hats (c. 1250-1300) | everything in the game today |
-| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, scorpion) |
+| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, springald) |
 | *Imperial Age (IV), maybe later* | *full plate* | *trebuchets from the Castle; nothing else decided* |
 
 **Advancing to Castle Age (III).** You research it at the Town Center as a queue entry, the same way you train a unit (`b.queue`).
@@ -52,9 +52,9 @@ A stone fortress. It is the Castle Age's only new building, and it does three jo
 | Trains | Mounted Knight | |
 | Limit | none; the cost is the limit | |
 
-- **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and scorpions (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
+- **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and springalds (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
 - **5×5, not 4×4:** the mockup shows why. At 4×4 the castle reads smaller than the 2×2 Guard Tower next to it, because the tower is tall and the castle is wide. At 5×5 it reads as the biggest thing on the map.
-- **No Stable:** knights come from the Castle. That keeps the building count and the sprite count down. Pikemen come from the Barracks.
+- **No Stable** *(superseded 2026-10-18: a Castle Age Stable now trains every horseman, the knight included; see Light cavalry)*: knights came from the Castle. Pikemen come from the Barracks.
 
 **Sprite.** `art/source/castle_age/med_castle.png` is ready to drop in. Its manifest entry is `med_castle.json`: `fp_w` 768 at @2x, so the game scales it to any footprint. Install it like the other buildings: manifest entry `med_castle`, `BLDSPR.castle`, `DEFS.castle`, and `BLD.castle` (vector fallback colours).
 
@@ -74,76 +74,137 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 
 | Unit | From | Cost | HP | Atk | Range | Cooldown | Speed | Train time | Role |
 |---|---|---|---|---|---|---|---|---|---|
-| Man-at-Arms *(existing)* | Barracks | 60 food, 20 gold | 95 | 9 | 1.1 | 1.0 | 2.1 | 9 | all-round melee; beats pikemen in a straight fight |
-| Archer *(existing)* | Barracks | 40 wood, 30 gold | 50 | 6 | 5.5 | 1.5 | 2.25 | 9 | ranged; kills pikemen |
-| **Pikeman** | Barracks (III) | 45 food, 25 wood | 80 | 6 | 1.6 (reach) | 1.3 | 2.0 | 8 | cheap, no gold; **×3 vs knights**; braces |
-| **Mounted Knight** | Castle | 70 food, 80 gold | 180 | 14 | 1.2 | 1.2 | 3.4 | 14 | fastest unit; **×1.5 vs archers and longbowmen**; charge |
-| **Longbowman** | England's archers, automatic at III | as Archer | 55 | 6 | **7.5** (5.5 +2) | 1.5 | 2.25 | 9 | England's unique upgrade of the archer |
+| Man-at-Arms *(existing)* | Barracks | 60 food, 20 gold | 95 | 9 | 1.1 | 1.0 | 2.1 | 9 | beats pikemen (**×1.5**), shot down by archers |
+| Archer *(existing)* | Barracks | 40 wood, 30 gold | 50 | 6 | 5.5 | 1.5 | 2.25 | 9 | beats infantry: **×3 vs men-at-arms, ×1.5 vs pikemen**; run down by knights |
+| **Pikeman** | Barracks (III) | 45 food, 25 wood | 80 | 6 | 1.6 (reach) | 1.3 | 2.0 | 8 | cheap, no gold; **×3 vs knights**; braces against horsemen; beaten by men-at-arms and archers |
+| **Mounted Knight** | Castle | 70 food, 80 gold | 180 | 14 | 1.2 | 1.2 | 3.4 | 14 | fastest unit; beats archers on speed and HP (no bonus); charge; stopped by braced pikes |
+| **Longbowman** | England's archers, automatic at III | as Archer | 55 | 6 | **7.5** (5.5 +2) | 1.5 | 2.25 | 9 | England's unique upgrade of the archer: **range and rate** |
+| **Crossbowman** | every other civ's archers, automatic at III (in the game: Scotland) | as Archer | 55 | **9** | 5.5 | **2.0** | 2.25 | 9 | **punch**: hits harder, reloads slower, shorter range than the longbow; archer bonuses apply. In a 5v5 test crossbowmen beat longbowmen 6/6 (2-3 left standing) |
 
-**Counter loop:** pike beats knight, knight beats archer and longbow, archer and longbow beat pike, and men-at-arms beat unbraced pikes. Men-at-arms stay the generalist that holds the line, and archers stay the Feudal ranged unit for every civ.
+**Counter loop (user, 2026-10-17):** a clean four-way cycle, **archer > men-at-arms > pikeman > knight > archer**. Archers (and England's Longbowmen) counter infantry in general, men-at-arms counter pikemen, pikemen counter knights, and knights clean up archers on speed and HP alone. Villagers are not infantry. The knight's ×1.5 vs archers is reserved as the **Franks'** civ bonus (below).
 
 **Engine notes:**
 
-- **Bonus damage.** `damage()` has no armour classes today. Add one table, `BONUS[src.type][t.type]` (pike→knight 3, knight→archer 1.5, archer→pike 1.5), applied before the brace check. No armour system is needed.
-- **Brace.** The `brace` flag and `braced()` already exist: three or more friends within 3 tiles, standing still, take ×0.35 melee damage. Make brace a **pikeman trait** (on by default for pikemen) and split the factor: ×0.35 against knights, ×0.75 against foot.
-  - That keeps "schiltrons stop cavalry" true without making braced pikes immune to men-at-arms.
-  - It also stays true to history: Falkirk's schiltrons were broken by archers, then by infantry.
-- **Knight charge** (optional and cheap): the first hit after moving 2 or more tiles deals ×2. The unit's `moving` flag already exists.
+- **Bonus damage** (in the game): one table, `BONUS[src.type][t.type]`, applied in `damage()` before the brace check, no armour classes: **archer→men-at-arms ×3, archer→pike ×1.5, men-at-arms→pike ×1.5, pike→knight ×3**, and no knight→archer entry.
+  - archer→men-at-arms was set at ×1.5 and raised to ×3 on the 5v5 tests (2026-10-17): men-at-arms still beat archers at ×1.5 and ×2 (archers win at equal cost from ×2) and it is even at ×2.5. archer→pike ×1.5 already wins 5v5.
+  - A per-civ override would sit in `CIV` (e.g. `bonus:{knight:{archer:1.5}}` for the Franks), merged over `BONUS` in `damage()`; the comment above `BONUS` marks the spot.
+- **Brace** (in the game): three or more friends within 3 tiles, holding their ground, take **×0.35 from mounted units only** (knights, and anything flagged `mounted`); never against foot or arrows, so men-at-arms really do beat a schiltron. Pikemen brace by trade; campaign units flagged `brace:true` (Wallace in Falkirk's rings) brace too.
+  - Stays true to history: Falkirk's schiltrons stopped the English horse and were broken by archers, then by infantry.
+- **Knight charge** (in the game): the first blow after riding 2 or more tiles deals ×2 (`u.runD`, kept in the unit update; lost after 1.5 s standing). A "Charge!" text marks it in fights the player is part of.
 - **Pikeman reach** of 1.6 lets the second rank strike over the first. That works with the existing `rng`, and no formation code is needed.
 
 **Civ bonuses** (one line each, per age). The two Feudal bonuses are already in the game, hard-coded on team colour in `urng()` and `uspd()`. When the third value arrives, move them into a per-civ, per-age table rather than adding more `TEAM_COL===` checks. For example: `CIV.eng={archerRng:[1,2]}`, `CIV.sco={infSpd:[1.10,1.10], infTypes:[['swords'],['swords','pike']]}`.
 
-| Civ | Feudal Age (II) | Castle Age (III) |
-|---|---|---|
-| England (red) | archers +1 range *(in the game, `urng()`)* | archers become **Longbowmen**: +2 range in total (7.5) |
-| Scotland (blue) | men-at-arms move 10% faster *(in the game, `uspd()`)* | the bonus extends to **pikemen**: fast schiltrons, which close on archers before they can thin the ranks |
+| Civ | Feudal Age (II) | Castle Age (III) | Imperial Age (IV), future |
+|---|---|---|---|
+| England (red) | archers +1 range *(in the game, `urng()`)* | archers become **Longbowmen**: +2 range in total (7.5) | **Warwolf**, a paid upgrade at the Castle: accurate trebuchets (below) |
+| Scotland (blue) | men-at-arms move 10% faster *(in the game, `uspd()`)* | the bonus extends to **pikemen**: fast schiltrons, which close on archers before they can thin the ranks | not decided |
 
+- **Warwolf, England's Imperial upgrade (user, 2026-10-18).** A unique technology England buys at the Castle in the Imperial Age, shown with a crown icon like AoE II's unique techs. Named after *Warwolf*, the great trebuchet Edward I built at the siege of Stirling Castle in 1304 (the reason the user first wanted a trebuchet). AoE II gives the Britons a tech of the same name.
+  - **Effect:** trebuchets become accurate. Without it, a trebuchet stone lands up to 1.5 tiles off its aim point (random scatter, smaller against buildings: up to 0.5). With Warwolf there is no scatter, and against units the trebuchet aims where the target will be when the stone lands (it leads a walking unit), so the stone hits what it was aimed at.
+  - **Cost:** about 600 wood + 400 gold, 40 s at the Castle, England only, Imperial Age only. Starting numbers to tune.
+  - **Engine:** the scatter is one random offset on `tx`/`ty` in `spawnStone()`; Warwolf skips it and adds the lead (target velocity × flight time). A per-civ tech flag goes in the `CIV` table beside `archerName`. The Castle panel gets one research button, hidden for other civs and before Imperial.
+- **Franks / French (future civ):** all their plans in one place.
+  - **Knights ×1.5 vs archers**, reserved as their civ bonus (user, 2026-10-17). It was in the base `BONUS` table until the user moved it out.
+  - **A unique final cavalry upgrade:** Knight (Castle) → Chevalier (Imperial) → **Gendarme**, the French civ's top tier (user, 2026-10-17: "for the french their 'paladin' upgrade after chevalier can be to 'gendarme'"), in the 14th-century panel's transitional plate and visored bascinet (see the Imperial Age table).
 - **Proposal (not decided):** a Castle Age escalation for Scotland, so it keeps pace with England's second range step. **Either** Scottish infantry go from +10% to +15% speed in Castle Age (one number, same flavour), **or** "schiltron drill": Scottish pikemen brace with two neighbours instead of three. I lean to the speed step because it is the same idea at a larger number.
+- **Crossbowman, decided (user, 2026-10-17: "non english archers in castle age can upgrade to crosbows"):** the default for any civ that does not override it (`CIV._all`: `archerName`, `archerAtk` +3, `archerCdr` +0.5, `archerHp` +5), so future civs get crossbows automatically; England overrides it with the Longbowman. Automatic at the age-up, no research button; existing archers get the HP on the spot, and the age banner says "Your archers now carry crossbows". `uatk()`/`ucdr()` fold the civ's archer line into attack and reload. **Art, a later job:** "Crossbowman (all civs except England, automatic at Castle Age): needs its own sprite (archer rig with a crossbow prop and a span/reload clip), queued after the knight and the man-at-arms age looks." Until then they show the bow sprite.
 - **Longbowman, decided:** the upgrade is automatic at Castle Age, with no research button. That means zero UI and fits "England's archers *are* longbowmen".
   - Alternative: a 150 wood / 150 gold research at the Castle, which would give the Castle a second job.
 - **Cavalry archer, backlog:** the user called it "for down the line, totally irrelevant for western Europe", so it moved to the "later / other civs" list below. Hobelars were mounted *infantry*, not horse archers. A horse archer belongs to a future eastern civ (Mongols, Saracens, Magyars, Byzantines). No concept sheet was made.
 
+## Light cavalry: Hobelars and mounted archers (user, 2026-10-18)
+
+The user's notes: England learned light cavalry from the Scots. Douglas and Randolph's raiders on hardy native ponies (garrons) ran rings round English knights in the 1310s-1320s, and in the Weardale campaign of 1327 the young Edward III could not catch them. England then raised its own **hobelars**: lightly armed riders on cheap ponies (hobbies), used for scouting, foraging and raiding. From the mid-1300s England replaced them with the **mounted archer**: a longbowman who rides to the fight and dismounts to shoot.
+
+| Unit | Age | Who | Look | Role (proposal) |
+|---|---|---|---|---|
+| **Hobelar** | Castle (III) | every civ | a small pony; kettle hat or bascinet, padded aketon (sometimes with mail), light spear, sword | cheap, fast, little gold: scouting, raiding villagers, killing archers caught in the open and siege engines; loses to pikemen, men-at-arms and knights |
+| **Mounted Archer** | Castle (III) | England | a longbowman in the Longbowman look (red surcoat, three lions) on a hackney | rides fast, **dismounts to shoot** (as English mounted archers really did), remounts to move: strong vs infantry and pikes, caught by hobelars and knights while dismounted |
+| **Mounted Crossbowman** | Castle (III) | every other civ (automatic, like the Crossbowman) | a crossbowman on a hackney | the same mobility with the crossbow's harder, slower shot; shoots from the saddle (Castilian, Italian and French practice), which makes him weaker per shot but able to kite |
+
+**No cavalry before the Castle Age (user, 2026-10-18).** The Feudal Age is foot only; every horseman, the hobelar included, unlocks with the Castle Age and the Stable.
+
+**Fit with the counter loop** (archer > men-at-arms > pikeman > knight > archer): the hobelar is the cheap answer to archers and siege that doesn't cost a knight's gold, and pikes stop him as they stop all horsemen (brace applies). Mounted archers and crossbowmen are archers on horses: they beat infantry, and both kinds of cavalry run them down.
+
+**Scotland's angle (proposal):** the Scots invented the trick, so Scottish hobelars could be cheaper or faster (e.g. -25% cost, or +10% speed folded into the existing Scottish speed bonus). The campaign has a place for them too: Douglas's raiders.
+
+**Decided (user, 2026-10-18):**
+1. **A new Stable** (Castle Age; user, 2026-10-18: "you don't get cav until castle age") trains every horseman: hobelars, mounted archers / crossbowmen, and the knight, which **moves from the Castle to the Stable** (this replaces the 2026-10-17 "No Stable" call). The Castle keeps the unique things: trebuchets and Warwolf in Imperial.
+2. **Separate units:** hobelars stay the cheap raiders all game, and mounted archers / crossbowmen are trained alongside them (not an upgrade).
+
+**Sprites:** a second horse body, a small shaggy pony rather than the knight's destrier (Codex horse sheet → TRELLIS → `rig_quadruped.py` with the knight's trot/gallop), plus two light riders on the knight's seat rig. The mounted archer also needs a dismount/remount clip, or a cheat: the rider swaps to the foot Longbowman sprite with the pony standing beside him. About 8-10 MB per unit as blue + red sets, much less once runtime tinting lands.
+
 ## The Siege Workshop (user, 2026-10-17)
 
-A Castle Age (III) building that trains **rams, mangonels and scorpions**. It gives a Castle Age army a way to crack castles, towers and walls, and a way to punish packed formations (schiltrons, archer blobs).
+A Castle Age (III) building that trains **rams, mangonels and springalds**. It gives a Castle Age army a way to crack castles, towers and walls, and a way to punish packed formations (schiltrons, archer blobs).
 
 | | Value |
 |---|---|
 | Unlocked by | Castle Age (III) |
 | Cost and time | 200 wood, 30 s |
 | HP and footprint | 900 HP, 3×3 (the Barracks size) |
-| Trains | Ram, Mangonel, Scorpion |
+| Trains | Ram, Mangonel, Springald |
 
 | Unit | Cost | HP | Atk | Range | Cooldown | Speed | Train | Role |
 |---|---|---|---|---|---|---|---|---|
 | **Ram** | 160 wood, 75 gold | 220 | 4 (×10 vs buildings) | 1.2 | 3.0 | 1.2 | 18 | attacks **buildings only**; takes ×0.2 from arrows (unit, tower or castle); dies to melee |
 | **Mangonel** | 160 wood, 135 gold | 70 | 30, splash radius 1.0 | 7, minimum 3 | 6.0 | 1.0 | 20 | area damage vs packed units; hurts its own side in the splash at half damage; slow shot that can be walked out of |
-| **Scorpion** | 75 wood, 75 gold | 50 | 10, the bolt passes through every unit on its line | 7 | 3.6 | 1.0 | 14 | anti-infantry lines; ×0.2 vs buildings |
+| **Springald** | 75 wood, 75 gold | 50 | 10, the bolt passes through every unit on its line | 7 | 3.6 | 1.0 | 14 | anti-infantry lines; ×0.2 vs buildings |
 
 **How they fit the counter loop.**
 
 - **Ram beats Castle and towers:** arrows barely scratch it, so defenders must sally out with melee. Knights and men-at-arms kill rams fast.
 - **Mangonel beats braced pikes and massed archers:** Bannockburn's schiltrons and England's longbow lines are exactly the packed targets it wants. Knights run it down inside its 3-tile minimum range.
-- **Scorpion beats infantry lines** at range, and loses to knights and to anything that closes the gap.
+- **Springald beats infantry lines** at range, and loses to knights and to anything that closes the gap.
 - None of the three outranges the Castle (8). Only rams survive walking up to it.
 
 **Engine notes.**
 
-- The ram's buildings-only targeting is one check in target selection; the ×10 vs buildings and the scorpion's ×0.2 go into the same `BONUS` table as pike→knight (keyed on `t.kind==='bld'`).
+- The ram's buildings-only targeting is one check in target selection; the ×10 vs buildings and the springald's ×0.2 go into the same `BONUS` table as pike→knight (keyed on `t.kind==='bld'`).
 - The ram's ×0.2 from arrows goes in `damage()`, beside the brace check, for any ranged source (units, towers and the castle).
 - **Mangonel:** a new projectile kind in `arrows[]`: lobbed to a ground point (not homing), splash on landing, minimum-range check in `combat()`.
-- **Scorpion:** a bolt that keeps flying to full range and damages each enemy unit it passes within 0.4 tiles of, once each. Both are small additions to the existing arrow code (`spawnArrow`, about line 1055).
-- Siege units are not villagers or soldiers: they don't garrison, don't brace, and don't count toward the "return fire" logic as melee.
+- **Springald:** a bolt that keeps flying to full range and damages each enemy unit it passes within 0.4 tiles of, once each. Both are small additions to the existing arrow code (`spawnArrow`, about line 1055).
+- Siege units are not villagers or soldiers: they don't garrison in buildings, don't brace, and don't count toward the "return fire" logic as melee.
+- **Rams can be garrisoned (user, 2026-10-18).** As in AoE II, a ram carries up to 4 foot soldiers (men-at-arms, pikemen, archers; not cavalry, not villagers). The soldiers inside are safe from arrows, walk up to the wall with the ram, and step out when it is destroyed or ungarrisoned. Reuses the building garrison code (`garrisoned`, the Garrison/Ungarrison buttons) with the ram as the holder. **Every soldier inside makes it faster and hit harder (user, 2026-10-18).** The soldiers push and swing alongside the 4-man crew:
+
+| Soldiers inside | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Speed (base 1.2) | 1.2 | 1.30 | 1.39 | 1.49 | 1.58 |
+| Attack vs buildings (base 4 ×10) | 40 | 48 | 56 | 64 | 72 |
+
+That is +8% speed and +20% attack per soldier, so a full ram moves about a third faster and hits 1.8× as hard. An empty ram still works, but slowly. These are starting numbers to tune in play. The bonus goes into `uspd()` and the ram's line in `damage()`, read from the ram's garrison count. The ram's panel shows the count, for example "Ram · 3/4 inside".
+- **Every siege engine comes with a crew (user, 2026-10-18): 4 or 5 men who push it.** The crew is part of the unit and its sprite, not separate units: they die with it and can't be targeted on their own. Mangonel crew, from the user's reference sheet: two men at the windlass, one loading a stone into the sling, one or two hauling on ropes or pushing at the back. **Moving:** the crew pushes from behind and hauls on ropes in front. **Firing:** they crank the windlass, load the sling and step back as the arm throws. The crew wears team-colour tunics over gambesons with kettle hats or arming caps, so the team-colour mask covers the tunics.
 - **AI:** in Castle Age, the AI builds one Siege Workshop when the player has a Castle or two or more towers, and sends 2 rams with its next wave. Mangonels come at levels 8-10 only.
 
-**Sprites.** Siege engines are rigid props, which makes them the cheapest units to make: a Codex turntable, then a TRELLIS mesh with no skeleton. Animation is keyed in Blender: wheels roll for walk, the ram's log swings, the mangonel's arm throws, the scorpion recoils; death is a collapse into planks. About 6 frames per clip instead of 12 is enough. The team colour is a small pennon or cloth, so a mask set is tiny. Roughly 3 MB each, base + mask.
+**Sprites.** The engine itself is a rigid prop: a Codex turntable, then a TRELLIS mesh with no skeleton. Animation is keyed in Blender: wheels roll for walk, the ram's log swings, the mangonel's arm throws, the springald recoils; death is a collapse into planks. **The crew changes the cost:** 4-5 rigged bipeds per engine, built from one crewman body (Codex A-pose pair → TRELLIS → `rig_body.py`) with keyed push, haul, crank and load clips, each crewman posed and placed around the engine in Blender before the bake. Generate the engine and the crewman **separately**, as with the knight's horse and rider. About 6 frames per clip instead of 12 is still enough. The team colour is the crew's tunics plus a pennon. Roughly 5-6 MB each, base + mask. Reference (user, 2026-10-18): `art/source/castle_age/ref/mangonel_crew_16view.png` (16 views, 4 crew; frames 1-8 crank and load, 9-16 push and haul) and `mangonel_crew_scene.png` (the engine in use before a castle). **Ram** (user, 2026-10-18): `ram_crew_16view.png`. A covered ram: a timber frame on four iron-rimmed wheels with a gabled roof of hides, and a log with an iron cone head hung on chains from the ridge beam. Four crew inside, two on each side, swing the log by hand and push the frame. The crew is only partly visible under the roof, which also suits the garrison rule: the soldiers inside are protected. **Springald** (user, 2026-10-18): `springald_crew_16view.png`. A two-arm torsion bolt thrower (two twisted-rope springs, a heavy bolt with an iron head) on a turntable mount, on a four-wheeled cart. Three crew: in panels 1-8 one aims the bolt, one cranks the windlass at the back and one loads; in panels 9-16 two haul on ropes in front and one pushes. The turntable suits the game: the bow can swivel to the target while the cart stays put.
 
-**History note.** In 1300s western Europe the bolt thrower was the **springald**; "scorpion" is the Roman name. Edward I brought springalds and the great trebuchet *Warwolf* to the siege of Stirling Castle in 1304. Keeping the name Scorpion is fine for a game. "Springald" is the period-correct option if we want it.
+**Name (user, 2026-10-18: "i like period correct names").** The bolt thrower is the **Springald**, the name used in 13th-14th-century England and France; "scorpion" (scorpio) is the Roman name. Edward I brought springalds and the great trebuchet *Warwolf* to the siege of Stirling Castle in 1304.
 
 ## Imperial Age (IV): maybe later
 
-Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop).
+Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop), **knights upgrade to Chevaliers**, and **the Mangonel upgrades to the Onager** (user, 2026-10-18; as in AoE II: more damage and a wider splash, a re-skinned engine with the same crew). **Names (user, 2026-10-18):** the knight's Imperial tier is the **Chevalier** (period French for a knight; "Cavalier" is a 1600s word), and **Onager** stays even though it is the Roman name, because players know it from AoE II.
 
+**Cavalry by century** (user, 2026-10-17; reference sheet `art/source/castle_age/ref/armor_by_century.png`, "European Armor through the Centuries"): "i think it can go 12, 13, and 14. 14 reserved for franks."
+
+| Unit | Age | Panel | Look |
+|---|---|---|---|
+| **Knight** | Castle (III) | 12th century | conical helm with a nasal over a full mail coif (ventail over the chin), mail hauberk, mittens and chausses, long team surcoat, heater shield, sword at the belt; mounted with a couched lance and pennon on a destrier in a team caparison. No great helm, no plate |
+| **Chevalier** | Imperial (IV), future | 13th century | flat-topped great helm, full mail, surcoat (not plate) |
+| **Gendarme** | Imperial, Franks only, future | 14th century | transitional plate over mail, visored bascinet: the French civ's top-tier unique upgrade |
+
+Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' heraldry (lions, crosses, lilies) is not copied. Confirmed by the user on 2026-10-17.
+
+**Man-at-Arms line by age** (user, 2026-10-17: "in imp, the maa, becomes the 2 handed swordsmen"):
+
+- Feudal (II): a 12th-century man-at-arms with a sword.
+- Castle (III): a 13th-century look, sword.
+- Imperial (IV): the **Two-Handed Swordsman**, after the Landsknecht Doppelsöldner with a Zweihänder. Their historical job was breaking up pike blocks, so it keeps and strengthens the man-at-arms' role as the pike counter.
+- History note: the real Doppelsöldner date from about the 1480s to the 1540s, later than the 14th-century Imperial look of the other units. That is a deliberate game call.
+
+- **Chevalier:** an age-based upgrade like England's archer→Longbowman: the name comes from a per-age row (as `CIV.archerName` feeds `uname()`), the stats from a per-age bonus, and a new sprite set (a new rider on the same horse rig) chosen in `dirSet()`. The comment on `DEFS.knight` marks the spot; no code yet.
+
+- **Accuracy:** a plain trebuchet scatters (up to 1.5 tiles vs units, 0.5 vs buildings); England's **Warwolf** upgrade at the Castle removes the scatter and leads moving targets (see Civ bonuses).
 - A trebuchet would be the one engine that outranges the Castle: range about 16, with pack/unpack (it can't move while set up and can't fire while packed), huge damage vs buildings, near-useless vs units.
 - **The code already exists, unused** (`DEFS.treb`, `campTreb()`, the stone projectile, `drawTreb`). It was in the campaign briefly on 2026-10-17 and the user removed it (no trebuchet at the three battles). When the Imperial Age arrives, training it at the Castle is a `cost`/`t` and a button, since the stats are already in `DEFS`.
   - **Stats:** 150 HP, speed 0.8, range 16 tiles, minimum range 4, one shot every 8 s. The stone is lobbed to a ground point (it does not home, so a walking unit leaves the marked ring and is missed), with splash radius 1.3: 40 to a unit at the centre (60% at the rim), x4 to a building (160), half to its own side. Arrows do full damage to it, and it cannot attack in melee, so men-at-arms and knights are its answer.
@@ -152,6 +213,8 @@ Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets
   - **TODO:** pack/unpack (fires only while set up, moves only packed), and a baked sprite.
 
 ## The visual era change
+
+**Decided (user, 2026-10-17), a later job after the knight, no art yet:** the man-at-arms gets age looks from the same reference sheet. **Feudal (II)** = a new 12th-century man-at-arms with a sword; **Castle (III)** = an upgrade to a 13th-century look, also with a sword. The spear stays the pikeman's. The notes below predate that decision.
 
 Castle Age could also change how existing units look, for example plate limbs and bascinets. **This is deferred.**
 
@@ -175,7 +238,7 @@ Castle Age could also change how existing units look, for example plate limbs an
 |---|---|---|---|---|
 | **Pikeman** | Reuse the man-at-arms biped rig. The body comes from a Codex A-pose front/back pair (the turntable is the look reference; TRELLIS wants A-pose). The pike is a procedural prop, like the archer's longbow. Clips: walk (the man-at-arms walk with arm gains), idle/braced (pike levelled, keyed), attack thrust (one Veo clip or keyed), death (the man-at-arms death). | **low**: 1-2 days, 0-1 Veo clips | 384, canvas about 160 × 200 because the pike sticks up | about 7 MB |
 | **Mounted Knight** | Three parts: a horse body (Codex horse-only sheet, then TRELLIS), `rig_quadruped.py` extended with a trot/gallop and a "fall" death, and a seated rider (biped, parented to a saddle bone) with lance and shield props. Generate the horse and the rider **separately**: one TRELLIS pass on horse and rider together fuses them. Attack is the rider's swing over the horse's walk cycle. Death is the rider falling and the horse going down (boar-style keyed pose). | **high**: 3-5 days, the most expensive item here | 384, canvas about 240 px | 10-13 MB |
-| **Longbowman** | **No new sprite.** England's archers are already the red archer set; the upgrade is stats only. Optional later: re-bake with a taller bow. | none | 0 | 0 |
+| **Longbowman** | **New sprite (user, 2026-10-18):** a red surcoat with England's three gold lions on the chest, worn over mail, with the longbow. Reuse the archer rig and clips with a new Codex A-pose body (red surcoat with three lions passant guardant, mail sleeves and coif showing). Until then the Longbowman uses the archer sprites. | **low**: about 1 day, no Veo | 384 | about 6 MB (blue + red sets until runtime tinting lands; the lions stay gold, outside the team mask) |
 | **Castle** | Done. A single building sprite. | done | 1 | 0.8 MB |
 
 **Budget.**
@@ -210,7 +273,10 @@ Castle Age could also change how existing units look, for example plate limbs an
    - **Done 2026-10-17.** Body: Codex A-pose views (`art/source/pikeman/`, prompts + `run_codex.sh`) → TRELLIS.2 → `art/pipeline/run_pike_v1.sh`. No video: walk = the man-at-arms walk with the pike arm damped to 0.12; idle = braced (keyed, pike levelled ~19° up, two-handed); attack = a keyed two-handed thrust with a short lunge; death = the man-at-arms death with the pike dropped on the ground. The pike is `rig_body.py` prop kind `pike` (7.1 units, 1.7× his height) in three placements (`pike_up` walk, `pike_lvl` idle/attack, `pike_down` death, a `bone=none` ground prop). Baked blue + red, about 6 MB per colour (cells 100-124 px @1x).
    - Rules: `DEFS.pike` (`minAge:3`, Barracks, hotkey E); `BONUS` in `damage()`; braced pikes take ×0.35 from knights and ×0.75 from foot. Until step 4 the campaign's horsemen are men-at-arms with `mounted:true` (commanders, Falkirk's knights, Bannockburn's vanguard and de Bohun), and braced pikes treat them as knights for the brace factor only (no ×3). `brace:true` units keep the old flat ×0.35.
 4. **Mounted Knight.** The sprite, the Castle trains it, the charge, and the AI knight share. The campaign's mounted commanders and English knights become real knights.
-5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the scorpion bolt, then the mangonel's lobbed splash shot. The AI's rams.
+   - **Rules done 2026-10-17** (commit 86281f0d): `DEFS.knight` (finished Castle only, Castle Age, hotkey Q), charge, campaign knights and heroes (Falkirk 12 + 5 knights, Bannockburn vanguard 6, de Bohun a 320 HP knight leader; Surrey, Cressingham, Edward I, Edward II and the Bruce mounted; Wallace, Moray, Randolph, Edward Bruce and Douglas on foot). The AI knight share waits for AI aging (step 6).
+   - **Attack = a couched-lance strike** (user): the lance is upright or slanted at idle and on the gallop and is lowered, tucked under the arm, for the attack. The whole clip plays for the charge (the x2 first blow); every later blow in the melee loops the thrust frames around the hit as a short jab (`KNIGHT_JAB`), same frames, no extra size. Possible polish once runtime tinting frees space: "lance on the charge, sword in the melee", a sword clip for post-charge blows (about +3 MB per colour).
+   - **Art in progress:** horse = Codex destrier with a blue/red caparison (`art/source/knight/`), TRELLIS.2, `rig_quadruped.py --knight` (gallop, idle, half-rear attack, falling death, saddle bone); rider = 12th-century mail knight (nasal helm, coif, hauberk, chausses), seated clips on `rig_body.py`, lance with team pennon and heater shield props; `rig_knight.py` puts him on the saddle and throws him clear in the death; `run_knight_v1.sh` runs it all.
+5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the springald bolt, then the mangonel's lobbed splash shot. The AI's rams.
 6. **AI aging and levels.** The `ageAt` and `knight` columns, "Start in Castle Age" for levels 8-10, and the campaign `age` field, with Bannockburn in Castle Age.
 
 **Later / other civs (backlog):** cavalry archer (an eastern civ's unique unit); the Imperial Age (IV) with trebuchets from the Castle; age-III costumes for existing units; age variants of buildings; more civs with one-line bonuses and home colours.

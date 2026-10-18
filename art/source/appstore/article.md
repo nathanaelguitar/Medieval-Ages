@@ -32,7 +32,7 @@ the other hand, publishes what it indexes, what it rejects, and what its editors
 developer with no marketing budget, the cheapest edge is to do exactly what the platform asks, and
 do it well.
 
-Some context first. [Medieval Ages](https://nathanaelguitar.github.io/Medieval-Ages/) is a compact,
+Some context first. [Medieval Ages](https://medieval-ages.pages.dev/) is a compact,
 classic-style RTS. You start with a Town Center and three villagers. You gather wood, food, gold and
 stone, wall your village in with gates and garrisoned towers, and march companies of men-at-arms and
 archers, each under its own lion standard, to burn the enemy's Town Center. There are ten levels, a
@@ -251,7 +251,7 @@ each Short's link will show which videos earn installs rather than just views. D
 show whether the tutorial does its job.
 
 If you'd like to follow along, the game is in [TestFlight](https://testflight.apple.com/join/X7h3uXfW)
-now and playable in your browser at [nathanaelguitar.github.io/Medieval-Ages](https://nathanaelguitar.github.io/Medieval-Ages/).
+now and playable in your browser at [medieval-ages.pages.dev](https://medieval-ages.pages.dev/).
 When it's live on the App Store, I'll report the real numbers, whatever they turn out to be.
 
 ---

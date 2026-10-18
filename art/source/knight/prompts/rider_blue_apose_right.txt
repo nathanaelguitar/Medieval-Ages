@@ -1,0 +1,16 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the FRONT VIEW of this exact knight (match his conical nasal helm, mail coif and ventail, hauberk, mail mittens, mail chausses, surcoat, belt, sword and shoes exactly; same proportions, same size in frame, same render). The SECOND is a POSE reference from another character, showing the camera direction for this view (use only its orientation; ignore its clothing and colours).
+
+SUBJECT: a mounted knight of the 12th century, standing on foot WITHOUT his horse, dressed exactly like the attached 12th-CENTURY REFERENCE figure: a CONICAL STEEL HELM WITH A NASAL GUARD worn over a FULL MAIL COIF whose mail ventail covers the chin, mouth and neck (only the eyes and nose bridge show); a FULL MAIL HAUBERK to the knees with LONG MAIL SLEEVES ending in MAIL MITTENS; MAIL CHAUSSES (mail leggings) covering the legs and feet down to brown leather shoes, with prick spurs; NO plate armour anywhere (no knee cops, no plate on arms or legs, no breastplate) and NO great helm; over the mail a LONG SLEEVELESS SURCOAT in PLAIN SOLID ROYAL BLUE reaching to mid-calf, SPLIT up the front and back for riding, belted at the waist with a narrow brown belt; a sword in a brown leather scabbard hanging on the LEFT hip from a sword belt. Weathered, used, real materials. Slim, tall, adult proportions (about 7.5 heads tall), NOT stocky. Do NOT copy the reference's lion heraldry or its two-colour surcoat: the surcoat here is one plain flat blue.
+
+The lance and the shield are NOT in this image: BOTH HANDS ARE EMPTY, open, fingers relaxed. No lance, no spear, no shield, no weapon in hand, no cape, no cloak, no horse.
+
+POSE AND FRAMING (match the attached A-POSE reference image exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the helm to the soles of the boots, centred, the same size and position in the frame as the reference, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the reference.
+
+TEAM COLOUR: the surcoat is the ONLY coloured cloth, a PLAIN SOLID FLAT colour with no heraldry, no lion, no cross, no saltire, no stripes, no quartering, no pattern, no trim. Everything else (steel, mail, leather) is neutral and contains no blue and no red.
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery.
+
+VIEW: RIGHT SIDE PROFILE: a TRUE side profile (90 degrees, not three-quarter), the knight faces toward the RIGHT edge of the image, exactly like the pose reference. Because he faces right, we see HIS RIGHT SIDE; the sword on his left hip is on the far side, mostly hidden behind his body (only the hilt may show). The arms hang slightly out from the body as in the pose reference. Surcoat colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: rider_blue_apose_right.png
+When done, print the file path.
