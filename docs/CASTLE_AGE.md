@@ -102,7 +102,7 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 
 - **Franks / French (future civ):** all their plans in one place.
   - **Knights ×1.5 vs archers**, reserved as their civ bonus (user, 2026-10-17). It was in the base `BONUS` table until the user moved it out.
-  - **A unique final cavalry upgrade:** Knight (Castle) → Cavalier (Imperial) → **Gendarme**, the French civ's top tier (user, 2026-10-17: "for the french their 'paladin' upgrade after cavalier can be to 'gendarme'"), in the 14th-century panel's transitional plate and visored bascinet (see the Imperial Age table).
+  - **A unique final cavalry upgrade:** Knight (Castle) → Chevalier (Imperial) → **Gendarme**, the French civ's top tier (user, 2026-10-17: "for the french their 'paladin' upgrade after chevalier can be to 'gendarme'"), in the 14th-century panel's transitional plate and visored bascinet (see the Imperial Age table).
 - **Proposal (not decided):** a Castle Age escalation for Scotland, so it keeps pace with England's second range step. **Either** Scottish infantry go from +10% to +15% speed in Castle Age (one number, same flavour), **or** "schiltron drill": Scottish pikemen brace with two neighbours instead of three. I lean to the speed step because it is the same idea at a larger number.
 - **Crossbowman, decided (user, 2026-10-17: "non english archers in castle age can upgrade to crosbows"):** the default for any civ that does not override it (`CIV._all`: `archerName`, `archerAtk` +3, `archerCdr` +0.5, `archerHp` +5), so future civs get crossbows automatically; England overrides it with the Longbowman. Automatic at the age-up, no research button; existing archers get the HP on the spot, and the age banner says "Your archers now carry crossbows". `uatk()`/`ucdr()` fold the civ's archer line into attack and reload. **Art, a later job:** "Crossbowman (all civs except England, automatic at Castle Age): needs its own sprite (archer rig with a crossbow prop and a span/reload clip), queued after the knight and the man-at-arms age looks." Until then they show the bow sprite.
 - **Longbowman, decided:** the upgrade is automatic at Castle Age, with no research button. That means zero UI and fits "England's archers *are* longbowmen".
@@ -157,14 +157,14 @@ That is +8% speed and +20% attack per soldier, so a full ram moves about a third
 
 ## Imperial Age (IV): maybe later
 
-Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop), **knights upgrade to Cavaliers**, and **the Mangonel upgrades to the Onager** (user, 2026-10-18; as in AoE II: more damage and a wider splash, a re-skinned engine with the same crew).
+Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop), **knights upgrade to Chevaliers**, and **the Mangonel upgrades to the Onager** (user, 2026-10-18; as in AoE II: more damage and a wider splash, a re-skinned engine with the same crew). **Names (user, 2026-10-18):** the knight's Imperial tier is the **Chevalier** (period French for a knight; "Cavalier" is a 1600s word), and **Onager** stays even though it is the Roman name, because players know it from AoE II.
 
 **Cavalry by century** (user, 2026-10-17; reference sheet `art/source/castle_age/ref/armor_by_century.png`, "European Armor through the Centuries"): "i think it can go 12, 13, and 14. 14 reserved for franks."
 
 | Unit | Age | Panel | Look |
 |---|---|---|---|
 | **Knight** | Castle (III) | 12th century | conical helm with a nasal over a full mail coif (ventail over the chin), mail hauberk, mittens and chausses, long team surcoat, heater shield, sword at the belt; mounted with a couched lance and pennon on a destrier in a team caparison. No great helm, no plate |
-| **Cavalier** | Imperial (IV), future | 13th century | flat-topped great helm, full mail, surcoat (not plate) |
+| **Chevalier** | Imperial (IV), future | 13th century | flat-topped great helm, full mail, surcoat (not plate) |
 | **Gendarme** | Imperial, Franks only, future | 14th century | transitional plate over mail, visored bascinet: the French civ's top-tier unique upgrade |
 
 Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' heraldry (lions, crosses, lilies) is not copied. Confirmed by the user on 2026-10-17.
@@ -176,7 +176,7 @@ Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' h
 - Imperial (IV): the **Two-Handed Swordsman**, after the Landsknecht Doppelsöldner with a Zweihänder. Their historical job was breaking up pike blocks, so it keeps and strengthens the man-at-arms' role as the pike counter.
 - History note: the real Doppelsöldner date from about the 1480s to the 1540s, later than the 14th-century Imperial look of the other units. That is a deliberate game call.
 
-- **Cavalier:** an age-based upgrade like England's archer→Longbowman: the name comes from a per-age row (as `CIV.archerName` feeds `uname()`), the stats from a per-age bonus, and a new sprite set (a new rider on the same horse rig) chosen in `dirSet()`. The comment on `DEFS.knight` marks the spot; no code yet.
+- **Chevalier:** an age-based upgrade like England's archer→Longbowman: the name comes from a per-age row (as `CIV.archerName` feeds `uname()`), the stats from a per-age bonus, and a new sprite set (a new rider on the same horse rig) chosen in `dirSet()`. The comment on `DEFS.knight` marks the spot; no code yet.
 
 - A trebuchet would be the one engine that outranges the Castle: range about 16, with pack/unpack (it can't move while set up and can't fire while packed), huge damage vs buildings, near-useless vs units.
 - **The code already exists, unused** (`DEFS.treb`, `campTreb()`, the stone projectile, `drawTreb`). It was in the campaign briefly on 2026-10-17 and the user removed it (no trebuchet at the three battles). When the Imperial Age arrives, training it at the Castle is a `cost`/`t` and a button, since the stats are already in `DEFS`.
