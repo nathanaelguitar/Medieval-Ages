@@ -2533,7 +2533,7 @@ function makePatch(img,bb,mi,hex,cut=true){
 function keepPatch(pk,v,bytes){
  v.bytes=bytes;TPATCH.set(pk,v);TSTAT.bytes+=bytes;
  for(const[k,o]of TPATCH){if(TSTAT.bytes<=TINT_CAP)break;
-  TPATCH.delete(k);TSTAT.bytes-=o.bytes;TSTAT.evicted++;if(o.p){o.p.width=o.p.height=0}}}
+  TPATCH.delete(k);TSTAT.bytes-=o.bytes;TSTAT.evicted++}}   /* not zeroed: a unit may still hold it as its last frame; GC frees it */
 function tintBudget(){const n=performance.now();if(n-tbT>12){tbT=n;tbMs=0}return tbMs<TINT_BUDGET}
 /* A tinted frame: the base frame plus its patch (p, at box pb). A frame with no cloth is the base. */
 function tintedFrame(f,t){
@@ -2628,13 +2628,13 @@ const DIR_K=35.75/144;
 let TFADE=null;
 function drawDirFrame(f,sx,sy,s=1){
  const m=SPRM[f.key],cx=m?m[2]:f.img.width/2,cy=m?m[3]:f.img.height,K=DIR_K*s,x=sx-cx*K,y=sy-cy*K;
- if(f.p&&ctx.globalAlpha<1){   /* fading: compose first, or the blue under the patch would show through */
+ if(f.p&&f.p.width&&ctx.globalAlpha<1){   /* fading: compose first, or the blue under the patch would show through */
   const w=f.img.width,h=f.img.height;if(!TFADE)TFADE=document.createElement('canvas');
   if(TFADE.width<w||TFADE.height<h){TFADE.width=Math.max(TFADE.width,w);TFADE.height=Math.max(TFADE.height,h)}
   const g=TFADE.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(f.img,0,0);g.drawImage(f.p,f.pb[0],f.pb[1]);
   ctx.drawImage(TFADE,0,0,w,h,x,y,w*K,h*K);return}
  ctx.drawImage(f.img,x,y,f.img.width*K,f.img.height*K);
- if(f.p)ctx.drawImage(f.p,x+f.pb[0]*K,y+f.pb[1]*K,f.pb[2]*K,f.pb[3]*K)}
+ if(f.p&&f.p.width)ctx.drawImage(f.p,x+f.pb[0]*K,y+f.pb[1]*K,f.pb[2]*K,f.pb[3]*K)}
 /* The fallen: a directional unit that dies leaves a body that plays its death clip on top of its
    blood pool, holds the last frame, then fades out. */
 let corpses=[];
