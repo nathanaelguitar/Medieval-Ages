@@ -265,20 +265,31 @@ Castle Age could also change how existing units look, for example plate limbs an
   - The new units cost about 25 MB.
   - Converting the existing red sets to masks saves about 22 MB (37 MB of red becomes about 15 MB of masks).
   - Net: about +3 MB, so the app stays around 140 MB, and there can be any number of colours (civs with home colours, alternates when two civs share one).
-- **Tinting with no `getImageData`** (file:// taints every canvas on the phone):
-  1. In an offscreen canvas, draw the base frame.
-  2. In a second canvas, draw the mask, set `source-in` and fill the team colour.
-  3. Draw that layer over the base with `globalCompositeOperation = 'color'`. That keeps the base's lightness and takes hue and saturation from the team colour. Where the mask is empty, the base is unchanged.
-  4. Cache the result per frame and colour, lazily, with an LRU cap.
-  - This works on the **existing blue sets as they are**, with no re-bake. It is the canvas equivalent of `tools/tint.py`, which made `med_castle_red.png`. That is why the red sets can become masks.
-  - Use `'color'`, not `multiply`: multiply over blue cloth gives near-black.
-  - **Verify `'color'` in WebKit against the file:// page** (the Spark WebKit test) before relying on it. Chromium passing is not enough.
-  - Each concept sheet already marks the tint areas as flat blue: surcoat, caparison, shield, pennon, tabard.
+- **Tinting with no `getImageData`** (file:// taints every canvas on the phone). **Shipped 2026-10-18** (step 2 below):
+  - The planned plain `'color'` blend does not match the baked red: it gives every cloth pixel the same chroma, and the blue cloth is a muted navy with about a third of the red cloth's chroma, so the best `'color'` fill is a pinkish brown.
+  - The recipe used (`makePatch` in index.html) tints only each frame's cloth box, as a small patch drawn over the blue frame:
+    1. Draw the base 4×, so its edge is opaque.
+    2. Fill a neutral grey with `'color'`: the cloth becomes grey at its own luminance.
+    3. Fill the team colour's fill with `'overlay'`: 2·L·fill, so the cloth keeps its own shading.
+    4. Cut to the mask with `source-in`, then to the sprite with `destination-in`.
+    - The castle instead gets a whole tinted copy, the patch laid on with `source-atop`, because its flags have soft cut-out edges.
+    - **Per-unit recipes (2026-10-18 follow-up).** A set can add a `'screen'` lift before the overlay and a `'color-dodge'` grey (a gain) after it.
+      - The knight's baked caparison is a glossy scarlet, lifted in the shadows (red ≈ a + b·L, not 2·L·fill), so overlay alone gave a dull crimson.
+      - The tool fits two candidates per set and keeps the one with the lower whole-sprite rms against the baked red: the least-squares overlay fill, and a fill + lift + dodge recipe matched on the quantiles of the distributions. Pixel-wise least squares regresses to the mean and flattens the gloss.
+      - Result: the knight and the castle take the new recipe (knight rms 34.7 → 28.4, castle 6.2 → 2.8); the infantry keep their fills.
+    - **Rim.** Unit masks include the cloth's part-transparent pixels and its strongly blue anti-aliased rim (2 px), so a pennon has no blue edge. The patch adds at most α(1−α) coverage on those rim pixels.
+  - Verified in Playwright WebKit (Linux) and Chromium against a file:// page: identical to the simulated formulas to about 1/255, alpha exact, tainted canvas, no exceptions.
+  - Masks come from `art/pipeline/make_team_masks.py`, derived from the blue+red bakes. Each frame's cloth box is cropped and packed into one alpha-only 4-bit PNG strip per clip and facing (`sprites/masks/`, `sprites/manifest_masks.js`), with a per-unit fill fitted to the baked red.
+  - Patches are cached per frame and colour in an LRU capped at 32 MB. Every red frame of today's units is about 24 MB, a big battle about 10 MB.
+  - Idle and walk are pre-warmed in the background, and a per-frame budget (3 ms) holds a unit's last frame rather than ever drawing it blue.
+  - The baked red sets are removed. `?tint=0` forces baked sets, which now exist only in git history.
+  - New units: bake blue + red as before, install, then `make_team_masks.py <unit> --prune`.
 
 ## Build order (each step playable)
 
 1. **Age-up and Castle.** The Town Center research, the requirement check, the II/III badge, and the Castle using the finished sprite, the flag mask and arrows. England's Longbowmen are stats only. Civ bonuses move into the `CIV` table. This needs *zero new unit art* and is playable at once: the castle is a stone sink and strongpoint, and English archers get +2.
 2. **Runtime tinting.** Start with the castle flags, then convert the existing red sets to masks. Do this before any new unit sprite, so new units ship as base + mask from day one.
+   - **Done 2026-10-18** (branch `feature/tinting`): man-at-arms, archer, pikeman, both villagers and the castle are base + masks. `ios/WebGame` went from 153 MB to 110 MB.
 3. **Pikeman.** The sprite, the `BONUS` table, brace as a pikeman trait with the split factor, and Scotland's speed extended to pikes. The Falkirk and Bannockburn schiltrons become real pikemen.
    - **Done 2026-10-17.** Body: Codex A-pose views (`art/source/pikeman/`, prompts + `run_codex.sh`) → TRELLIS.2 → `art/pipeline/run_pike_v1.sh`. No video: walk = the man-at-arms walk with the pike arm damped to 0.12; idle = braced (keyed, pike levelled ~19° up, two-handed); attack = a keyed two-handed thrust with a short lunge; death = the man-at-arms death with the pike dropped on the ground. The pike is `rig_body.py` prop kind `pike` (7.1 units, 1.7× his height) in three placements (`pike_up` walk, `pike_lvl` idle/attack, `pike_down` death, a `bone=none` ground prop). Baked blue + red, about 6 MB per colour (cells 100-124 px @1x).
    - Rules: `DEFS.pike` (`minAge:3`, Barracks, hotkey E); `BONUS` in `damage()`; braced pikes take ×0.35 from knights and ×0.75 from foot. Until step 4 the campaign's horsemen are men-at-arms with `mounted:true` (commanders, Falkirk's knights, Bannockburn's vanguard and de Bohun), and braced pikes treat them as knights for the brace factor only (no ×3). `brace:true` units keep the old flat ×0.35.
