@@ -543,9 +543,16 @@ const AGE=[2,2];
    +5 on top of the archer's 50, and existing archers get it when the age arrives).
    Scotland (blue): infTypes lists the unit types that move infSpd times faster. */
 const CIV={
- red:{archerRng:[1,2],archerHp:[0,5],archerName:['Archer','Longbowman']},
+ red:{archerRng:[1,2],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
  blue:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']]}};
-function civ(team,k,def){const c=CIV[TEAM_COL[team]],a=c&&c[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
+/* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
+   automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range stays 5.5, HP 50 -> 55. Longbow = range
+   and rate, crossbow = punch. England overrides all of it. */
+CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],archerHp:[0,5]};
+function civ(team,k,def){const c=CIV[TEAM_COL[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
+/* attack and reload with the civ's archer line folded in (campaign heroes and leaders carry their own u.atk) */
+function uatk(u){return u.atk||DEFS[u.type].atk+(u.type==='archer'?civ(u.team,'archerAtk',0):0)}
+function ucdr(u){return DEFS[u.type].cdr+(u.type==='archer'?civ(u.team,'archerCdr',0):0)}
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[type].name}
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
@@ -1295,9 +1302,9 @@ function combat(u,t,dt){
   u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   /* the swing's whoosh builds for ~150ms, so it starts just before the blade lands on the hit */
   if(!def.ranged&&u.type!=='vill'&&u.cd>0&&u.cd<=0.15&&!u.swung){u.swung=true;playAt('sword_swing',u.x,u.y,0.6)}
-  if(u.cd<=0){u.cd=def.cdr;u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){spawnArrow(u,t,u.atk||def.atk);playAt('bow_release',u.x,u.y,0.8)}
-   else{damage(t,u.atk||def.atk,u.team,u);hitFx(c[0],c[1]);
+  if(u.cd<=0){u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
+   if(def.ranged){spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}
+   else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else playAt('sword_hit',c[0],c[1],0.8)}}
  }else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
@@ -1526,13 +1533,13 @@ function tryAge(b){
  if(b.queue.length>n)toast('Advancing to the Castle Age')}
 function advanceAge(team){
  const hp0=civ(team,'archerHp',0);AGE[team]=3;
- const dh=civ(team,'archerHp',0)-hp0;   /* England's archers become Longbowmen on the spot: +hp now, range and name follow AGE */
+ const dh=civ(team,'archerHp',0)-hp0;   /* archers become Longbowmen (England) or Crossbowmen (everyone else) on the spot: +hp now; range, attack, reload and name follow AGE */
  if(dh)units.forEach(u=>{if(!u.dead&&u.team===team&&u.type==='archer'){u.hp+=dh;u.maxhp+=dh}});
  if(team===0){ageBanner();refreshPanel(true)}}
 let ageBannerT=0;
 function ageBanner(){
  const e=$('ageBanner');if(!e)return;
- e.innerHTML='Castle Age<small>'+(civ(0,'archerName')?'Your archers are now Longbowmen':'You have reached the Castle Age')+'</small>';
+ e.innerHTML='Castle Age<small>'+(civ(0,'archerName')==='Longbowman'?'Your archers are now Longbowmen':civ(0,'archerName')==='Crossbowman'?'Your archers now carry crossbows':'You have reached the Castle Age')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('horn');setTimeout(()=>sfx('done'),380);setTimeout(()=>{sfx('horn');sfx('done')},900)}
 function tryQueue(b,type){const d=DEFS[type];
@@ -2521,14 +2528,14 @@ function dirSprite(u){
     clip's impact_frame -- the blade landing, the arrow leaving the string -- shows exactly when
     the hit or the arrow does, and one cycle matches the unit's cooldown. */
  const atkClip=has('attack')?'attack':has('chop')?'chop':null;
- if(atkClip&&!u.moving&&time-u.engaged<0.9&&u.fire>=0&&time-u.fire<def.cdr*1.6){
+ if(atkClip&&!u.moving&&time-u.engaged<0.9&&u.fire>=0&&time-u.fire<ucdr(u)*1.6){
   const a=has(atkClip);
   /* A knight plays the whole couched-lance clip (horse half-rears, lance driven home) only for the charge
      (the x2 first blow, u.chargeT, damage()); every later blow in the melee loops the thrust frames around
      the hit as a short jab, at the same cooldown. Same frames, no extra sprite set. */
   if(u.type==='knight'&&Math.abs(u.fire-(u.chargeT??-9))>1e-6){const J=KNIGHT_JAB,i=J.indexOf(a.impact);
-   f=dirFrame(set,u.team,atkClip,d,J[(((i+Math.floor((time-u.fire)/def.cdr*J.length))%J.length)+J.length)%J.length])}
-  else f=dirFrame(set,u.team,atkClip,d,Math.floor(a.impact+(time-u.fire)/def.cdr*a.keys.length))}
+   f=dirFrame(set,u.team,atkClip,d,J[(((i+Math.floor((time-u.fire)/ucdr(u)*J.length))%J.length)+J.length)%J.length])}
+  else f=dirFrame(set,u.team,atkClip,d,Math.floor(a.impact+(time-u.fire)/ucdr(u)*a.keys.length))}
  /* Working: the job's own loop, offset per unit so a crew does not swing in lockstep. */
  const wc=u.workClip&&(has(u.workClip)?u.workClip:u.workAlt&&has(u.workAlt)?u.workAlt:null);
  /* Hunting: the bow is drawn over the 1.1 s between shots (u.cd counts down to the next one), so

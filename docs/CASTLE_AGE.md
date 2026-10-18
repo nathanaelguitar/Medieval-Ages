@@ -78,7 +78,8 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 | Archer *(existing)* | Barracks | 40 wood, 30 gold | 50 | 6 | 5.5 | 1.5 | 2.25 | 9 | beats infantry: **×3 vs men-at-arms, ×1.5 vs pikemen**; run down by knights |
 | **Pikeman** | Barracks (III) | 45 food, 25 wood | 80 | 6 | 1.6 (reach) | 1.3 | 2.0 | 8 | cheap, no gold; **×3 vs knights**; braces against horsemen; beaten by men-at-arms and archers |
 | **Mounted Knight** | Castle | 70 food, 80 gold | 180 | 14 | 1.2 | 1.2 | 3.4 | 14 | fastest unit; beats archers on speed and HP (no bonus); charge; stopped by braced pikes |
-| **Longbowman** | England's archers, automatic at III | as Archer | 55 | 6 | **7.5** (5.5 +2) | 1.5 | 2.25 | 9 | England's unique upgrade of the archer |
+| **Longbowman** | England's archers, automatic at III | as Archer | 55 | 6 | **7.5** (5.5 +2) | 1.5 | 2.25 | 9 | England's unique upgrade of the archer: **range and rate** |
+| **Crossbowman** | every other civ's archers, automatic at III (in the game: Scotland) | as Archer | 55 | **9** | 5.5 | **2.0** | 2.25 | 9 | **punch**: hits harder, reloads slower, shorter range than the longbow; archer bonuses apply. In a 5v5 test crossbowmen beat longbowmen 6/6 (2-3 left standing) |
 
 **Counter loop (user, 2026-10-17):** a clean four-way cycle, **archer > men-at-arms > pikeman > knight > archer**. Archers (and England's Longbowmen) counter infantry in general, men-at-arms counter pikemen, pikemen counter knights, and knights clean up archers on speed and HP alone. Villagers are not infantry. The knight's ×1.5 vs archers is reserved as the **Franks'** civ bonus (below).
 
@@ -103,6 +104,7 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
   - **Knights ×1.5 vs archers**, reserved as their civ bonus (user, 2026-10-17). It was in the base `BONUS` table until the user moved it out.
   - **A unique final cavalry upgrade:** Knight (Castle) → Cavalier (Imperial) → **Gendarme**, the French civ's top tier (user, 2026-10-17: "for the french their 'paladin' upgrade after cavalier can be to 'gendarme'"), in the 14th-century panel's transitional plate and visored bascinet (see the Imperial Age table).
 - **Proposal (not decided):** a Castle Age escalation for Scotland, so it keeps pace with England's second range step. **Either** Scottish infantry go from +10% to +15% speed in Castle Age (one number, same flavour), **or** "schiltron drill": Scottish pikemen brace with two neighbours instead of three. I lean to the speed step because it is the same idea at a larger number.
+- **Crossbowman, decided (user, 2026-10-17: "non english archers in castle age can upgrade to crosbows"):** the default for any civ that does not override it (`CIV._all`: `archerName`, `archerAtk` +3, `archerCdr` +0.5, `archerHp` +5), so future civs get crossbows automatically; England overrides it with the Longbowman. Automatic at the age-up, no research button; existing archers get the HP on the spot, and the age banner says "Your archers now carry crossbows". `uatk()`/`ucdr()` fold the civ's archer line into attack and reload. **Art, a later job:** "Crossbowman (all civs except England, automatic at Castle Age): needs its own sprite (archer rig with a crossbow prop and a span/reload clip), queued after the knight and the man-at-arms age looks." Until then they show the bow sprite.
 - **Longbowman, decided:** the upgrade is automatic at Castle Age, with no research button. That means zero UI and fits "England's archers *are* longbowmen".
   - Alternative: a 150 wood / 150 gold research at the Castle, which would give the Castle a second job.
 - **Cavalry archer, backlog:** the user called it "for down the line, totally irrelevant for western Europe", so it moved to the "later / other civs" list below. Hobelars were mounted *infantry*, not horse archers. A horse archer belongs to a future eastern civ (Mongols, Saracens, Magyars, Byzantines). No concept sheet was made.
@@ -157,6 +159,13 @@ Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets
 | **Gendarme** | Imperial, Franks only, future | 14th century | transitional plate over mail, visored bascinet: the French civ's top-tier unique upgrade |
 
 Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' heraldry (lions, crosses, lilies) is not copied. Confirmed by the user on 2026-10-17.
+
+**Man-at-Arms line by age** (user, 2026-10-17: "in imp, the maa, becomes the 2 handed swordsmen"):
+
+- Feudal (II): a 12th-century man-at-arms with a sword.
+- Castle (III): a 13th-century look, sword.
+- Imperial (IV): the **Two-Handed Swordsman**, after the Landsknecht Doppelsöldner with a Zweihänder. Their historical job was breaking up pike blocks, so it keeps and strengthens the man-at-arms' role as the pike counter.
+- History note: the real Doppelsöldner date from about the 1480s to the 1540s, later than the 14th-century Imperial look of the other units. That is a deliberate game call.
 
 - **Cavalier:** an age-based upgrade like England's archer→Longbowman: the name comes from a per-age row (as `CIV.archerName` feeds `uname()`), the stats from a per-age bonus, and a new sprite set (a new rider on the same horse rig) chosen in `dirSet()`. The comment on `DEFS.knight` marks the spot; no code yet.
 
@@ -222,6 +231,9 @@ Castle Age could also change how existing units look, for example plate limbs an
    - **Done 2026-10-17.** Body: Codex A-pose views (`art/source/pikeman/`, prompts + `run_codex.sh`) → TRELLIS.2 → `art/pipeline/run_pike_v1.sh`. No video: walk = the man-at-arms walk with the pike arm damped to 0.12; idle = braced (keyed, pike levelled ~19° up, two-handed); attack = a keyed two-handed thrust with a short lunge; death = the man-at-arms death with the pike dropped on the ground. The pike is `rig_body.py` prop kind `pike` (7.1 units, 1.7× his height) in three placements (`pike_up` walk, `pike_lvl` idle/attack, `pike_down` death, a `bone=none` ground prop). Baked blue + red, about 6 MB per colour (cells 100-124 px @1x).
    - Rules: `DEFS.pike` (`minAge:3`, Barracks, hotkey E); `BONUS` in `damage()`; braced pikes take ×0.35 from knights and ×0.75 from foot. Until step 4 the campaign's horsemen are men-at-arms with `mounted:true` (commanders, Falkirk's knights, Bannockburn's vanguard and de Bohun), and braced pikes treat them as knights for the brace factor only (no ×3). `brace:true` units keep the old flat ×0.35.
 4. **Mounted Knight.** The sprite, the Castle trains it, the charge, and the AI knight share. The campaign's mounted commanders and English knights become real knights.
+   - **Rules done 2026-10-17** (commit 86281f0d): `DEFS.knight` (finished Castle only, Castle Age, hotkey Q), charge, campaign knights and heroes (Falkirk 12 + 5 knights, Bannockburn vanguard 6, de Bohun a 320 HP knight leader; Surrey, Cressingham, Edward I, Edward II and the Bruce mounted; Wallace, Moray, Randolph, Edward Bruce and Douglas on foot). The AI knight share waits for AI aging (step 6).
+   - **Attack = a couched-lance strike** (user): the lance is upright or slanted at idle and on the gallop and is lowered, tucked under the arm, for the attack. The whole clip plays for the charge (the x2 first blow); every later blow in the melee loops the thrust frames around the hit as a short jab (`KNIGHT_JAB`), same frames, no extra size. Possible polish once runtime tinting frees space: "lance on the charge, sword in the melee", a sword clip for post-charge blows (about +3 MB per colour).
+   - **Art in progress:** horse = Codex destrier with a blue/red caparison (`art/source/knight/`), TRELLIS.2, `rig_quadruped.py --knight` (gallop, idle, half-rear attack, falling death, saddle bone); rider = 12th-century mail knight (nasal helm, coif, hauberk, chausses), seated clips on `rig_body.py`, lance with team pennon and heater shield props; `rig_knight.py` puts him on the saddle and throws him clear in the death; `run_knight_v1.sh` runs it all.
 5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the scorpion bolt, then the mangonel's lobbed splash shot. The AI's rams.
 6. **AI aging and levels.** The `ageAt` and `knight` columns, "Start in Castle Age" for levels 8-10, and the campaign `age` field, with Bannockburn in Castle Age.
 
