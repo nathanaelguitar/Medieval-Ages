@@ -2875,14 +2875,14 @@ const TEAMR=[SIDE_R[0],SIDE_R[1]],TEAMSEL=[],TEAMFILL=[],TEAMPING=[];
 /* Standards, Total War style: soldiers of one side standing together form a company, and one of
    them (the lowest id, so the honour does not hop around) carries its banner on a tall pole -- a
    gold crossbar, a notched cloth in the side's colour and the side's arms: Scotland's lion rampant,
-   England's three lions or the François' fleurs-de-lis strewn over the cloth (semé, France ancient),
+   England's three lions or the François' three fleurs-de-lis (two over one),
    whichever civ each side leads (setCivs).
    It reads from across the map where the tabards do not. Tapping your own banner selects the
    whole company. Drawn in world space but held at a readable on-screen size when zoomed out. */
 let standardHits=[];
 const armsImg=src=>{const im=new Image();im.src=src;return im};
-/* Arms by civ. The François carry a single gold lis (herald_france_lis.png), strewn over the cloth in
-   drawStandards; the full France ancient banner (herald_france.png) is the picker's. */
+/* Arms by civ. The François' standards draw a single gold lis (herald_france_lis.png) three times, two over
+   one, on the team-colour cloth (drawStandards); their full banner (herald_france.png) is the picker's. */
 const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png')};
 const ARMS=[CIV_ARMS.sco,CIV_ARMS.eng];
 /* Civ and banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that);
@@ -2922,10 +2922,9 @@ function drawStandards(){
   ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=1.1*k;ctx.stroke();
   /* the side's arms */
   const im=ARMS[u.team];
-  if(im===CIV_ARMS.fra){if(im.complete&&im.naturalWidth){   /* semé de lis: gold lis strewn over the team-colour cloth, cut at its edges */
-    ctx.save();ctx.clip();const lh=7*k,lw=lh*im.naturalWidth/im.naturalHeight,cx=bx+sway*0.25;
-    [[0,5.5],[-1,5.5],[1,5.5],[-0.5,12],[0.5,12],[0,18.5],[-1,18.5],[1,18.5],[-0.5,25],[0.5,25]].forEach(([c,y])=>ctx.drawImage(im,cx+c*w*0.95-lw/2+(y/28)*sway*0.6,top+y*k-lh/2,lw,lh));
-    ctx.restore()}}
+  if(im===CIV_ARMS.fra){if(im.complete&&im.naturalWidth){   /* three gold lis, two over one (the user's banner), on the team-colour cloth */
+    const lh=8.5*k,lw=lh*im.naturalWidth/im.naturalHeight,cx=bx+sway*0.25;
+    [[-0.47,8.5],[0.47,8.5],[0,18]].forEach(([c,y])=>ctx.drawImage(im,cx+c*w-lw/2+(y/28)*sway*0.6,top+y*k-lh/2,lw,lh))}}
   else if(im.complete&&im.naturalWidth){const tall=im.naturalWidth/im.naturalHeight<0.7,eh=(tall?25:15)*k,ew=eh*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,bx+sway*0.25-ew/2,top+(tall?3:4.5)*k,ew,eh)}   /* a tall banner fills the cloth, leaving a team-colour frame */
   /* crossbar with finials and a jewel */
   ctx.strokeStyle='#d9a93a';ctx.lineWidth=1.6*k;ctx.beginPath();ctx.moveTo(bx-11*k,top);ctx.lineTo(bx+11*k,top);ctx.stroke();
