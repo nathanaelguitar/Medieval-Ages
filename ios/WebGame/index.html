@@ -383,6 +383,8 @@ body.camp #objBox{display:block}
 #objBox div.bad{color:#ff9a8a}#objBox div.bad i{color:#ff9a8a}
 #objBox div.hero{cursor:pointer;text-decoration:underline dotted rgba(227,194,122,.6);text-underline-offset:2px}
 #objBox div.sub{color:#c9bfa6;font-style:italic}
+#objBox h4{cursor:pointer;align-items:center}#objBox h4 b{font-weight:700;color:#e3c27a;font-size:11px;letter-spacing:0;margin-left:2px}
+#objBox.min{padding:5px 10px}#objBox.min div,#objBox.min h4 span{display:none}#objBox.min h4{margin:0}
 @media (max-height:520px){
  .bfCard{gap:14px}.bfText{font-size:12.5px;line-height:1.36}.bfKick img{height:38px}.bfDate{margin:3px 0 5px}
  .bfObj li{font-size:11.5px}.cmCrests img{height:42px}.cmIntro{margin:2px 0 8px;font-size:12px}
@@ -1007,7 +1009,10 @@ function canPlace(tx,ty,size){for(let j=0;j<size;j++)for(let i=0;i<size;i++){con
 /* ============ pathfinding & movement ============ */
 /* Gates claim no grid slot: they live in gateAt (tile -> owning team) so the owner's units
    walk through and everyone else is stopped. Pass `team` to admit the owner. */
-const passable=(x,y,team)=>x>=0&&y>=0&&x<MAP&&y<MAP&&(grid[y*MAP+x]===1||grid[y*MAP+x]===2||(team!==undefined&&gateAt.get(y*MAP+x)===team));
+/* A gate tile keeps grid 1 (it claims no slot), so its owner check must come first: before, the open grid value let
+   every side through every gate. */
+const passable=(x,y,team)=>{if(x<0||y<0||x>=MAP||y>=MAP)return false;const k=y*MAP+x,g=gateAt.get(k);
+ if(g!==undefined)return team!==undefined&&g===team;return grid[k]===1||grid[k]===2};
 const passableAt=(x,y,team)=>x>0.25&&y>0.25&&x<MAP-0.25&&y<MAP-0.25&&passable(Math.floor(x),Math.floor(y),team);
 /* Straight-line walkability for path smoothing. Like the search itself, it refuses to slip
    diagonally between two blocked tiles that touch at a corner: units used to squeeze through such
@@ -1945,9 +1950,9 @@ function tap(px,py,mode){
  if(e){
   if(e.kind==='unit'&&e.team===0){
    const dbl=lastTap.ty===e.type&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-lastTap.y)<50;
-   /* double-tap: a villager selects the villagers on screen, any soldier the whole army */
-   /* desktop (AoE2): double-click selects that type on screen, soldiers included; touch keeps the army */
-   if(dbl){if(e.type==='vill'||sel)selectType(e.type);else selectArmy()}
+   /* double-tap (or double-click, as in AoE2): every unit of that kind on screen. The whole army is
+      the sword with nothing selected. */
+   if(dbl)selectType(e.type);
    else if(sel&&selAdd){selection=selection.includes(e)?selection.filter(s=>s!==e):selection.filter(s=>s.kind==='unit').concat(e);sfx('sel')}   /* Shift-click toggles */
    else{selection=[e];sfx('sel')}
    voice('select',e);
@@ -2067,6 +2072,10 @@ cv.addEventListener('pointerdown',e=>{
  if(ms&&e.button===2){if(placing){placing=null;refreshPanel(true)}else{selAdd=e.shiftKey;tap(e.clientX,e.clientY,'cmd');selAdd=false}return}
  if(ms&&e.button===1){mouse.mid={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
  if(ms&&e.button!==0)return;
+ /* A touch that starts with no other finger down is the primary one: forget any finger iOS never
+    reported lifting (a touch that ended over a button or a panel). A stale entry made the next
+    single finger read as the second half of a pinch, so one finger zoomed and the box select died. */
+ if(!ms&&e.isPrimary){ptrs.clear();pinch=null}
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const p={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false,ms,add:ms&&e.shiftKey};
  /* A one-finger drag pans the map, like the stick with nothing selected. It rubber-bands a
@@ -2110,6 +2119,7 @@ const ptrUp=e=>{
  else tap(p.x,p.y);
  box=null;selAdd=false};
 cv.addEventListener('pointerup',ptrUp);
+cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))ptrUp(e)});
 const wallBarEl=document.getElementById('wallBar');
 document.getElementById('wallOk').addEventListener('click',e=>{e.stopPropagation();
  if(placing&&placing.type==='gate'){if(placing.pend)tryPlace(placing.ghost[0],placing.ghost[1])}else approveWall()});
@@ -2145,7 +2155,7 @@ $('sword').addEventListener('pointerdown',e=>{
    for(const t of [...units,...buildings]){if(t.dead||t.team===0||t.garrisoned||t.kind==='res')continue;const c=closestPoint(t,b.cx,b.cy),d=dist2(c[0],c[1],b.cx,b.cy);if(d<bd){bd=d;best=t}}
    if(best){b.focus=best;n++;ping(best.x!==undefined?best.x:best.cx,best.y!==undefined?best.y:best.cy,'#ff8a7a')}});
   if(n){sfx('atk')}else toast('No enemy in range');return}
- /* nothing selected: the sword picks up the whole army, the same as double-tapping a soldier */
+ /* nothing selected: the sword picks up the whole army */
  if(!own.length){if(units.some(u=>u.team===0&&u.type!=='vill'&&!u.dead&&!u.garrisoned))selectArmy();else toast('No army yet: train troops in the Barracks');refreshPanel(true);return}
  /* aim from the front: the main company's banner, not the average of every soldier (fresh troops
     back at the Barracks dragged that toward home and turned the charge around) */
@@ -3722,6 +3732,9 @@ function applyJoy(dt){
 let settleT=0,centring=false;
 function followCamera(dt){
  if(followMute>0){followMute=Math.max(0,followMute-dt);settleT=0;return}
+ /* The camera follows only while the stick is steering the army. Following every selection (and
+    re-centring a company once it stopped) pulled the view away when the player did not want it. */
+ if(joy.id===null||joy.mode==='camera'){settleT=0;centring=false;return}
  const own=selection.filter(s=>s.kind==='unit'&&s.team===0&&!s.dead&&!s.garrisoned);
  if(!own.length)return;
  const hw=cw/(2*zoom),hh=ch/(2*zoom);
@@ -3941,8 +3954,20 @@ function campTreb(u,v){const[x,y]=P(u,v),t=campUnit('eng','treb',x,y,{tag:'treb'
  if(AI('eng')){t.hold=true;t.leash=40}return t}
 function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
 function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
-function campCastle(nat,tx,ty,towers,walls){const t=CAMP.team[nat],b=mkBuilding(t,'castle',tx,ty,true);b.name='Stirling Castle';   /* a real 5x5 castle; (tx,ty) is its north corner */
- towers.forEach(([x,y])=>mkBuilding(t,'tower',x,y,true));walls.forEach(([x,y])=>mkBuilding(t,'stonewall',x,y,true));return b}
+/* Stirling Castle: a real 5x5 castle with a straight curtain wall all round, two tiles out, a 2x2 tower on each corner
+   and a gate in the middle of the front (+x) face, which the castle's own side walks through. (The first version
+   scattered a few towers and wall stubs, which looked like ruins.) Trees on the line are cleared; water is left open. */
+function campCastle(nat,tx,ty){const t=CAMP.team[nat],b=mkBuilding(t,'castle',tx,ty,true);b.name='Stirling Castle';
+ const x0=tx-2,x1=tx+6,y0=ty-2,y1=ty+6,gate=[x1,ty+2];
+ const clear=(x,y)=>{const r=resources.find(q=>!q.dead&&!q.animal&&q.tx===x&&q.ty===y);if(r)deplete(r)};
+ const ok=(x,y)=>x>=0&&y>=0&&x<MAP&&y<MAP&&tiles[y*MAP+x]!==2;
+ for(const[x,y]of[[x0-1,y0-1],[x1,y0-1],[x0-1,y1],[x1,y1]]){
+  let fits=true;for(let j=0;j<2;j++)for(let i=0;i<2;i++)if(!ok(x+i,y+j))fits=false;
+  if(fits){for(let j=0;j<2;j++)for(let i=0;i<2;i++)clear(x+i,y+j);mkBuilding(t,'tower',x,y,true)}}
+ const wall=(x,y)=>{if(!ok(x,y))return;clear(x,y);const g=x===gate[0]&&y===gate[1];const w=mkBuilding(t,g?'gate':'stonewall',x,y,true);if(g)w.axis='y'};
+ for(let x=x0+1;x<x1;x++){wall(x,y0);wall(x,y1)}   /* the corner tiles are the towers' */
+ for(let y=y0+1;y<y1;y++){wall(x0,y);wall(x1,y)}
+ return b}
 /* ---- orders ---- */
 const alive=l=>l.filter(u=>!u.dead);
 function campOrder(list,x,y,attack){alive(list).forEach((u,i)=>{const f=FORM[i%FORM.length];u.oq=null;u.route=null;
@@ -3988,7 +4013,7 @@ const MISS=[null,
    return{t:0}});
   this.E=P(c(57)+4.5,57);this.W=P(c(57)-4.5,57);this.S=P(c(57)-6.5,57);this.EB=P(c(57)+10,57);
   this.safe={eng:P(36,57),sco:P(-36,60)};
-  campCastle('eng',28,4,[[33,6],[28,9]],[[29,3],[30,3],[31,3],[32,3],[33,4]]);
+  campCastle('eng',28,4);
   campWood(-41,50,4,9,24);campWood(-38,76,4,5,14);campWood(-12,92,6,5,14);campWood(30,74,6,6,16);campWood(14,24,5,4,10);campWood(-20,24,6,4,12);
   CAMP.heroes.eng=campHero('eng','Surrey',24,57,'knight');
   campLeader('eng','Cressingham',11,57,{tag:'van'},'knight');   /* Hugh de Cressingham rode with the vanguard and was killed at the bridge */
@@ -4110,11 +4135,11 @@ const MISS=[null,
    if(y>=22&&Math.abs(x-xb)<=1.5)return{t:2,d:1-Math.abs(x-xb)/1.5};
    if(x>=27&&x<=44.5&&y>10.5&&y<=40&&vnoise(x*0.35,y*0.35,5)>0.3)return{t:5};
    /* the road from the carse to the castle */
-   const road=[[44,20],[26,17],[16,11],[10,7]];
+   const road=[[44,20],[26,17],[17,10],[13,5]];   /* ends at the castle gate (12,5) */
    for(let i=0;i<3;i++){const[a,b]=road[i],[c2,d2]=road[i+1],L=Math.hypot(c2-a,d2-b),tt=clamp(((x-a)*(c2-a)+(y-b)*(d2-b))/(L*L),0,1);
     if(Math.hypot(x-(a+(c2-a)*tt),y-(b+(d2-b)*tt))<0.8)return{t:1}}
    return{t:0}});
-  this.castle=campCastle('eng',5,2,[[10,3],[4,7]],[[9,7],[10,7],[11,6],[12,5],[3,4],[3,5]]);this.cz=[this.castle.cx,this.castle.cy];
+  this.castle=campCastle('eng',6,3);this.cz=[this.castle.cx,this.castle.cy];
   for(const[u,v,ru,rv,n]of[[-12,36,4,4,14],[-20,46,4,5,16],[-8,52,3,4,10],[-26,58,5,5,16],[-14,64,4,4,12],[-30,40,3,4,8],[-4,70,4,3,8],[-36,62,4,4,10]])campWood(u,v,ru,rv,n);
   campWood(30,90,6,8,18);campWood(-28,22,4,4,8);
   const at=(x,y)=>[x-y,x+y+1];   /* screen (u,v) of a tile's centre */
@@ -4198,13 +4223,19 @@ function campTick(){
  /* commanders recover between fights */
  for(const n of['sco','eng']){const h=heroOf(n);if(h&&!h.dead&&time-h.engaged>5&&h.hp<h.maxhp)h.hp=Math.min(h.maxhp,h.hp+2)}
  if(!H.on)CAMP.M.tick(t);
+ if(!objTouched&&!objMin&&t>10&&!H.on)setObjMin(true);   /* fold the objectives once the player has had a look */
  campStatus();campCheck()}
 let objSig='';
+/* The objectives fold down to a small "OBJECTIVES ▸" chip (tap the header to fold or open them), so they do not sit
+   over the battlefield. They open for the first seconds of a mission, then fold unless the player opened them. */
+let objMin=false,objTouched=false;
+function setObjMin(v){objMin=v;$('objBox').classList.toggle('min',v);campStatus(true)}
 function campStatus(force){
  if(!CAMP)return;const rows=CAMP.M.status(CAMP.t);
- const html=`<h4>OBJECTIVES<span>${CAMP.M.name}</span></h4>`+rows.map((r,i)=>`<div class="${r.ok?'ok':r.bad?'bad':''}${r.hero?' hero':''}${r.sub?' sub':''}" data-h="${r.hero||''}"><i>${r.ok?'✓':r.sub?'·':r.hero?'♔':'◇'}</i>${r.s}</div>`).join('');
+ const html=`<h4>OBJECTIVES<span>${CAMP.M.name}</span><b>${objMin?'\u25b8':'\u2013'}</b></h4>`+rows.map((r,i)=>`<div class="${r.ok?'ok':r.bad?'bad':''}${r.hero?' hero':''}${r.sub?' sub':''}" data-h="${r.hero||''}"><i>${r.ok?'✓':r.sub?'·':r.hero?'♔':'◇'}</i>${r.s}</div>`).join('');
  if(html===objSig&&!force)return;objSig=html;$('objBox').innerHTML=html}
-$('objBox').addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
+$('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('h4')){objTouched=true;setObjMin(!objMin);return}
+ const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
  const h=heroOf(d.dataset.h);if(!h||h.dead)return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
 function campEnd(win,why){
  if(over||!CAMP)return;over=true;sfx(win?'done':'crash');hintEnd();campHush();
@@ -4254,7 +4285,7 @@ function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
- const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost.',tg:()=>({el:$('objBox')})}];
+ const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
  hintStart(hs)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 $('bfSkip').addEventListener('click',e=>{e.stopPropagation();campBegin()});
@@ -4530,7 +4561,7 @@ const TUT=[
   dt:()=>selIs('barracks')?'Now right-click open ground: the flag marks where new soldiers gather.':'Click the Barracks, then right-click the ground to plant its rally flag.',
   nodim:1,tg:()=>{const b=myRax();return b&&!selIs('barracks')?{b}:null},next:1,
   in:()=>{const b=myRax();T.r0=b&&b.rally},ok:()=>{const b=myRax();return !!(b&&b.rally&&b.rally!==T.r0)}},
- {t:'Double-tap a soldier to select your whole army, then press the sword to charge.',dt:'Double-click (or Ctrl+click) a soldier to select all of that kind on screen, then right-click an enemy, or press the sword, to charge.',tg:()=>!selMil().length&&army().length?{grp:army()}:{el:$('sword')},next:1},
+ {t:'Double-tap a soldier to select all of that kind, then press the sword to charge.',dt:'Double-click (or Ctrl+click) a soldier to select all of that kind on screen, then right-click an enemy, or press the sword, to charge.',tg:()=>!selMil().length&&army().length?{grp:army()}:{el:$('sword')},next:1},
  {t:'Soldiers hold their ground: they fight what comes near, but never chase far.',tg:()=>army().length?{grp:army()}:null,next:1},
  {t:'The gear pauses the game: sound, music, and this lesson again.',dt:'The gear, or F10, opens the menu: sound, music, and this lesson again. F3 or P pauses. Press ? for every hotkey.',tg:()=>({el:$('ppause')}),next:1},
  {t:'Destroy the enemy’s Town Center, far to the east. The enemy wakes now. Godspeed, my liege.',tg:()=>({el:$('mmWrap')}),next:1}];

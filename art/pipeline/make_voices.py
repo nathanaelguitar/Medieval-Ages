@@ -258,7 +258,7 @@ NARR_LINES = [
     "The Idle button finds every villager with nothing to do.",
     "Now for an army. Select a villager and build a Barracks. It costs one hundred and twenty five wood.",
     "When the Barracks is built, tap it to train men at arms and archers.",
-    "Double tap a soldier to select your whole army, then press the sword to charge the nearest enemy.",
+    "Double tap a soldier to select all of that kind, then press the sword to charge the nearest enemy.",
     "Your soldiers hold their ground. They fight anything that comes near, but will not chase far unless you order it.",
     "The gear pauses the game. There you can set the sound and music, or replay this lesson.",
     # s24 ships a hand-assembled take (art/pipeline/narr_godspeed.py -> art/source/narration/): this
