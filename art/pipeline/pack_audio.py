@@ -4,6 +4,7 @@
     python3 art/pipeline/pack_audio.py sfx   art/out/sfx/game/sfx_manifest.json
     python3 art/pipeline/pack_audio.py voice art/out/voice/game/voice_manifest.json
     python3 art/pipeline/pack_audio.py voice_sco art/out/voice_sco/game/voice_manifest.json   (Early Scots unit voices, audio/voice_sco_bank.js)
+    python3 art/pipeline/pack_audio.py voice_fr art/out/voice_fr/game/voice_manifest.json   (Old French unit voices for the François, audio/voice_fr_bank.js)
     python3 art/pipeline/pack_audio.py narr  art/out/narr/game/voice_manifest.json   (tutorial narrator)
     python3 art/pipeline/pack_audio.py camp  art/out/campaign/vo/clips/camp_manifest.json   (campaign narration)
 
@@ -49,7 +50,7 @@ def entries(node):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "voice_sco", "narr", "camp"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "voice_sco", "voice_fr", "narr", "camp"):
         sys.exit(__doc__)
     bank, man_path = sys.argv[1], os.path.abspath(sys.argv[2])
     if bank == "camp":
