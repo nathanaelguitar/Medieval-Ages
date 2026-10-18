@@ -54,7 +54,7 @@ A stone fortress. It is the Castle Age's only new building, and it does three jo
 
 - **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and springalds (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
 - **5×5, not 4×4:** the mockup shows why. At 4×4 the castle reads smaller than the 2×2 Guard Tower next to it, because the tower is tall and the castle is wide. At 5×5 it reads as the biggest thing on the map.
-- **No Stable:** knights come from the Castle. That keeps the building count and the sprite count down. Pikemen come from the Barracks.
+- **No Stable** *(superseded 2026-10-18: a Feudal Stable now trains every horseman, the knight included; see Light cavalry)*: knights came from the Castle. Pikemen come from the Barracks.
 
 **Sprite.** `art/source/castle_age/med_castle.png` is ready to drop in. Its manifest entry is `med_castle.json`: `fp_w` 768 at @2x, so the game scales it to any footprint. Install it like the other buildings: manifest entry `med_castle`, `BLDSPR.castle`, `DEFS.castle`, and `BLD.castle` (vector fallback colours).
 
@@ -127,9 +127,9 @@ The user's notes: England learned light cavalry from the Scots. Douglas and Rand
 
 **Scotland's angle (proposal):** the Scots invented the trick, so Scottish hobelars could be cheaper or faster (e.g. -25% cost, or +10% speed folded into the existing Scottish speed bonus). The campaign has a place for them too: Douglas's raiders.
 
-**Open questions for the user:**
-1. Where they train: a new **Stable** (Feudal) for all horsemen, including moving the knight there from the Castle, or the hobelar at the Barracks and the mounted archers at the Castle (no new building, as decided for knights on 2026-10-17)?
-2. Whether the Mounted Archer gets a stats-only Castle Age upgrade path from the Hobelar, or is trained separately.
+**Decided (user, 2026-10-18):**
+1. **A new Stable** (Feudal Age) trains every horseman: hobelars, mounted archers / crossbowmen, and the knight, which **moves from the Castle to the Stable** (this replaces the 2026-10-17 "No Stable" call). The Castle keeps the unique things: trebuchets and Warwolf in Imperial.
+2. **Separate units:** hobelars stay the cheap raiders all game, and mounted archers / crossbowmen are trained alongside them (not an upgrade).
 
 **Sprites:** a second horse body, a small shaggy pony rather than the knight's destrier (Codex horse sheet → TRELLIS → `rig_quadruped.py` with the knight's trot/gallop), plus two light riders on the knight's seat rig. The mounted archer also needs a dismount/remount clip, or a cheat: the rider swaps to the foot Longbowman sprite with the pony standing beside him. About 8-10 MB per unit as blue + red sets, much less once runtime tinting lands.
 
