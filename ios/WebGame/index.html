@@ -42,7 +42,7 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 #hud{position:absolute;inset:0;pointer-events:none;color:#fff;z-index:10}
 .ui{pointer-events:auto;touch-action:none}
 /* top resources */
-#resbar{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:none}
+#resbar{position:absolute;left:calc(10px + env(safe-area-inset-left));right:calc(178px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}   /* stops short of the minimap: a full row wraps instead of sliding under it (it hid the gear) */
 .pill{display:flex;align-items:center;gap:5px;background:rgba(10,14,9,.78);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:4px 10px 4px 8px;font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
 .pill svg{width:15px;height:15px}
 .idleTag{font-size:10px;letter-spacing:.04em;color:#d9b36a;font-weight:800;text-transform:uppercase}
@@ -245,7 +245,7 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 .sideBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.30);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}#pmLevel{margin:-4px 0 8px;text-align:center;color:#d9cfb4;font:italic 600 14px Palatino,'Palatino Linotype',Georgia,serif}
-#pla{pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b{font-weight:800}#pla span{font-weight:700;margin-left:4px;font-size:.92em}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
+#pla{pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b{font-weight:800}#pla span{font-weight:700;margin-right:5px;font-size:.92em}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
 #ageBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-10px) scale(.96);width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:10px 26px 11px;white-space:nowrap;border-radius:14px;background:rgba(18,13,5,.88);border:1px solid rgba(217,179,106,.75);box-shadow:0 8px 30px rgba(0,0,0,.55);color:#ffe08a;font:800 26px/1.1 Georgia,'Times New Roman',serif;letter-spacing:.06em;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:9}
 #ageBanner.in{opacity:1;transform:translate(-50%,0) scale(1)}
 #ageBanner small{display:block;margin-top:6px;font:600 12.5px/1.3 -apple-system,system-ui,sans-serif;letter-spacing:.02em;color:#e8dfc6;white-space:normal}
@@ -253,6 +253,12 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 @media (max-width:480px){
  .pill{font-size:11px;padding:3px 7px}.pill svg{width:12px;height:12px}
  #mm{width:112px;height:63px}
+ #resbar{right:calc(140px + env(safe-area-inset-right))}
+}
+/* landscape phones: a slightly tighter pill row so the gear stays on the first line beside the minimap */
+@media (max-height:440px){
+ #resbar{gap:4px}
+ .pill{padding:4px 8px 4px 6px;font-size:12px;gap:4px}
 }
 /* Short viewports (phones in landscape): fold the briefing into two columns and tighten
    the type so the whole start screen fits without clipping or scrolling. */
@@ -2310,7 +2316,7 @@ function updHUD(){
  if(g!==hudC.g){hudC.g=g;$('plg').innerHTML=ICO.g+'<b>'+g+'</b>'}
  if(s!==hudC.s){hudC.s=s;$('pls').innerHTML=ICO.s+'<b>'+s+'</b>'}
  if(p!==hudC.p){hudC.p=p;$('plp').innerHTML=ICO.p+'<b>'+p+'</b>'}
- if(AGE[0]!==hudC.a){hudC.a=AGE[0];$('pla').innerHTML=ICO.a+'<b>'+(AGE[0]>=3?'III':'II')+'</b><span>'+(AGE[0]>=3?'Castle':'Feudal')+'</span>';$('pla').classList.toggle('iii',AGE[0]>=3)}
+ if(AGE[0]!==hudC.a){hudC.a=AGE[0];$('pla').innerHTML='<span>Age</span><b>'+(AGE[0]>=3?'III':'II')+'</b>';$('pla').title=AGE[0]>=3?'Castle Age':'Feudal Age';$('pla').classList.toggle('iii',AGE[0]>=3)}
  if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">Idle</span><b>'+i+'</b>';
   $('pli').classList.toggle('has',i>0)}}
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
