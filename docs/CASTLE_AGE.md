@@ -11,7 +11,7 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 | Age | Era and look | What you have |
 |---|---|---|
 | **Feudal Age (II)**: every game starts here | mail, surcoats, kettle hats (c. 1250-1300) | everything in the game today |
-| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, scorpion) |
+| **Castle Age (III)** | the transition to plate (c. 1300-1350), knights and stone castles | Castle, Mounted Knight, Pikeman, England's Longbowmen, Siege Workshop (ram, mangonel, springald) |
 | *Imperial Age (IV), maybe later* | *full plate* | *trebuchets from the Castle; nothing else decided* |
 
 **Advancing to Castle Age (III).** You research it at the Town Center as a queue entry, the same way you train a unit (`b.queue`).
@@ -52,7 +52,7 @@ A stone fortress. It is the Castle Age's only new building, and it does three jo
 | Trains | Mounted Knight | |
 | Limit | none; the cost is the limit | |
 
-- **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and scorpions (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
+- **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and springalds (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
 - **5×5, not 4×4:** the mockup shows why. At 4×4 the castle reads smaller than the 2×2 Guard Tower next to it, because the tower is tall and the castle is wide. At 5×5 it reads as the biggest thing on the map.
 - **No Stable:** knights come from the Castle. That keeps the building count and the sprite count down. Pikemen come from the Barracks.
 
@@ -111,34 +111,34 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 
 ## The Siege Workshop (user, 2026-10-17)
 
-A Castle Age (III) building that trains **rams, mangonels and scorpions**. It gives a Castle Age army a way to crack castles, towers and walls, and a way to punish packed formations (schiltrons, archer blobs).
+A Castle Age (III) building that trains **rams, mangonels and springalds**. It gives a Castle Age army a way to crack castles, towers and walls, and a way to punish packed formations (schiltrons, archer blobs).
 
 | | Value |
 |---|---|
 | Unlocked by | Castle Age (III) |
 | Cost and time | 200 wood, 30 s |
 | HP and footprint | 900 HP, 3×3 (the Barracks size) |
-| Trains | Ram, Mangonel, Scorpion |
+| Trains | Ram, Mangonel, Springald |
 
 | Unit | Cost | HP | Atk | Range | Cooldown | Speed | Train | Role |
 |---|---|---|---|---|---|---|---|---|
 | **Ram** | 160 wood, 75 gold | 220 | 4 (×10 vs buildings) | 1.2 | 3.0 | 1.2 | 18 | attacks **buildings only**; takes ×0.2 from arrows (unit, tower or castle); dies to melee |
 | **Mangonel** | 160 wood, 135 gold | 70 | 30, splash radius 1.0 | 7, minimum 3 | 6.0 | 1.0 | 20 | area damage vs packed units; hurts its own side in the splash at half damage; slow shot that can be walked out of |
-| **Scorpion** | 75 wood, 75 gold | 50 | 10, the bolt passes through every unit on its line | 7 | 3.6 | 1.0 | 14 | anti-infantry lines; ×0.2 vs buildings |
+| **Springald** | 75 wood, 75 gold | 50 | 10, the bolt passes through every unit on its line | 7 | 3.6 | 1.0 | 14 | anti-infantry lines; ×0.2 vs buildings |
 
 **How they fit the counter loop.**
 
 - **Ram beats Castle and towers:** arrows barely scratch it, so defenders must sally out with melee. Knights and men-at-arms kill rams fast.
 - **Mangonel beats braced pikes and massed archers:** Bannockburn's schiltrons and England's longbow lines are exactly the packed targets it wants. Knights run it down inside its 3-tile minimum range.
-- **Scorpion beats infantry lines** at range, and loses to knights and to anything that closes the gap.
+- **Springald beats infantry lines** at range, and loses to knights and to anything that closes the gap.
 - None of the three outranges the Castle (8). Only rams survive walking up to it.
 
 **Engine notes.**
 
-- The ram's buildings-only targeting is one check in target selection; the ×10 vs buildings and the scorpion's ×0.2 go into the same `BONUS` table as pike→knight (keyed on `t.kind==='bld'`).
+- The ram's buildings-only targeting is one check in target selection; the ×10 vs buildings and the springald's ×0.2 go into the same `BONUS` table as pike→knight (keyed on `t.kind==='bld'`).
 - The ram's ×0.2 from arrows goes in `damage()`, beside the brace check, for any ranged source (units, towers and the castle).
 - **Mangonel:** a new projectile kind in `arrows[]`: lobbed to a ground point (not homing), splash on landing, minimum-range check in `combat()`.
-- **Scorpion:** a bolt that keeps flying to full range and damages each enemy unit it passes within 0.4 tiles of, once each. Both are small additions to the existing arrow code (`spawnArrow`, about line 1055).
+- **Springald:** a bolt that keeps flying to full range and damages each enemy unit it passes within 0.4 tiles of, once each. Both are small additions to the existing arrow code (`spawnArrow`, about line 1055).
 - Siege units are not villagers or soldiers: they don't garrison in buildings, don't brace, and don't count toward the "return fire" logic as melee.
 - **Rams can be garrisoned (user, 2026-10-18).** As in AoE II, a ram carries up to 4 foot soldiers (men-at-arms, pikemen, archers; not cavalry, not villagers). The soldiers inside are safe from arrows, walk up to the wall with the ram, and step out when it is destroyed or ungarrisoned. Reuses the building garrison code (`garrisoned`, the Garrison/Ungarrison buttons) with the ram as the holder. **Every soldier inside makes it faster and hit harder (user, 2026-10-18).** The soldiers push and swing alongside the 4-man crew:
 
@@ -151,9 +151,9 @@ That is +8% speed and +20% attack per soldier, so a full ram moves about a third
 - **Every siege engine comes with a crew (user, 2026-10-18): 4 or 5 men who push it.** The crew is part of the unit and its sprite, not separate units: they die with it and can't be targeted on their own. Mangonel crew, from the user's reference sheet: two men at the windlass, one loading a stone into the sling, one or two hauling on ropes or pushing at the back. **Moving:** the crew pushes from behind and hauls on ropes in front. **Firing:** they crank the windlass, load the sling and step back as the arm throws. The crew wears team-colour tunics over gambesons with kettle hats or arming caps, so the team-colour mask covers the tunics.
 - **AI:** in Castle Age, the AI builds one Siege Workshop when the player has a Castle or two or more towers, and sends 2 rams with its next wave. Mangonels come at levels 8-10 only.
 
-**Sprites.** The engine itself is a rigid prop: a Codex turntable, then a TRELLIS mesh with no skeleton. Animation is keyed in Blender: wheels roll for walk, the ram's log swings, the mangonel's arm throws, the scorpion recoils; death is a collapse into planks. **The crew changes the cost:** 4-5 rigged bipeds per engine, built from one crewman body (Codex A-pose pair → TRELLIS → `rig_body.py`) with keyed push, haul, crank and load clips, each crewman posed and placed around the engine in Blender before the bake. Generate the engine and the crewman **separately**, as with the knight's horse and rider. About 6 frames per clip instead of 12 is still enough. The team colour is the crew's tunics plus a pennon. Roughly 5-6 MB each, base + mask. Reference (user, 2026-10-18): `art/source/castle_age/ref/mangonel_crew_16view.png` (16 views, 4 crew; frames 1-8 crank and load, 9-16 push and haul) and `mangonel_crew_scene.png` (the engine in use before a castle). **Ram** (user, 2026-10-18): `ram_crew_16view.png`. A covered ram: a timber frame on four iron-rimmed wheels with a gabled roof of hides, and a log with an iron cone head hung on chains from the ridge beam. Four crew inside, two on each side, swing the log by hand and push the frame. The crew is only partly visible under the roof, which also suits the garrison rule: the soldiers inside are protected. **Scorpion** (user, 2026-10-18): `scorpion_crew_16view.png`. A two-arm torsion bolt thrower (two twisted-rope springs, a heavy bolt with an iron head) on a turntable mount, on a four-wheeled cart. Three crew: in panels 1-8 one aims the bolt, one cranks the windlass at the back and one loads; in panels 9-16 two haul on ropes in front and one pushes. The turntable suits the game: the bow can swivel to the target while the cart stays put.
+**Sprites.** The engine itself is a rigid prop: a Codex turntable, then a TRELLIS mesh with no skeleton. Animation is keyed in Blender: wheels roll for walk, the ram's log swings, the mangonel's arm throws, the springald recoils; death is a collapse into planks. **The crew changes the cost:** 4-5 rigged bipeds per engine, built from one crewman body (Codex A-pose pair → TRELLIS → `rig_body.py`) with keyed push, haul, crank and load clips, each crewman posed and placed around the engine in Blender before the bake. Generate the engine and the crewman **separately**, as with the knight's horse and rider. About 6 frames per clip instead of 12 is still enough. The team colour is the crew's tunics plus a pennon. Roughly 5-6 MB each, base + mask. Reference (user, 2026-10-18): `art/source/castle_age/ref/mangonel_crew_16view.png` (16 views, 4 crew; frames 1-8 crank and load, 9-16 push and haul) and `mangonel_crew_scene.png` (the engine in use before a castle). **Ram** (user, 2026-10-18): `ram_crew_16view.png`. A covered ram: a timber frame on four iron-rimmed wheels with a gabled roof of hides, and a log with an iron cone head hung on chains from the ridge beam. Four crew inside, two on each side, swing the log by hand and push the frame. The crew is only partly visible under the roof, which also suits the garrison rule: the soldiers inside are protected. **Springald** (user, 2026-10-18): `springald_crew_16view.png`. A two-arm torsion bolt thrower (two twisted-rope springs, a heavy bolt with an iron head) on a turntable mount, on a four-wheeled cart. Three crew: in panels 1-8 one aims the bolt, one cranks the windlass at the back and one loads; in panels 9-16 two haul on ropes in front and one pushes. The turntable suits the game: the bow can swivel to the target while the cart stays put.
 
-**History note.** In 1300s western Europe the bolt thrower was the **springald**; "scorpion" is the Roman name. Edward I brought springalds and the great trebuchet *Warwolf* to the siege of Stirling Castle in 1304. Keeping the name Scorpion is fine for a game. "Springald" is the period-correct option if we want it.
+**Name (user, 2026-10-18: "i like period correct names").** The bolt thrower is the **Springald**, the name used in 13th-14th-century England and France; "scorpion" (scorpio) is the Roman name. Edward I brought springalds and the great trebuchet *Warwolf* to the siege of Stirling Castle in 1304.
 
 ## Imperial Age (IV): maybe later
 
@@ -243,7 +243,7 @@ Castle Age could also change how existing units look, for example plate limbs an
    - **Rules done 2026-10-17** (commit 86281f0d): `DEFS.knight` (finished Castle only, Castle Age, hotkey Q), charge, campaign knights and heroes (Falkirk 12 + 5 knights, Bannockburn vanguard 6, de Bohun a 320 HP knight leader; Surrey, Cressingham, Edward I, Edward II and the Bruce mounted; Wallace, Moray, Randolph, Edward Bruce and Douglas on foot). The AI knight share waits for AI aging (step 6).
    - **Attack = a couched-lance strike** (user): the lance is upright or slanted at idle and on the gallop and is lowered, tucked under the arm, for the attack. The whole clip plays for the charge (the x2 first blow); every later blow in the melee loops the thrust frames around the hit as a short jab (`KNIGHT_JAB`), same frames, no extra size. Possible polish once runtime tinting frees space: "lance on the charge, sword in the melee", a sword clip for post-charge blows (about +3 MB per colour).
    - **Art in progress:** horse = Codex destrier with a blue/red caparison (`art/source/knight/`), TRELLIS.2, `rig_quadruped.py --knight` (gallop, idle, half-rear attack, falling death, saddle bone); rider = 12th-century mail knight (nasal helm, coif, hauberk, chausses), seated clips on `rig_body.py`, lance with team pennon and heater shield props; `rig_knight.py` puts him on the saddle and throws him clear in the death; `run_knight_v1.sh` runs it all.
-5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the scorpion bolt, then the mangonel's lobbed splash shot. The AI's rams.
+5. **Siege Workshop.** The building, then the ram first (it answers castles and towers and needs no new projectile code), then the springald bolt, then the mangonel's lobbed splash shot. The AI's rams.
 6. **AI aging and levels.** The `ageAt` and `knight` columns, "Start in Castle Age" for levels 8-10, and the campaign `age` field, with Bannockburn in Castle Age.
 
 **Later / other civs (backlog):** cavalry archer (an eastern civ's unique unit); the Imperial Age (IV) with trebuchets from the Castle; age-III costumes for existing units; age variants of buildings; more civs with one-line bonuses and home colours.
