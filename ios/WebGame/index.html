@@ -541,10 +541,11 @@ const AGE=[2,2];
 /* Civ bonuses, one row per civ (keyed by team colour) and one value per age: [Feudal II, Castle III].
    England (red): archers +1 range in the Feudal Age, +2 once they are Longbowmen (the hp is a flat
    +5 on top of the archer's 50, and existing archers get it when the age arrives).
-   Scotland (blue): infTypes lists the unit types that move infSpd times faster. */
+   Scotland (blue): infTypes lists the unit types that move infSpd times faster; voice names the Early Scots
+   clips (voice_sco bank) its units answer with (England has no voice key and keeps the Middle English set). */
 const CIV={
  red:{archerRng:[1,2],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
- blue:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']]}};
+ blue:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']}};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range stays 5.5, HP 50 -> 55. Longbow = range
    and rate, crossbow = punch. England overrides all of it. */
@@ -790,8 +791,9 @@ function playAt(k,wx,wy,vol=1){
 let voiceT=0;
 function voice(set,u){
  if(!u||u.team!==0)return;const now=performance.now();if(now<voiceT)return;
- const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier';
- if(playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
+ const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
+ /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
+ if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
 function tone(type,f0,f1,dur,vol,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(masterG);o.start(t);o.stop(t+dur+0.02)}
 function sfx(k){if(!AC)return;switch(k){
  case 'sel':tone('sine',640,880,0.07,0.5);break;
@@ -4099,7 +4101,7 @@ $('bfVoice').addEventListener('click',e=>{e.stopPropagation();campVoice=!campVoi
  if(!campVoice)campHush();else if(BF.open){BF.said=false;campSay(`camp_${CAMP.m}${CAMP.side[0]}_brief`)&&(BF.said=true)}bfVoiceBtn()});
 function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
- initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');
+ initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost.',tg:()=>({el:$('objBox')})}];
  hintStart(hs)}
@@ -4257,7 +4259,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  let wantTut=false;
  $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;picked=1;$('startBtn').click()});
  $('startBtn').addEventListener('click',()=>{
-  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');
+  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
   if(picked!==level)applyLevel(picked);
   $('startOv').style.display='none';started=true;sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */

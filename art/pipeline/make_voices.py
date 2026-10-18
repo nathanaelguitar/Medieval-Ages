@@ -8,6 +8,15 @@ per tutorial step s00..s24 so the game can key each clip by step).  Kept apart f
     rsync -a --delete --exclude candidates spark:~/voice/out_narr/ art/out/narr/
     python3 art/pipeline/pack_audio.py narr art/out/narr/game/voice_manifest.json   # -> audio/narr_bank.js
 
+Scottish side (Early Scots, voices vill_m_sco / vill_f_sco / soldier_sco), kept in a second bank so the
+English masters stay untouched:
+
+    scp art/pipeline/make_voices.py spark:~/voice/make_voices.py
+    ssh spark 'cd ~/voice && flock ~/fasth3_promo.lock nice -n 10 venv/bin/python make_voices.py seeds gen --voices vill_m_sco,vill_f_sco,soldier_sco --out out_sco'
+    ssh spark 'cd ~/voice && nice -n 10 venv/bin/python make_voices.py post --voices vill_m_sco,vill_f_sco,soldier_sco --out out_sco --no-f0'
+    rsync -a --delete --exclude candidates spark:~/voice/out_sco/ art/out/voice_sco/
+    python3 art/pipeline/pack_audio.py voice_sco art/out/voice_sco/game/voice_manifest.json   # -> audio/voice_sco_bank.js
+
 Models
     ResembleAI/chatterbox  (0.5B English TTS; model card: ``license: mit``, "Don't use this model
         to do bad things.")  Every clip carries Resemble's imperceptible Perth watermark; it is
@@ -104,6 +113,51 @@ SOLDIER_LINES = {
     ],
 }
 
+# Early Scots (Inglis, c. 1375-1400) for the Scottish side. Kokoro has no Scottish voice, so the seeds are
+# British (bm_lewis / bf_isabella / bm_george) and the tts spelling is a phonetic hint ("Sheer" for Schir,
+# "Tae the wid" for To the wod) to pull the model toward a Scots accent. Display = period spelling.
+SCO_VILL_LINES = {
+    "select": [
+        ("Sheer?", "Schir?", "sir?"),
+        ("Whut will ye?|What will ye?", "Quhat will ye?", "what will you?"),
+        ("My lord?", "My lord?", "my lord?"),
+        ("Yah?|Ya?", "\u021da?", "yes?"),
+    ],
+    "ack": [
+        ("Yah, my lord.", "\u021da, my lord.", "yes, my lord."),
+        ("It sall be done.|It sall be dune.", "It sall be done.", "it shall be done."),
+        ("As ye will.", "As ye will.", "as you will."),
+        ("I gang.|I gang!", "I gang.", "I go."),
+        ("Weel, sheer.", "Weill, schir.", "well, sir."),
+        ("Richt gladly.|Rikht gladly.", "Richt gladly.", "right gladly."),
+        ("At yer bidding.", "At your bidding.", "at your bidding."),
+        ("Soon, sheer.", "Sone, schir.", "soon, sir."),
+    ],
+    "work": [
+        ("Tae the wid.|To the wode.", "To the wod.", "to the wood."),
+        ("I sal hew.|I shall hew.", "I sall hew.", "I shall hew."),
+        ("Tae the feelds.", "To the feildis.", "to the fields."),
+    ],
+}
+SCO_SOLDIER_LINES = {
+    "select": [
+        ("My lord!", "My lord!", "my lord!"),
+        ("Reddy!", "Redy!", "ready!"),
+        ("Sheer!", "Schir!", "sir!"),
+        ("Bid me, sheer!", "Bid me, schir!", "command me, sir!"),
+    ],
+    "attack": [
+        ("A Douglas! A Douglas!", "A Douglas! A Douglas!", "a douglas! a douglas!"),
+        ("On thaim!|On them!", "On thaim!", "on them!"),
+        ("Sanct Andro!|Saint Andrew!", "Sanct Andro!", "saint andrew!"),
+        ("For Scotland!", "For Scotland!", "for scotland!"),
+        ("Slay thaim!", "Sla thaim!", "slay them!"),
+        ("Haive at thee!|Have at thee!", "Haif at thee!", "have at thee!"),
+        ("Tae airms!|To arms!", "To armis!", "to arms!"),
+        ("For the King!", "For the King!", "for the king!"),
+    ],
+}
+
 # (exaggeration, cfg_weight, temperature) grid per set kind
 GRID_CALM = [(0.5, 0.5, 0.8), (0.7, 0.4, 0.8)]
 GRID_ALERT = [(0.6, 0.4, 0.8), (0.8, 0.3, 0.8)]
@@ -165,11 +219,29 @@ VOICES["narrator"] = dict(
     seed_text="Long ago, when the kingdom was young, a small village stood at the edge of the great forest. "
               "Its people were few, but their hearts were brave, and their lord was wise and patient.")
 
+VOICES["vill_m_sco"] = dict(
+    kokoro="bm_lewis", lang="b", lines=SCO_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="The burn is running high after the rain. We will mend the dyke by the kirk before the "
+              "sheep come down off the hill, and then see to the mill and the barley in the low field.")
+VOICES["vill_f_sco"] = dict(
+    kokoro="bf_isabella", lang="b", lines=SCO_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="The oatcakes are baked and the water is drawn. Take the pails down to the burn, and mind the "
+              "geese by the kirk gate, for they will have your fingers if you let them.")
+VOICES["soldier_sco"] = dict(
+    kokoro="bm_george", lang="b", lines=SCO_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Hold the line and keep your shields up. The English will come over the hill before dawn, "
+              "and when they do we will meet them with steel. Nobody runs. Nobody yields.",
+    shout_texts=["A Douglas! A Douglas! On thaim! Slay thaim all!",
+                 "Sanct Andro! For Scotland! Have at thee, and cut them down!"])
+
 PICKS_PER_LINE = {"select": 1, "ack": 2, "work": 1, "attack": 2}
 VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
           "vill_m": {"select": 0.8, "ack": 0.8, "work": 0.8},
           "vill_f": {"select": 0.8, "ack": 0.8, "work": 0.8},
           "soldier": {"select": 0.9, "attack": 1.0}}
+for _v in ("vill_m", "vill_f", "soldier"):
+    VOLUME[_v + "_sco"] = VOLUME[_v]
 
 
 def log(*a):
