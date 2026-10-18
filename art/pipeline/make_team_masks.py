@@ -113,17 +113,45 @@ def mix(dst, layer, m):
     return dst * (1 - m[..., None]) + layer * m[..., None]
 
 
-def tint(base, mask, rgb, mode="overlay"):
-    """What the runtime draws: base RGBA (0..1), mask (0..1), fill colour rgb (0..1). The runtime
-    tints the whole cloth box at full strength (grey 'color', then 'overlay' with the fill) and lays
-    that patch over the base through the mask's alpha, so a partial mask is a linear mix."""
+def blend_screen(backdrop, source):
+    return 1 - (1 - backdrop) * (1 - source)
+
+
+def blend_dodge(backdrop, source):
+    """W3C 'color-dodge' (separable): min(1, Cb / (1 - Cs)), 0 where Cb is 0."""
+    return np.where(backdrop <= 0, 0, np.minimum(1, backdrop / np.maximum(1 - source, 1e-6)))
+
+
+def recipe(rc):
+    """A team colour's recipe as arrays: (fill, lift, dodge grey). rc is {"fill", "lift", "dodge"}
+    of #rrggbb strings (lift and dodge optional), or a bare fill."""
+    if isinstance(rc, dict):
+        z = np.zeros(3, np.float32)
+        return (hexrgb(rc["fill"]), hexrgb(rc["lift"]) if rc.get("lift") else z,
+                hexrgb(rc["dodge"]) if rc.get("dodge") else z)
+    return np.asarray(rc, np.float32), np.zeros(3, np.float32), np.zeros(3, np.float32)
+
+
+def apply_recipe(c, fill, lift, dodge):
+    """The runtime passes on RGB c: grey at its own luminance ('color' with a neutral grey), then
+    'screen' with the lift, 'overlay' with the fill and 'color-dodge' with the dodge grey."""
+    full = lambda v: np.broadcast_to(np.asarray(v, np.float32), c.shape)
+    t = blend_color(c, full([GREY] * 3))
+    t = blend_screen(t, full(lift))
+    t = blend_overlay(t, full(fill))
+    return blend_dodge(t, full(dodge))
+
+
+def tint(base, mask, rc, mode="recipe"):
+    """What the runtime draws: base RGBA (0..1), mask (0..1) and a recipe (see recipe()). The
+    runtime tints the whole cloth box at full strength and lays that patch over the base through
+    the mask's alpha, so a partial mask is a linear mix. mode 'color': a plain 'color' blend."""
     out = base.copy()
     c = base[..., :3]
-    full = lambda v: np.broadcast_to(np.asarray(v, np.float32), c.shape)
     if mode == "color":
-        t = blend_color(c, full(rgb))
+        t = blend_color(c, np.broadcast_to(np.asarray(rc, np.float32), c.shape))
     else:
-        t = blend_overlay(blend_color(c, full([GREY] * 3)), full(rgb))
+        t = apply_recipe(c, *recipe(rc))
     out[..., :3] = mix(c, t, mask)
     return out
 
@@ -225,22 +253,76 @@ def strong_samples(fb, fr, dirs, rng, n=150):
     return fb[..., :3].reshape(-1, 3)[pick], fr[..., :3].reshape(-1, 3)[pick]
 
 
-def frame_err(fb, fr, q, rgb):
-    """rms (0..255) over the opaque sprite: tinted vs baked red, and untinted blue vs red."""
+def frame_err(fb, fr, q, rc, old=None):
+    """rms (0..255) over the opaque sprite: tinted vs baked red, untinted blue vs red, and (with old
+    = (mask, recipe) as shipped before) the previous tint vs red."""
     op = np.minimum(fb[..., 3], fr[..., 3]) > 0.5
     if not op.any():
-        return 0.0, 0.0
-    t = tint(fb, (q / (LEVELS - 1)).astype(np.float32), rgb)[..., :3]
+        return 0.0, 0.0, 0.0
     f = lambda x: float(np.sqrt(((x[op] - fr[..., :3][op]) ** 2).sum(-1).mean()) * 255)
-    return f(t), f(fb[..., :3])
+    t = tint(fb, (q / (LEVELS - 1)).astype(np.float32), rc)[..., :3]
+    o = f(tint(fb, (old[0] / (LEVELS - 1)).astype(np.float32), old[1])[..., :3]) if old else 0.0
+    return f(t), f(fb[..., :3]), o
 
 
-def derive_mask(blue, red, lo, hi, dirs, opaque=True):
-    """Team-cloth mask (0..1) from aligned blue/red RGBA frames (0..1).
+def old_recipe(e, ref):
+    """The recipe a masks-manifest entry ships for colour ref (or None)."""
+    if not e or ref not in e.get("tint", {}):
+        return None
+    rc = {"fill": e["tint"][ref]}
+    for k in ("lift", "dodge"):
+        if ref in e.get(k, {}):
+            rc[k] = e[k][ref]
+    return rc
+
+
+def old_mask(e, clip_key, i, shape):
+    """Frame i's mask as shipped before (quantized levels), from its strip, or None."""
+    try:
+        c = e["clips"][clip_key] if clip_key else e
+        fx, fy, w, h, sx = c["bb"][i] if clip_key else c["bb"]
+        st = np.asarray(Image.open(SPRITES / c["file"]).convert("RGBA"))[..., 3]
+    except (KeyError, TypeError, FileNotFoundError, IndexError, ValueError):
+        return None
+    q = np.zeros(shape, np.uint8)
+    if w:
+        q[fy:fy + h, fx:fx + w] = np.round(st[:h, sx:sx + w] / 255 * (LEVELS - 1))
+    return q
+
+
+def set_recipe(entry, rc, ref):
+    entry["tint"] = {ref: rc["fill"]}
+    for k in ("lift", "dodge"):
+        if k in rc:
+            entry[k] = {ref: rc[k]}
+
+
+def edge_extension(blue, m, dirs, px, na_lo, na_hi, partial):
+    """Pixels within px of the cloth whose own colour is clearly the base cloth's hue: the
+    anti-aliased rim of a pennon or flag, mixed with the background in the red image, fails the
+    red-side tests but is plainly team blue in the base."""
+    A = lab_ab(blue[..., :3])
+    na = np.linalg.norm(A, axis=-1)
+    cb = (A @ dirs[2]) / np.maximum(na, 1e-6)
+    near = m > 0.5
+    for _ in range(px):
+        near = box3(near.astype(np.float32)) > 0
+    a = blue[..., 3]
+    e = near * np.clip((na - na_lo) / (na_hi - na_lo), 0, 1) * np.clip((cb - 0.6) / 0.2, 0, 1) * np.clip(a / 0.1, 0, 1)
+    return e * (a < 0.97) if partial else e
+
+
+def derive_mask(blue, red, lo, hi, dirs):
+    """Unit team-cloth mask (0..1) from aligned blue/red RGBA frames (0..1): the gated cloth, its
+    part-transparent pixels included, plus its blue anti-aliased rim (2px, strongly blue only, so
+    a blue-grey steel spearhead next to a pennon stays out). The runtime cuts a unit's patch by the
+    frame's alpha, so a rim pixel of alpha a gets the tint at a and a little extra coverage
+    (a(1-a) at most) instead of a blue edge.
     (A per-pixel least-squares mask level was tried: it gave partial tints mid-cloth wherever the
     red bake is darker than the blue, and a half-tinted blue reads purple. Full tint on certain
     cloth, soft only at its edge, looks right.)"""
-    return gate_mask(blue, red, lo, hi, dirs, opaque)
+    m = gate_mask(blue, red, lo, hi, dirs, opaque=False)
+    return np.maximum(m, edge_extension(blue, m, dirs, 2, 14, 22, partial=True))
 
 
 def quantize(m):
@@ -261,9 +343,40 @@ def rgba(path):
 
 
 # ---------------------------------------------------------------- fits
+def fit_recipe(b, r):
+    """The recipe (fill, lift, dodge) whose output distribution matches the baked red's: the
+    quantiles of the blue pixels' luminance, run through the recipe, against the red's per-channel
+    quantiles. A pixel-wise least-squares fit regresses to the mean (the red bake's folds and gloss
+    do not line up pixel for pixel with the blue's) and gives a flat, dull red; matching the
+    distributions keeps the baked contrast and saturation. The values are quantized to 8 bits, as
+    the runtime's fill colours are. Coordinate descent from fill 50% grey, no lift, no dodge."""
+    q = np.linspace(0.01, 0.99, 99)
+    L = np.repeat(np.quantile(lum(b), q)[:, None], 3, 1)
+    rq = np.stack([np.quantile(r[:, k], q) for k in range(3)], -1)
+    P = np.array([.5, .5, .5, 0, 0, 0, 0], np.float32)          # fill rgb, lift rgb, dodge grey
+    out = lambda P: apply_recipe_L(L, P[:3], P[3:6], np.full(3, P[6], np.float32))
+    err = lambda P: float(((out(P) - rq) ** 2).sum(-1).mean())
+    for step in (1 / 32, 1 / 128, 1 / 255):
+        for _ in range(4):
+            for k in range(7):
+                vs = np.clip(P[k] + np.arange(-8, 9) * step, 0, 0.9 if k >= 3 else 1)
+                es = []
+                for v in vs:
+                    Q = P.copy()
+                    Q[k] = v
+                    es.append(err(Q))
+                P[k] = vs[int(np.argmin(es))]
+    rc = {"fill": rgbhex(P[:3])}
+    if (np.round(P[3:6] * 255) > 0).any():
+        rc["lift"] = rgbhex(P[3:6])
+    if round(float(P[6]) * 255) > 0:
+        rc["dodge"] = rgbhex([P[6]] * 3)
+    return rc
+
+
 def fit_overlay(b, r):
-    """Overlay fill c minimising the CIELAB error of overlay(grey L, c) against the baked red, L
-    being the blue pixel's luminance (coordinate descent over the three channels)."""
+    """Pixel-wise least-squares overlay fill (no lift or dodge): the CIELAB error of
+    overlay(grey L, c) against the baked red, coordinate descent over the three channels."""
     L = np.repeat(lum(b)[:, None], 3, 1)
     rl = lab(r)
     c = np.full(3, 0.5, np.float32)
@@ -278,7 +391,14 @@ def fit_overlay(b, r):
                     cc[ch] = v
                     es.append(err(cc))
                 c[ch] = vs[int(np.argmin(es))]
-    return c
+    return {"fill": rgbhex(c)}
+
+
+def apply_recipe_L(L, fill, lift, dodge):
+    """apply_recipe() on an already grey luminance L (fitting)."""
+    t = blend_screen(L, np.broadcast_to(lift, L.shape))
+    t = blend_overlay(t, np.broadcast_to(fill, L.shape))
+    return blend_dodge(t, np.broadcast_to(dodge, L.shape))
 
 
 def fit_color(b, r):
@@ -294,22 +414,36 @@ def fit_color(b, r):
     return best[1]
 
 
-def rms(b, r, rgb, mode):
+def rms(b, r, rc, mode="recipe"):
+    """(CIELAB dE, RGB rms 0..255) of the tinted blue pixels b against the baked red r."""
     t = tint(np.dstack([b[None], np.ones((1, len(b), 1), np.float32)]), np.ones((1, len(b)), np.float32),
-             rgb, mode)[0, :, :3]
-    return float(np.sqrt(((t - r) ** 2).sum(-1).mean()) * 255)
+             rc, mode)[0, :, :3]
+    return (float(np.sqrt(((lab(t) - lab(r)) ** 2).sum(-1).mean())),
+            float(np.sqrt(((t - r) ** 2).sum(-1).mean()) * 255))
 
 
-def fit_report(name, b, r, ref):
+def fit_report(name, b, r, ref, old=None):
+    """The candidate recipes, fitted on unmistakable cloth: [least-squares overlay fill, quantile
+    recipe (fill + lift + dodge)]. The caller keeps the one with the lower whole-sprite error."""
     if len(b) > 40000:
         pick = np.random.default_rng(2).choice(len(b), 40000, replace=False)
         b, r = b[pick], r[pick]
-    c = fit_overlay(b, r)
+    cands = [fit_overlay(b, r), fit_recipe(b, r)]
     cc = fit_color(b, r)
-    e_o, e_c = rms(b, r, c, "overlay"), rms(b, r, cc, "color")
-    print(f"  {name}: {ref} overlay fill {rgbhex(c)} rms {e_o:.1f}/255 on cloth "
-          f"(plain 'color' best {rgbhex(cc)} rms {e_c:.1f})")
-    return rgbhex(c), e_o, rgbhex(cc)
+    ec = rms(b, r, cc, "color")
+    for rc in cands + ([old] if old else []):
+        e = rms(b, r, rc)
+        print(f"  {name}: {ref} {'previous' if rc is old else 'candidate'} {rc}: on cloth dE {e[0]:.1f}, rgb {e[1]:.1f}/255")
+    print(f"  {name}: (plain 'color' {rgbhex(cc)}: dE {ec[0]:.1f}, rgb {ec[1]:.1f})")
+    return cands, rgbhex(cc)
+
+
+def pick(cands, errs, name):
+    """The candidate with the lower mean whole-sprite error (errs: one list per candidate)."""
+    m = [float(np.mean(e)) for e in errs]
+    k = int(np.argmin(m))
+    print(f"  {name}: whole-sprite rms per candidate {[round(x, 1) for x in m]} -> {cands[k]}")
+    return cands[k]
 
 
 # ---------------------------------------------------------------- manifests
@@ -373,10 +507,11 @@ def do_unit(set_, a):
             b_, r_ = strong_samples(fb, fr, dirs, rng)
             sb.append(b_)
             sr.append(r_)
-    col, e_o, colc = fit_report(set_, np.concatenate(sb), np.concatenate(sr), a.ref)
-    rgb = hexrgb(col)
-    # pass 2: the masks
-    sheets, err = [], []
+    prev = read_manifest_js(SPRITES / MANIFEST).get(set_)
+    prc = old_recipe(prev, a.ref)
+    cands, colc = fit_report(set_, np.concatenate(sb), np.concatenate(sr), a.ref, prc)
+    # pass 2: the masks, and each candidate's whole-sprite error
+    sheets, cerr, base_err = [], [[] for _ in cands], []
     nbytes = nframes = npx = 0
     for k, clip, d, v in groups:
         files = v["files"]
@@ -387,7 +522,12 @@ def do_unit(set_, a):
             m = derive_mask(fb, fr, a.lo, a.hi, dirs)
             q = quantize(m)
             qs.append(q)
-            err.append(frame_err(fb, fr, q, rgb))
+            oq = old_mask(prev, f"{clip}_d{d}", i, q.shape) if prc else None
+            for k, c in enumerate(cands):
+                e3 = frame_err(fb, fr, q, c, (oq, prc) if (k == 0 and oq is not None) else None)
+                cerr[k].append(e3[0])
+                if k == 0:
+                    base_err.append(e3[1:])
             if a.preview and i == 0 and d in (1, 7):
                 sheets.append((fb, fr, m))
         strip, boxes = pack(qs)
@@ -397,15 +537,17 @@ def do_unit(set_, a):
         nbytes += out.stat().st_size
         npx += sum(b[2] * b[3] for b in boxes)
         entry["clips"][f"{clip}_d{d}"] = {"file": f"masks/{out.name}", "bb": boxes}
-    err = np.array(err)
+    rc = pick(cands, cerr, set_)
+    err = np.column_stack([cerr[cands.index(rc)], np.array(base_err)])
     print(f"{set_}: {nframes} frames -> {len(entry['clips'])} mask strips, {nbytes / 1e6:.2f} MB; "
           f"tinted vs baked red, rms over the opaque sprite: {err[:, 0].mean():.1f}/255 "
-          f"(untinted blue vs red: {err[:, 1].mean():.1f}); cloth boxes {npx * 4 / 1e6:.1f} MB as RGBA "
-          f"(all frames tinted)")
-    entry["tint"] = {a.ref: col}
+          f"(untinted blue vs red: {err[:, 1].mean():.1f}" + (f"; as shipped before: {err[:, 2].mean():.1f}"
+                                                             if err[:, 2].any() else "")
+          + f"); cloth boxes {npx * 4 / 1e6:.1f} MB as RGBA (all frames tinted)")
+    set_recipe(entry, rc, a.ref)
     entry["fit_rms"] = {a.ref: round(float(err[:, 0].mean()), 1)}
     if a.preview:
-        write_preview(set_, sheets, col, colc, a.preview)
+        write_preview(set_, sheets, rc, colc, a.preview)
     if a.prune:
         prune_unit(set_, man, mpath, a)
     return entry
@@ -421,28 +563,25 @@ def do_building(key, a):
     fb, fr = rgba(base), rgba(ref)
     dirs = cloth_dirs([(fb, fr)])
     b_, r_ = strong_samples(fb, fr, dirs, np.random.default_rng(1), 40000)
-    col, e_o, colc = fit_report(key, b_, r_, a.ref)
-    m = derive_mask(fb, fr, a.lo, a.hi, dirs, opaque=False)
-    # A cut-out building's soft edge (the flags' rim) is mixed with the background in the red image
-    # and fails the red-side tests; next to the cloth, the base's own cloth hue decides.
-    A = lab_ab(fb[..., :3])
-    na = np.linalg.norm(A, axis=-1)
-    cb = (A @ dirs[2]) / np.maximum(na, 1e-6)
-    near = m > 0.5
-    for _ in range(3):
-        near = box3(near.astype(np.float32)) > 0
-    hue = np.clip((na - 6) / 6, 0, 1) * np.clip((cb - 0.6) / 0.2, 0, 1) * np.clip(fb[..., 3] / 0.1, 0, 1)
-    m = np.maximum(m, near * hue)
+    prev = read_manifest_js(SPRITES / MANIFEST).get(key)
+    prc = old_recipe(prev, a.ref)
+    cands, colc = fit_report(key, b_, r_, a.ref, prc)
+    m = gate_mask(fb, fr, a.lo, a.hi, dirs, opaque=False)
+    # A cut-out building's soft edge (the flags' rim): next to the cloth, the base's own cloth hue
+    # decides (3px; the castle's slate roofs are far below this chroma)
+    m = np.maximum(m, edge_extension(fb, m, dirs, 3, 6, 12, partial=False))
     out = SPRITES / "masks" / f"{key}.png"
     q = quantize(m)
+    oq = old_mask(prev, None, 0, q.shape) if prc else None
+    rc = pick(cands, [[frame_err(fb, fr, q, c)[0]] for c in cands], key)
     strip, boxes = pack([q])
     save_mask(strip, out)
-    e_t, e_b = frame_err(fb, fr, q, hexrgb(col))
+    e_t, e_b, e_p = frame_err(fb, fr, q, rc, (oq, prc) if oq is not None else None)
     e_o = e_t
     print(f"{key}: mask {out.stat().st_size / 1e3:.1f} KB, {int((m > 0.5).sum())} cloth px; tinted vs "
-          f"baked red rms {e_t:.1f}/255 (untinted {e_b:.1f})")
+          f"baked red rms {e_t:.1f}/255 (untinted {e_b:.1f}" + (f"; as shipped before {e_p:.1f}" if e_p else "") + ")")
     if a.preview:
-        write_preview(key, [(fb, fr, m)], col, colc, a.preview)
+        write_preview(key, [(fb, fr, m)], rc, colc, a.preview)
     if a.prune:
         ref.unlink()
         for mf in SPRITES.glob("manifest_*.js"):
@@ -454,8 +593,9 @@ def do_building(key, a):
                 del man[k]
                 write_unit_manifest(mf, man, f"{k} pruned by make_team_masks.py: tinted at runtime")
         print(f"{key}: pruned {ref.name}")
-    return {"file": f"masks/{out.name}", "bb": boxes[0],
-            "tint": {a.ref: col}, "fit_rms": {a.ref: round(e_o, 1)}}
+    e = {"file": f"masks/{out.name}", "bb": boxes[0], "fit_rms": {a.ref: round(e_o, 1)}}
+    set_recipe(e, rc, a.ref)
+    return e
 
 
 def prune_unit(set_, man, mpath, a):
@@ -476,7 +616,7 @@ def prune_unit(set_, man, mpath, a):
     print(f"{set_}: pruned {n} {a.ref} PNGs and their manifest entries")
 
 
-def write_preview(name, sheets, col, colc, outdir):
+def write_preview(name, sheets, rc, colc, outdir):
     """Rows of: blue | baked red | tinted (overlay recipe) | tinted (plain 'color') | mask."""
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -485,7 +625,7 @@ def write_preview(name, sheets, col, colc, outdir):
         q = (quantize(m) / (LEVELS - 1)).astype(np.float32)
         bg = np.array([0.36, 0.43, 0.27], np.float32)
         over = lambda x: x[..., :3] * x[..., 3:] + bg * (1 - x[..., 3:])
-        rows.append(np.concatenate([over(fb), over(fr), over(tint(fb, q, hexrgb(col))),
+        rows.append(np.concatenate([over(fb), over(fr), over(tint(fb, q, rc)),
                                     over(tint(fb, q, hexrgb(colc), "color")),
                                     np.repeat(q[..., None], 3, -1)], 1))
     w = max(r.shape[1] for r in rows)

@@ -273,6 +273,11 @@ Castle Age could also change how existing units look, for example plate limbs an
     3. Fill the team colour's fill with `'overlay'`: 2·L·fill, so the cloth keeps its own shading.
     4. Cut to the mask with `source-in`, then to the sprite with `destination-in`.
     - The castle instead gets a whole tinted copy, the patch laid on with `source-atop`, because its flags have soft cut-out edges.
+    - **Per-unit recipes (2026-10-18 follow-up).** A set can add a `'screen'` lift before the overlay and a `'color-dodge'` grey (a gain) after it.
+      - The knight's baked caparison is a glossy scarlet, lifted in the shadows (red ≈ a + b·L, not 2·L·fill), so overlay alone gave a dull crimson.
+      - The tool fits two candidates per set and keeps the one with the lower whole-sprite rms against the baked red: the least-squares overlay fill, and a fill + lift + dodge recipe matched on the quantiles of the distributions. Pixel-wise least squares regresses to the mean and flattens the gloss.
+      - Result: the knight and the castle take the new recipe (knight rms 34.7 → 28.4, castle 6.2 → 2.8); the infantry keep their fills.
+    - **Rim.** Unit masks include the cloth's part-transparent pixels and its strongly blue anti-aliased rim (2 px), so a pennon has no blue edge. The patch adds at most α(1−α) coverage on those rim pixels.
   - Verified in Playwright WebKit (Linux) and Chromium against a file:// page: identical to the simulated formulas to about 1/255, alpha exact, tainted canvas, no exceptions.
   - Masks come from `art/pipeline/make_team_masks.py`, derived from the blue+red bakes. Each frame's cloth box is cropped and packed into one alpha-only 4-bit PNG strip per clip and facing (`sprites/masks/`, `sprites/manifest_masks.js`), with a per-unit fill fitted to the baked red.
   - Patches are cached per frame and colour in an LRU capped at 32 MB. Every red frame of today's units is about 24 MB, a big battle about 10 MB.

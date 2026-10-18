@@ -2590,14 +2590,24 @@ function clipFrame(k,ph){
    blue frame plus a small patch over its team cloth, made once per frame and colour from
    sprites/masks/ (art/pipeline/make_team_masks.py) and kept in an LRU. No getImageData: file://
    taints every canvas on the phone. The patch is the frame's cloth box, (1) drawn 4x so its edge is
-   opaque, (2) filled grey with 'color' (grey at its own luminance), (3) filled with the colour's
-   fill with 'overlay' (2*L*fill: the cloth keeps its own shading), (4) cut to the mask
-   ('source-in') and to the sprite ('destination-in'). Blue costs nothing; a set without masks
-   falls back to its baked <set>_<colour>_ frames when those exist. ?tint=0 forces the baked sets. */
+   opaque, (2) filled grey with 'color' (grey at its own luminance), (3) optionally lifted with
+   'screen', (4) filled with the colour's fill with 'overlay' (2*L*fill: the cloth keeps its own
+   shading), (5) optionally brightened with 'color-dodge', (6) cut to the mask ('source-in') and
+   to the sprite ('destination-in'). The mask includes the cloth's blue anti-aliased rim, so a
+   pennon has no blue edge. Blue costs nothing; a set without masks falls back to its baked
+   <set>_<colour>_ frames when those exist (?tint=0 forces that path). */
 const TMASK=window.PE_TEAM_MASKS||{};
 const TINT_ON=!/[?&]tint=0\b/.test(location.search);
 const TINT_FILL={red:'#e04a4a'};    /* fill for a set without its own fitted one (manifest tint[colour]) */
-const TINT_CAP=32e6;                /* bytes of patch pixels kept (LRU): every red frame of today's units is ~24 MB */
+/* A set's recipe for a colour: the overlay fill, plus an optional 'screen' lift (brightens the
+   shadows) and 'color-dodge' grey (a gain), fitted per set by make_team_masks.py (manifest tint /
+   lift / dodge). The knight's glossy scarlet needs both; the infantry use the fill alone. */
+const TRC=new WeakMap();
+function tintRecipe(m,col){
+ let by=TRC.get(m);if(!by){by={};TRC.set(m,by)}if(by[col])return by[col];
+ const g=o=>o&&o[col]||null,r={fill:g(m.tint)||TINT_FILL[col]||col,lift:g(m.lift),dodge:g(m.dodge)};
+ r.id=r.fill+(r.lift||'')+(r.dodge||'');return by[col]=r}
+const TINT_CAP=64e6;                /* bytes of patch pixels kept (LRU): every red frame of today's units is ~73 MB (the knight's 47: its box spans lance pennon to caparison); idle + walk of all ~33 MB */
 const TINT_BUDGET=3;                /* ms of tinting per rendered frame; past it a unit holds its last frame */
 const TPATCH=new Map(),TMASKI={},TANIM=new Map(),TQ=[],TQK=new Set();
 const TSTAT={tints:0,ms:0,peak:0,bytes:0,evicted:0};
@@ -2607,10 +2617,10 @@ function teamAnim(set,team,clip,d){
  let r=TANIM.get(ck);if(r)return r;
  const own=`${set}_${col}_${clip}_d${d}`,base=`${set}_blue_${clip}_d${d}`,m=TMASK[set];
  const mc=col!=='blue'&&TINT_ON&&m&&m.clips&&m.clips[`${clip}_d${d}`];
- r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,hex:(m.tint&&m.tint[col])||TINT_FILL[col]||col}:ANIM[own]?{k:own,a:ANIM[own],mc:null}:null;
+ r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:ANIM[own]?{k:own,a:ANIM[own],mc:null}:null;
  if(r)TANIM.set(ck,r);return r}
 function maskImg(file){let i=TMASKI[file];if(!i){i=new Image();i.src='sprites/'+file;TMASKI[file]=i}return i.complete&&i.naturalWidth?i:null}
-function makePatch(img,bb,mi,hex,cut=true){
+function makePatch(img,bb,mi,rc,cut=true){
  const t0=performance.now(),fx=bb[0],fy=bb[1],w=bb[2],h=bb[3];
  if(!TSO)TSO=document.createElement('canvas');
  if(TSO.width<w||TSO.height<h){TSO.width=Math.max(TSO.width,w);TSO.height=Math.max(TSO.height,h)}
@@ -2618,7 +2628,9 @@ function makePatch(img,bb,mi,hex,cut=true){
  o.globalCompositeOperation='source-over';o.clearRect(0,0,w,h);
  for(let n=0;n<4;n++)o.drawImage(img,fx,fy,w,h,0,0,w,h);
  o.globalCompositeOperation='color';o.fillStyle='#808080';o.fillRect(0,0,w,h);
- o.globalCompositeOperation='overlay';o.fillStyle=hex;o.fillRect(0,0,w,h);
+ if(rc.lift){o.globalCompositeOperation='screen';o.fillStyle=rc.lift;o.fillRect(0,0,w,h)}
+ o.globalCompositeOperation='overlay';o.fillStyle=rc.fill;o.fillRect(0,0,w,h);
+ if(rc.dodge){o.globalCompositeOperation='color-dodge';o.fillStyle=rc.dodge;o.fillRect(0,0,w,h)}
  o.globalCompositeOperation='source-over';
  const c=document.createElement('canvas');c.width=w;c.height=h;
  const g=c.getContext('2d');
@@ -2636,10 +2648,10 @@ function tintBudget(){const n=performance.now();if(n-tbT>12){tbT=n;tbMs=0}return
 /* A tinted frame: the base frame plus its patch (p, at box pb). A frame with no cloth is the base. */
 function tintedFrame(f,t){
  const bb=t.mc.bb[f.i];if(!bb||!bb[2])return f;
- const pk=f.key+'|'+t.hex;let v=TPATCH.get(pk);
+ const pk=f.key+'|'+t.rc.id;let v=TPATCH.get(pk);
  if(v){TPATCH.delete(pk);TPATCH.set(pk,v);return v}
  const mi=maskImg(t.mc.file);if(!mi||!tintBudget())return null;   /* the unit holds its last frame meanwhile */
- v={img:f.img,key:f.key,i:f.i,p:makePatch(f.img,bb,mi,t.hex),pb:bb};
+ v={img:f.img,key:f.key,i:f.i,p:makePatch(f.img,bb,mi,t.rc),pb:bb};
  keepPatch(pk,v,bb[2]*bb[3]*4);
  queueTint(t);   /* the rest of this clip follows in the background */
  return v}
@@ -2655,8 +2667,8 @@ function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
   idle=0;
   let done=true;
   for(let i=0;i<a.keys.length;i++){const bb=t.mc.bb[i];if(!bb||!bb[2])continue;
-   const pk=a.keys[i]+'|'+t.hex;if(TPATCH.has(pk))continue;
-   keepPatch(pk,{img:a.frames[i],key:a.keys[i],i,p:makePatch(a.frames[i],bb,mi,t.hex),pb:bb},bb[2]*bb[3]*4);
+   const pk=a.keys[i]+'|'+t.rc.id;if(TPATCH.has(pk))continue;
+   keepPatch(pk,{img:a.frames[i],key:a.keys[i],i,p:makePatch(a.frames[i],bb,mi,t.rc),pb:bb},bb[2]*bb[3]*4);
    if(performance.now()-t0>=TINT_BUDGET){done=false;break}}
   if(done){TQ.shift();TQK.delete(t)}}
  setTimeout(tintTick,TQ.length?30:250)})();
@@ -2664,16 +2676,16 @@ function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
 setTimeout(()=>{if(!TINT_ON)return;
  for(const c of ['idle','walk'])for(const set in TMASK){const m=TMASK[set];if(!m.clips)continue;
   for(let d=0;d<8;d++){const mc=m.clips[`${c}_d${d}`],k=`${set}_blue_${c}_d${d}`;
-   if(mc&&ANIM[k])queueTint({k,a:ANIM[k],mc,hex:(m.tint&&m.tint.red)||TINT_FILL.red})}}},600);
+   if(mc&&ANIM[k])queueTint({k,a:ANIM[k],mc,rc:tintRecipe(m,'red')})}}},600);
 /* Buildings (the castle's flags): a whole tinted copy of the sprite, the patch laid on 'source-atop'
    so the flags' soft cut-out edges keep exactly their alpha. Drawn in place of the base. */
 function bldTinted(key,team){
  const col=TEAM_COL[team]||'blue',m=TMASK[key];if(col==='blue'||!TINT_ON||!m||!m.bb)return null;
- const hex=(m.tint&&m.tint[col])||TINT_FILL[col]||col,pk=key+'|'+hex;let v=TPATCH.get(pk);
+ const rc=tintRecipe(m,col),pk=key+'|'+rc.id;let v=TPATCH.get(pk);
  if(v){TPATCH.delete(pk);TPATCH.set(pk,v);return v.p}
  const img=spr(key),mi=maskImg(m.file);if(!img||!mi)return null;
  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');
- g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.drawImage(makePatch(img,m.bb,mi,hex,false),m.bb[0],m.bb[1]);
+ g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.drawImage(makePatch(img,m.bb,mi,rc,false),m.bb[0],m.bb[1]);
  g.globalCompositeOperation='source-over';
  keepPatch(pk,{p:c},c.width*c.height*4);return c}
 window.PE_TINT={stats:()=>({patches:TPATCH.size,mb:+(TSTAT.bytes/1e6).toFixed(2),tints:TSTAT.tints,
