@@ -47,6 +47,8 @@ def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--body", required=True)
+    ap.add_argument("--alt", action="append", default=[], help="team=glb: the same mesh painted for another team "
+                    "(the knight's red caparison)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--height", type=float, default=2.5, help="bbox height in rig units (a man is 4.2)")
     ap.add_argument("--yaw", type=float, default=0.0, help="degrees about Z that turn the head to -Y")
@@ -105,7 +107,13 @@ def main():
     lo, hi = RB["bounds"](body)
     body.data.transform(Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)))
     bpy.context.view_layer.update()
-    body["team_textures"] = json.dumps({})
+    textures = {}
+    if a.alt:
+        textures["blue"] = RB["team_spec"](imgs)
+        for spec in a.alt:
+            team, path = spec.split("=", 1)
+            textures[team] = RB["team_spec"](RB["grab_image"](os.path.abspath(path), f"Horse_{team}_tex"))
+    body["team_textures"] = json.dumps(textures)
     # fur and fleece are dielectric: TRELLIS.2 sometimes predicts metallic ~1 for dark fur (the
     # boar's shape pass did), which renders as dull metal in Cycles. Unhook metallic, pin it to 0.
     for mat in body.data.materials:

@@ -50,7 +50,7 @@ for team in blue red; do
 echo "== horse: merge $team (front axis $FA)"; T0=$(date +%s)
 (cd $T && $LOCK ./run.sh python /trellis2/trellis_body.py merge --mesh $W/shape/uvmesh.pt --tex $W/tex_$team --raw $W/shape/raw.pt \
     --out $W/horse_$team.glb --front-axis=$FA --view front=0 --view right=90 --view back=180 --view left=270 \
-    --saturation 1.2 --value 1.05)
+    --saturation ${SAT:-1.0} --value ${VAL:-1.0})
 cp $T/work/knight_horse/horse_$team.glb $V/
 echo "   merge $team: $(( $(date +%s) - T0 ))s"
 done
@@ -63,7 +63,7 @@ echo "   rider: $(( $(date +%s) - T0 ))s"
 fi
 if has horse; then
 echo "== horse: rig (rig_quadruped.py --knight)"; T0=$(date +%s)
-$B --python art/pipeline/rig_quadruped.py -- --body $V/horse_blue.glb --height ${HORSE_H:-4.95} --yaw ${YAW:-0} \
+$B --python art/pipeline/rig_quadruped.py -- --body $V/horse_blue.glb --alt red=$V/horse_red.glb --height ${HORSE_H:-4.95} --yaw ${YAW:-0} \
     --knight --leg-z ${LEGZ:-0.08} --poll ${POLL:-0.5} --saddle-y ${SADDLE_Y:-0.42} \
     --out $V/horse_rig.blend --diag $OUT/previews/horse 2>&1 | grep -E "^==|^   |Traceback|Error"
 echo "   horse: $(( $(date +%s) - T0 ))s"
@@ -82,9 +82,11 @@ $D --out $OUT/motion/rider_idle.json --cycle 3.0 --loop $ABS $SEAT $ARMS \
 $D --out $OUT/motion/rider_walk.json --cycle 0.5 --loop $ABS $SEAT $ARMS \
     --curve "torso=0:10,0.5:14,1:10" --curve "head_yaw=0:0,1:0"
 # attack: the lance couched under the arm (lance_lvl, placed at phase 0), drawn back over the
-# horse's half-rear, then driven forward as it lands (impact 0.5); the torso and right shoulder follow
+# horse's half-rear, then driven forward as it lands (impact 0.5); the torso and right shoulder follow;
+# wrist_R cancels the forearm's pitch so the lance stays level (~8 deg down) and the thrust reads as a drive
 $D --out $OUT/motion/rider_attack.json --cycle 1.2083 --loop --impact-phase 0.5 $ABS $SEAT \
     --curve "upperarm_R=0:5,0.15:-2,0.33:-14,0.42:18,0.5:48,0.62:48,1:5" --curve "elbow_R=0:85,0.33:90,0.42:62,0.5:28,0.62:28,1:85" \
+    --curve "wrist_R=0:0,0.15:4.5,0.33:14,0.42:10,0.5:14,0.62:14,1:0" \
     --curve "arm_yaw_R=0:-10,1:-10" --curve "upperarm_L=0:14,1:14" --curve "elbow_L=0:76,1:76" --curve "arm_yaw_L=0:-14,1:-14" \
     --curve "torso=0:6,0.33:-2,0.5:18,0.62:18,1:6" --curve "chest_yaw=0:-5,0.33:-16,0.5:14,0.62:14,1:-5" --curve "head_yaw=0:0,1:0"
 # death: struck (recoil, arms fly up), thrown from the saddle (rig_knight.py moves him off the horse),
@@ -102,9 +104,9 @@ $B --python art/pipeline/rig_body.py -- \
     --body $V/rider_blue.glb --alt red=$V/rider_red.glb --sword none --height ${RIDER_H:-4.2} \
     --clip base=art/source/zeroad_clips/biped/citizen/idle_relax_f.dae --clip idle=$OUT/motion/rider_idle.json \
     --clip walk=$OUT/motion/rider_walk.json --clip attack=$OUT/motion/rider_attack.json --clip death=$OUT/motion/rider_death.json \
-    --prop "name=lance;as=lance_up;bone=Biped_hand_R;clips=idle|walk;at=idle:0;grip=0.22;along=0.6;dir=${UP_DIR:-0.04,-0.3,0.95};edge=0,1,0" \
-    --prop "name=lance;as=lance_lvl;bone=Biped_hand_R;clips=attack;at=attack:0;grip=0.3;along=0.6;dir=${LVL_DIR:-0.2,-0.92,-0.34};edge=0,0,-1" \
-    --prop "name=lance;as=lance_down;bone=Biped_hand_R;clips=death;at=death:0;grip=0.22;along=0.6;dir=${UP_DIR:-0.04,-0.3,0.95};edge=0,1,0" \
+    --prop "name=lance;as=lance_up;bone=Biped_hand_R;clips=idle|walk;at=idle:0;grip=0.22;along=0.6;dir=${UP_DIR:-0.05,-0.47,0.88};edge=0,1,0" \
+    --prop "name=lance;as=lance_lvl;bone=Biped_hand_R;clips=attack;at=attack:0;grip=0.3;along=0.6;dir=${LVL_DIR:-0.2,-0.97,-0.14};edge=0,0,-1" \
+    --prop "name=lance;as=lance_down;bone=Biped_hand_R;clips=death;at=death:0;grip=0.22;along=0.6;dir=${UP_DIR:-0.05,-0.47,0.88};edge=0,1,0" \
     --prop "name=heater;as=shield;bone=Biped_forearm_L;at=idle:0;along=0.45;pos=${SH_POS:-0.24,0,0};dir=${SH_DIR:-0,0.25,1};edge=0,1,0" \
     --out $V/rider_rig.blend --diag $OUT/previews/rider_diag --strip-frames 12 \
     2>&1 | grep -E "^==|^   (rest|ground|frame|props|prop|strip|clip)|Traceback|Error"
@@ -121,8 +123,8 @@ if has bake; then
 echo "== bake"; T0=$(date +%s)
 [ -z "$DRY" ] && rm -rf $OUT/sprites $OUT/sprites@2x $OUT/_tiles
 $B $V/knight_rig.blend --python art/pipeline/bake_sprites.py -- \
-    --name knight --teams blue,red --clip idle=12:${CELL_IDLE:-160} --clip walk=12:${CELL_WALK:-160} \
-    --clip attack=12:${CELL_ATTACK:-160} --clip death=12:${CELL_DEATH:-150} \
+    --name knight --teams blue,red --clip idle=12:${CELL_IDLE:-168} --clip walk=12:${CELL_WALK:-174} \
+    --clip attack=12:${CELL_ATTACK:-150} --clip death=12:${CELL_DEATH:-182} \
     --size 72 --supersample 2 --out $OUT --px-per-unit 14.34 $DRY \
     $LIGHT --contrast 0.35 2>&1 | grep -E "^==|span|clip |prop|second|wrote|Traceback|Error"
 echo "   bake: $(( $(date +%s) - T0 ))s"
