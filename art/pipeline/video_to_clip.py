@@ -845,7 +845,7 @@ def build_action(source, clip_path, name, base_action=None, base_frame=1, fps=24
     chest_yaw = rt.get("chest_yaw_deg", 0.0)
     bob_gain = rt.get("bob_gain", 1.0)
     for k in (f"upperarm_{shield}", f"elbow_{shield}", "wrist_R", "wrist_L", "arm_yaw_R", "arm_yaw_L",
-              "root_fwd", "chest_yaw", "pelvis_yaw", "head_yaw"):
+              "root_fwd", "chest_yaw", "pelvis_yaw", "head_yaw", "thigh_spread_L", "thigh_spread_R"):
         cv.setdefault(k, None)
     F = max(4, int(round(clip["cycle_s"] * fps)))
     H = int(round(hold_s * fps))
@@ -969,6 +969,11 @@ def build_action(source, clip_path, name, base_action=None, base_frame=1, fps=24
             set_abs(source.pose.bones[f"Biped_thigh_{s}"], "down", th)
             set_abs(source.pose.bones[f"Biped_leg_{s}"], "down", th - kn)
             set_abs(source.pose.bones[f"Biped_foot_{s}"], "fwd", rest_foot[s] + ft)
+            # thigh spread (knight's seat astride the horse): the whole leg swung outward about the
+            # front-back axis through the hip, + = away from the body (L toward +X, R toward -X)
+            sp = cvi(f"thigh_spread_{s}", ph)
+            if sp:
+                rotate_world(source.pose.bones[f"Biped_thigh_{s}"], "Y", -sp if s == "L" else sp)
             mode = arm_mode if s == sword else shield_mode
             if mode == "relative":
                 ua = (cvi(f"upperarm_{s}", ph) - ua_mean[s]) * arm_gain[s]
@@ -995,6 +1000,8 @@ def build_action(source, clip_path, name, base_action=None, base_frame=1, fps=24
     # the foot lock, how far the planted feet drift horizontally)
     dz, lock = [], []
     clamp_objs = list(ground_objs) + (list(prop_objs) if rt.get("clamp_props") else [])
+    if not rt.get("ground_clamp", True):      # a seated rider (knight): no ground under his feet
+        clamp_objs = []
     ank0 = None
     for f in range(F):
         pose(f)

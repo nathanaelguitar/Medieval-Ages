@@ -143,6 +143,20 @@ def cam_basis(yaw_deg, pitch_deg):
     return right, up, -view
 
 
+def set_team_rgb(obj, team):
+    """Procedural props with team cloth (rig_body.py lance pennon, heater shield): materials named
+    *_team take the team's base colour from the object's team_rgb property {team: [r, g, b]}."""
+    spec = json.loads(obj.get("team_rgb", "{}"))
+    rgb = spec.get(team)
+    if not rgb:
+        return
+    for mat in obj.data.materials:
+        if mat and mat.name.endswith("_team") and mat.node_tree:
+            for n in mat.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    n.inputs["Base Color"].default_value = (*rgb, 1)
+
+
 def set_texture(obj, team):
     """Swap the object's textures to a team's. The rig stores either one image name per team (v1,
     single colour map) or {"base": name, "mr": name} (v2 PBR: base colour + metallic-roughness);
@@ -256,18 +270,34 @@ def main():
     source = bpy.data.objects["Source"]
     rig = bpy.data.objects["Rig"]
     body = bpy.data.objects["Body"]
-    props = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is rig and o is not body]
+    # knight (rig_knight.py): a second skinned body (the rider, custom property body2) driven by its own
+    # armature (custom property clip_prefix: it plays action <prefix>clip_<name> beside Source's
+    # clip_<name>), and props parented to the rider's rig (custom property prop). The footprint and the
+    # ground stay the main Body's (the horse).
+    bodies2 = [o for o in bpy.data.objects if o.type == "MESH" and o.get("body2")]
+    props = [o for o in bpy.data.objects if o.type == "MESH" and (o.parent is rig or o.get("prop"))
+             and o is not body and o not in bodies2]
+    arms2 = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.get("clip_prefix")]
     for p in props:
         print(f"   prop {p.name}: clips {p.get('clips', 'all')}")
-    renderables = [body] + props
+    for o in bodies2:
+        print(f"   second body {o.name}")
+    renderables = [body] + bodies2 + props
     # v1: a prop may carry a "clips" property (rig_body.py --prop ... clips=a|b): it is rendered,
     # framed and shadow-cast only in those clips, hidden otherwise
     def props_for(clip):
-        return [p for p in props if not p.get("clips") or clip in str(p["clips"]).split(",")]
+        return bodies2 + [p for p in props if not p.get("clips") or clip in str(p["clips"]).split(",")]
 
     def show_props(clip):
         for p in props:
             p.hide_render = p not in props_for(clip)
+
+    def bind_clip(name, act):
+        bind(source, act)
+        for a2 in arms2:
+            act2 = bpy.data.actions.get(f"{a2['clip_prefix']}clip_{name}")
+            if act2 is not None:
+                bind(a2, act2)
     teams = a.teams.split(",")
     clips = []
     for spec in a.clip:
@@ -292,7 +322,7 @@ def main():
     # ---- sample every frame once: deformed points for framing and footprints
     samples = []   # (clip, i, frame_float, points, duration)
     for name, n, act, _ in clips:
-        bind(source, act)
+        bind_clip(name, act)
         start, end = action_range(act)
         span = end - start
         for i in range(n):
@@ -318,7 +348,7 @@ def main():
         for name, n, act, _ in clips:
             if clip_meta[name]["impact_frame"] is None and clip_meta[name]["loop"]:
                 continue
-            bind(source, act)
+            bind_clip(name, act)
             start, end = action_range(act)
             rows = []
             for i in range(n):
@@ -409,10 +439,11 @@ def main():
     only = a.only.split(",") if a.only else None
     for team in teams:
         set_texture(body, team)
-        for p in props:
+        for p in bodies2 + props:
             set_texture(p, team)
+            set_team_rgb(p, team)
         for name, n, act, cell in clips:
-            bind(source, act)
+            bind_clip(name, act)
             show_props(name)
             scene.render.resolution_x = scene.render.resolution_y = cell * ss
             cam.data.ortho_scale = ortho_of[name]

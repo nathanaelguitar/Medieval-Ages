@@ -58,6 +58,17 @@ def parse_args():
                     help="head pivot as a fraction of the way from the front legs to the snout")
     ap.add_argument("--graze-max", type=int, default=36, help="cap on the grazing neck angle, degrees")
     ap.add_argument("--diag", default=None, help="prefix for workbench filmstrips")
+    # knight's horse (Castle Age): a gallop for `walk`, a standing idle, an `attack` (a half-rear and a
+    # stamp under the rider's lance thrust), a multi-frame `death` (the horse goes down and rolls onto
+    # its side) and a `saddle` bone the rider is placed on (rig_knight.py)
+    ap.add_argument("--knight", action="store_true")
+    ap.add_argument("--leg-z", type=float, default=0.12, help="height fraction below which vertices are legs "
+                    "(lower it when a long tail reaches toward the ground)")
+    ap.add_argument("--gallop-frames", type=int, default=12)
+    ap.add_argument("--attack-frames", type=int, default=29, help="the knight's 1.2 s cooldown at 24 fps")
+    ap.add_argument("--death-frames", type=int, default=40)
+    ap.add_argument("--saddle-y", type=float, default=0.42,
+                    help="saddle seat as a fraction of the way from the front legs to the hind legs")
     return ap.parse_args(argv)
 
 
@@ -111,7 +122,7 @@ def main():
     print(f"== body x{s:.3f}: {len(V)} verts, length {L:.2f} width {hi[0]-lo[0]:.2f} height {H:.2f}")
 
     # ---- anatomy from the mesh
-    low = V[V[:, 2] < 0.12 * H]
+    low = V[V[:, 2] < a.leg_z * H]
     cx = float(np.median(low[:, 0]))
     legs = {}
     for side, sel in (("L", low[:, 0] >= cx), ("R", low[:, 0] < cx)):
@@ -172,6 +183,23 @@ def main():
         par = "chest" if k[1] == "F" else "pelvis"
         bone(f"upper_{k}", (lx, ly, z_b + 0.04 * H), (lx, ly, z_knee), par)
         bone(f"lower_{k}", (lx, ly, z_knee), (lx, ly, 0.0), f"upper_{k}")
+    seat = None
+    if a.knight:
+        # the saddle seat: the lowest point of the top profile between the pommel and the cantle, near
+        # saddle_y of the way back from the forelegs
+        ys = front_y + a.saddle_y * (hind_y - front_y)
+        span = 0.16 * (hind_y - front_y)
+        band = V[(np.abs(V[:, 0]) < 0.12 * (hi[0] - lo[0])) & (np.abs(V[:, 1] - ys) < span)]
+        bins = np.linspace(ys - span, ys + span, 13)
+        tops = []
+        for b0, b1 in zip(bins[:-1], bins[1:]):
+            sl = band[(band[:, 1] >= b0) & (band[:, 1] < b1)]
+            if len(sl):
+                tops.append(((b0 + b1) / 2, float(sl[:, 2].max())))
+        yc, zc = min(tops, key=lambda t: t[1])
+        seat = (0.0, float(yc), float(zc))
+        print(f"   saddle seat at y {yc:+.2f} z {zc:.2f} (top profile {[round(t[1], 2) for t in tops]})")
+        bone("saddle", seat, (seat[0], seat[1], seat[2] + 0.4), "chest")
     bpy.ops.object.mode_set(mode="OBJECT")
     names = [b.name for b in arm_d.bones]
 
@@ -201,7 +229,7 @@ def main():
     W["pelvis"] += rest * t_body * t_pel
     W["chest"] += rest * t_body * (1 - t_pel)
     for n in names:
-        if n == "root":
+        if n in ("root", "saddle"):
             continue
         vg = body.vertex_groups.new(name=n)
         for i in np.nonzero(W[n] > 1e-3)[0]:
@@ -266,6 +294,10 @@ def main():
         pbs["neck"].rotation_quaternion = Quaternion()
         pbs["head"].rotation_quaternion = Quaternion()
         return deg
+    if a.knight:
+        knight_clips(a, arm, body, pbs, rot, loc, key_pose, new_action, legs, H, X, Y, Z)
+        finish(a, arm, body, ("idle", "walk", "attack", "death"))
+        return
     graze = head_down_angle()
     print(f"   grazing neck angle {graze} deg")
 
@@ -340,13 +372,149 @@ def main():
         pbs["root"].keyframe_insert("location", frame=fr)
     print(f"   dead: lowest point {zmin:+.2f} -> lifted {-zmin:.2f}")
 
+    finish(a, arm, body, ("walk", "idle"), dead=True)
+
+
+def lowest_z(body):
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = body.evaluated_get(dg)
+    me = ev.to_mesh()
+    n = len(me.vertices)
+    co = np.empty(n * 3)
+    me.vertices.foreach_get("co", co)
+    ev.to_mesh_clear()
+    co = co.reshape(n, 3) @ np.array(ev.matrix_world)[:3, :3].T + np.array(ev.matrix_world)[:3, 3]
+    return float(co[:, 2].min())
+
+
+def knight_clips(a, arm, body, pbs, rot, loc, key_pose, new_action, legs, H, X, Y, Z):
+    """The knight's horse. Rotations follow the walk's conventions: about +X, +deg on an upper leg swings
+    the foot back and on the neck/head lowers them; forward for a leg is negative."""
+    scene = bpy.context.scene
+
+    def clamp_root(frame, pose, mode):
+        """Ground contact: 'min' raises the root so nothing is below the ground; 'exact' puts the lowest
+        point on it (a falling body)."""
+        key_pose(frame, pose)
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        z = lowest_z(body)
+        dz = -z if mode == "exact" or z < 0 else 0.0
+        if abs(dz) > 1e-4:
+            q, l = pose.get("root", (None, None))
+            l = (l if l is not None else Vector()) + loc("root", (0, 0, dz))
+            pose = dict(pose)
+            pose["root"] = (q, l)
+            key_pose(frame, pose)
+
+    def leg_pose(pose, k, fwd, fold):
+        pose[f"upper_{k}"] = (rot(f"upper_{k}", X, -fwd - 0.3 * fold), None)
+        pose[f"lower_{k}"] = (rot(f"lower_{k}", X, fold), None)
+
+    # ---- walk = gallop (transverse, right lead): LH, RH, LF, RF strike, then a moment of suspension.
+    # Each leg: stance (duty) sweeps from forward to back with the leg straight; the swing folds the
+    # lower leg and carries it forward again. The body rocks (nose up as the forelegs leave the
+    # ground) and rises in the suspension.
+    N = a.gallop_frames
+    act = new_action("walk", True)
+    strike = {"LH": 0.0, "RH": 0.1, "LF": 0.38, "RF": 0.5}
+    amp = {"F": (38.0, 30.0), "H": (30.0, 36.0)}  # (forward reach, back push) per end
+    duty = 0.34
+    for f in range(N + 1):
+        ph = f / N
+        pose = {}
+        for k, s0 in strike.items():
+            q = (ph - s0) % 1.0
+            af, ab = amp[k[1]]
+            if q < duty:
+                fwd = af - (af + ab) * q / duty
+                fold = 6.0 * math.sin(math.pi * q / duty)
+            else:
+                u = (q - duty) / (1 - duty)
+                sm = u * u * (3 - 2 * u)
+                fwd = -ab + (af + ab) * sm
+                fold = (95.0 if k[1] == "F" else 70.0) * math.sin(math.pi * u) ** 1.2
+            leg_pose(pose, k, fwd, fold)
+        pitch = 5.0 * math.sin(2 * math.pi * (ph - 0.15))        # + = nose down (about +X)
+        bob = 0.035 * H * math.cos(2 * math.pi * (ph - 0.85))
+        pose["root"] = (rot("root", X, pitch), loc("root", (0, 0, bob)))
+        pose["neck"] = (rot("neck", X, 6.0 - 1.4 * pitch + 4.0 * math.sin(2 * math.pi * ph)), None)
+        pose["head"] = (rot("head", X, 2.0), None)
+        clamp_root(f, pose, "min")
+    print(f"== gallop: {a.gallop_frames} frames ({a.gallop_frames / 24:.2f} s)")
+
+    # ---- idle: standing, breathing, the head tossed once and a forefoot stamp
+    N = 72
+    new_action("idle", True)
+    for f in range(N + 1):
+        ph = f / N
+        breathe = 0.005 * H * math.sin(2 * math.pi * 2 * ph)
+        toss = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.15) / 0.25))) ** 2
+        stamp = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.6) / 0.18)))
+        pose = {"chest": (None, loc("chest", (0, 0, breathe))),
+                "pelvis": (None, loc("pelvis", (0, 0, breathe * 0.5))),
+                "neck": (rot("neck", X, 4.0 - 10.0 * toss + 2.0 * math.sin(2 * math.pi * ph)) @ rot("neck", Z, 6.0 * math.sin(2 * math.pi * ph)), None),
+                "head": (rot("head", X, 3.0 * toss), None)}
+        leg_pose(pose, "RF", 10.0 * stamp, 45.0 * stamp)
+        clamp_root(f, pose, "min")
+
+    # ---- attack: a half-rear and a stamp under the rider's thrust (impact 0.5)
+    N = a.attack_frames
+    act = new_action("attack", True)
+    act["impact_phase"] = 0.5
+    for f in range(N + 1):
+        ph = f / N
+        rear = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.05) / 0.45))) ** 1.5    # 0 .. 1 .. 0 by 0.5
+        land = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.48) / 0.2)))
+        pose = {"root": (rot("root", X, -9.0 * rear + 3.0 * land), None),
+                "neck": (rot("neck", X, -8.0 * rear + 8.0 * land), None),
+                "head": (rot("head", X, 4.0 * rear), None)}
+        for k in ("LF", "RF"):
+            d = 0.0 if k == "LF" else 0.08
+            r2 = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.05 - d) / 0.45)))
+            leg_pose(pose, k, 18.0 * r2, 70.0 * r2)
+        for k in ("LH", "RH"):
+            leg_pose(pose, k, 10.0 * rear, 8.0 * rear)
+        clamp_root(f, pose, "min")
+
+    # ---- death: hit (head up, a stagger back), the forelegs buckle and the chest drops, the hind
+    # legs fold, the horse rolls onto its left side and its legs straighten out
+    N = a.death_frames
+    act = new_action("death", False)
+    def seg(ph, t0, t1):
+        x = min(1.0, max(0.0, (ph - t0) / (t1 - t0)))
+        return x * x * (3 - 2 * x)
+    for f in range(N + 1):
+        ph = f / N
+        hit = math.sin(math.pi * seg(ph, 0.0, 0.2))
+        buck = seg(ph, 0.12, 0.4)
+        fold_h = seg(ph, 0.26, 0.54)
+        roll = seg(ph, 0.4, 0.72)
+        out = seg(ph, 0.64, 0.88)
+        pose = {"root": (rot("root", Y, -90.0 * roll) @ rot("root", X, -6.0 * hit + 12.0 * buck * (1 - roll)), None),
+                "neck": (rot("neck", X, -14.0 * hit + 25.0 * buck - 10.0 * out), None),
+                "head": (rot("head", X, 10.0 * buck), None)}
+        for k in ("LF", "RF"):
+            leg_pose(pose, k, -25.0 * buck * (1 - out) + 15.0 * out, 110.0 * buck * (1 - out) + 15.0 * out)
+        for k in ("LH", "RH"):
+            leg_pose(pose, k, 25.0 * fold_h * (1 - out) - 18.0 * out, 80.0 * fold_h * (1 - out) + 12.0 * out)
+        clamp_root(f, pose, "exact")
+    print(f"== knight horse clips: gallop, idle, attack, death ({a.death_frames} frames)")
+
+
+def finish(a, arm, body, strips, dead=False):
+    scene = bpy.context.scene
     # ---- diagnostics: workbench filmstrips (side / front / 3-4)
     if a.diag:
         os.makedirs(os.path.dirname(a.diag) or ".", exist_ok=True)
-        for name, n in (("walk", 12), ("idle", 12), ("dead", 1)):
+        for name in strips:
             act = bpy.data.actions[f"clip_{name}"]
             arm.animation_data.action = act
-            RB["diag_strip"](f"{a.diag}_{name}", [body], arm, act, n)
+            RB["diag_strip"](f"{a.diag}_{name}", [body], arm, act, 12)
+        if dead:
+            act = bpy.data.actions["clip_dead"]
+            arm.animation_data.action = act
+            RB["diag_strip"](f"{a.diag}_dead", [body], arm, act, 1)
 
     for img in list(bpy.data.images):
         if img.users == 0 and not img.use_fake_user:
