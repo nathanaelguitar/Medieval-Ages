@@ -95,11 +95,15 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 
 **Civ bonuses** (one line each, per age). The two Feudal bonuses are already in the game, hard-coded on team colour in `urng()` and `uspd()`. When the third value arrives, move them into a per-civ, per-age table rather than adding more `TEAM_COL===` checks. For example: `CIV.eng={archerRng:[1,2]}`, `CIV.sco={infSpd:[1.10,1.10], infTypes:[['swords'],['swords','pike']]}`.
 
-| Civ | Feudal Age (II) | Castle Age (III) |
-|---|---|---|
-| England (red) | archers +1 range *(in the game, `urng()`)* | archers become **Longbowmen**: +2 range in total (7.5) |
-| Scotland (blue) | men-at-arms move 10% faster *(in the game, `uspd()`)* | the bonus extends to **pikemen**: fast schiltrons, which close on archers before they can thin the ranks |
+| Civ | Feudal Age (II) | Castle Age (III) | Imperial Age (IV), future |
+|---|---|---|---|
+| England (red) | archers +1 range *(in the game, `urng()`)* | archers become **Longbowmen**: +2 range in total (7.5) | **Warwolf**, a paid upgrade at the Castle: accurate trebuchets (below) |
+| Scotland (blue) | men-at-arms move 10% faster *(in the game, `uspd()`)* | the bonus extends to **pikemen**: fast schiltrons, which close on archers before they can thin the ranks | not decided |
 
+- **Warwolf, England's Imperial upgrade (user, 2026-10-18).** A unique technology England buys at the Castle in the Imperial Age, shown with a crown icon like AoE II's unique techs. Named after *Warwolf*, the great trebuchet Edward I built at the siege of Stirling Castle in 1304 (the reason the user first wanted a trebuchet). AoE II gives the Britons a tech of the same name.
+  - **Effect:** trebuchets become accurate. Without it, a trebuchet stone lands up to 1.5 tiles off its aim point (random scatter, smaller against buildings: up to 0.5). With Warwolf there is no scatter, and against units the trebuchet aims where the target will be when the stone lands (it leads a walking unit), so the stone hits what it was aimed at.
+  - **Cost:** about 600 wood + 400 gold, 40 s at the Castle, England only, Imperial Age only. Starting numbers to tune.
+  - **Engine:** the scatter is one random offset on `tx`/`ty` in `spawnStone()`; Warwolf skips it and adds the lead (target velocity × flight time). A per-civ tech flag goes in the `CIV` table beside `archerName`. The Castle panel gets one research button, hidden for other civs and before Imperial.
 - **Franks / French (future civ):** all their plans in one place.
   - **Knights ×1.5 vs archers**, reserved as their civ bonus (user, 2026-10-17). It was in the base `BONUS` table until the user moved it out.
   - **A unique final cavalry upgrade:** Knight (Castle) → Chevalier (Imperial) → **Gendarme**, the French civ's top tier (user, 2026-10-17: "for the french their 'paladin' upgrade after chevalier can be to 'gendarme'"), in the 14th-century panel's transitional plate and visored bascinet (see the Imperial Age table).
@@ -178,6 +182,7 @@ Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' h
 
 - **Chevalier:** an age-based upgrade like England's archer→Longbowman: the name comes from a per-age row (as `CIV.archerName` feeds `uname()`), the stats from a per-age bonus, and a new sprite set (a new rider on the same horse rig) chosen in `dirSet()`. The comment on `DEFS.knight` marks the spot; no code yet.
 
+- **Accuracy:** a plain trebuchet scatters (up to 1.5 tiles vs units, 0.5 vs buildings); England's **Warwolf** upgrade at the Castle removes the scatter and leads moving targets (see Civ bonuses).
 - A trebuchet would be the one engine that outranges the Castle: range about 16, with pack/unpack (it can't move while set up and can't fire while packed), huge damage vs buildings, near-useless vs units.
 - **The code already exists, unused** (`DEFS.treb`, `campTreb()`, the stone projectile, `drawTreb`). It was in the campaign briefly on 2026-10-17 and the user removed it (no trebuchet at the three battles). When the Imperial Age arrives, training it at the Castle is a `cost`/`t` and a button, since the stats are already in `DEFS`.
   - **Stats:** 150 HP, speed 0.8, range 16 tiles, minimum range 4, one shot every 8 s. The stone is lobbed to a ground point (it does not home, so a walking unit leaves the marked ring and is missed), with splash radius 1.3: 40 to a unit at the centre (60% at the rim), x4 to a building (160), half to its own side. Arrows do full damage to it, and it cannot attack in melee, so men-at-arms and knights are its answer.
