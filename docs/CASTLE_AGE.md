@@ -74,21 +74,22 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 
 | Unit | From | Cost | HP | Atk | Range | Cooldown | Speed | Train time | Role |
 |---|---|---|---|---|---|---|---|---|---|
-| Man-at-Arms *(existing)* | Barracks | 60 food, 20 gold | 95 | 9 | 1.1 | 1.0 | 2.1 | 9 | all-round melee; beats pikemen in a straight fight |
-| Archer *(existing)* | Barracks | 40 wood, 30 gold | 50 | 6 | 5.5 | 1.5 | 2.25 | 9 | ranged; kills pikemen |
-| **Pikeman** | Barracks (III) | 45 food, 25 wood | 80 | 6 | 1.6 (reach) | 1.3 | 2.0 | 8 | cheap, no gold; **×3 vs knights**; braces |
-| **Mounted Knight** | Castle | 70 food, 80 gold | 180 | 14 | 1.2 | 1.2 | 3.4 | 14 | fastest unit; **×1.5 vs archers and longbowmen**; charge |
+| Man-at-Arms *(existing)* | Barracks | 60 food, 20 gold | 95 | 9 | 1.1 | 1.0 | 2.1 | 9 | beats pikemen (**×1.5**), shot down by archers |
+| Archer *(existing)* | Barracks | 40 wood, 30 gold | 50 | 6 | 5.5 | 1.5 | 2.25 | 9 | beats infantry: **×3 vs men-at-arms, ×1.5 vs pikemen**; run down by knights |
+| **Pikeman** | Barracks (III) | 45 food, 25 wood | 80 | 6 | 1.6 (reach) | 1.3 | 2.0 | 8 | cheap, no gold; **×3 vs knights**; braces against horsemen; beaten by men-at-arms and archers |
+| **Mounted Knight** | Castle | 70 food, 80 gold | 180 | 14 | 1.2 | 1.2 | 3.4 | 14 | fastest unit; beats archers on speed and HP (no bonus); charge; stopped by braced pikes |
 | **Longbowman** | England's archers, automatic at III | as Archer | 55 | 6 | **7.5** (5.5 +2) | 1.5 | 2.25 | 9 | England's unique upgrade of the archer |
 
-**Counter loop:** pike beats knight, knight beats archer and longbow, archer and longbow beat pike, and men-at-arms beat unbraced pikes. Men-at-arms stay the generalist that holds the line, and archers stay the Feudal ranged unit for every civ.
+**Counter loop (user, 2026-10-17):** a clean four-way cycle, **archer > men-at-arms > pikeman > knight > archer**. Archers (and England's Longbowmen) counter infantry in general, men-at-arms counter pikemen, pikemen counter knights, and knights clean up archers on speed and HP alone. Villagers are not infantry. The knight's ×1.5 vs archers is reserved as the **Franks'** civ bonus (below).
 
 **Engine notes:**
 
-- **Bonus damage.** `damage()` has no armour classes today. Add one table, `BONUS[src.type][t.type]` (pike→knight 3, knight→archer 1.5, archer→pike 1.5), applied before the brace check. No armour system is needed.
-- **Brace.** The `brace` flag and `braced()` already exist: three or more friends within 3 tiles, standing still, take ×0.35 melee damage. Make brace a **pikeman trait** (on by default for pikemen) and split the factor: ×0.35 against knights, ×0.75 against foot.
-  - That keeps "schiltrons stop cavalry" true without making braced pikes immune to men-at-arms.
-  - It also stays true to history: Falkirk's schiltrons were broken by archers, then by infantry.
-- **Knight charge** (optional and cheap): the first hit after moving 2 or more tiles deals ×2. The unit's `moving` flag already exists.
+- **Bonus damage** (in the game): one table, `BONUS[src.type][t.type]`, applied in `damage()` before the brace check, no armour classes: **archer→men-at-arms ×3, archer→pike ×1.5, men-at-arms→pike ×1.5, pike→knight ×3**, and no knight→archer entry.
+  - archer→men-at-arms was set at ×1.5 and raised to ×3 on the 5v5 tests (2026-10-17): men-at-arms still beat archers at ×1.5 and ×2 (archers win at equal cost from ×2) and it is even at ×2.5. archer→pike ×1.5 already wins 5v5.
+  - A per-civ override would sit in `CIV` (e.g. `bonus:{knight:{archer:1.5}}` for the Franks), merged over `BONUS` in `damage()`; the comment above `BONUS` marks the spot.
+- **Brace** (in the game): three or more friends within 3 tiles, holding their ground, take **×0.35 from mounted units only** (knights, and anything flagged `mounted`); never against foot or arrows, so men-at-arms really do beat a schiltron. Pikemen brace by trade; campaign units flagged `brace:true` (Wallace in Falkirk's rings) brace too.
+  - Stays true to history: Falkirk's schiltrons stopped the English horse and were broken by archers, then by infantry.
+- **Knight charge** (in the game): the first blow after riding 2 or more tiles deals ×2 (`u.runD`, kept in the unit update; lost after 1.5 s standing). A "Charge!" text marks it in fights the player is part of.
 - **Pikeman reach** of 1.6 lets the second rank strike over the first. That works with the existing `rng`, and no formation code is needed.
 
 **Civ bonuses** (one line each, per age). The two Feudal bonuses are already in the game, hard-coded on team colour in `urng()` and `uspd()`. When the third value arrives, move them into a per-civ, per-age table rather than adding more `TEAM_COL===` checks. For example: `CIV.eng={archerRng:[1,2]}`, `CIV.sco={infSpd:[1.10,1.10], infTypes:[['swords'],['swords','pike']]}`.
@@ -98,6 +99,9 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 | England (red) | archers +1 range *(in the game, `urng()`)* | archers become **Longbowmen**: +2 range in total (7.5) |
 | Scotland (blue) | men-at-arms move 10% faster *(in the game, `uspd()`)* | the bonus extends to **pikemen**: fast schiltrons, which close on archers before they can thin the ranks |
 
+- **Franks / French (future civ):** all their plans in one place.
+  - **Knights ×1.5 vs archers**, reserved as their civ bonus (user, 2026-10-17). It was in the base `BONUS` table until the user moved it out.
+  - **A unique final cavalry upgrade:** Knight (Castle) → Cavalier (Imperial) → **Gendarme**, the French civ's top tier (user, 2026-10-17: "for the french their 'paladin' upgrade after cavalier can be to 'gendarme'"), in the 14th-century panel's transitional plate and visored bascinet (see the Imperial Age table).
 - **Proposal (not decided):** a Castle Age escalation for Scotland, so it keeps pace with England's second range step. **Either** Scottish infantry go from +10% to +15% speed in Castle Age (one number, same flavour), **or** "schiltron drill": Scottish pikemen brace with two neighbours instead of three. I lean to the speed step because it is the same idea at a larger number.
 - **Longbowman, decided:** the upgrade is automatic at Castle Age, with no research button. That means zero UI and fits "England's archers *are* longbowmen".
   - Alternative: a 150 wood / 150 gold research at the Castle, which would give the Castle a second job.
@@ -142,7 +146,19 @@ A Castle Age (III) building that trains **rams, mangonels and scorpions**. It gi
 
 ## Imperial Age (IV): maybe later
 
-Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop).
+Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets** (not the Siege Workshop), and **knights upgrade to Cavaliers**.
+
+**Cavalry by century** (user, 2026-10-17; reference sheet `art/source/castle_age/ref/armor_by_century.png`, "European Armor through the Centuries"): "i think it can go 12, 13, and 14. 14 reserved for franks."
+
+| Unit | Age | Panel | Look |
+|---|---|---|---|
+| **Knight** | Castle (III) | 12th century | conical helm with a nasal over a full mail coif (ventail over the chin), mail hauberk, mittens and chausses, long team surcoat, heater shield, sword at the belt; mounted with a couched lance and pennon on a destrier in a team caparison. No great helm, no plate |
+| **Cavalier** | Imperial (IV), future | 13th century | flat-topped great helm, full mail, surcoat (not plate) |
+| **Gendarme** | Imperial, Franks only, future | 14th century | transitional plate over mail, visored bascinet: the French civ's top-tier unique upgrade |
+
+Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' heraldry (lions, crosses, lilies) is not copied. Confirmed by the user on 2026-10-17.
+
+- **Cavalier:** an age-based upgrade like England's archer→Longbowman: the name comes from a per-age row (as `CIV.archerName` feeds `uname()`), the stats from a per-age bonus, and a new sprite set (a new rider on the same horse rig) chosen in `dirSet()`. The comment on `DEFS.knight` marks the spot; no code yet.
 
 - A trebuchet would be the one engine that outranges the Castle: range about 16, with pack/unpack (it can't move while set up and can't fire while packed), huge damage vs buildings, near-useless vs units.
 - **The code already exists, unused** (`DEFS.treb`, `campTreb()`, the stone projectile, `drawTreb`). It was in the campaign briefly on 2026-10-17 and the user removed it (no trebuchet at the three battles). When the Imperial Age arrives, training it at the Castle is a `cost`/`t` and a button, since the stats are already in `DEFS`.
@@ -152,6 +168,8 @@ Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets
   - **TODO:** pack/unpack (fires only while set up, moves only packed), and a baked sprite.
 
 ## The visual era change
+
+**Decided (user, 2026-10-17), a later job after the knight, no art yet:** the man-at-arms gets age looks from the same reference sheet. **Feudal (II)** = a new 12th-century man-at-arms with a sword; **Castle (III)** = an upgrade to a 13th-century look, also with a sword. The spear stays the pikeman's. The notes below predate that decision.
 
 Castle Age could also change how existing units look, for example plate limbs and bascinets. **This is deferred.**
 
