@@ -140,7 +140,14 @@ A Castle Age (III) building that trains **rams, mangonels and scorpions**. It gi
 - **Mangonel:** a new projectile kind in `arrows[]`: lobbed to a ground point (not homing), splash on landing, minimum-range check in `combat()`.
 - **Scorpion:** a bolt that keeps flying to full range and damages each enemy unit it passes within 0.4 tiles of, once each. Both are small additions to the existing arrow code (`spawnArrow`, about line 1055).
 - Siege units are not villagers or soldiers: they don't garrison in buildings, don't brace, and don't count toward the "return fire" logic as melee.
-- **Rams can be garrisoned (user, 2026-10-18).** As in AoE II, a ram carries up to 4 foot soldiers (men-at-arms, pikemen, archers; not cavalry, not villagers). The soldiers inside are safe from arrows, walk up to the wall with the ram, and step out when it is destroyed or ungarrisoned. Reuses the building garrison code (`garrisoned`, the Garrison/Ungarrison buttons) with the ram as the holder. Open question: AoE II DE also gives a ram +speed per soldier inside; skip it unless the ram feels too slow.
+- **Rams can be garrisoned (user, 2026-10-18).** As in AoE II, a ram carries up to 4 foot soldiers (men-at-arms, pikemen, archers; not cavalry, not villagers). The soldiers inside are safe from arrows, walk up to the wall with the ram, and step out when it is destroyed or ungarrisoned. Reuses the building garrison code (`garrisoned`, the Garrison/Ungarrison buttons) with the ram as the holder. **Every soldier inside makes it faster and hit harder (user, 2026-10-18).** The soldiers push and swing alongside the 4-man crew:
+
+| Soldiers inside | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Speed (base 1.2) | 1.2 | 1.30 | 1.39 | 1.49 | 1.58 |
+| Attack vs buildings (base 4 ×10) | 40 | 48 | 56 | 64 | 72 |
+
+That is +8% speed and +20% attack per soldier, so a full ram moves about a third faster and hits 1.8× as hard. An empty ram still works, but slowly. These are starting numbers to tune in play. The bonus goes into `uspd()` and the ram's line in `damage()`, read from the ram's garrison count. The ram's panel shows the count, for example "Ram · 3/4 inside".
 - **Every siege engine comes with a crew (user, 2026-10-18): 4 or 5 men who push it.** The crew is part of the unit and its sprite, not separate units: they die with it and can't be targeted on their own. Mangonel crew, from the user's reference sheet: two men at the windlass, one loading a stone into the sling, one or two hauling on ropes or pushing at the back. **Moving:** the crew pushes from behind and hauls on ropes in front. **Firing:** they crank the windlass, load the sling and step back as the arm throws. The crew wears team-colour tunics over gambesons with kettle hats or arming caps, so the team-colour mask covers the tunics.
 - **AI:** in Castle Age, the AI builds one Siege Workshop when the player has a Castle or two or more towers, and sends 2 rams with its next wave. Mangonels come at levels 8-10 only.
 
