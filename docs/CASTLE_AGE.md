@@ -36,6 +36,35 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
   - **No trebuchet in the campaign** (user, 2026-10-17). One was added and removed the same day: Warwolf was at the 1304 siege of Stirling Castle, not at any of these three battles. The trebuchet code stays in the game, unused, for the Imperial Age.
   - Scripted armies include real knights and pikemen since 2026-10-17 (steps 3 and 4); the men-at-arms stand-ins are gone. Knight counts were cut because knights are far stronger than the stand-ins: Falkirk's English horse 20 + 8 → 12 + 5, Bannockburn's vanguard 10 → 6. With the old counts every mission stayed winnable for the headless test player, but a passive Scots player fell at Falkirk in 42 s and Bannockburn (Scotland) ended with 9-14 men left.
 
+**Campaign difficulty 1-10 (user, 2026-10-18: "depending on the player's level, it'll be that difficulty, 1-10").**
+
+- **Default:** the player's highest unlocked skirmish level (`unlocked`). The briefing shows "Difficulty N" with − and +, never above what is unlocked; the choice is kept in `pe_camp_diff` as choice/unlocked-at-the-time, so a choice made at the top keeps following the top as levels unlock. A change reloads the mission into its briefing, because the armies are built for the difficulty.
+- **Only the AI side scales**, so the battles keep their shape (`campDiffK`, `x = difficulty − 3`; the campaign as it was is difficulty 3, every factor 1):
+
+  | Knob | at 1 | at 5 | at 10 | where |
+  |---|---|---|---|---|
+  | AI army size (every group, ring and wave) | ×0.74 | ×1.2 | ×1.7 | `campGroup`, `campRing` |
+  | AI unit HP | ×0.8 | ×1.13 | ×1.46 | `campUnit` |
+  | AI attack | ×0.84 | ×1.1 | ×1.35 | `campUnit` |
+  | AI commander HP | the unit factor, on top of the AI's ×1.43 | | | `campSetup` |
+  | AI scripted timers (vanguard, charges, releases, the king's march) | ×1.12 | ×0.88 | ×0.58 | `aiT()` |
+  | the player's deadlines (Falkirk's supplies, Bannockburn's midsummer, Stirling Bridge's new nightfall) | ×1.07 | ×0.93 | ×0.76 | `deadline()`; hold times divide by it (`holdFor()`) |
+  | "30 must fall" (Falkirk as England, Bannockburn as Scotland) | grows with the AI army | | | `killGoal()` |
+
+  Above 3, each mission and side climbs at its own rate (`DIFF_W`): Stirling Bridge as England ×0.55 (one narrow bridge tips early), Falkirk ×1.35 (Scotland) and ×1.7 (England) (held schiltrons barely threaten a careful player), Bannockburn as Scotland ×0.85. Stirling Bridge as England gained a 15-minute nightfall limit (×the clock), so a waiting England loses instead of stalling. The briefing's timed objectives and kill counts show the scaled numbers.
+- **Calibration** (headless sims on fast-forward against e1a5ddaf, with its castle walls and gates; the simple test player attack-moves everything at the nearest enemy; 2 runs each; own soldiers left in brackets):
+
+  | Mission, side | 1 | 3 | 5 | 7 | 10 | passive player |
+  |---|---|---|---|---|---|---|
+  | Stirling Bridge, England | 2/2 (23) | 2/2 (7) | 0/2 | 0/2 | 0/2 | lost at every level |
+  | Stirling Bridge, Scotland | 2/2 (23) | 2/2 (18) | 2/2 (5-7) | 0/2 | 0/2 | lost |
+  | Falkirk, England | 2/2 (19) | 2/2 (14) | 2/2 (11-12) | 2/2 (9) | 0/2 | lost |
+  | Falkirk, Scotland | 2/2 (41) | 2/2 (38) | 2/2 (31-33) | 2/2 (10) | 0/2 | lost |
+  | Bannockburn, England | 2/2 (30-32) | 2/2 (24-27) | 2/2 (11-14) | 0/2 | 0/2 | lost |
+  | Bannockburn, Scotland | 2/2 (29-30) | 2/2 (12) | 0/2 | 0/2 | 0/2 | lost |
+
+  Stirling Bridge as England and Bannockburn as Scotland are knife-edge for the test player already at 3 (7 and 12 left) and tip at 4; a human who protects the commander and crosses with care does better than that player.
+
 ## The Castle
 
 A stone fortress. It is the Castle Age's only new building, and it does three jobs: it trains the knight, it is the strongest defensive point, and it gives stone a real use.

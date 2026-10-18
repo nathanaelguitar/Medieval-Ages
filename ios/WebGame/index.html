@@ -362,6 +362,10 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
 .bfObj li{list-style:none;font-size:12.5px;color:#e4dcc6;margin:3px 0;padding-left:14px;position:relative;line-height:1.3}
 .bfObj li::before{content:"";position:absolute;left:1px;top:5px;width:6px;height:6px;border:1px solid #e3c27a;transform:rotate(45deg)}
 .bfBtns{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+.bfDiff{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:9px;font:600 12px -apple-system,system-ui,sans-serif;letter-spacing:.06em;color:#d9c79c}
+.bfDiff b{min-width:16px;text-align:center;color:#f1dba6;font-size:14px}
+.bfDiff button{width:28px;height:28px;border-radius:50%;border:1px solid rgba(227,194,122,.55);background:rgba(255,255,255,.06);color:#e3c27a;font:700 16px/1 -apple-system,system-ui,sans-serif;padding:0}
+.bfDiff button:disabled{opacity:.3}
 #bfGo{margin-top:0}
 #bfVoice{padding:6px 10px}#bfSkip{display:inline-flex;align-items:center}
 #bfHint{font-size:11px;color:#8d8874;margin-top:6px;text-align:right;min-height:1em}
@@ -484,6 +488,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
   <div class="bfMain"><div class="bfKick"><img id="bfCrest" src="img/herald_scotland.png" alt=""><div><small id="bfNum"></small><b id="bfName"></b></div></div>
    <div class="bfDate" id="bfDate"></div><div class="bfText" id="bfText"></div></div>
   <div class="bfSide"><div class="bfObj"><h4>OBJECTIVES</h4><ul id="bfObj"></ul></div>
+   <div class="bfDiff" id="bfDiff">Difficulty<button id="bfDm" aria-label="Easier">−</button><b id="bfDv">3</b><button id="bfDp" aria-label="Harder">+</button></div>
    <div class="bfBtns"><button class="tutBtn" id="bfVoice" aria-label="Narration on or off"></button><button class="tutBtn" id="bfSkip">Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="bigbtn" id="bfGo">To Battle</button></div><div id="bfHint"></div></div>
  </div>
 </div>
@@ -3932,13 +3937,15 @@ function campFree(x,y){
   if(units.some(u=>!u.dead&&Math.abs(u.x-a-0.5)<0.45&&Math.abs(u.y-b-0.5)<0.45))continue;return[a+0.5,b+0.5]}
  return[x,y]}
 function campUnit(nat,type,x,y,o){const p=campFree(x,y),u=mkUnit(CAMP.team[nat],type,p[0],p[1]);u.nat=nat;
- if(o){Object.assign(u,o);if(o.hp)u.maxhp=o.hp}return u}
+ if(o){Object.assign(u,o);if(o.hp)u.maxhp=o.hp}
+ const D=CAMP.D;if(D&&u.team===1&&type!=='treb'){u.hp=u.maxhp=Math.round(u.maxhp*D.hp);u.atk=Math.round(uatk(u)*D.atk*10)/10}   /* difficulty: the AI only */
+ return u}
 /* a block of n units centred on screen point (u,v), rows across the screen */
-function campGroup(nat,type,n,u,v,o){const out=[],cols=Math.ceil(Math.sqrt(n*1.6));
+function campGroup(nat,type,n,u,v,o){if(CAMP.D&&AI(nat))n=Math.max(1,Math.round(n*CAMP.D.size));const out=[],cols=Math.ceil(Math.sqrt(n*1.6));
  for(let i=0;i<n;i++){const cu=(i%cols-(cols-1)/2)*1.6,cv=(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*1.6;const[x,y]=P(u+cu,v+cv);out.push(campUnit(nat,type,x,y,o))}
  return out}
 /* a schiltron: a ring of pikemen facing out (they brace by trade: see damage()) */
-function campRing(nat,n,u,v,o){const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'pike',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
+function campRing(nat,n,u,v,o){if(CAMP.D&&AI(nat))n=Math.max(3,Math.round(n*CAMP.D.size));const c=P(u,v),out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;out.push(campUnit(nat,'pike',c[0]+Math.cos(a)*1.55,c[1]+Math.sin(a)*1.55,o))}return out}
 /* Commanders. Those who fought on foot are man-at-arms heroes, a little quicker than their men: Wallace (user, 2026-10-17;
    Stirling Bridge and Falkirk), and the Scottish leaders Moray, Randolph, Edward Bruce and Douglas. Those who fought mounted
    are knight heroes: Surrey, Edward I, Edward II, and the Bruce, who fought de Bohun from a palfrey on the eve of Bannockburn.
@@ -3952,6 +3959,27 @@ const LEADER={swords:{hp:170,atk:11,big:1.06},knight:{hp:260,atk:16,big:1.03}};
    never routed or ordered, never counted as a soldier) and shells whatever clump comes within its 16 tiles. */
 function campTreb(u,v){const[x,y]=P(u,v),t=campUnit('eng','treb',x,y,{tag:'treb'});
  if(AI('eng')){t.hold=true;t.leash=40}return t}
+/* ---- difficulty, 1-10 (user, 2026-10-18): the player's highest unlocked skirmish level by default, lowered or raised
+   (never above what is unlocked) on the briefing, remembered as 'pe_camp_diff' = choice/unlocked-at-the-time (a choice made
+   at the top keeps following the top as more levels unlock). Only the AI side scales, so the battles keep their shape:
+   its army size (campGroup and campRing, waves included), unit HP and attack (campUnit), commander HP (campSetup), how soon
+   it commits (aiT: its scripted timers), and the clock on the player's timed objectives (deadline / hold). The campaign
+   before difficulty existed is difficulty 3: every factor is 1 there. Calibrated on the headless sims (docs/CASTLE_AGE.md). */
+function campDiffGet(){let d=unlocked;try{const v=(localStorage.getItem('pe_camp_diff')||'').split('/').map(Number);
+ if(v[0]>=1)d=v[0]>=v[1]?unlocked:Math.min(v[0],unlocked)}catch(_){}return clamp(d,1,10)}
+function campDiffSet(d){try{localStorage.setItem('pe_camp_diff',d+'/'+unlocked)}catch(_){}}
+function campDiffK(d){const x=d-3;return{d,
+ size:x<0?1+0.13*x:1+0.1*x,        /* AI army: x0.74 at 1, x1.2 at 5, x1.7 at 10 */
+ hp:1+(x<0?0.1:0.065)*x,           /* AI unit HP: x0.8 at 1, x1.46 at 10 */
+ atk:1+(x<0?0.08:0.05)*x,          /* AI attack: x0.84 at 1, x1.35 at 10 */
+ react:Math.max(0.5,1-0.06*x),     /* AI scripted timers: x1.12 at 1, x0.58 at 10 (it commits sooner) */
+ clock:1-0.035*x}}                 /* the player's deadlines: x1.07 at 1, x0.76 at 10; hold times are divided by it */
+/* how steeply each mission and side climbs above 3 (from the sims): Stirling Bridge as England is fought across one narrow
+   bridge and tips early, Falkirk's held schiltrons barely threaten a careful player, so they climb slower or faster */
+const DIFF_W={1:{sco:1,eng:0.55},2:{sco:1.35,eng:1.7},3:{sco:0.85,eng:1}};
+const aiT=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.react:1));
+const killGoal=(n,nat)=>Math.round(n*(CAMP&&CAMP.D&&AI(nat)?CAMP.D.size:1));   /* "30 must fall" grows with the AI army */
+const deadline=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.clock:1)),holdFor=s=>Math.round(s/(CAMP&&CAMP.D?CAMP.D.clock:1));
 function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
 function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
 /* Stirling Castle: a real 5x5 castle with a straight curtain wall all round, two tiles out, a 2x2 tower on each corner
@@ -4003,7 +4031,7 @@ const MISS=[null,
   obj:['Let the English vanguard cross the bridge, then destroy it.','Do not let the English army cross: 20 English soldiers on your bank loses the day.','Wallace must survive.','Or: slay Surrey, their commander.']},
  eng:{goal:'Cross the Forth and hold the far bank',
   brief:['You are John de Warenne, Earl of Surrey, commanding King Edward’s army in Scotland.','The rebels William Wallace and Andrew Moray hold the high ground across the River Forth.','The only way over is a narrow wooden bridge, only two horsemen wide.','Get your army across and hold the far bank, or bring down Wallace himself.','Surrey must survive.'],
-  obj:['Bring 20 soldiers across the bridge.','Then hold the far bank with 10 soldiers for 90 seconds.','Surrey must survive.','Or: slay Wallace.']},
+  obj:['Bring 20 soldiers across the bridge.','Then hold the far bank with 10 soldiers for 90 seconds.','Do it before nightfall: 15 minutes.','Surrey must survive.','Or: slay Wallace.']},
  build(){
   const c=v=>1.5+2.2*Math.sin(v*0.075+0.6);this.c=c;
   campTerrain((u,v)=>{const d=Math.abs(u-c(v));
@@ -4033,14 +4061,14 @@ const MISS=[null,
   for(const rt of[150,270])if(t>=rt&&once('reinf'+rt)){const w=campSpawnWave('eng',[['swords',5,38,55,'main'],['archer',2,38,60,'main']]);
    if(AI('eng'))campRoute(w,[this.EB]);campNote(AI('eng')?'More of Surrey’s army reaches the bridge.':'Reinforcements have arrived on the south bank.')}
   if(AI('eng')){
-   if(t>=10&&once('van')){campRoute(tagged('van'),[this.E,this.W,this.S]);campNote('The English vanguard is crossing the bridge!')}
-   if(t>=170&&once('vanGo')&&tagged('van').length>=4){const h=heroOf('sco');campOrder(tagged('van'),h&&!h.dead?h.x:this.S[0]-8,h&&!h.dead?h.y:this.S[1]);toast('The vanguard advances on the Abbey Craig!')}
-   if(t>=300&&once('main')){campRoute(tagged('main'),[this.EB,this.E,this.W,this.S]);campNote('Surrey’s main army is crossing!')}
-   if(t>300&&t%15===0){const h=heroOf('sco');if(h&&!h.dead)alive([...tagged('main'),...tagged('van')]).forEach(u=>{if(u.order.type==='idle'&&!u.route&&this.west(u)){u.order={type:'amove',x:h.x,y:h.y,tgt:null};u.path=null;u.nT=0;setPath(u,h.x,h.y)}})}}
-  if(AI('sco')&&(acrossN>=8||t>=240)&&once('charge')){const all=[...tagged('craig'),heroOf('sco')];campRelease([...all,...tagged('moray')]);
+   if(t>=aiT(10)&&once('van')){campRoute(tagged('van'),[this.E,this.W,this.S]);campNote('The English vanguard is crossing the bridge!')}
+   if(t>=aiT(170)&&once('vanGo')&&tagged('van').length>=4){const h=heroOf('sco');campOrder(tagged('van'),h&&!h.dead?h.x:this.S[0]-8,h&&!h.dead?h.y:this.S[1]);toast('The vanguard advances on the Abbey Craig!')}
+   if(t>=aiT(300)&&once('main')){campRoute(tagged('main'),[this.EB,this.E,this.W,this.S]);campNote('Surrey’s main army is crossing!')}
+   if(t>aiT(300)&&t%15===0){const h=heroOf('sco');if(h&&!h.dead)alive([...tagged('main'),...tagged('van')]).forEach(u=>{if(u.order.type==='idle'&&!u.route&&this.west(u)){u.order={type:'amove',x:h.x,y:h.y,tgt:null};u.path=null;u.nT=0;setPath(u,h.x,h.y)}})}}
+  if(AI('sco')&&(acrossN>=8||t>=aiT(240))&&once('charge')){const all=[...tagged('craig'),heroOf('sco')];campRelease([...all,...tagged('moray')]);
    campOrder(all,this.W[0]-1,this.W[1]);const m=P(this.c(59)-3.5,59);campOrder(tagged('moray'),m[0],m[1]);campNote('Wallace and Moray charge the bridgehead!')}
   /* if the English will not come over, the Scots go to them (Wallace himself stays on his bank) */
-  if(AI('sco')&&t>=330&&acrossN<8&&once('scoCross')){const l=[...tagged('craig'),...tagged('moray')].filter(u=>!u.hero);campRoute(l,[this.W,this.E,this.EB]);
+  if(AI('sco')&&t>=aiT(330)&&acrossN<8&&once('scoCross')){const l=[...tagged('craig'),...tagged('moray')].filter(u=>!u.hero);campRoute(l,[this.W,this.E,this.EB]);
    const w=heroOf('sco');if(w&&!w.dead){w.leash=4;campOrder([w],this.W[0]-2,this.W[1],false)}campNote('The Scots are crossing the bridge to attack!')}
   if(AI('eng')===false){if(this.crossed.size>=20)this.phase2=true;if(this.phase2&&acrossN>=10)this.held++}
   this.acrossN=acrossN},
@@ -4049,16 +4077,18 @@ const MISS=[null,
   if(S==='sco'){if(heroDead('sco'))return[false,'Wallace has fallen.'];if(heroDead('eng'))return[true,'Surrey has fallen, and his army turns back.'];
    if(CAMP.vanN&&!tagged('van').length)return[true,'The English vanguard is destroyed at the bridge.'];if(this.acrossN>=20)return[false,'The English army is across the Forth.']}
   else{if(heroDead('eng'))return[false,'Surrey has fallen.'];if(heroDead('sco'))return[true,'Wallace has fallen, and the rebels scatter.'];
-   if(this.held>=90)return[true,'The far bank is held. The rebels fall back.'];if(soldiersOf('eng').length<6)return[false,'Your army is destroyed.']}
+   if(this.held>=holdFor(90))return[true,'The far bank is held. The rebels fall back.'];if(soldiersOf('eng').length<6)return[false,'Your army is destroyed.'];
+   if(t>=deadline(900))return[false,'Night falls on the Forth, and Surrey withdraws south.']}   /* a waiting England must not stall forever */
   return null},
  status(t){const S=CAMP.side;
   if(S==='sco'){const f=CAMP.vanN-tagged('van').length;return[
    {s:`Destroy the English vanguard (${f}/${CAMP.vanN})`,ok:f>=CAMP.vanN},
    {s:'Wallace must survive',hero:'sco'},
-   t<300?{s:'Surrey’s main army crosses in '+mmss(300-t),sub:1}:{s:`English across the Forth: ${this.acrossN||0}/20`,bad:(this.acrossN||0)>=12},
+   t<aiT(300)?{s:'Surrey’s main army crosses in '+mmss(aiT(300)-t),sub:1}:{s:`English across the Forth: ${this.acrossN||0}/20`,bad:(this.acrossN||0)>=12},
    {s:'Or: slay Surrey',sub:1}]}
   return[!this.phase2?{s:`Bring 20 soldiers across the bridge (${Math.min(20,this.crossed.size)}/20)`}:{s:'Bring 20 soldiers across',ok:1},
-   this.phase2?{s:`Hold the far bank with 10 soldiers: ${mmss(90-this.held)} (${this.acrossN||0} there)`,bad:(this.acrossN||0)<10}:{s:'Then hold the far bank for 90 s',sub:1},
+   this.phase2?{s:`Hold the far bank with 10 soldiers: ${mmss(holdFor(90)-this.held)} (${this.acrossN||0} there)`,bad:(this.acrossN||0)<10}:{s:'Then hold the far bank for '+holdFor(90)+' s',sub:1},
+   {s:'Nightfall in '+mmss(deadline(900)-t),bad:deadline(900)-t<120},
    {s:'Surrey must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
  hints:{sco:[{t:'Wait. Let the English vanguard come over the bridge, then strike it while the rest are still across the river.',tg:m=>({w:P(m.c(57),57)})}],
   eng:[{t:'The bridge is narrow: only a few men can cross at once. Your archers can shoot across the river to cover the crossing.',tg:m=>({w:P(m.c(57),57)})}]}},
@@ -4098,23 +4128,23 @@ const MISS=[null,
   if(t>=200&&once('kn2')){campSpawnWave('eng',[['knight',KN_FALKIRK2,37,48,'kn2']]);toast(AI('eng')?'More English knights join the field.':'More knights have joined you.')}
   if(AI('eng')){
    /* the cavalry tries the spears first, finds them unbreakable and draws off; then the archers come up */
-   if(t>=15&&once('kn')){const r=tagged('sch').filter(u=>u.ring===3),c=centroid(r.length?r:tagged('sch'))||P(-15,69);campOrder(tagged('kn'),c[0],c[1]);campNote('The English knights charge the schiltrons!')}
-   if(t>=42&&once('knBack')){const c=P(10,60);campOrder(tagged('kn'),c[0],c[1],false);toast('The knights draw off from the spears.')}
+   if(t>=aiT(15)&&once('kn')){const r=tagged('sch').filter(u=>u.ring===3),c=centroid(r.length?r:tagged('sch'))||P(-15,69);campOrder(tagged('kn'),c[0],c[1]);campNote('The English knights charge the schiltrons!')}
+   if(t>=aiT(42)&&once('knBack')){const c=P(10,60);campOrder(tagged('kn'),c[0],c[1],false);toast('The knights draw off from the spears.')}
    if(t>60&&t<255&&t%10===5){const a=centroid(tagged('arch'));if(a)alive(tagged('kn')).forEach(u=>{if(u.order.type==='idle'&&dist2(u.x,u.y,a[0],a[1])>16){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,a[0]+rnd(-2,2),a[1]+rnd(-2,2))}})}
-   if(t>=205&&once('kn2go')){const h=heroOf('sco');if(h&&!h.dead)campOrder([...tagged('kn2'),...tagged('kn')],h.x,h.y)}
-   if(t>=255&&once('final')){const h=heroOf('sco');campRelease([heroOf('eng')]);if(h&&!h.dead)campOrder(soldiersOf('eng').filter(u=>!u.hero),h.x,h.y);campNote('Edward orders the final charge!')}
+   if(t>=aiT(205)&&once('kn2go')){const h=heroOf('sco');if(h&&!h.dead)campOrder([...tagged('kn2'),...tagged('kn')],h.x,h.y)}
+   if(t>=aiT(255)&&once('final')){const h=heroOf('sco');campRelease([heroOf('eng')]);if(h&&!h.dead)campOrder(soldiersOf('eng').filter(u=>!u.hero),h.x,h.y);campNote('Edward orders the final charge!')}
    if(t>60&&t%20===0){const c=centroid(soldiersOf('sco'));if(c)alive(tagged('arch')).forEach(u=>{if(u.order.type==='idle'){u.order={type:'amove',x:c[0],y:c[1],tgt:null};u.path=null;u.nT=0;setPath(u,c[0],c[1])}})}}},
  check(t){const S=CAMP.side,sco=soldiersOf('sco').length,eng=soldiersOf('eng').length;
   if(S==='sco'){if(heroDead('sco'))return[false,'Wallace has fallen.'];if(heroDead('eng'))return[true,'King Edward has fallen. The English withdraw.'];
-   if(sco<12)return[false,'The schiltrons are broken.'];if(t>=360)return[true,'The schiltrons have held. The English are spent.'];if(t>200&&!eng)return[true,'The English army is destroyed.']}
+   if(sco<12)return[false,'The schiltrons are broken.'];if(t>=holdFor(360))return[true,'The schiltrons have held. The English are spent.'];if(t>200&&!eng)return[true,'The English army is destroyed.']}
   else{if(heroDead('eng'))return[false,'King Edward has fallen.'];if(heroDead('sco'))return[true,'Wallace has fallen. The Scottish army breaks.'];
-   if(CAMP.scoN-sco>=30)return[true,'The Scottish line is broken.'];if(t>60&&eng<5)return[false,'Your army is spent.'];
-   if(t>=600)return[false,'Your supplies are gone, and the army turns for home.']}
+   if(CAMP.scoN-sco>=killGoal(30,'sco'))return[true,'The Scottish line is broken.'];if(t>60&&eng<5)return[false,'Your army is spent.'];
+   if(t>=deadline(600))return[false,'Your supplies are gone, and the army turns for home.']}
   return null},
  status(t){const S=CAMP.side,sco=soldiersOf('sco').length;
-  if(S==='sco')return[{s:'Hold your ground: '+mmss(360-t),ok:t>=360},{s:`Keep 12 soldiers standing (${sco})`,bad:sco<16},{s:'Wallace must survive',hero:'sco'},{s:'Stand still: braced rings blunt charges',sub:1}];
-  const f=CAMP.scoN-sco;return[{s:`Break the Scottish line (${Math.min(30,f)}/30 fallen)`,ok:f>=30},
-   t<60?{s:'Your archers arrive in '+mmss(60-t),sub:1}:{s:'Archers thin the rings; charges cost dear',sub:1},{s:'Supplies last '+mmss(600-t),bad:600-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
+  if(S==='sco')return[{s:'Hold your ground: '+mmss(holdFor(360)-t),ok:t>=holdFor(360)},{s:`Keep 12 soldiers standing (${sco})`,bad:sco<16},{s:'Wallace must survive',hero:'sco'},{s:'Stand still: braced rings blunt charges',sub:1}];
+  const f=CAMP.scoN-sco,g=killGoal(30,'sco');return[{s:`Break the Scottish line (${Math.min(g,f)}/${g} fallen)`,ok:f>=g},
+   t<60?{s:'Your archers arrive in '+mmss(60-t),sub:1}:{s:'Archers thin the rings; charges cost dear',sub:1},{s:'Supplies last '+mmss(deadline(600)-t),bad:deadline(600)-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay Wallace',sub:1}]},
  hints:{sco:[{t:'A schiltron standing still is braced: a charge barely hurts it. Arrows still do, so do not stand forever.',tg:()=>({grp:tagged('sch').filter(u=>u.ring===1)})}],
   eng:[{t:'Charging braced spears is costly. Your archers arrive in a minute: thin the rings first, then charge.',tg:()=>({grp:tagged('kn')})}]}},
 
@@ -4168,26 +4198,26 @@ const MISS=[null,
    campNote('The small folk, the Scots’ camp followers, come down from the hill!');
    if(AI('sco')){const e=heroOf('eng');if(e&&!e.dead)campOrder(w,e.x,e.y)}}
   if(AI('eng')){
-   if(t>=25&&once('van'))campRoute(tagged('van'),this.route);
-   if(t>=70&&once('main')){campRoute(tagged('main'),this.route);campNote('The English army marches on Stirling Castle!')}
-   if(t>=100&&once('king')){const e=heroOf('eng'),g=tagged('guard');campRelease(g);if(e&&!e.dead){e.hold=false;e.leash=4;campRoute([e,...g],this.route)}}}
+   if(t>=aiT(25)&&once('van'))campRoute(tagged('van'),this.route);
+   if(t>=aiT(70)&&once('main')){campRoute(tagged('main'),this.route);campNote('The English army marches on Stirling Castle!')}
+   if(t>=aiT(100)&&once('king')){const e=heroOf('eng'),g=tagged('guard');campRelease(g);if(e&&!e.dead){e.hold=false;e.leash=4;campRoute([e,...g],this.route)}}}
   if(AI('sco')){
    const near=h&&!h.dead&&soldiersOf('eng').some(u=>dist2(u.x,u.y,h.x,h.y)<81&&u.tag!=='bohun');
-   if((t>=150||near)&&once('adv')){campRelease([...tagged('div'),h]);campNote('The Scots advance out of the New Park!')}
+   if((t>=aiT(150)||near)&&once('adv')){campRelease([...tagged('div'),h]);campNote('The Scots advance out of the New Park!')}
    if(CAMP.done.adv&&t%12===0){const e=heroOf('eng'),c=e&&!e.dead?[e.x,e.y]:centroid(soldiersOf('eng'));
     if(c)alive([...tagged('div'),...tagged('folk'),h]).forEach(u=>{if(u.order.type==='idle'){u.order={type:'amove',x:c[0],y:c[1],tgt:null};u.path=null;u.nT=0;setPath(u,c[0],c[1])}})}}
   this.zoneN=soldiersOf('eng').filter(u=>this.inZone(u)&&!u.hero).length},
  check(t){const S=CAMP.side,e=heroOf('eng');
   if(S==='sco'){if(heroDead('sco'))return[false,'Robert the Bruce has fallen.'];if(heroDead('eng'))return[true,'King Edward has fallen. The English army breaks.'];
-   if(CAMP.fallen[CAMP.team.eng]>=30)return[true,'The English army breaks, and King Edward flees the field.'];if(this.zoneN>=10)return[false,'The English have relieved Stirling Castle.']}
+   if(CAMP.fallen[CAMP.team.eng]>=killGoal(30,'eng'))return[true,'The English army breaks, and King Edward flees the field.'];if(this.zoneN>=10)return[false,'The English have relieved Stirling Castle.']}
   else{if(heroDead('eng'))return[false,'King Edward has fallen.'];if(heroDead('sco'))return[true,'Robert the Bruce has fallen. The Scots give way.'];
    if(e&&this.inZone(e)&&this.zoneN>=10)return[true,'Stirling Castle is relieved.'];if(soldiersOf('eng').length<8)return[false,'Your army is broken between the burns.'];
-   if(t>=720)return[false,'Midsummer has passed. Stirling Castle surrenders.']}
+   if(t>=deadline(720))return[false,'Midsummer has passed. Stirling Castle surrenders.']}
   return null},
  status(t){const S=CAMP.side,z=this.zoneN||0;
-  if(S==='sco'){const f=CAMP.fallen[CAMP.team.eng];return[{s:`Break the English army (${Math.min(30,f)}/30 fallen)`,ok:f>=30},{s:`Keep them from the castle (${z}/10 there)`,bad:z>=5},{s:'The Bruce must survive',hero:'sco'},{s:'Or: slay King Edward',sub:1}]}
+  if(S==='sco'){const f=CAMP.fallen[CAMP.team.eng],g=killGoal(30,'eng');return[{s:`Break the English army (${Math.min(g,f)}/${g} fallen)`,ok:f>=g},{s:`Keep them from the castle (${z}/10 there)`,bad:z>=5},{s:'The Bruce must survive',hero:'sco'},{s:'Or: slay King Edward',sub:1}]}
   const e=heroOf('eng'),ein=e&&!e.dead&&this.inZone(e);
-  return[{s:`Bring Edward and 10 soldiers to the castle (${z}/10${ein?', king there':''})`,ok:ein&&z>=10},{s:'Midsummer in '+mmss(720-t),bad:720-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay the Bruce',sub:1}]},
+  return[{s:`Bring Edward and 10 soldiers to the castle (${z}/10${ein?', king there':''})`,ok:ein&&z>=10},{s:'Midsummer in '+mmss(deadline(720)-t),bad:deadline(720)-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay the Bruce',sub:1}]},
  hints:{sco:[{t:'The carse is bog: men wading through it move slowly. Meet the English there, and keep them from the castle road.',tg:()=>({w:[36,22]})}],
   eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})}]}}];
 
@@ -4195,6 +4225,7 @@ const MISS=[null,
 function campSetup(m,side){
  const M=MISS[m];
  CAMP={m,side,M,t:0,done:{},heroes:{},fallen:[0,0],team:{sco:side==='sco'?0:1,eng:side==='eng'?0:1}};
+ CAMP.diff=campDiffGet();{const w=DIFF_W[m][side],x=CAMP.diff-3;CAMP.D=campDiffK(3+(x>0?x*w:x))}
  setSide(side==='sco'?0:1);
  document.body.classList.add('camp');
  res=[{w:0,f:0,g:0,s:0},{w:0,f:0,g:0,s:0}];
@@ -4266,7 +4297,14 @@ function campBrief(){
  $('bfNum').textContent='Mission '+CAMP.m+' of 3 · '+NAT_NAME[CAMP.side];
  $('bfName').textContent=M.name;$('bfDate').textContent=M.date+' · '+M.place;
  $('bfText').innerHTML=S.brief.map(p=>'<p>'+p+'</p>').join('');
- $('bfObj').innerHTML=S.obj.map(o=>'<li>'+o+'</li>').join('');
+ /* timed objectives follow the difficulty's clock */
+ const span=v=>{const m=Math.floor(v/60),r=v%60;return r?m+' min '+r+' s':m+' minutes'};
+ const timed=o=>o.replace('for 90 seconds','for '+holdFor(90)+' seconds').replace('for six minutes','for '+span(holdFor(360)))
+  .replace('within ten minutes','within '+span(deadline(600))).replace('midsummer: 12 minutes','midsummer: '+span(deadline(720)))
+  .replace('nightfall: 15 minutes','nightfall: '+span(deadline(900))).replace('30 Scots must fall','~G~ Scots must fall'.replace('~G~',killGoal(30,'sco')))
+  .replace('30 English soldiers must fall',killGoal(30,'eng')+' English soldiers must fall');
+ $('bfObj').innerHTML=S.obj.map(o=>'<li>'+timed(o)+'</li>').join('');
+ bfDiffShow();
  $('briefOv').style.display='flex';BF.open=true;BF.said=false;bfVoiceBtn();
  initAudio();loadBank('camp_'+CAMP.m+CAMP.side[0]);
  const t0=performance.now();
@@ -4288,6 +4326,15 @@ function campBegin(){
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
  hintStart(hs)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
+/* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
+let bfDiffPick=0,bfDiffT=0;
+function bfDiffShow(){const d=bfDiffPick||CAMP.diff;$('bfDv').textContent=d;$('bfDm').disabled=d<=1;$('bfDp').disabled=d>=Math.min(10,unlocked);
+ $('bfDiff').title=unlocked<10?'Win more skirmish levels to unlock higher difficulties':''}
+function bfDiffStep(k){const d=clamp((bfDiffPick||CAMP.diff)+k,1,Math.min(10,unlocked));if(d===(bfDiffPick||CAMP.diff))return;
+ bfDiffPick=d;campDiffSet(d);bfDiffShow();sfx('sel');clearTimeout(bfDiffT);
+ bfDiffT=setTimeout(()=>{if(d===CAMP.diff)return;campHush();location.hash='#camp='+CAMP.m+CAMP.side;location.reload()},650)}
+$('bfDm').addEventListener('click',e=>{e.stopPropagation();bfDiffStep(-1)});
+$('bfDp').addEventListener('click',e=>{e.stopPropagation();bfDiffStep(1)});
 $('bfSkip').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 /* ---- coach marks ---- */
 const H={on:false,i:0,list:[],t0:0};
