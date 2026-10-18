@@ -244,9 +244,8 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 .foeBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.24);box-shadow:0 0 0 1px rgba(255,215,122,.5)}
 .sideBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.30);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
-#plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}
-#pla{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(48px + env(safe-area-inset-top));pointer-events:none;color:#e6cf9a;letter-spacing:.04em}#pla b{font-weight:800}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
-body.camp #pla{position:static;top:auto;left:auto}
+#plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}#pmLevel{margin:-4px 0 8px;text-align:center;color:#d9cfb4;font:italic 600 14px Palatino,'Palatino Linotype',Georgia,serif}
+#pla{pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b{font-weight:800}#pla span{font-weight:700;margin-left:4px;font-size:.92em}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
 #ageBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-10px) scale(.96);width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:10px 26px 11px;white-space:nowrap;border-radius:14px;background:rgba(18,13,5,.88);border:1px solid rgba(217,179,106,.75);box-shadow:0 8px 30px rgba(0,0,0,.55);color:#ffe08a;font:800 26px/1.1 Georgia,'Times New Roman',serif;letter-spacing:.06em;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:9}
 #ageBanner.in{opacity:1;transform:translate(-50%,0) scale(1)}
 #ageBanner small{display:block;margin-top:6px;font:600 12.5px/1.3 -apple-system,system-ui,sans-serif;letter-spacing:.02em;color:#e8dfc6;white-space:normal}
@@ -413,9 +412,8 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <div id="vig"></div>
 <div id="hud">
  <div id="resbar">
-  <div class="pill" id="plw"></div><div class="pill" id="plf"></div><div class="pill" id="plg"></div><div class="pill" id="pls"></div><div class="pill" id="plp"></div><div class="pill" id="plv"></div><div class="pill" id="pli" title="Idle villagers"></div><div class="pill" id="ppause" title="Settings"></div><div class="pill" id="keyQ" title="Keys and mouse">?</div>
+  <div class="pill" id="plw"></div><div class="pill" id="plf"></div><div class="pill" id="plg"></div><div class="pill" id="pls"></div><div class="pill" id="plp"></div><div class="pill" id="plv"></div><div class="pill" id="pla" title="Age"></div><div class="pill" id="pli" title="Idle villagers"></div><div class="pill" id="ppause" title="Settings"></div><div class="pill" id="keyQ" title="Keys and mouse">?</div>
  </div>
- <div class="pill" id="pla" title="Age"></div>
  <div id="keyCard" hidden></div><div id="tipBox"></div>
  <div id="mmWrap" class="ui"><canvas id="mm" width="150" height="84"></canvas></div>
  <div id="panel" class="ui"></div>
@@ -433,6 +431,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
  <div id="tutBar"><button class="tutBtn" id="tutVoice" aria-label="Narration on or off"></button><button class="tutBtn" id="tutSkip">Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
 <div id="pauseOv"><div id="pauseCard">
   <div class="pmTitle">Paused</div>
+  <div id="pmLevel"></div>
   <div id="pmMain">
    <button class="pmBtn" id="pmResume">Resume</button>
    <label class="pmSlider"><span>Sound</span><input type="range" id="pmVolSfx" min="0" max="100" step="1"></label>
@@ -440,8 +439,8 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
    <button class="pmBtn" id="pmMusic">Music: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
    <div class="pmRow">
-    <a class="pmBtn pmLink" id="pmPrivacy" href="https://nathanaelguitar.github.io/Medieval-Ages/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
-    <a class="pmBtn pmLink" id="pmSupport" href="https://nathanaelguitar.github.io/Medieval-Ages/support.html" target="_blank" rel="noopener">Support</a>
+    <a class="pmBtn pmLink" id="pmPrivacy" href="https://medieval-ages.pages.dev/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+    <a class="pmBtn pmLink" id="pmSupport" href="https://medieval-ages.pages.dev/support" target="_blank" rel="noopener">Support</a>
    </div>
    <button class="pmBtn pmDanger" id="pmResign">Resign</button>
   </div>
@@ -2296,7 +2295,7 @@ function updHUD(){
  if(g!==hudC.g){hudC.g=g;$('plg').innerHTML=ICO.g+'<b>'+g+'</b>'}
  if(s!==hudC.s){hudC.s=s;$('pls').innerHTML=ICO.s+'<b>'+s+'</b>'}
  if(p!==hudC.p){hudC.p=p;$('plp').innerHTML=ICO.p+'<b>'+p+'</b>'}
- if(AGE[0]!==hudC.a){hudC.a=AGE[0];$('pla').innerHTML=ICO.a+'<b>'+(AGE[0]>=3?'III':'II')+'</b>';$('pla').classList.toggle('iii',AGE[0]>=3)}
+ if(AGE[0]!==hudC.a){hudC.a=AGE[0];$('pla').innerHTML=ICO.a+'<b>'+(AGE[0]>=3?'III':'II')+'</b><span>'+(AGE[0]>=3?'Castle':'Feudal')+'</span>';$('pla').classList.toggle('iii',AGE[0]>=3)}
  if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">Idle</span><b>'+i+'</b>';
   $('pli').classList.toggle('has',i>0)}}
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
@@ -4178,7 +4177,7 @@ function campSetup(m,side){
  AGE[0]=AGE[1]=3;   /* every mission is fought in the Castle Age: set before the armies exist, so England's archers are Longbowmen from the start */
  M.build();recalcPop();
  for(const n of['sco','eng']){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=Math.round(h.maxhp*600/420)}}
- $('plv').textContent=M.name;{const a=$('pla'),v=$('plv');if(a&&v&&v.parentNode)v.parentNode.insertBefore(a,v.nextSibling)}   /* the age pill (III) sits beside the mission name, in the pill row; there is no age-up button in a mission */
+ $('plv').textContent=M.name;$('pmLevel').textContent=M.name;   /* the age pill (III) sits beside the mission name in the pill row; there is no age-up button in a mission */
  /* the camera opens on the player's commander */
  const h=heroOf(side);if(h){const c=w2s(h.x,h.y);camX=c[0];camY=c[1];clampCam()}
  campStatus(true)}
@@ -4372,7 +4371,7 @@ function applyLevel(n){
   const u=mkUnit(1,'vill',s[0]+0.5,s[1]+0.5);
   const r=findResByKind(['tree','tree','berry','berry','gold','boar','tree','berry','stone'][i],s[0],s[1],16);
   if(r)setGather(u,r)}
- $('plv').textContent='Lv '+n}
+ $('plv').style.display='none';$('pmLevel').textContent='Level '+n+' \u00b7 '+LV.name}
 if(!CAMP)applyLevel(level);
 /* fine primary pointer and no touch points: start with the desktop layout (see setDesk) */
 try{if(matchMedia('(pointer:fine)').matches&&!navigator.maxTouchPoints)setDesk(true)}catch(_){}

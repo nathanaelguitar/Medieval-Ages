@@ -12,7 +12,7 @@
 
 /* Page-to-native messages (window.webkit.messageHandlers.<name>.postMessage):
    oelog          print a string to stderr, which `devicectl device process launch --console` streams.
-   openURL        open a https URL on nathanaelguitar.github.io (privacy policy, support) in Safari.
+   openURL        open a https URL on medieval-ages.pages.dev (or the old nathanaelguitar.github.io) in Safari.
    requestReview  ask StoreKit for the system rating prompt, at most once per app version. */
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     (void)controller;
@@ -27,7 +27,8 @@
     if (![body isKindOfClass:NSString.class]) return;
     NSURL *url=[NSURL URLWithString:(NSString *)body];
     if (!url || ![url.scheme.lowercaseString isEqualToString:@"https"] ||
-        ![url.host.lowercaseString isEqualToString:@"nathanaelguitar.github.io"]) {
+        !([url.host.lowercaseString isEqualToString:@"medieval-ages.pages.dev"] ||
+          [url.host.lowercaseString isEqualToString:@"nathanaelguitar.github.io"])) {   /* the site moved to pages.dev; github.io now only redirects */
         NSLog(@"Medieval Ages: refused to open %@",body); return;
     }
     [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
