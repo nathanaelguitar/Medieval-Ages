@@ -113,6 +113,26 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
   - Alternative: a 150 wood / 150 gold research at the Castle, which would give the Castle a second job.
 - **Cavalry archer, backlog:** the user called it "for down the line, totally irrelevant for western Europe", so it moved to the "later / other civs" list below. Hobelars were mounted *infantry*, not horse archers. A horse archer belongs to a future eastern civ (Mongols, Saracens, Magyars, Byzantines). No concept sheet was made.
 
+## Light cavalry: Hobelars and mounted archers (user, 2026-10-18)
+
+The user's notes: England learned light cavalry from the Scots. Douglas and Randolph's raiders on hardy native ponies (garrons) ran rings round English knights in the 1310s-1320s, and in the Weardale campaign of 1327 the young Edward III could not catch them. England then raised its own **hobelars**: lightly armed riders on cheap ponies (hobbies), used for scouting, foraging and raiding. From the mid-1300s England replaced them with the **mounted archer**: a longbowman who rides to the fight and dismounts to shoot.
+
+| Unit | Age | Who | Look | Role (proposal) |
+|---|---|---|---|---|
+| **Hobelar** | Feudal (II) | every civ | a small pony; kettle hat or bascinet, padded aketon (sometimes with mail), light spear, sword | cheap, fast, little gold: scouting, raiding villagers, killing archers caught in the open and siege engines; loses to pikemen, men-at-arms and knights |
+| **Mounted Archer** | Castle (III) | England | a longbowman in the Longbowman look (red surcoat, three lions) on a hackney | rides fast, **dismounts to shoot** (as English mounted archers really did), remounts to move: strong vs infantry and pikes, caught by hobelars and knights while dismounted |
+| **Mounted Crossbowman** | Castle (III) | every other civ (automatic, like the Crossbowman) | a crossbowman on a hackney | the same mobility with the crossbow's harder, slower shot; shoots from the saddle (Castilian, Italian and French practice), which makes him weaker per shot but able to kite |
+
+**Fit with the counter loop** (archer > men-at-arms > pikeman > knight > archer): the hobelar is the cheap answer to archers and siege that doesn't cost a knight's gold, and pikes stop him as they stop all horsemen (brace applies). Mounted archers and crossbowmen are archers on horses: they beat infantry, and both kinds of cavalry run them down.
+
+**Scotland's angle (proposal):** the Scots invented the trick, so Scottish hobelars could be cheaper or faster (e.g. -25% cost, or +10% speed folded into the existing Scottish speed bonus). The campaign has a place for them too: Douglas's raiders.
+
+**Open questions for the user:**
+1. Where they train: a new **Stable** (Feudal) for all horsemen, including moving the knight there from the Castle, or the hobelar at the Barracks and the mounted archers at the Castle (no new building, as decided for knights on 2026-10-17)?
+2. Whether the Mounted Archer gets a stats-only Castle Age upgrade path from the Hobelar, or is trained separately.
+
+**Sprites:** a second horse body, a small shaggy pony rather than the knight's destrier (Codex horse sheet → TRELLIS → `rig_quadruped.py` with the knight's trot/gallop), plus two light riders on the knight's seat rig. The mounted archer also needs a dismount/remount clip, or a cheat: the rider swaps to the foot Longbowman sprite with the pony standing beside him. About 8-10 MB per unit as blue + red sets, much less once runtime tinting lands.
+
 ## The Siege Workshop (user, 2026-10-17)
 
 A Castle Age (III) building that trains **rams, mangonels and springalds**. It gives a Castle Age army a way to crack castles, towers and walls, and a way to punish packed formations (schiltrons, archer blobs).
