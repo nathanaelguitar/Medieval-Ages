@@ -54,7 +54,7 @@ A stone fortress. It is the Castle Age's only new building, and it does three jo
 
 - **Range** is 8 tiles, above the Longbowman's 7.5, so English longbows cannot outrange a castle. The answer is the Siege Workshop's ram (below). Mangonels and springalds (range 7) are outranged by the castle too; only an Imperial Age trebuchet outranges it.
 - **5×5, not 4×4:** the mockup shows why. At 4×4 the castle reads smaller than the 2×2 Guard Tower next to it, because the tower is tall and the castle is wide. At 5×5 it reads as the biggest thing on the map.
-- **No Stable** *(superseded 2026-10-18: a Feudal Stable now trains every horseman, the knight included; see Light cavalry)*: knights came from the Castle. Pikemen come from the Barracks.
+- **No Stable** *(superseded 2026-10-18: a Castle Age Stable now trains every horseman, the knight included; see Light cavalry)*: knights came from the Castle. Pikemen come from the Barracks.
 
 **Sprite.** `art/source/castle_age/med_castle.png` is ready to drop in. Its manifest entry is `med_castle.json`: `fp_w` 768 at @2x, so the game scales it to any footprint. Install it like the other buildings: manifest entry `med_castle`, `BLDSPR.castle`, `DEFS.castle`, and `BLD.castle` (vector fallback colours).
 
@@ -119,16 +119,18 @@ The user's notes: England learned light cavalry from the Scots. Douglas and Rand
 
 | Unit | Age | Who | Look | Role (proposal) |
 |---|---|---|---|---|
-| **Hobelar** | Feudal (II) | every civ | a small pony; kettle hat or bascinet, padded aketon (sometimes with mail), light spear, sword | cheap, fast, little gold: scouting, raiding villagers, killing archers caught in the open and siege engines; loses to pikemen, men-at-arms and knights |
+| **Hobelar** | Castle (III) | every civ | a small pony; kettle hat or bascinet, padded aketon (sometimes with mail), light spear, sword | cheap, fast, little gold: scouting, raiding villagers, killing archers caught in the open and siege engines; loses to pikemen, men-at-arms and knights |
 | **Mounted Archer** | Castle (III) | England | a longbowman in the Longbowman look (red surcoat, three lions) on a hackney | rides fast, **dismounts to shoot** (as English mounted archers really did), remounts to move: strong vs infantry and pikes, caught by hobelars and knights while dismounted |
 | **Mounted Crossbowman** | Castle (III) | every other civ (automatic, like the Crossbowman) | a crossbowman on a hackney | the same mobility with the crossbow's harder, slower shot; shoots from the saddle (Castilian, Italian and French practice), which makes him weaker per shot but able to kite |
+
+**No cavalry before the Castle Age (user, 2026-10-18).** The Feudal Age is foot only; every horseman, the hobelar included, unlocks with the Castle Age and the Stable.
 
 **Fit with the counter loop** (archer > men-at-arms > pikeman > knight > archer): the hobelar is the cheap answer to archers and siege that doesn't cost a knight's gold, and pikes stop him as they stop all horsemen (brace applies). Mounted archers and crossbowmen are archers on horses: they beat infantry, and both kinds of cavalry run them down.
 
 **Scotland's angle (proposal):** the Scots invented the trick, so Scottish hobelars could be cheaper or faster (e.g. -25% cost, or +10% speed folded into the existing Scottish speed bonus). The campaign has a place for them too: Douglas's raiders.
 
 **Decided (user, 2026-10-18):**
-1. **A new Stable** (Feudal Age) trains every horseman: hobelars, mounted archers / crossbowmen, and the knight, which **moves from the Castle to the Stable** (this replaces the 2026-10-17 "No Stable" call). The Castle keeps the unique things: trebuchets and Warwolf in Imperial.
+1. **A new Stable** (Castle Age; user, 2026-10-18: "you don't get cav until castle age") trains every horseman: hobelars, mounted archers / crossbowmen, and the knight, which **moves from the Castle to the Stable** (this replaces the 2026-10-17 "No Stable" call). The Castle keeps the unique things: trebuchets and Warwolf in Imperial.
 2. **Separate units:** hobelars stay the cheap raiders all game, and mounted archers / crossbowmen are trained alongside them (not an upgrade).
 
 **Sprites:** a second horse body, a small shaggy pony rather than the knight's destrier (Codex horse sheet → TRELLIS → `rig_quadruped.py` with the knight's trot/gallop), plus two light riders on the knight's seat rig. The mounted archer also needs a dismount/remount clip, or a cheat: the rider swaps to the foot Longbowman sprite with the pony standing beside him. About 8-10 MB per unit as blue + red sets, much less once runtime tinting lands.
