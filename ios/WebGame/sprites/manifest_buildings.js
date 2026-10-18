@@ -1,4 +1,5 @@
 /* Medieval buildings: art/pipeline/buildings_from_images.py (sprites2x) */
+/* med_castle_red pruned by make_team_masks.py: tinted at runtime */
 window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {}, {
  "med_barracks": {
   "file": "med_barracks.png",
@@ -10,20 +11,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
   "w": 600
  },
  "med_castle": {
-   "file": "med_castle.png",
-   "fp_cx": 388.25,
-   "fp_cy": 400.52,
-   "fp_w": 768.0,
-   "h": 681,
-   "w": 775
- },
- "med_castle_red": {
-   "file": "med_castle_red.png",
-   "fp_cx": 388.25,
-   "fp_cy": 400.52,
-   "fp_w": 768.0,
-   "h": 681,
-   "w": 775
+  "file": "med_castle.png",
+  "fp_cx": 388.25,
+  "fp_cy": 400.52,
+  "fp_w": 768.0,
+  "h": 681,
+  "w": 775
  },
  "med_farm": {
   "file": "med_farm.png",

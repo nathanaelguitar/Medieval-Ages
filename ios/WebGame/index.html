@@ -484,6 +484,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <script src="sprites/manifest_resources.js"></script>
 <script src="sprites/manifest_animal_boar.js"></script>
 <script src="sprites/manifest_animal_sheep.js"></script>
+<script src="sprites/manifest_masks.js"></script>
 <script>
 "use strict";
 /* ============ constants & helpers ============ */
@@ -2436,7 +2437,7 @@ function buildingSprite(b){
  if(!ART)return null;
  if(b.type==='house')return HOUSES[(b.tx*7+b.ty*13)%HOUSES.length];
  let k=BLDSPR[b.type];if(!k)return null;
- if(b.type==='castle'&&TEAM_COL[b.team]==='red'&&SPRM.med_castle_red)k='med_castle_red';   /* baked red flags until runtime tinting (Castle Age step 2) */
+ if(b.type==='castle'&&TEAM_COL[b.team]!=='blue'&&!(TINT_ON&&TMASK.med_castle)&&SPRM['med_castle_'+TEAM_COL[b.team]])k='med_castle_'+TEAM_COL[b.team];   /* baked flags only without a mask: drawBuilding tints them (bldTinted) */
  if(WALLS[b.type]&&wallAxis(b)==='y')return SPRM[k+'_b']?k+'_b':k;
  return SPRM[k]?k:null}
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
@@ -2477,14 +2478,109 @@ function dirIndex(a){const i=Math.round(a/(Math.PI/4));return(((1-i)%8)+8)%8}
 /* One baked frame of a directional unit: the image plus its manifest key, whose footprint centre
    anchors it on the ground (attack and death cells are larger than idle/walk, so the cell bottom
    is not the feet). One-shot clips (death) clamp on their last frame. */
-function dirFrame(set,team,clip,d,ph){return clipFrame(`${set}_${TEAM_COL[team]||'blue'}_${clip}_d${d}`,ph)}
+function dirFrame(set,team,clip,d,ph){
+ const t=teamAnim(set,team,clip,d);if(!t)return null;
+ const f=clipFrame(t.k,ph);return f&&t.mc?tintedFrame(f,t):f}
 function clipFrame(k,ph){
  const a=ANIM[k];
  if(!a)return null;
  if(!a.frames)a.frames=a.keys.map(key=>{if(!SPR[key]){const im=new Image();im.src='sprites/'+(SPRM[key]?SPRM[key][0]:key+'.png');SPR[key]=im}return SPR[key]});
  if(!a.frames.length||!a.frames.every(f=>f.complete&&f.naturalWidth))return null;
  const n=a.frames.length,i=a.loop?((ph%n)+n)%n:Math.max(0,Math.min(n-1,ph));
- return{img:a.frames[i],key:a.keys[i]}}
+ return{img:a.frames[i],key:a.keys[i],i}}
+/* Runtime team colour (Castle Age step 2). Only the blue sets ship. Any other team colour is the
+   blue frame plus a small patch over its team cloth, made once per frame and colour from
+   sprites/masks/ (art/pipeline/make_team_masks.py) and kept in an LRU. No getImageData: file://
+   taints every canvas on the phone. The patch is the frame's cloth box, (1) drawn 4x so its edge is
+   opaque, (2) filled grey with 'color' (grey at its own luminance), (3) filled with the colour's
+   fill with 'overlay' (2*L*fill: the cloth keeps its own shading), (4) cut to the mask
+   ('source-in') and to the sprite ('destination-in'). Blue costs nothing; a set without masks
+   falls back to its baked <set>_<colour>_ frames when those exist. ?tint=0 forces the baked sets. */
+const TMASK=window.PE_TEAM_MASKS||{};
+const TINT_ON=!/[?&]tint=0\b/.test(location.search);
+const TINT_FILL={red:'#e04a4a'};    /* fill for a set without its own fitted one (manifest tint[colour]) */
+const TINT_CAP=32e6;                /* bytes of patch pixels kept (LRU): every red frame of today's units is ~24 MB */
+const TINT_BUDGET=3;                /* ms of tinting per rendered frame; past it a unit holds its last frame */
+const TPATCH=new Map(),TMASKI={},TANIM=new Map(),TQ=[],TQK=new Set();
+const TSTAT={tints:0,ms:0,peak:0,bytes:0,evicted:0};
+let TSO=null,tbT=0,tbMs=0;
+function teamAnim(set,team,clip,d){
+ const col=TEAM_COL[team]||'blue',ck=set+'|'+col+'|'+clip+'|'+d;
+ let r=TANIM.get(ck);if(r)return r;
+ const own=`${set}_${col}_${clip}_d${d}`,base=`${set}_blue_${clip}_d${d}`,m=TMASK[set];
+ const mc=col!=='blue'&&TINT_ON&&m&&m.clips&&m.clips[`${clip}_d${d}`];
+ r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,hex:(m.tint&&m.tint[col])||TINT_FILL[col]||col}:ANIM[own]?{k:own,a:ANIM[own],mc:null}:null;
+ if(r)TANIM.set(ck,r);return r}
+function maskImg(file){let i=TMASKI[file];if(!i){i=new Image();i.src='sprites/'+file;TMASKI[file]=i}return i.complete&&i.naturalWidth?i:null}
+function makePatch(img,bb,mi,hex,cut=true){
+ const t0=performance.now(),fx=bb[0],fy=bb[1],w=bb[2],h=bb[3];
+ if(!TSO)TSO=document.createElement('canvas');
+ if(TSO.width<w||TSO.height<h){TSO.width=Math.max(TSO.width,w);TSO.height=Math.max(TSO.height,h)}
+ const o=TSO.getContext('2d');
+ o.globalCompositeOperation='source-over';o.clearRect(0,0,w,h);
+ for(let n=0;n<4;n++)o.drawImage(img,fx,fy,w,h,0,0,w,h);
+ o.globalCompositeOperation='color';o.fillStyle='#808080';o.fillRect(0,0,w,h);
+ o.globalCompositeOperation='overlay';o.fillStyle=hex;o.fillRect(0,0,w,h);
+ o.globalCompositeOperation='source-over';
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');
+ g.drawImage(mi,bb[4],0,w,h,0,0,w,h);
+ g.globalCompositeOperation='source-in';g.drawImage(TSO,0,0,w,h,0,0,w,h);
+ if(cut){g.globalCompositeOperation='destination-in';g.drawImage(img,fx,fy,w,h,0,0,w,h)}   /* a building's copy is cut by source-atop instead */
+ g.globalCompositeOperation='source-over';
+ const ms=performance.now()-t0;TSTAT.tints++;TSTAT.ms+=ms;TSTAT.peak=Math.max(TSTAT.peak,ms);tbMs+=ms;
+ return c}
+function keepPatch(pk,v,bytes){
+ v.bytes=bytes;TPATCH.set(pk,v);TSTAT.bytes+=bytes;
+ for(const[k,o]of TPATCH){if(TSTAT.bytes<=TINT_CAP)break;
+  TPATCH.delete(k);TSTAT.bytes-=o.bytes;TSTAT.evicted++;if(o.p){o.p.width=o.p.height=0}}}
+function tintBudget(){const n=performance.now();if(n-tbT>12){tbT=n;tbMs=0}return tbMs<TINT_BUDGET}
+/* A tinted frame: the base frame plus its patch (p, at box pb). A frame with no cloth is the base. */
+function tintedFrame(f,t){
+ const bb=t.mc.bb[f.i];if(!bb||!bb[2])return f;
+ const pk=f.key+'|'+t.hex;let v=TPATCH.get(pk);
+ if(v){TPATCH.delete(pk);TPATCH.set(pk,v);return v}
+ const mi=maskImg(t.mc.file);if(!mi||!tintBudget())return null;   /* the unit holds its last frame meanwhile */
+ v={img:f.img,key:f.key,i:f.i,p:makePatch(f.img,bb,mi,t.hex),pb:bb};
+ keepPatch(pk,v,bb[2]*bb[3]*4);
+ queueTint(t);   /* the rest of this clip follows in the background */
+ return v}
+/* Background tinting: whole clips, a few ms per tick, so a new red unit or a turn never waits. */
+function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
+(function tintTick(){
+ const t0=performance.now();let idle=0;
+ while(TQ.length&&performance.now()-t0<TINT_BUDGET){
+  const t=TQ[0],a=t.a;
+  if(!a.frames)clipFrame(t.k,0);
+  const mi=maskImg(t.mc.file);
+  if(!mi||!a.frames||!a.frames.every(f=>f.complete&&f.naturalWidth)){TQ.push(TQ.shift());if(++idle>=TQ.length)break;continue}   /* still decoding */
+  idle=0;
+  let done=true;
+  for(let i=0;i<a.keys.length;i++){const bb=t.mc.bb[i];if(!bb||!bb[2])continue;
+   const pk=a.keys[i]+'|'+t.hex;if(TPATCH.has(pk))continue;
+   keepPatch(pk,{img:a.frames[i],key:a.keys[i],i,p:makePatch(a.frames[i],bb,mi,t.hex),pb:bb},bb[2]*bb[3]*4);
+   if(performance.now()-t0>=TINT_BUDGET){done=false;break}}
+  if(done){TQ.shift();TQK.delete(t)}}
+ setTimeout(tintTick,TQ.length?30:250)})();
+/* Pre-warm: idle and walk of every masked unit set in red, idle first, while the title is up. */
+setTimeout(()=>{if(!TINT_ON)return;
+ for(const c of ['idle','walk'])for(const set in TMASK){const m=TMASK[set];if(!m.clips)continue;
+  for(let d=0;d<8;d++){const mc=m.clips[`${c}_d${d}`],k=`${set}_blue_${c}_d${d}`;
+   if(mc&&ANIM[k])queueTint({k,a:ANIM[k],mc,hex:(m.tint&&m.tint.red)||TINT_FILL.red})}}},600);
+/* Buildings (the castle's flags): a whole tinted copy of the sprite, the patch laid on 'source-atop'
+   so the flags' soft cut-out edges keep exactly their alpha. Drawn in place of the base. */
+function bldTinted(key,team){
+ const col=TEAM_COL[team]||'blue',m=TMASK[key];if(col==='blue'||!TINT_ON||!m||!m.bb)return null;
+ const hex=(m.tint&&m.tint[col])||TINT_FILL[col]||col,pk=key+'|'+hex;let v=TPATCH.get(pk);
+ if(v){TPATCH.delete(pk);TPATCH.set(pk,v);return v.p}
+ const img=spr(key),mi=maskImg(m.file);if(!img||!mi)return null;
+ const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');
+ g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.drawImage(makePatch(img,m.bb,mi,hex,false),m.bb[0],m.bb[1]);
+ g.globalCompositeOperation='source-over';
+ keepPatch(pk,{p:c},c.width*c.height*4);return c}
+window.PE_TINT={stats:()=>({patches:TPATCH.size,mb:+(TSTAT.bytes/1e6).toFixed(2),tints:TSTAT.tints,
+ avgMs:TSTAT.tints?+(TSTAT.ms/TSTAT.tints).toFixed(3):0,peakMs:+TSTAT.peak.toFixed(2),totalMs:+TSTAT.ms.toFixed(1),
+ queued:TQ.length,evicted:TSTAT.evicted,on:TINT_ON})};
 const PRELOADED=new Set();
 /* Warm the walk and idle facings of every unit set while the intro film and title screen are up,
    a few at a time so the page stays responsive; turning in the first battle then never waits.
@@ -2499,7 +2595,7 @@ function dirSprite(u){
  {const pk=set+u.team;if(!PRELOADED.has(pk)){PRELOADED.add(pk);for(const c of ['idle','walk'])for(let k=0;k<8;k++)dirFrame(set,u.team,c,k,0)}}
  trackHeading(u);
  const d=dirIndex(u.hd),def=DEFS[u.type],tc=TEAM_COL[u.team]||'blue';
- const has=c=>ANIM[`${set}_${tc}_${c}_d${d}`];
+ const has=c=>{const t=teamAnim(set,u.team,c,d);return t&&t.a};
  let f=null;
  /* Fighting: the attack clip (villagers swing their axe), phased off the last blow (u.fire) so the
     clip's impact_frame -- the blade landing, the arrow leaving the string -- shows exactly when
@@ -2529,9 +2625,16 @@ function dirSprite(u){
 /* Directional sprites are baked at a fixed 2x scale; 144px idle cells draw 35.75px tall
    (1.25x the original 28.6, so units read clearly next to the buildings). */
 const DIR_K=35.75/144;
+let TFADE=null;
 function drawDirFrame(f,sx,sy,s=1){
- const m=SPRM[f.key],cx=m?m[2]:f.img.width/2,cy=m?m[3]:f.img.height,K=DIR_K*s;
- ctx.drawImage(f.img,sx-cx*K,sy-cy*K,f.img.width*K,f.img.height*K)}
+ const m=SPRM[f.key],cx=m?m[2]:f.img.width/2,cy=m?m[3]:f.img.height,K=DIR_K*s,x=sx-cx*K,y=sy-cy*K;
+ if(f.p&&ctx.globalAlpha<1){   /* fading: compose first, or the blue under the patch would show through */
+  const w=f.img.width,h=f.img.height;if(!TFADE)TFADE=document.createElement('canvas');
+  if(TFADE.width<w||TFADE.height<h){TFADE.width=Math.max(TFADE.width,w);TFADE.height=Math.max(TFADE.height,h)}
+  const g=TFADE.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(f.img,0,0);g.drawImage(f.p,f.pb[0],f.pb[1]);
+  ctx.drawImage(TFADE,0,0,w,h,x,y,w*K,h*K);return}
+ ctx.drawImage(f.img,x,y,f.img.width*K,f.img.height*K);
+ if(f.p)ctx.drawImage(f.p,x+f.pb[0]*K,y+f.pb[1]*K,f.pb[2]*K,f.pb[3]*K)}
 /* The fallen: a directional unit that dies leaves a body that plays its death clip on top of its
    blood pool, holds the last frame, then fades out. */
 let corpses=[];
@@ -2543,8 +2646,8 @@ function addCorpse(u){
  if(corpses.length>40)corpses.shift()}
 function drawCorpse(c){
  const set=c.set,d=dirIndex(c.hd),age=time-c.born;
- const a=ANIM[`${set}_${TEAM_COL[c.team]||'blue'}_death_d${d}`];if(!a)return;
- const f=dirFrame(set,c.team,'death',d,Math.floor(age*a.fps));if(!f)return;
+ const ta=teamAnim(set,c.team,'death',d),a=ta&&ta.a;if(!a)return;
+ let f=dirFrame(set,c.team,'death',d,Math.floor(age*a.fps));if(f)c._f=f;else f=c._f;if(!f)return;   /* hold while a tint waits */
  const[sx,sy]=w2s(c.x,c.y);
  ctx.globalAlpha=age>CORPSE_LIFE-4?Math.max(0,(CORPSE_LIFE-age)/4):1;
  drawDirFrame(f,sx,sy);ctx.globalAlpha=1}
@@ -3051,7 +3154,7 @@ function drawBuilding(b,ghost){
     the information the player needs. Scaling the model's projected ground footprint onto this
     building's tile diamond keeps every structure on the grid and preserves scale between types. */
  const bs=ghost&&b.type!=='gate'?null:buildingSprite(b);   /* a gate ghost shows its sprite: which way it faces is the point */
- const bimg=bs?spr(bs):null;
+ const bimg=bs?(b.type==='castle'&&!ghost&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags tinted */
  if(bimg){
   const bm=SPRM[bs],kk=(s*TW)/bm[1];
   const[ccx,ccy]=w2s(b.cx,b.cy);

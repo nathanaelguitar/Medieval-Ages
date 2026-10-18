@@ -15,7 +15,9 @@ phone. Only the frame's cloth box is tinted, into a small patch drawn over the b
   3. the team fill c with 'overlay': on a grey backdrop overlay is 2*L*c below L = .5 and a screen
      above it, so the cloth comes out proportional to its own shading;
   4. the mask, then that box 'source-in' (the patch takes the mask's alpha), then the base
-     'destination-in' (never more coverage than the sprite has).
+     'destination-in'. Unit masks cover only opaque pixels, so the patch drawn over the frame adds
+     no coverage; a building (the castle's soft-edged flags) instead gets a whole tinted copy, the
+     patch laid on the base 'source-atop' (alpha exactly the base's).
 Verified in WebKit (Playwright, Linux) and Chromium against a file:// page: identical to the
 formulas simulated here to ~1/255, alpha exact, no exceptions with tainted canvases.
 A plain 'color' blend (the first plan) cannot match the baked red: it gives every cloth pixel the
@@ -127,11 +129,14 @@ def tint(base, mask, rgb, mode="overlay"):
 
 
 def bbox(q):
-    """[x, y, w, h] of the non-zero mask, or None."""
+    """[x, y, w, h] of the non-zero mask grown by 1px (inside the frame), or None. The empty rim
+    keeps the scaled patch's filtering from smearing its edge texels."""
     ys, xs = np.nonzero(q)
     if not len(ys):
         return None
-    return [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+    x0, y0 = max(int(xs.min()) - 1, 0), max(int(ys.min()) - 1, 0)
+    x1, y1 = min(int(xs.max()) + 2, q.shape[1]), min(int(ys.max()) + 2, q.shape[0])
+    return [x0, y0, x1 - x0, y1 - y0]
 
 
 def pack(qs):
@@ -183,7 +188,7 @@ def box3(x):
                for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
 
 
-def gate_mask(blue, red, lo, hi, dirs):
+def gate_mask(blue, red, lo, hi, dirs, opaque=True):
     """Where the cloth may be (0..1): the chroma moved the set's cloth way (median blue -> median
     red in a*b*) and the red pixel has the red cloth's hue. Cycles noise and specular glints move
     chroma in random directions and stay out."""
@@ -203,10 +208,11 @@ def gate_mask(blue, red, lo, hi, dirs):
     cb = (A @ dirs[2]) / np.maximum(na, 1e-6)
     g = np.maximum(g, np.clip((na - 18) / 8, 0, 1) * np.clip((cb - 0.8) / 0.1, 0, 1))
     g = np.minimum(g, np.clip(box3(g) * 2.2, 0, 1))      # lone pixels out
-    # The runtime tints an opaque copy and puts it back source-atop, so alpha stays exact; nearly
-    # transparent pixels carry too little colour to judge.
+    # Units: a patch drawn over the frame would add coverage on a part-transparent edge pixel, so
+    # only (near-)opaque pixels are cloth (the untinted rim is sub-pixel on screen). Buildings are
+    # tinted as a whole sprite copy (source-atop, exact alpha), so their soft cut-out edges count.
     a = np.minimum(blue[..., 3], red[..., 3])
-    return g * np.clip((a - 0.08) / 0.2, 0, 1)
+    return g * (np.clip((a - 0.85) / 0.13, 0, 1) if opaque else np.clip((a - 0.08) / 0.2, 0, 1))
 
 
 def strong_samples(fb, fr, dirs, rng, n=150):
@@ -229,12 +235,12 @@ def frame_err(fb, fr, q, rgb):
     return f(t), f(fb[..., :3])
 
 
-def derive_mask(blue, red, lo, hi, dirs):
+def derive_mask(blue, red, lo, hi, dirs, opaque=True):
     """Team-cloth mask (0..1) from aligned blue/red RGBA frames (0..1).
     (A per-pixel least-squares mask level was tried: it gave partial tints mid-cloth wherever the
     red bake is darker than the blue, and a half-tinted blue reads purple. Full tint on certain
     cloth, soft only at its edge, looks right.)"""
-    return gate_mask(blue, red, lo, hi, dirs)
+    return gate_mask(blue, red, lo, hi, dirs, opaque)
 
 
 def quantize(m):
@@ -416,7 +422,17 @@ def do_building(key, a):
     dirs = cloth_dirs([(fb, fr)])
     b_, r_ = strong_samples(fb, fr, dirs, np.random.default_rng(1), 40000)
     col, e_o, colc = fit_report(key, b_, r_, a.ref)
-    m = derive_mask(fb, fr, a.lo, a.hi, dirs)
+    m = derive_mask(fb, fr, a.lo, a.hi, dirs, opaque=False)
+    # A cut-out building's soft edge (the flags' rim) is mixed with the background in the red image
+    # and fails the red-side tests; next to the cloth, the base's own cloth hue decides.
+    A = lab_ab(fb[..., :3])
+    na = np.linalg.norm(A, axis=-1)
+    cb = (A @ dirs[2]) / np.maximum(na, 1e-6)
+    near = m > 0.5
+    for _ in range(3):
+        near = box3(near.astype(np.float32)) > 0
+    hue = np.clip((na - 6) / 6, 0, 1) * np.clip((cb - 0.6) / 0.2, 0, 1) * np.clip(fb[..., 3] / 0.1, 0, 1)
+    m = np.maximum(m, near * hue)
     out = SPRITES / "masks" / f"{key}.png"
     q = quantize(m)
     strip, boxes = pack([q])
