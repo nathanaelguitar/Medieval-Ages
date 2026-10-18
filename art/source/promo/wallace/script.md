@@ -59,7 +59,7 @@ gold lions) at Falkirk, where the king was present.
 | 12 | black, a bell (the execution is never shown) | | l10 |
 | 13 | the royal banner of Scotland raised over Bannockburn (s_banner, reused from the Bannockburn short) | FastH3 | l11 |
 | 14 | gameplay, the Stirling Bridge mission as Scotland (local HEAD build 294969b6, `index.html#camp=1sco`): the English vanguard under Cressingham crossing the bridge (clips/bridge.mp4), then Wallace (the gold-ringed, named hero) leading his men toward the bridgehead, cut before contact (clips/charge.mp4, first 1.6 s only: hit numbers and arrows start at ~1.8 s) | gameplay | l12 |
-| 15 | end card: MEDIEVAL AGES, Play free in your browser · nathanaelguitar.github.io/Medieval-Ages, iPhone beta on TestFlight, Campaign coming soon, the Victors & Conquerors crest | text | |
+| 15 | end card: MEDIEVAL AGES, Play free in your browser · medieval-ages.pages.dev, iPhone beta on TestFlight, Campaign coming soon, the Victors & Conquerors crest | text | |
 
 ## Pipeline
 

@@ -276,9 +276,11 @@ Two items to fix before submission (see launch_checklist.md):
 
 | Field | Required | Suggested value | Status |
 |---|---|---|---|
-| Privacy Policy URL | yes | https://nathanaelguitar.github.io/Medieval-Ages/privacy.html | **404 today**: publish `site/privacy.html` to the `gh-pages` branch |
-| Support URL | yes | https://nathanaelguitar.github.io/Medieval-Ages/support.html | **404 today**: publish `site/support.html`. Apple: it "must lead to actual contact information" |
-| Marketing URL | no | https://nathanaelguitar.github.io/Medieval-Ages/ | live (it is the playable web build) |
+| Privacy Policy URL | yes | https://medieval-ages.pages.dev/privacy | **404 today**: publish `site/privacy.html` to the `gh-pages` branch |
+| Support URL | yes | https://medieval-ages.pages.dev/support | **404 today**: publish `site/support.html`. Apple: it "must lead to actual contact information" |
+| Marketing URL | no | https://medieval-ages.pages.dev/ | live (it is the playable web build) |
+
+> **Site move (2026-10-18):** the site moved to https://medieval-ages.pages.dev (Cloudflare Pages). Version 1.0 was submitted with the old github.io URLs, which now redirect to the new ones. Switch the Privacy, Support and Marketing URLs in App Store Connect to pages.dev after approval; Support is version-level and locked while in review.
 
 Note: the Pages root is the game itself, so the Marketing URL drops people straight into play. That's
 a strong demo, but there is no "Download on the App Store" badge there yet (see launch_checklist.md).

@@ -21,7 +21,7 @@ but doesn't implement them.
 2. **[code] Privacy policy reachable inside the app.** Guideline 5.1.1(i) requires the privacy
    policy link "within the app in an easily accessible manner". Add a "Privacy" link to the pause
    menu (`#pmMain` in `ios/WebGame/index.html`). In the iOS build it should open
-   https://nathanaelguitar.github.io/Medieval-Ages/privacy.html in Safari through a native message
+   https://medieval-ages.pages.dev/privacy in Safari through a native message
    handler, because the web view only loads the bundled page.
 3. **Publish the privacy and support pages.** Drafts: `site/privacy.html`, `site/support.html`.
    Copy them to the `gh-pages` branch (via `web/deploy_pages.sh` or by hand). Both URLs return 404
