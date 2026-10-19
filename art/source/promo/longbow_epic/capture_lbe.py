@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""../capture.py with this Short's scenes (scenes_lbe.py) and the civs set before the page loads (the picker's own
+keys: Franceis vs England, as ../hyw/capture_hyw.py). Usage as capture.py."""
+import os, runpy, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); PROMO = os.path.dirname(HERE)
+sys.path.insert(0, HERE); sys.path.insert(0, PROMO)
+import capture_init
+capture_init.INIT += "\nlocalStorage.setItem('pe_civ','fra'); localStorage.setItem('pe_foe','eng'); localStorage.setItem('pe_side','0');\n"
+import scenes_lbe  # noqa: F401  (registers the scenes)
+runpy.run_path(os.path.join(PROMO, "capture.py"), run_name="__main__")

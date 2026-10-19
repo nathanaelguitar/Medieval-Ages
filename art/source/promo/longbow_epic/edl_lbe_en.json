@@ -1,0 +1,465 @@
+{
+ "amb_db": -90,
+ "crf": 18,
+ "music": {
+  "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/en/work/bed.wav",
+  "start": 0,
+  "db": 5.1,
+  "fade_in": 0.02,
+  "fade_out": 0.05,
+  "tail": 0.0
+ },
+ "shots": [
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/x_sky.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 3.8
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/c_ridge.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.9,
+   "dur": 4.8
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/c_genoese.mp4",
+   "in": 0.3,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.9,
+   "dur": 2.1667
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/c_charge.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 5.8667
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/x_sky.mp4",
+   "in": 2.4,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 2.1333
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/hyw/gen/f_john.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 4.2667
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/a_stakes.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.9,
+   "dur": 6.4
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/clips/break_9x16.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.7,
+   "z0": 1.0,
+   "z1": 1.05,
+   "dur": 1.0667
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/a_storm.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 6.4333
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/a_legend.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "amb": -90,
+   "speed": 0.85,
+   "dur": 2.6667
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/clips/lbe_line.mp4",
+   "in": 1.0,
+   "grade": "game",
+   "amb": -90,
+   "speed": 0.9,
+   "dur": 2.1333
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/clips/lbe_break.mp4",
+   "in": 2.6,
+   "grade": "game",
+   "amb": -90,
+   "speed": 0.8,
+   "dur": 2.1333
+  },
+  {
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/clips/lbe_wide.mp4",
+   "in": 3.5,
+   "grade": "game",
+   "amb": -90,
+   "speed": 0.8,
+   "dur": 1.6
+  },
+  {
+   "title": {
+    "bg": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/end_bg.jpg",
+    "text": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/end_text.png",
+    "soon": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/end_cta.png",
+    "dur": 5.333,
+    "text_at": 0.5,
+    "soon_at": 1.3
+   },
+   "xf": 0.4,
+   "xfk": "fadeblack"
+  }
+ ],
+ "overlays": [
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/hook_1.png",
+   "at": 0.1,
+   "dur": 1.719,
+   "fade": 0
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/hook_2.png",
+   "at": 1.819,
+   "dur": 1.931,
+   "fade": 0
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/place_crecy.png",
+   "at": 3.81,
+   "dur": 2.48,
+   "fade": 0.1
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/tag_crecy.png",
+   "at": 3.81,
+   "dur": 6.907,
+   "fade": 0.1
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/place_poitiers.png",
+   "at": 16.838,
+   "dur": 1.929,
+   "fade": 0.1
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/tag_poitiers.png",
+   "at": 16.733,
+   "dur": 6.25,
+   "fade": 0.1
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/place_agincourt.png",
+   "at": 23.033,
+   "dur": 2.668,
+   "fade": 0.1
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/tag_agincourt.png",
+   "at": 23.133,
+   "dur": 13.75,
+   "fade": 0.1
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/tag_gameplay.png",
+   "at": 39.6,
+   "dur": 5.867,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l2a.png",
+   "at": 6.24,
+   "dur": 2.055,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l2b.png",
+   "at": 8.6,
+   "dur": 2.167,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l3.png",
+   "at": 10.976,
+   "dur": 5.657,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l4b.png",
+   "at": 19.03,
+   "dur": 3.736,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l6.png",
+   "at": 25.701,
+   "dur": 4.551,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l7a.png",
+   "at": 30.5,
+   "dur": 1.799,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l7b.png",
+   "at": 32.359,
+   "dur": 2.29,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l8a.png",
+   "at": 34.709,
+   "dur": 1.96,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l8b.png",
+   "at": 36.933,
+   "dur": 2.357,
+   "fade": 0.08
+  },
+  {
+   "png": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/text_en/sub_l9.png",
+   "at": 39.6,
+   "dur": 5.056,
+   "fade": 0.08
+  }
+ ],
+ "sfx": [
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 0.0,
+   "db": -14.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 0.12,
+   "db": -0.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 0.75,
+   "db": -4.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 1.849,
+   "db": -4.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 3.81,
+   "db": 0.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 4.06,
+   "db": -2.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 3.91,
+   "db": -9.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 8.7,
+   "db": -3.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/sword_draw.wav",
+   "at": 9.1,
+   "db": -14.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/hooves_gallop.wav",
+   "at": 10.767,
+   "db": -3.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/hooves.wav",
+   "at": 10.967,
+   "db": -6.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 11.367,
+   "db": -4.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 13.567,
+   "db": -6.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 16.733,
+   "db": -3.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 18.767,
+   "db": -13.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/sword_draw.wav",
+   "at": 19.167,
+   "db": -12.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/rain_heavy.wav",
+   "at": 23.033,
+   "db": -10.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 23.033,
+   "db": -17.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 28.833,
+   "db": -4.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/hooves_gallop.wav",
+   "at": 29.433,
+   "db": -4.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/anvil.wav",
+   "at": 29.683,
+   "db": -16.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 29.933,
+   "db": -6.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/rain_heavy.wav",
+   "at": 30.5,
+   "db": -10.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 30.7,
+   "db": -2.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 32.7,
+   "db": -5.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/wind_cold.wav",
+   "at": 36.933,
+   "db": -13.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 37.533,
+   "db": -11.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 39.7,
+   "db": -6.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/hooves_gallop.wav",
+   "at": 39.9,
+   "db": -10.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/voice_fr/game/soldier_fr_attack_1.wav",
+   "at": 41.833,
+   "db": -2.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/revenge/hooves_gallop.wav",
+   "at": 41.733,
+   "db": -7.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 42.133,
+   "db": -6.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 44.067,
+   "db": -7.9
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l0.wav",
+   "at": 0.35,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l1.wav",
+   "at": 3.91,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l2.wav",
+   "at": 6.34,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l3.wav",
+   "at": 11.076,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l4.wav",
+   "at": 16.938,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l5.wav",
+   "at": 22.966,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l6.wav",
+   "at": 25.801,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l7.wav",
+   "at": 30.412,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l8.wav",
+   "at": 34.809,
+   "db": 4.1
+  },
+  {
+   "path": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/vox_en/pick/l9.wav",
+   "at": 39.54,
+   "db": 4.1
+  }
+ ]
+}
