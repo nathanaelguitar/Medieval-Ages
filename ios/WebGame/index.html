@@ -565,16 +565,17 @@ const DEFS={
     charge: the first blow after riding 2+ tiles adds +14 once, then 20 s to recharge (damage(), u.runD, CHARGE_CD). A mail knight (user, 2026-10-17); in an Imperial Age (IV)
     knights would upgrade to Chevaliers, named by age the way CIV/uname make England's archers Longbowmen (a knightName:[...]
     row), with their own sprite set (e.g. chevalier_<team>_...) picked in dirSet(); the Franks' top tier would be the Gendarme. Looks by century: knight 12th, chevalier 13th, gendarme 14th (docs/CASTLE_AGE.md). */
- mxbow:{name:'Mounted Crossbowman',hp:70,atk:9,rng:4,cdr:2.0,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* every civ but England
-    (CIV mshoot), Castle Age, the Stable (docs/CASTLE_AGE.md "Light cavalry"): the crossbow's punch (9, x3 vs men-at-arms as an archer's) and its
-    2.0 s span, range 5 in the Castle Age (base 4, +1 an age in urng()), shot from the saddle, so no delay before the first bolt; while he spans he
+ mxbow:{name:'Mounted Crossbowman',hp:70,atk:6,rng:4,cdr:1.5,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* every civ but England
+    (CIV mshoot), Castle Age, the Stable (docs/CASTLE_AGE.md "Light cavalry"): the archer line (ARCH), so the civ's archer attack and reload
+    make it the crossbow's punch and span (6+3 = 9, x3 vs men-at-arms as an archer's; 1.5+0.5 = 2.0 s); range 5 in the Castle Age (base 4, +1 an
+    age in urng()), 1.5 short of the foot Crossbowman, shot from the saddle, so no delay before the first bolt; while he spans he
     rides away from foot closing within `kite` tiles (combat()) and turns to shoot again.
     Archers on horses: they beat infantry; hobelars (x2) and knights run them down (4.3 and 3.4 vs 3.2); braced pikes take his saddle shots at
     x0.35 like any mounted blow. Its own set (manifest_mxbow.js, run_mounted_v1.sh): the hobelar's garron, a rider in
     a kettle hat, mail coif and dark padded jack with a team tabard, the foot crossbowman's shoot-and-span clip on the saddle. */
- mlong:{name:'Mounted Longbowman',hp:60,atk:6,rng:6.5,cdr:1.5,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,dismount:0.8,remount:0.6},   /* England
+ mlong:{name:'Mounted Longbowman',hp:60,atk:6,rng:5.5,cdr:1.5,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,dismount:0.8,remount:0.6},   /* England
     only (CIV mshoot), Castle Age, the Stable: a longbowman who rides to the fight and DISMOUNTS TO SHOOT, as English mounted archers did. In range
-    he gets down (u.dism: `dismount` s before the first arrow, combat()), then shoots with the Longbowman's range and rate (7.5 in the Castle Age: base 6.5, +1 an age in urng(); 1.5 s); to move he
+    he gets down (u.dism: `dismount` s before the first arrow, combat()), then shoots with the Longbowman's range and rate (the archer line, ARCH: 5.5 + England's archerRng 1 + 1 for the age = 7.5; 1.5 s); to move he
     gets back up first (`remount` s standing, remount()). Dismounted he is drawn as the foot Longbowman (the archer set, rideSet()) with his riderless
     pony beside him (drawPony, manifest_pony.js), his shots are a man's on foot (no brace), and that pause is when hobelars and knights catch him. */ house:{name:'House',hp:250,size:2,hh:26,t:10,cost:{w:30},pop:5},
  farm:{name:'Farm',hp:120,size:2,hh:9,t:12,cost:{w:60}},
@@ -638,8 +639,11 @@ CIV.eng.mshoot=['mlong','mlong'];CIV._all.mshoot=['mxbow','mxbow'];
 for(const r of CIV.fra.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5});
 function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
 /* attack and reload with the civ's archer line folded in (campaign heroes and leaders carry their own u.atk) */
-function uatk(u){return u.atk||DEFS[u.type].atk+(u.type==='archer'?civ(u.team,'archerAtk',0):0)}
-function ucdr(u){return DEFS[u.type].cdr+(u.type==='archer'?civ(u.team,'archerCdr',0):0)}
+/* ARCH: the archer line, whose shots take the civ's archer attack, reload and range (England's Longbowmen and Mounted Longbowmen,
+   everyone else's Crossbowmen and Mounted Crossbowmen) */
+const ARCH={archer:1,mxbow:1,mlong:1};
+function uatk(u){return u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):0)}
+function ucdr(u){return DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):0)}
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[type].name}
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
@@ -1474,7 +1478,7 @@ function uspd(u){const s=u.spd||DEFS[u.type].spd,m=civ(u.team,'infSpd',1);
    civ bonus on top (+1). Castle Age: Crossbowman 6.5, Longbowman 7.5. Imperial will add another +1 for all, and England's
    Castle tech "Yeomen" (the crown) a further +1. */
 function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return r;
- return r+(u.type==='archer'?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)}
+ return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
    and the stone leaves the sling 0.65 s after the arm starts to swing (u.tp, released in updUnit). The AI's
    trebuchets never chase a target out of range: they drop it and pick another. Auto-targeting ones re-pick
