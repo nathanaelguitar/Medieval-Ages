@@ -450,6 +450,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
    <label class="pmSlider"><span>Music</span><input type="range" id="pmVolMusic" min="0" max="100" step="1"></label>
    <button class="pmBtn" id="pmMusic">Music: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
+   <button class="pmBtn" id="pmFull" hidden>Full screen</button>
    <div class="pmRow">
     <a class="pmBtn pmLink" id="pmPrivacy" href="https://medieval-ages.pages.dev/privacy" target="_blank" rel="noopener">Privacy Policy</a>
     <a class="pmBtn pmLink" id="pmSupport" href="https://medieval-ages.pages.dev/support" target="_blank" rel="noopener">Support</a>
@@ -1991,6 +1992,7 @@ function tryPlace(wx,wy){
  pay(0,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
  const b=mkBuilding(0,placing.type,tx,ty,false);
+ if(!shiftHeld)bPage=null;   /* placed: the bar goes back to the villager's main page, not the Economic/Military one (Shift keeps it for more) */
  if(b.type==='gate'){if(placing.axis)b.axis=placing.axis;else if(gAx)b.axisHint=gAx}
  const vills=selUnits(0).filter(u=>u.type==='vill');
  /* A farm takes one villager, its future farmer. With a group selected, one tap lays out a farm
@@ -5064,6 +5066,14 @@ mm.addEventListener('pointerdown',()=>{T.mm=true});
 $('pli').addEventListener('click',()=>{T.idle=true});
 $('sword').addEventListener('pointerdown',()=>{if(selV().length)T.sword=true});
 /* Replay restarts the match (the steps teach a fresh village); the second tap confirms. */
+/* Full screen (web): in a browser window the mouse can't reach the top edge for edge-panning (the tab bar is in the
+   way), so the pause menu offers the Fullscreen API. Hidden where it isn't available (the iPhone app). */
+{const fb=$('pmFull'),de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,
+  cur=()=>document.fullscreenElement||document.webkitFullscreenElement,ex=()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ if(req&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){fb.hidden=false;
+  const lbl=()=>{fb.textContent=cur()?'Exit full screen':'Full screen'};lbl();
+  document.addEventListener('fullscreenchange',lbl);document.addEventListener('webkitfullscreenchange',lbl);
+  fb.addEventListener('click',()=>{try{cur()?ex():req.call(de)}catch(_){}sfx('sel')})}}
 $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
  if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Restart match & replay?';return}
  try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_level_next',level)}catch(_){}location.reload()});
