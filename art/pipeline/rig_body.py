@@ -108,7 +108,7 @@ def parse_args():
                     help="degrees to swing the rig's upper arms outward (default: measured from the mesh)")
     ap.add_argument("--sword", default="auto", help="'auto' builds a procedural sword; 'none' skips it; or a GLB path")
     # v1 archer/villagers: generic props. Fields separated by ';' (vectors use ','):
-    #   name=<kind or GLB path>  kind: bow, axe, pickaxe, hoe, hammer, basket, log, pike (grip=, radius=)
+    #   name=<kind or GLB path>  kind: bow, axe, pickaxe, hoe, hammer, basket, log, pike (grip=, radius=), lance, heater, crossbow (span=)
     #   bone=none                no bone: a static prop parented to the Rig object, placed at pos (world)
     #   bone=Biped_hand_R        clips=chop|carry (bake visibility; omit = every clip)
     #   at=chop:0.4              clip and phase the prop is placed at (default: base clip, frame 1)
@@ -741,6 +741,8 @@ def build_prop(kind, name, size=None, opts=None):
         bm.verts.ensure_lookup_table()
         for v in bm.verts[nv:]:
             v.co.z *= 0.55
+        if opts and opts.get("pennon") == "0":                                  # the hobelar's light spear: no flag
+            return _prop_object(name, bm, ["ash_lt", "steel_lt"])
         # pennon: a thin swallow-tailed flag in the local X-Y plane, hoist along the shaft below the head
         ph, pl = 0.62, 1.05                                                      # hoist (along Y), fly (along X)
         top = y1 - 0.15
@@ -777,6 +779,41 @@ def build_prop(kind, name, size=None, opts=None):
             bm.faces.new((cb, back[i], back[j])).material_index = 0
             bm.faces.new((front[j], back[j], back[i], front[i])).material_index = 1
         return _prop_object(name, bm, ["wood", "iron", "team"])
+    if kind == "crossbow":                   # crossbowman's crossbow (Castle Age): origin at the trigger grip,
+        # local +Y forward along the tiller to the prod and stirrup, +X across (the prod's span), +Z the top
+        # of the stock. Spanned string (the bolt is too small to read). Like the pike it is drawn a little
+        # larger than life (tiller ~1 m, prod ~0.9 m) so it reads at ~30 px; pale wood, pale steel prod
+        # (a fully metallic grey picks up the sky fill and reads blue).
+        L = size or 2.3                                                          # tiller length
+        y0 = -0.26 * L                                                           # butt end
+        yp = y0 + L - 0.12                                                       # prod line
+        span = float(opts.get("span", 1.0)) if opts else 1.0                     # half span of the prod
+        # tiller: a deeper butt tapering to the front, one box per section
+        _box(bm, 0, y0 + 0.24, -0.02, 0.13, 0.48, 0.22, 0)                        # butt
+        _box(bm, 0, (y0 + 0.48 + yp + 0.12) / 2, 0, 0.12, yp + 0.12 - (y0 + 0.48), 0.14, 0)
+        _box(bm, 0, -0.02, -0.12, 0.05, 0.36, 0.06, 1)                           # trigger lever under the grip
+        # prod: a flattened steel bow across X, its tips swept back toward the shooter (spanned)
+        n = 11
+        pts, radii = [], []
+        for i in range(n):
+            t = -1 + 2 * i / (n - 1)
+            pts.append(Vector((t * span, yp - 0.28 * t * t, 0.02)))
+            radii.append(0.075 - 0.035 * abs(t))
+        nv = len(bm.verts)
+        _tube(bm, pts, radii, 1, sides=6)
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts[nv:]:
+            v.co.z = 0.02 + (v.co.z - 0.02) * 0.6
+        # string: prod tips back to the nut
+        nut = Vector((0, yp - 0.62, 0.08))
+        for sx in (-1, 1):
+            _tube(bm, [Vector((sx * span, yp - 0.28, 0.02)), nut], [0.018, 0.018], 2, sides=4)
+        _box(bm, 0, nut.y, 0.08, 0.1, 0.08, 0.06, 1)                             # nut
+        # stirrup: an iron loop in front of the prod
+        loop = [Vector((-0.17, yp, 0)), Vector((-0.19, yp + 0.22, 0)), Vector((-0.1, yp + 0.34, 0)),
+                Vector((0.1, yp + 0.34, 0)), Vector((0.19, yp + 0.22, 0)), Vector((0.17, yp, 0))]
+        _tube(bm, loop, [0.035] * len(loop), 1, sides=5)
+        return _prop_object(name, bm, ["ash_lt", "steel_lt", "string"])
     if kind == "log":
         L = size or 1.6
         res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=0.2, radius2=0.18, depth=L)

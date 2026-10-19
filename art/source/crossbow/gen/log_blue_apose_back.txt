@@ -1,0 +1,724 @@
+OpenAI Codex v0.162.0
+--------
+workdir: /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+model: gpt-6-luna
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: max
+reasoning summaries: none
+session id: 01a151a1-d0aa-7bb2-bc73-298cbd459e00
+--------
+user
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the FRONT VIEW of this exact crossbowman (match his face, helmet, mail coif, gambeson, surcoat, belt, spanning hook, bolt quiver, gloves, hose and boots exactly; same proportions, same size in frame, same render). The SECOND is a POSE reference from another character, showing the camera direction for this view (use only its orientation; ignore its clothing, helmet, buckler and colours).
+
+SUBJECT: a 13th-century crossbowman, about 1250-1300, the same body proportions, build and height as the man in the attached reference. A simple ROUNDED STEEL SKULL CAP (cervelliere: a plain round iron helmet with NO brim, NO nasal, NO visor) worn over a MAIL COIF that covers the neck, chin and shoulders and frames the face; a long PADDED QUILTED GAMBESON in warm tan / ochre-brown linen with vertical quilting, with full-length quilted sleeves to the wrists and a quilted skirt to just above the knee; over it a SLEEVELESS SURCOAT in PLAIN SOLID ROYAL BLUE, front and back, reaching just above the knee, split at the front below the belt, the tan quilted sleeves and the quilted hem showing; a wide brown leather waist belt with a small iron SPANNING HOOK (a double claw) hanging at the front of the belt, and on his RIGHT hip a closed brown leather QUIVER OF CROSSBOW BOLTS (a short squat case with the stubby wooden bolt ends and short leather fletchings showing at the top); brown leather gloves; dark brown-grey wool hose; brown leather ankle boots. A short dark beard. Weathered, used, muddy materials.
+
+The crossbow is NOT in this image: BOTH HANDS ARE EMPTY, open, fingers relaxed. No crossbow, no bow, no weapon in hand, no sword, no dagger, no shield, no buckler, no pavise, no cape, no cloak, nothing on the back.
+
+POSE AND FRAMING: a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the helmet to the soles of the boots, centred, the same size and position in the frame as the FIRST image, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style.
+
+TEAM COLOUR: the surcoat is the ONLY coloured cloth, a PLAIN SOLID FLAT colour with no heraldry, no pattern, no trim. Everything else is neutral and contains no blue and no red.
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery.
+
+VIEW: BACK, the man faces directly AWAY from the camera (we see his back, the back of the helmet and mail coif and the back of the surcoat; no face). The bolt quiver hangs on HIS RIGHT hip, which is on the RIGHT side of this image when seen from behind. Nothing on his back. Surcoat colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_back.png
+When done, print the file path.
+
+codex
+I’m applying the imagegen skill to create the back-view render from the two attached references and save it as `blue_apose_back.png`.
+exec
+/bin/zsh -lc 'cat /Users/nathanaelguitar/.codex/skills/.system/imagegen/SKILL.md' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ succeeded in 489ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+exec
+/bin/zsh -lc "printf '%s\\n' \""'$CODEX_HOME"; find /Users/nathanaelguitar/.codex -type d -name generated_images -print' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ succeeded in 1938ms:
+
+/Users/nathanaelguitar/.codex/generated_images
+
+exec
+/bin/zsh -lc 'find /Users/nathanaelguitar/.codex/generated_images -type f -print' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ succeeded in 2ms:
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e6e-7402-a87a-5c3b395dbffc/exec-a07c6106-f25b-47da-8202-66b1f32596ba.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e6e-7402-a87a-5c3b395dbffc/exec-a789014f-c416-4a88-bbcd-2a1db550076d.png
+/Users/nathanaelguitar/.codex/generated_images/01a126c4-8091-7c42-9ace-4d5223f15ec4/exec-7a55a13e-488e-4a9c-a616-987c073b870d.png
+/Users/nathanaelguitar/.codex/generated_images/01a126c4-8091-7c42-9ace-4d5223f15ec4/exec-bf899526-7114-41cf-8194-fffc78e5d8fe.png
+/Users/nathanaelguitar/.codex/generated_images/01a126c4-8091-7c42-9ace-4d5223f15ec4/exec-279d298c-59f9-44e8-b18f-94da7f8ab6b9.png
+/Users/nathanaelguitar/.codex/generated_images/01a137c1-0040-7b10-a882-48bb5ef597db/exec-a580ffa5-8bce-48ed-97d7-e1e01be98950.png
+/Users/nathanaelguitar/.codex/generated_images/01a137c1-0040-7b10-a882-48bb5ef597db/exec-35f07c4d-3b2a-4f2e-a1b8-19371759f50b.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e37-7031-b0cb-35dc281a40b8/exec-b907da3b-f8b6-488b-809c-4dd66b4e72f6.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e37-7031-b0cb-35dc281a40b8/exec-fc25f93c-a3b3-49f7-91a4-a53070050fa3.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7f-3c49-7ad1-9101-bb1b57170667/exec-4259b96a-941f-441e-a724-ce462409102b.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a0-7717-7f01-93df-9db2956cf587/exec-3092124a-9fa1-4387-bb2c-d796334585c6.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e7-f3fb-7a52-be54-e9653bbe776e/exec-ab0f20c3-fb05-401a-b35a-62c4589004af.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e7-f3fb-7a52-be54-e9653bbe776e/exec-fba1036a-ebea-4dda-b4e7-5a113fe17cde.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e7-f3fb-7a52-be54-e9653bbe776e/exec-2d99b148-b8b3-4e72-8230-4a9d79f307b8.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4e-7ad1-7cd3-9aa2-6abf2fb3b28f/exec-1bb0092a-0f55-44dc-8be2-b252c1b80057.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4e-7ad1-7cd3-9aa2-6abf2fb3b28f/exec-c2a2bcbf-214c-4f44-9554-9294dc023b32.png
+/Users/nathanaelguitar/.codex/generated_images/01a1265a-2a88-73f2-9ef1-a179c0bd6868/exec-682a875e-8837-4471-a3f2-1180245dc151.png
+/Users/nathanaelguitar/.codex/generated_images/01a1265a-2a88-73f2-9ef1-a179c0bd6868/exec-1444a618-d25d-49ea-ad1a-6ff9e12717a4.png
+/Users/nathanaelguitar/.codex/generated_images/01a1265a-2a88-73f2-9ef1-a179c0bd6868/exec-eecba9bd-e5b8-432a-bfc7-78747de93dc9.png
+/Users/nathanaelguitar/.codex/generated_images/01a1265a-2a88-73f2-9ef1-a179c0bd6868/exec-878294ec-ad5b-49ce-ad70-5a352f746fd5.png
+/Users/nathanaelguitar/.codex/generated_images/01a1265a-2a88-73f2-9ef1-a179c0bd6868/exec-b83f3349-6b85-4333-8851-dba5d4668d75.png
+/Users/nathanaelguitar/.codex/generated_images/01a1265a-2a88-73f2-9ef1-a179c0bd6868/exec-ccf20520-b5cb-4b41-ab17-a36fe595260f.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3da4-73d1-8ff9-3968fb9deec5/exec-93e83f01-dde6-4134-a23b-31243bcb0f4f.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b922-76b1-add9-e8c5ab13faa8/exec-03d1c3e6-2248-46dc-b691-0427a4bfadd0.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b922-76b1-add9-e8c5ab13faa8/exec-79a1973b-20b6-4f83-aa4b-75067ce2d339.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7d-34ac-72c1-8670-877977829123/exec-8a8ba889-ec87-44c6-8bf3-ff272e748ca3.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7d-34ac-72c1-8670-877977829123/exec-0c47b48e-58dc-4f3e-8191-d5d7596d9968.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c78-25b4-7430-9a48-759dbe9e9fb2/exec-16725524-b6e7-4837-94f9-a6ffcc67cc30.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-711c-7091-8f5e-33caa1cbb553/exec-b8063ce6-7ece-4fd6-bfe6-fff3fc589f6a.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7363-94c9-40e0267470a3/exec-77bb12bf-0075-40cc-ba7a-c995f625468a.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7363-94c9-40e0267470a3/exec-c996bf0b-4d29-40c0-96ea-522a4b2023b5.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-7173-bea5-abe04035d2ba/exec-44707007-e45f-4502-b678-2cdcd3c59091.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a219-7271-b67a-4c5cd71dfcf8/exec-0217bbfe-3d2b-46fb-a5d6-612e777bc3c5.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a219-7271-b67a-4c5cd71dfcf8/exec-425decc0-22c6-4234-8c6b-b7b5760ecfc2.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a219-7271-b67a-4c5cd71dfcf8/exec-f5920f80-fac7-4832-93d9-4b1787cbcbfb.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a219-7271-b67a-4c5cd71dfcf8/exec-0e8b5a0f-4187-46de-b47d-0eaf310f6d68.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a219-7271-b67a-4c5cd71dfcf8/exec-3ceaf70e-0df3-4518-8ebf-004805ffe73c.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7820-b81a-cb319ee50504/exec-a3a9d78d-4d48-418d-8d99-094b5049fbfb.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7820-b81a-cb319ee50504/exec-867c7f07-a8ff-424e-96d3-5f3c3f3dfb0c.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7820-b81a-cb319ee50504/exec-1b73d8d5-3f1a-4c9d-8425-ce6bf9175170.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7820-b81a-cb319ee50504/exec-1f98ed6f-3ab7-4deb-9feb-004a118bf941.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7820-b81a-cb319ee50504/exec-b30168c9-1ef9-41aa-b615-a4d171e12a73.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-232786cd-9ffb-4883-898a-2d31b0758319.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-507253e0-adf2-44e4-8bf8-221138921463.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-b38eee78-4397-4d2a-b367-8609c8fb5b94.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-d806d356-a2d3-4c3c-b18b-8e6fa70cf229.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-35a95287-1c20-4224-bf08-bcf944837453.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-3da07403-299c-4d3f-9024-62da44068108.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-7d36e54d-fe9e-4603-86bb-a01316021662.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb5-7ba0-849d-0b0fa6b6eeef/exec-f4ee02fb-bbc6-46c1-ab45-23d7a65dd28e.png
+/Users/nathanaelguitar/.codex/generated_images/01a1485d-bdcc-7c71-8c8f-04ef89c51dba/exec-0145cdd0-ff10-4326-80b5-b80abaf1aedd.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7813-92df-d751ddab84d0/exec-738b7b13-0671-4f11-b1e4-2b9dbae7b808.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7813-92df-d751ddab84d0/exec-2fe22c23-20b6-4c7d-8a05-c6584ee662fd.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7813-92df-d751ddab84d0/exec-0995c161-b34b-46f7-9223-1cf8015b53f4.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7813-92df-d751ddab84d0/exec-b905a97c-fb28-4d0b-8b9f-9d88723159be.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7813-92df-d751ddab84d0/exec-3ba3f57c-923f-451b-a245-b2a4bc48378c.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7813-92df-d751ddab84d0/exec-676c9341-45ce-44d2-b528-667bcb8b53ee.png
+/Users/nathanaelguitar/.codex/generated_images/01a1380e-dd45-78c1-a877-dbdc86e8f8cf/exec-d66d350b-8bf7-4b1b-bb66-deb91cc51830.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-7212-b3b4-5bb5b26c295d/exec-643548d5-9f2b-4f52-8f8c-b83ea2854b70.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-7212-b3b4-5bb5b26c295d/exec-4c4dfd85-4aa0-4768-a98e-4e70fa7a48e2.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-7212-b3b4-5bb5b26c295d/exec-afd89c55-154a-45ef-8cb3-07360fc77987.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-7212-b3b4-5bb5b26c295d/exec-1255a561-8004-4f7f-bbbe-1f501866ea59.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-7212-b3b4-5bb5b26c295d/exec-f7e29eae-98ea-4875-9508-787f331d4e4c.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7bd2-8f88-810a769bcb82/exec-927a93e6-1efb-43a8-8680-10709e3946dd.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7bd2-8f88-810a769bcb82/exec-82d7b976-fc56-4974-8e34-ca06d304febf.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7bd2-8f88-810a769bcb82/exec-b10f6a60-7de0-4815-bf33-9b5bf80bce0c.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7bd2-8f88-810a769bcb82/exec-def8be87-452a-4438-a0c6-c3dc8fc7d519.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c5-7bd2-8f88-810a769bcb82/exec-b11d5b10-5420-4b1d-858c-7bdf3fcd86ec.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfe-7431-b2cf-49ea611f7056/exec-a6e3c7cf-d426-43fc-8e4c-124b26e0c158.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfe-7431-b2cf-49ea611f7056/exec-41ea8e52-68d9-4369-9e99-6435188fa7f1.png
+/Users/nathanaelguitar/.codex/generated_images/01a12825-9f56-79f3-90e3-3c699b685027/exec-ab448bf8-a89d-4271-9306-c8fd36a9d9b9.png
+/Users/nathanaelguitar/.codex/generated_images/01a12825-9f56-79f3-90e3-3c699b685027/exec-08dd0b0b-93f1-44b6-aba3-9ab859762f33.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-7122-7c13-94a1-f1b7c6d4effa/exec-4abc8af2-e754-430c-aef4-ca18e4952a98.png
+/Users/nathanaelguitar/.codex/generated_images/01a1231a-a42c-7202-b277-bd37eeaafd99/exec-37c0ddef-1992-4141-b32a-5e6af3fc9fb8.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bf7-1435-7e20-bd1a-87e98883b48f/exec-bcac504c-b447-40e0-b006-fd5a871fec38.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bf7-1435-7e20-bd1a-87e98883b48f/exec-ef47189a-d253-458c-b9dc-38b47d7feef6.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bf7-1435-7e20-bd1a-87e98883b48f/exec-31b0c16b-5b31-4ef5-9085-4417ea1a9481.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7d-34ad-7f80-8c5f-312baa496dc9/exec-dab788ce-e751-4ca3-9abe-13283ef3dfb2.png
+/Users/nathanaelguitar/.codex/generated_images/01a12112-7933-74f3-a18a-1f98f37dd06e/exec-bf6670fe-8231-48cf-ba71-9efd3ab0f2a3.png
+/Users/nathanaelguitar/.codex/generated_images/01a12112-7933-74f3-a18a-1f98f37dd06e/exec-abb3bfd2-b91a-4de1-81fe-d3b71c6d0d75.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4c-06dc-7980-a394-2afff6faa301/exec-0b5f41b4-59f4-4686-ac53-e87e89f5d1d5.png
+/Users/nathanaelguitar/.codex/generated_images/01a150d1-a477-7622-bd72-270f29276953/exec-85664eaf-afce-4875-984f-ab839963690c.png
+/Users/nathanaelguitar/.codex/generated_images/01a150d1-a477-7622-bd72-270f29276953/exec-22802fc5-6d41-4370-baa9-3a46fbc9553c.png
+/Users/nathanaelguitar/.codex/generated_images/01a150d1-a477-7622-bd72-270f29276953/exec-52062c63-4cb7-4aab-a297-bf83bd560825.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bf5-bfe1-7163-a6e7-25ac8e964ff7/exec-ec490cff-2acc-4701-9b43-51eb701527f0.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e932-7dc0-bb16-fd74f22871d6/exec-e4e99fff-1def-4e34-9604-4c71569a8cc2.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e932-7dc0-bb16-fd74f22871d6/exec-3e56a31e-3980-4d19-bc72-8651fc010d16.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e932-7dc0-bb16-fd74f22871d6/exec-ac336be5-9813-4fa1-ad52-4bef3443d47f.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d02-7e42-9be3-e657d44ebcd1/exec-1ec02af2-63fe-4aa3-b2c9-192f0a38e0ac.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d02-7e42-9be3-e657d44ebcd1/exec-91c5fd53-272d-4a6e-91be-ed7352dc0ed5.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfc-7881-9f38-fbc6648e0518/exec-4549a826-3877-499b-a7b7-46b92555ad8e.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfc-7881-9f38-fbc6648e0518/exec-26091667-164e-425a-99d6-19bbe4a567cc.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfc-7881-9f38-fbc6648e0518/exec-e57dab82-3fd0-4051-bf87-50be9dc15bc6.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c59-dec6-7341-86bf-0185b96fc45e/exec-7f013554-1923-4feb-851b-0ddf921a5544.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c59-dec6-7341-86bf-0185b96fc45e/exec-d8096a87-d3ae-4d89-b1fc-abe11645ba44.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274b-fafe-7642-abb7-8558dc98641a/exec-82e70cb0-6d71-4c73-9211-27e4156db908.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b921-72a3-9056-74a4b07327c8/exec-a851b859-f4d0-4284-be4c-dc1ff9d86b1a.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b921-72a3-9056-74a4b07327c8/exec-262a1ca9-a75d-4e41-a524-ca1300ed52ca.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b921-72a3-9056-74a4b07327c8/exec-881425d0-0368-4b16-8383-b48d47b78ce6.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-1fd7c99e-c892-4044-a9c8-d3aa18ef1441.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-22c06796-cabe-4b8b-a404-59eb56d6dfda.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-7df8842b-c62b-477a-9e83-c5da84892768.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-2440b95e-105a-4f1d-b234-87b602cd2568.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-a9b116a9-3c9b-4f3f-8c15-aef187dd2f32.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-8e404b70-6e8c-44ff-b1f3-d356da7a4066.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d01-7bb1-adf3-9870eebee302/exec-119c88e0-1acd-4da5-89da-ef55fa0e3650.png
+/Users/nathanaelguitar/.codex/generated_images/01a12d27-1665-7123-b8d7-e74a108ffcf9/exec-adada008-8913-472c-b8b1-c91258418d4f.png
+/Users/nathanaelguitar/.codex/generated_images/01a12d27-1665-7123-b8d7-e74a108ffcf9/exec-d3ba49df-6515-4373-a008-98a659758634.png
+/Users/nathanaelguitar/.codex/generated_images/01a1519b-6737-7671-90fa-455a4c1307ef/exec-a41b1595-762a-4ab1-8170-3998f80ec527.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfb-7fe1-8ce0-e44d0a238a0a/exec-8ae8bc16-f5a6-4506-84a1-0e86c8b559e0.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c00-da0e-7871-895a-8da7eb5534a1/exec-712ff3a0-ebde-4ec0-860d-0d2ef0d82cb3.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c00-da0e-7871-895a-8da7eb5534a1/exec-4dbc766e-a189-4df3-9f8e-bc8f30f2cb6b.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-2752-7042-bf74-c24b77b8f081/exec-561ad6aa-5a1d-487a-8c9f-da74dd7fd837.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-2752-7042-bf74-c24b77b8f081/exec-c0961b1a-bb45-442a-b524-8775b0837676.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-235ba697-9351-4384-9d00-af9777e0b400.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-20048ee9-82d2-44fc-b9bc-2bd1b089d9f5.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-ef5c1eb1-4a9f-4262-8e9b-8b6798c7e679.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-eda8ee14-b0ba-4cb2-b1b5-0d94c20d348a.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-94a74cea-3f78-4e53-8f67-ef6d49e6791d.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-4dee1fb7-8fc5-455b-832b-da415c2f3d93.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-74cab5c5-16a7-4ae8-839d-3591488f66e0.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513d-fb68-74a1-b22c-db79ac7dc57d/exec-9bdc456f-e1ea-4870-8924-e291f9678eb3.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c00-da09-7cc1-a351-ebebe422910c/exec-865cbf1a-97a3-49a2-b458-65b855d1e8b7.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c00-da09-7cc1-a351-ebebe422910c/exec-c42edc21-db3e-498c-9265-41e93d3eaba2.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-92a326db-8b3c-4baf-ac4e-30a86ab3b773.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-1f13018f-2788-4050-a049-045e0656d769.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-507dc016-9f68-433d-a1a0-794de1e6d3a7.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-b97fd3c5-1ee2-4afe-9128-e4fa59757589.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-6012931f-4729-4ef6-983f-67e8dabe3363.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-fa61e64c-bc78-4273-9fdf-3016cef732d7.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a2-7831-8bb6-c51ed9a6b1ac/exec-bcddd074-7f0d-4592-8623-87a8a6fdd3a9.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7ab2-b2c2-34789aaec0ce/exec-ecc53b5d-f1a4-4280-bf97-ff94d3ccc155.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7ab2-b2c2-34789aaec0ce/exec-77fbb165-374f-44b2-906e-048c038bb425.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7ab2-b2c2-34789aaec0ce/exec-6ca5186f-62b5-4c3b-b364-184c8ffabeee.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7ab2-b2c2-34789aaec0ce/exec-3c2e15a8-6b48-49e8-b7ec-46078a3032f4.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7ab2-b2c2-34789aaec0ce/exec-bf2ba392-1289-4702-9724-190ca9459ea6.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7ab2-b2c2-34789aaec0ce/exec-ca05635b-b13e-428d-acb3-151fd27126dc.png
+/Users/nathanaelguitar/.codex/generated_images/01a1514e-fab4-73e3-9ed9-874201594a7b/exec-a7adb5dc-4c8e-441e-b0cf-75b5f50c6098.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-86c9c764-aa7a-4983-959a-fd9b813214fc.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-1f6b8add-5bf4-43ab-90d6-aeea65ed358f.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-fa59ce7c-e772-4da5-a006-1eafb72b9088.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-2de12c7a-d2a9-4c18-a442-b18be487e81b.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-07aee638-d311-4d33-baf9-55c216691959.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-d3b5d197-79df-4714-9ee8-7a2f46b0298a.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-59ec868e-f6f7-4fd7-99b7-b8be14dc5ffc.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-cbe79a79-1fef-47e6-9729-43d356277de5.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a21a-7423-a36f-52e8a5a08b4d/exec-a66a4c41-bac1-4013-ade4-79413a87a37f.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513b-7cd8-7760-8289-57d45a81dda7/exec-9561af5d-b37d-4237-a8a6-5d9fe23456bd.png
+/Users/nathanaelguitar/.codex/generated_images/01a1513b-7cd8-7760-8289-57d45a81dda7/exec-15dc06a5-3617-4697-9602-14d288060839.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b1-f9f8-74d2-a194-861fa43a6300/exec-be4abc02-fadb-431a-bc8c-451adee6befd.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b1-f9f8-74d2-a194-861fa43a6300/exec-cdbe2b75-da4d-4c23-809a-e8d1582db259.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b1-f9f8-74d2-a194-861fa43a6300/exec-0610c2ff-ef49-4f9b-a829-cf0722fddb47.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b1-f9f8-74d2-a194-861fa43a6300/exec-ee8f3f65-f617-4a74-b3c7-798e6e7c1670.png
+/Users/nathanaelguitar/.codex/generated_images/01a147ea-1065-72c1-b8d3-6e319e4d57b1/exec-5372dd12-6719-48f6-a1ae-ec9df4ff3717.png
+/Users/nathanaelguitar/.codex/generated_images/01a147ea-1065-72c1-b8d3-6e319e4d57b1/exec-da9ba104-663f-4e03-91e5-8233e09a707a.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4b-7d42-9153-9e9c606da1a5/exec-339b726f-00c4-4a5b-8df5-0f95096f12c6.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4b-7d42-9153-9e9c606da1a5/exec-5ddfdc07-7cd6-4100-aef8-44e4d1b40ce9.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4b-7d42-9153-9e9c606da1a5/exec-e8c16797-9834-4120-adaf-09080c394b3d.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4b-7d42-9153-9e9c606da1a5/exec-dfa7b627-71e0-40f1-b1c5-456d749bea56.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4b-7d42-9153-9e9c606da1a5/exec-71994141-4d6b-471d-9b65-31b967fb23eb.png
+/Users/nathanaelguitar/.codex/generated_images/01a1519a-f7f3-7a92-8f5a-086bb22edd95/exec-932c2dc3-b5ee-4034-8e35-5b57ba8a00d1.png
+/Users/nathanaelguitar/.codex/generated_images/01a1519a-f7f3-7a92-8f5a-086bb22edd95/exec-5dbfe35a-42fd-4400-a92f-9c15e2f5646f.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-c661ad96-4f5d-4032-a2ac-bad7ab9bebb1.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-14b31824-da6c-4b09-aac1-c314645ba05b.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-db719960-421d-4e1a-83cd-6ab831f2c0c3.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-066125bc-8bf9-4df3-a479-ec396033e292.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-698d7504-6e5f-4723-bfd2-df18fc0ca34f.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-52ad6ae1-9880-46ac-8adb-723b17af470b.png
+/Users/nathanaelguitar/.codex/generated_images/01a1229a-8697-72d0-bae0-22c21c31d358/exec-be2b8e60-4b4f-4532-bf19-701e84df6988.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c79-8f51-7971-b207-ecfdc2784b80/exec-ba59fee1-dc3a-4500-bea1-a4401fb62240.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-7111-7c80-989d-196758c83d68/exec-8914d965-7b46-449c-8bdf-a65f227675d2.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-7111-7c80-989d-196758c83d68/exec-4a98216d-f227-46ff-a60c-fe605ea1acca.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4e-7ad1-7fa0-afbd-71002396bf28/exec-a7a1e569-2ce4-4792-ad2c-15ae1ea08a35.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4e-7ad1-7fa0-afbd-71002396bf28/exec-d43fecf5-a94f-43b6-9b72-9607fe84e684.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c00-da09-7a71-b52e-ec637f6c196f/exec-cd88b8a6-613e-428e-94ca-cffd58ea65ce.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a1-d004-7a40-b275-590687e603e2/exec-b1673a1a-c6dc-4bb4-a8a8-897af017831a.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7871-8b91-90759ba83d09/exec-4397fbc0-0604-4bdc-a563-0479a5d27feb.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7871-8b91-90759ba83d09/exec-de47798f-9565-4f2d-b30f-838bc9d243f2.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7871-8b91-90759ba83d09/exec-f2e8941a-dc9c-44fb-9967-08f7356c8e9a.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7871-8b91-90759ba83d09/exec-b063cd86-04af-4f26-a1f2-037b2f30152f.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c79-8f49-7d71-90c4-8476c54ff485/exec-a26f6b7e-0bb9-40fe-8091-03c2d98d3ba1.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bf7-1435-75a3-8da0-e293c0c7f86e/exec-bafd3023-51f9-4f32-9bdc-965efe9b83c1.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e762-77d0-b990-5f536c157324/exec-de581524-965a-4a25-8cfe-6b1fba8c744d.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e762-77d0-b990-5f536c157324/exec-0d162644-e4de-490e-8223-8e9625a57312.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e762-77d0-b990-5f536c157324/exec-60a2a4de-b42b-415c-bf2b-09e945360e3d.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e762-77d0-b990-5f536c157324/exec-3a34bb65-64d6-4a45-a51c-8271eac7ddd4.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e762-77d0-b990-5f536c157324/exec-b9652304-0645-41dc-a146-8b6d7d0b1d29.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e762-77d0-b990-5f536c157324/exec-4eb93038-7a14-471c-8a66-a5ba58ed9d65.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-279c-7371-80fb-323f8b0fa539/exec-eae7ec29-2982-4772-86dd-bc4118ab01b7.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-279c-7371-80fb-323f8b0fa539/exec-717e080d-a2dc-4092-a3b1-f915530e5da3.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e1b-7431-86e5-c73a7a7c08ad/exec-96f634f4-34e4-46c9-9229-038d62b3f8dc.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e1b-7431-86e5-c73a7a7c08ad/exec-45570953-0e21-479c-ab2a-a3eac09c8f91.png
+/Users/nathanaelguitar/.codex/generated_images/01a14715-d8d8-7cf0-bd42-51408c1fb8d4/exec-34c3b8ae-6501-4f27-9569-79b6073d2d2a.png
+/Users/nathanaelguitar/.codex/generated_images/01a14715-d8d8-7cf0-bd42-51408c1fb8d4/exec-80ca1503-34de-4b02-a605-65eada3170f3.png
+/Users/nathanaelguitar/.codex/generated_images/01a14715-d8d8-7cf0-bd42-51408c1fb8d4/exec-bb7fc40f-bb03-486a-a4ec-b07b743029e8.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-e292-78d2-9924-f17918e94463/exec-bd175759-72b7-4e7b-9858-72e267e67598.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-e292-78d2-9924-f17918e94463/exec-348eed14-f781-41ca-a388-b1d06b3d49ed.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c00-da0f-74b3-9510-ec3b1a14a1f3/exec-4bafb3a2-8fc6-489e-b766-3b6b6c4ada65.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7f-3c49-7fb2-8659-2b0426d41fc9/exec-e8b80f5e-d910-47ff-ab93-921227ed0789.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7f-3c49-7fb2-8659-2b0426d41fc9/exec-a34386b6-afe3-4dee-85f7-a4774de4d053.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7f-3c49-7fb2-8659-2b0426d41fc9/exec-c3b6ad35-7593-4084-99de-34a650c0ae57.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8096-7f31-83a7-367d85f06405/exec-708a3daa-ebb7-477f-9068-d0d7f143f672.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8096-7f31-83a7-367d85f06405/exec-2d051db4-4a94-4040-9e32-bee815c03916.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8096-7f31-83a7-367d85f06405/exec-83d235f2-bc0b-4fc9-90e7-151d5a603184.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8096-7f31-83a7-367d85f06405/exec-7655239b-68a2-449c-97ee-c98438e4bdcf.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4e-7ab4-7041-94c3-a3702514eec9/exec-79e741fa-45b9-4957-94bd-46280d58fb2f.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bfd-7cfc-7ec3-a645-f83febd2b77d/exec-56aeed37-dc3c-4d71-a49b-612497009f26.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bfd-7cfc-7ec3-a645-f83febd2b77d/exec-dd4c210a-f92d-4ee5-8453-6bd29069ce69.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a1-d0aa-7bb2-bc73-298cbd459e00/exec-c00a9145-bb7c-4f18-90db-6af4bed8342d.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d00-7ea1-880d-738fd76675da/exec-5dddc69f-d111-4170-8753-d812d651bd33.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d00-7ea1-880d-738fd76675da/exec-8c310e6e-4b62-4526-a05b-820973ae745c.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d00-7ea1-880d-738fd76675da/exec-2b5ff41f-49cd-4293-a158-06cb3d285527.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1d00-7ea1-880d-738fd76675da/exec-1e69c1dc-da18-42a7-9571-04d805796642.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-9e464938-c6ea-4feb-90a0-e1dc059c5b94.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-08551f0c-0afb-4f76-8d51-da428cf6719e.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-d2898836-8014-4fb8-89fc-d1c0ce137ee0.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-a901d740-f5d2-4089-8567-bee130582356.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-fe9ecdb4-1403-4f3f-b9ed-985a3d73cbe1.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-35436983-9bfd-45a7-98df-eed81db3186b.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-8099-7d63-886e-df1d8bc0d5bd/exec-8978aad0-bb6a-45e3-b887-1542f84250c8.png
+/Users/nathanaelguitar/.codex/generated_images/01a12825-9f56-7013-8b8f-4277af67b170/exec-fef0031b-3ce2-4907-81e7-254436cf6632.png
+/Users/nathanaelguitar/.codex/generated_images/01a12825-9f56-7013-8b8f-4277af67b170/exec-1f5ed58c-fd98-4266-b60e-16c5577ada06.png
+/Users/nathanaelguitar/.codex/generated_images/01a1519b-673f-7c00-accc-ff3d8a3f3922/exec-9f8d2df9-670b-40f6-abfd-5f4feadce4e2.png
+/Users/nathanaelguitar/.codex/generated_images/01a1519b-673f-7c00-accc-ff3d8a3f3922/exec-8926bfb5-98e8-4201-8f5a-d068a0194049.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-2743-7583-8cc0-fd78829f7354/exec-baa1d2d0-96ca-437e-84a3-dfb0bd90fd87.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-2743-7583-8cc0-fd78829f7354/exec-a72e0ee6-d09c-4b8b-a232-d43c35a14f8e.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c54-2743-7583-8cc0-fd78829f7354/exec-99caba0b-c1c4-4754-96cf-4918624a9070.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-4cc39055-70f5-4c16-a27c-3774ce2c8de0.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-8e6003bf-0a83-413e-85da-151ff5ff3bec.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-c5eacc41-7ef2-4218-aeba-f1801d99447e.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-9693a1ff-bb6a-40e7-9cd4-6c4aac0bbb53.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-cf2d26fe-f6c4-4b17-81be-1138218dc47e.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-f119aa92-d7e5-492d-9470-3fe2fb989ebe.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-7271cd43-202f-4376-bff8-6d160cfa6b17.png
+/Users/nathanaelguitar/.codex/generated_images/01a1226c-12c0-7d53-afa9-8ab6ad08471c/exec-d354a50a-1892-46ea-a948-c18a628b363a.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7f-3c49-7bd2-bd2d-af33e7029a02/exec-cc9c966f-a5a7-4b9a-bb9e-d3e7ddf573e9.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b911-7233-894c-77eeadc331b8/exec-4b563071-400f-4149-aff1-ed8b7ffe24de.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b911-7233-894c-77eeadc331b8/exec-9a2ac8ae-fc17-4eb2-b0d7-753d0d3e8f55.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-e292-7280-b1ad-85700a4dcb5d/exec-220ada97-5e72-4cef-8df4-e4bd8dd8e0ad.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7b-d6f2-7e80-9eb3-95e2a1e99d64/exec-4dc5ca44-7ed0-4ca6-8149-fa9ecd20656e.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e764-7d62-bf57-978e8f23adbb/exec-1499f335-8a16-4441-8705-0a62b1c226a8.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e764-7d62-bf57-978e8f23adbb/exec-1176e0a4-502d-47c6-a5a9-7d8b6e82e7d8.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-e764-7d62-bf57-978e8f23adbb/exec-7ff9a440-8854-4554-bebc-7080d384a171.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-e292-7c33-9b46-4df6a2fa2848/exec-d13a0021-c366-4450-a66b-d0b237c5473b.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-e292-7c33-9b46-4df6a2fa2848/exec-d47b1ade-d33c-4e65-a1cb-c1acc27a61f4.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-7120-7f22-aac5-f19905e51a69/exec-5c4c58d5-1c45-4168-a4c4-ef06739da7ee.png
+/Users/nathanaelguitar/.codex/generated_images/01a14711-e231-7371-bf2a-06c79daeafdd/exec-e66c66ed-0f04-488b-913d-25927f7f3943.png
+/Users/nathanaelguitar/.codex/generated_images/01a14711-e231-7371-bf2a-06c79daeafdd/exec-3460a688-17cc-4187-9794-8a050a441478.png
+/Users/nathanaelguitar/.codex/generated_images/01a12112-7937-7ea0-891d-47b55cd8a0c6/exec-6d841911-581f-4446-9e3c-8e7f4cbfdeb6.png
+/Users/nathanaelguitar/.codex/generated_images/01a12112-7937-7ea0-891d-47b55cd8a0c6/exec-a414d285-1553-4796-bec6-65574d9b681a.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b1-f9f8-7940-a722-7a68e88f9d69/exec-ba3b2dd3-6083-4cd7-9049-e220784bb46f.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b1-f9f8-7940-a722-7a68e88f9d69/exec-1cdedc37-6018-48e7-9ffe-79abb70a9441.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4b-2a89-7173-9149-10d4d9adc365/exec-b6dfb3ec-462b-4a01-92be-d0b99f593a87.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4b-2a89-7173-9149-10d4d9adc365/exec-87380c9c-7001-437c-a9af-47a0c95f3bac.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c79-8f48-7e92-b173-f03c607225bc/exec-c5cabb00-4bb6-4040-8616-8d1ad8e15dcc.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c79-8f48-7e92-b173-f03c607225bc/exec-107480df-3b96-4b28-8366-356a1e970ec7.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a8-7db2-a024-a39b98ae3dcc/exec-affbd740-933b-47ba-ab4b-66146390881c.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a8-7db2-a024-a39b98ae3dcc/exec-6d042e5e-a4c6-4e41-8867-849ef543588a.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a8-7db2-a024-a39b98ae3dcc/exec-cd448fa8-7aae-4d93-a972-127644362cf8.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a8-7db2-a024-a39b98ae3dcc/exec-f82d8841-8c79-44ad-aeeb-e304d1613b53.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a8-7db2-a024-a39b98ae3dcc/exec-0d86a05c-d1ad-4d8b-82d9-91275a9e36d3.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-7133-7f12-bc38-e1edb2bbc62a/exec-f0f74750-a467-4370-99f5-57b51a3808cc.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-61a14f4e-7914-4945-b8af-a1ea5cf2e67c.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-9e02f3ff-28d4-46c6-b381-802ad7a5b22b.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-6f2cd934-45f8-4b97-a886-f250fdf2382c.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-3eb981c7-4ee6-417a-a69c-facc2e5aa637.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-63b57c9d-8a68-45d2-b0b9-aa71fe5d8764.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-afce5197-a282-446a-b75a-5329334e7b29.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-ef262078-7f65-494d-b182-ace13316028b.png
+/Users/nathanaelguitar/.codex/generated_images/01a12268-a218-7850-8b31-5b375ad5203d/exec-8dba7e3a-ca70-401e-8702-6b75b2d7b029.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7d-34b4-71b1-858c-e06e1162967c/exec-47c82220-c987-4306-9a8d-ae4f6e03408f.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c4e-7ad0-74a2-b148-999e6a82250c/exec-6a40c06b-c15b-4053-be04-5dc72574ecea.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-a014-7511-9729-208e1d65e16a/exec-1443792f-b9a5-400d-9a8a-0e975d89d610.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-a014-7511-9729-208e1d65e16a/exec-da785f89-5dce-424e-9f3d-c4c93ed3c34a.png
+/Users/nathanaelguitar/.codex/generated_images/01a12329-427f-7dc3-af9b-1af0cef35241/exec-78aac653-7c0f-4be8-b26a-cc8ca644e177.png
+/Users/nathanaelguitar/.codex/generated_images/01a125f8-df24-76b0-a241-1f2d79dae7b2/exec-9cf545eb-4f55-4fa1-b090-5aca67eeff17.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a9-7c61-8c49-f2ae62cbab99/exec-25934778-acef-4596-a2fb-20cc56048f93.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a9-7c61-8c49-f2ae62cbab99/exec-5bd98bca-3937-41f2-9a51-189418869e20.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a9-7c61-8c49-f2ae62cbab99/exec-4d68924e-c21d-4d5e-9189-8018a2333c84.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bb-80a9-7c61-8c49-f2ae62cbab99/exec-bf72a26c-b6e1-4562-a8de-ad3f37c1ce5a.png
+/Users/nathanaelguitar/.codex/generated_images/01a14bf7-142f-7c51-b0ee-1cbce86c360d/exec-b071e886-5de9-4a4f-bd99-034df2052a7e.png
+/Users/nathanaelguitar/.codex/generated_images/01a150d1-a90b-7282-ba0f-d1c7d77b0672/exec-d821f1ad-1351-432a-a877-71ab0e71accd.png
+/Users/nathanaelguitar/.codex/generated_images/01a150d1-a90b-7282-ba0f-d1c7d77b0672/exec-07a8c2d9-a9a8-4376-b4c4-369953eccdfd.png
+/Users/nathanaelguitar/.codex/generated_images/01a150d1-a90b-7282-ba0f-d1c7d77b0672/exec-677a5890-7680-4e61-9cf8-037596f2579c.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7d-34ac-72f1-a0fc-4d6829833b61/exec-13596fcb-97e7-4d61-a42f-080a0fb5d454.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c7d-34ac-72f1-a0fc-4d6829833b61/exec-b426965e-7bca-4d4f-84f2-08b643fe3126.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bd-76e4-7e21-94f5-44cd33f0e767/exec-92122d33-21c6-4dd2-8616-f1768e9939d2.png
+/Users/nathanaelguitar/.codex/generated_images/01a137bd-76e4-7e21-94f5-44cd33f0e767/exec-e1625a56-7b25-477f-ae04-a1ef23b253cd.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b924-7652-b028-087c9cb2a80b/exec-396fdb10-ec0e-470b-a59f-62a81fc125d6.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b924-7652-b028-087c9cb2a80b/exec-5661b50a-802c-4a9e-833e-f11545516062.png
+/Users/nathanaelguitar/.codex/generated_images/01a14718-b924-7652-b028-087c9cb2a80b/exec-e4027fb9-09c3-476e-8145-f94bb52ae363.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274b-fafe-7830-a9ff-794356edfb7b/exec-7f0f2241-32ed-49ab-ae1b-3297cc0a3485.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7923-bfad-bcbcae640d62/exec-628ae3f0-a4a3-41eb-875f-549995a0ca17.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7923-bfad-bcbcae640d62/exec-9dcf2f15-79d0-4303-9331-e4202c5688a5.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7923-bfad-bcbcae640d62/exec-6b9aad55-79b4-4343-9305-154bf0da84db.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7923-bfad-bcbcae640d62/exec-35198de7-cbba-4af0-beb7-fe0449cbc378.png
+/Users/nathanaelguitar/.codex/generated_images/01a12277-bd4a-7923-bfad-bcbcae640d62/exec-8c4b8d15-37e0-4255-9730-286dca113abc.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-10f11d21-b7ff-4198-87e8-8f28ad675e1d.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-af05a12d-e021-45f2-9239-24ef4eb4e47a.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-4db7789d-261f-49b8-80a9-2adfe2c769a0.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-d8ad8eed-297c-4c24-8350-305eef595198.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-c9fb7407-6111-46fe-8579-23ac983dfaf2.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-b6ab9678-6d2a-42ce-99a6-c60e727d003e.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-a60eb446-57ca-469e-8d01-533e1b6d8af6.png
+/Users/nathanaelguitar/.codex/generated_images/01a1210a-0f97-7601-b675-a9653f8c7dbe/exec-0c9dca7c-05e8-4fc4-b6a9-fc1b49038439.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7eb0-bbb7-c0114add7cdb/exec-4c0128de-1a0d-4b95-8ff8-170ce046ae63.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7eb0-bbb7-c0114add7cdb/exec-ab43dec2-a39b-41da-85d2-e341bd5e637f.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7eb0-bbb7-c0114add7cdb/exec-1de6ac35-326c-4f67-bf15-dfb470f1bdf2.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7eb0-bbb7-c0114add7cdb/exec-838a471e-8380-4598-b0e2-47b705dc37db.png
+/Users/nathanaelguitar/.codex/generated_images/01a1274d-9eb2-7eb0-bbb7-c0114add7cdb/exec-45609c1c-136b-4740-8ae2-5e5ba17e2c09.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b9-710c-71b1-9b46-4ce88935255c/exec-082dff58-073d-45a6-8ab2-0411da06ac62.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c52-1cfb-7541-80bb-e0fb740e4a24/exec-ff41d2fb-2c91-45a2-ae4d-4e800c361ed2.png
+/Users/nathanaelguitar/.codex/generated_images/01a14c79-8f75-7991-a991-a037dcf96280/exec-531afaf3-8c9f-43ca-89e5-2f7c1bc082b3.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb7-7383-b4e7-ee013b0c4cda/exec-8ea5ccbf-5e9d-4d82-af22-8ad927cbb171.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb7-7383-b4e7-ee013b0c4cda/exec-d6fe16ba-bd85-43f2-b58f-eec811450f1b.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb7-7383-b4e7-ee013b0c4cda/exec-62cd830a-0dd9-4a0c-976a-f1fff6572fd6.png
+/Users/nathanaelguitar/.codex/generated_images/01a147e6-efb7-7383-b4e7-ee013b0c4cda/exec-b7bc403e-1ca7-44c8-816c-082e1e714d3a.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b5-6358-7353-b428-e23b3a860ebf/exec-89f50996-147a-4e23-85d7-3b63d71a2e6b.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b5-6358-7353-b428-e23b3a860ebf/exec-6d0adf13-5dc3-4dca-bf54-d0ea4d7815e1.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b5-6358-7353-b428-e23b3a860ebf/exec-d66d4d8c-0b09-4d73-92d6-4379a8d3f0af.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b5-6358-7353-b428-e23b3a860ebf/exec-bdc445c7-7ccc-4049-be0c-d88eca7241aa.png
+/Users/nathanaelguitar/.codex/generated_images/01a137b6-3e37-7760-8ad3-42bbc4e1c65c/exec-f8d65fdb-8f0f-4906-915a-c645bfcdf106.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-e2de2f27-e31f-47df-b47f-f089560fd08f.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-6e820e65-9eb7-4763-b3ed-57ec27fa40bf.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-560f6a0e-5074-4ae1-9106-a13d6aa4cdce.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-6d182055-ce0d-4145-8d88-fd7a9157cdd0.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-ae4adf51-137f-4987-a360-e301785c9cc2.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-76826279-4f97-496e-8cc4-70fbe41f9ccc.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-5d8b52f9-9c3f-409f-a06b-57549ad6fdbf.png
+/Users/nathanaelguitar/.codex/generated_images/01a12267-1219-77e1-a35d-37d84f8869f2/exec-f0c3154f-23f9-4715-935b-59a00464c4b1.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a1-cdf0-7ef1-b976-35f9b6c6c4be/exec-e3f0c29d-941d-42ce-a196-f9ae6c5cd2da.png
+
+exec
+/bin/zsh -lc 'ls -t /Users/nathanaelguitar/.codex/generated_images/*/*.png | head -5' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ succeeded in 644ms:
+/Users/nathanaelguitar/.codex/generated_images/01a151a1-d0aa-7bb2-bc73-298cbd459e00/exec-c00a9145-bb7c-4f18-90db-6af4bed8342d.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a1-d004-7a40-b275-590687e603e2/exec-b1673a1a-c6dc-4bb4-a8a8-897af017831a.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a1-cdf0-7ef1-b976-35f9b6c6c4be/exec-e3f0c29d-941d-42ce-a196-f9ae6c5cd2da.png
+/Users/nathanaelguitar/.codex/generated_images/01a151a0-7717-7f01-93df-9db2956cf587/exec-3092124a-9fa1-4387-bb2c-d796334585c6.png
+/Users/nathanaelguitar/.codex/generated_images/01a1519a-f7f3-7a92-8f5a-086bb22edd95/exec-932c2dc3-b5ee-4034-8e35-5b57ba8a00d1.png
+
+codex
+The generated render matches the requested rear view and keeps the bolt case on the image’s right. I’m copying that single output into the working directory and checking its dimensions.
+exec
+/bin/zsh -lc 'ls -l blue_apose_back.png' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ exited 1 in 0ms:
+ls: blue_apose_back.png: No such file or directory
+
+exec
+/bin/zsh -lc 'cp /Users/nathanaelguitar/.codex/generated_images/01a151a1-d0aa-7bb2-bc73-298cbd459e00/exec-c00a9145-bb7c-4f18-90db-6af4bed8342d.png blue_apose_back.png' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'sips -g pixelWidth -g pixelHeight blue_apose_back.png' in /Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen
+ succeeded in 1138ms:
+/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen/blue_apose_back.png
+  pixelWidth: 1024
+  pixelHeight: 1536
+
+codex
+Created the back-view image at the requested 1024×1536 size: [blue_apose_back.png](/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen/blue_apose_back.png)
+hook: Stop
+hook: Stop Completed
+tokens used
+26,250
+Created the back-view image at the requested 1024×1536 size: [blue_apose_back.png](/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/crossbow/gen/blue_apose_back.png)

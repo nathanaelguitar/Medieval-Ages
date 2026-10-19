@@ -1,0 +1,4 @@
+
+VIEW: BACK, the man faces directly AWAY from the camera (we see his back, the back of the helmet and mail coif and the back of the surcoat; no face). The bolt quiver hangs on HIS RIGHT hip, which is on the RIGHT side of this image when seen from behind. Nothing on his back. Surcoat colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_back.png
+When done, print the file path.

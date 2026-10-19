@@ -1,0 +1,3 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+
+EDIT the attached image: change ONLY the colour of the sleeveless surcoat from royal blue to a PLAIN SOLID DEEP CRIMSON RED (the red of an English royal surcoat), with the same weave, wear, mud spots, folds and hem. Keep EVERYTHING ELSE IDENTICAL: the same man, face, pose, framing, size and position in the frame, helmet, mail coif, tan quilted gambeson, belt, spanning hook, bolt quiver, gloves, hose, boots, grey background, lighting and render. No other red anywhere, no heraldry, no pattern on the surcoat. No text, no watermark.

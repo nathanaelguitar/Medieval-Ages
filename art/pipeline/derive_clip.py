@@ -16,6 +16,11 @@ curves are kept. ``--curve name=phase:value,...`` replaces or adds a curve (smoo
 keys, as video_to_clip's phase curves). ``--scale name=k`` multiplies a base curve's swing about its
 mean (the walk's relative arms subtract the mean anyway, so it is an exact amplitude change).
 ``--set a.b=json`` edits any field (retarget options).
+``--hand-pitch S=phase:deg,...`` keys the hand's own pitch in the side plane (upperarm_S + elbow_S +
+wrist_S; 90 = levelled forward, 0 = straight down) and solves wrist_S from the arm curves, so a prop held
+in a tracked arm (the crossbow on a video-driven right arm) keeps the keyed attitude however the arm moves.
+``--bridge name=p0:p1`` replaces a curve's samples strictly between phases p0 and p1 with a smoothstep from
+its value at p0 to its value at p1 (a tracking glitch, or a hand that lets go of a prop in the video).
 """
 import argparse
 import json
@@ -40,6 +45,9 @@ def main():
     ap.add_argument("--curve", action="append", default=[])
     ap.add_argument("--scale", action="append", default=[], help="name=k: swing about the mean x k")
     ap.add_argument("--set", action="append", default=[], help="dotted.key=json value")
+    ap.add_argument("--bridge", action="append", default=[], help="name=p0:p1: smoothstep over a phase range")
+    ap.add_argument("--hand-pitch", action="append", default=[],
+                    help="S=phase:deg,...: hand pitch (upperarm+elbow+wrist) keyed, wrist_S solved")
     a = ap.parse_args()
     with open(a.base) as fh:
         clip = json.load(fh)
@@ -58,6 +66,18 @@ def main():
     for spec in a.curve:
         name, pts = parse_phase_curve(spec)
         curves[name] = eval_phase_curve(pts, phs)
+    for spec in a.bridge:
+        name, rng = spec.split("=")
+        p0, p1 = (float(x) for x in rng.split(":"))
+        v = curves[name]
+        v0, v1 = np.interp(p0, phs, v), np.interp(p1, phs, v)
+        m = (phs > p0) & (phs < p1)
+        t = (phs[m] - p0) / (p1 - p0)
+        v[m] = v0 + (v1 - v0) * t * t * (3 - 2 * t)
+    for spec in a.hand_pitch:
+        side, rest = spec.split("=", 1)
+        _, pts = parse_phase_curve("hand=" + rest)
+        curves[f"wrist_{side}"] = eval_phase_curve(pts, phs) - curves[f"upperarm_{side}"] - curves[f"elbow_{side}"]
     clip["curves"] = {k: [round(float(x), 3) for x in v] for k, v in curves.items()}
     clip.pop("curves_raw", None)
     clip.pop("fourier", None)
@@ -80,7 +100,7 @@ def main():
         except json.JSONDecodeError:
             d[parts[-1]] = val
     clip["derived_from"] = {"base": os.path.relpath(a.base), "hold_phase": a.hold_phase, "curves": a.curve, "scale": a.scale,
-                           "set": a.set}
+                           "set": a.set, "hand_pitch": a.hand_pitch, "bridge": a.bridge}
     clip["stats"] = {k: {"min": round(float(v.min()), 1), "max": round(float(v.max()), 1)} for k, v in curves.items()}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w") as fh:
