@@ -21,7 +21,7 @@ LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --w
 STAGES=${STAGES:-skin,rig,bake,previews}
 DRY=${DRY:-}
 HEIGHT=${HEIGHT:-4.2}
-KITE=${KITE:-shape=kite;size=2.4}   # v4 shield: 2.1 tall, at the same spot (hand_L head + 0.35,-0.15,-0.3 at the base frame), face 0.35,-0.94,0
+KITE=${KITE:-shape=kite;size=2.4;teamk=0.6;smooth=1}   # v4 shield: 2.1 tall, at the same spot (hand_L head + 0.35,-0.15,-0.3 at the base frame); face turned to -0.2,-0.98,0 (v4: 0.35,-0.94), or the idle shows it edge-on at d0-d1; the team face darkened (teamk) and smooth-shaded
 # rig_body.py is shared with other units' pipelines: make sure it has this unit's prop kinds
 grep -q "kind == \"greatsword\"" art/pipeline/rig_body.py && grep -q "shape=kite" art/pipeline/rig_body.py || { echo "rig_body.py lacks the greatsword / kite props"; exit 1; }
 has() { [[ ",$STAGES," == *",$1,"* ]]; }
@@ -51,7 +51,7 @@ $B --python art/pipeline/rig_body.py -- \
     --clip walk=$OUT/motion/walk_clip.json --clip attack=$OUT/motion/attack_clip.json \
     --clip death=$OUT/motion/death_clip.json \
     --sword-length 2.0 --sword-blade-w 0.11 --sword-guard-w 0.40 --sword-dir 0,0.15,-1 \
-    --prop "name=heater;as=kite;bone=Biped_hand_L;along=0;pos=${SH_POS:-0.35,-0.15,-0.3};dir=${SH_DIR:-0,0,1};edge=${SH_EDGE:-0.94,0.35,0};$KITE" \
+    --prop "name=heater;as=kite;bone=Biped_hand_L;along=0;pos=${SH_POS:-0.35,-0.15,-0.3};dir=${SH_DIR:-0,0,1};edge=${SH_EDGE:-0.98,-0.2,0};$KITE" \
     --out $V/maa5_rig.blend --diag $OUT/previews/rig_diag --strip-frames 12 \
     2>&1 | grep -E "^==|^   (rest|ground|frame|props|prop|strip|   frame)|Traceback|Error"
 echo "   rig: $(( $(date +%s) - T0 ))s"
