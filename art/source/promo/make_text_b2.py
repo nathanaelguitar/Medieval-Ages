@@ -3,7 +3,7 @@
 make_text.py and inside the same TikTok/Shorts safe zone (x 70..900, y 220..1500).
 Usage: make_text_b2.py OUTDIR        -> OUTDIR/cap_<key>.png, tag_*.png, title_text_b2.png, title_soon_b2.png,
                                         title_text_b2_v2.png, title_soon_b2_v2.png (the v2 end card: the site URL),
-                                        es/ the Spanish longbow cut's captions and end card (same names)
+                                        es/ the Spanish captions and end cards (same names; title_*_b2_es_v2.png = the usted card)
 Long captions shrink until every line fits 800 px."""
 import os, sys
 from PIL import ImageDraw
@@ -93,17 +93,51 @@ def end_card_v2(suffix, tag, cta):
 end_card_v2("_v2", ("Build a village. Raise an army.", "Hold the realm."),
             ("PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "iPhone beta on TestFlight"))
 
-# ---- Spanish (natural Latin American) for the longbow cut: OUT/es/, same file names as the English ----
+# ---- Spanish: OUT/es/, same file names as the English ----
+# 08_longbow_es (posted first, tu register) keeps its captions and the "_es" end card. The other nine ES cuts
+# (01..10 minus 08) use the CAPS_ES below in Colombian (rolo) Spanish with usted, and the "_es_v2" end card
+# (usted, no platform named: "Beta para celular abierta", as the longbow_epic card).
 ES = OUT; OUT = os.path.join(ES, "es"); os.makedirs(OUT, exist_ok=True)
 CAPS_ES = {
+    # 08 longbows (as posted)
     "longbow": "El arco largo ganó|batallas medievales", "crecy": "Crécy, 1346|Azincourt, 1415", "volley": "Andanada|tras andanada",
     "my_archers": "Mis arqueros|hacen lo mismo", "garr": "Arqueros en la torre:|+1 flecha por arquero",
+    # 01 hold the gate
+    "gate_q": "¿Usted aguanta|esta puerta?", "walls": "Levante las murallas", "towers": "Arqueros a las torres", "hold": "Aguante.",
+    # 02 POV
+    "pov": "POV: sus aldeanos|acaban de ver|al ejército rojo", "bell": "Toque la campana", "banners": "Alce las banderas",
+    "realm": "Defienda el reino",
+    # 03 village in 15 s
+    "v15": "Una aldea medieval|en 15 segundos", "defend": "Ahora, defiéndala.",
+    # 04 cold open
+    "coming": "Ahí viene|el ejército rojo",
+    # 05 mobile reveal
+    "mobile_q": "¿Esto es un juego|de celular?", "thumb": "Un pulgar|para mandar", "dbl": "Doble toque:|todo el ejército",
+    "phone": "Sí. En su celular.",
+    # 06 devlog
+    "dev": "Estoy haciendo|un RTS medieval|para celular", "selbox": "Toque Select|y arrastre un cuadro",
+    "dbl_dev": "Doble toque|a un soldado:|todo el ejército", "wall_dev": "Dibuje la muralla|con un dedo",
+    "follow": "Siga el proceso",
+    # 07 mills
+    "mill_q": "Así funcionaban|los molinos|medievales", "sails": "El viento|mueve las aspas",
+    "stones": "Las piedras muelen|el grano en harina", "fields": "Los cultivos|alimentan el molino",
+    "mill_game": "En mi juego,|los campesinos llevan|el grano al molino",
+    # 09 food
+    "eat_q": "¿Qué comía una|aldea medieval?", "bread": "Pan del campo", "mutton": "Carnero del rebaño",
+    "lords": "¿Jabalí? Casi siempre|para los señores", "hunt_game": "En mi juego,|todos cazan", "herd": "Arree las ovejas|a casa",
+    # 10 king
+    "king": "Todo rey|necesita un plan", "march": "Marche", "conquer": "Conquiste",
 }
 for k, t in CAPS_ES.items():
     sz = cap(k, t)
     if sz < 86: print(f"  es {k}: shrunk to {sz}")
 text_layer([("GAMEPLAY", 34, REG, CREAM, 236, 9)], scrim=90).save(os.path.join(OUT, "tag_gameplay.png"))
+text_layer([("GAMEPLAY  ·  VELOCIDAD 6×", 34, REG, CREAM, 236, 7)], scrim=90).save(os.path.join(OUT, "tag_timelapse.png"))
+text_layer([("GAMEPLAY REAL", 34, REG, CREAM, 236, 9)], scrim=90).save(os.path.join(OUT, "tag_real.png"))
+text_layer([("GAMEPLAY  ·  VELOCIDAD 4×", 34, REG, CREAM, 236, 7)], scrim=90).save(os.path.join(OUT, "tag_speed4.png"))
 end_card_v2("_es", ("Construye una aldea. Levanta un ejército.", "Defiende el reino."),
-            ("JUEGA GRATIS EN TU NAVEGADOR", "medieval-ages.pages.dev", "Beta para iPhone en TestFlight"))
+            ("JUEGA GRATIS EN TU NAVEGADOR", "medieval-ages.pages.dev", "Beta para iPhone en TestFlight"))   # 08_longbow_es only
+end_card_v2("_es_v2", ("Construya una aldea. Levante un ejército.", "Defienda el reino."),
+            ("JUEGUE GRATIS EN SU NAVEGADOR", "medieval-ages.pages.dev", "Beta para celular abierta"))
 OUT = ES
-print("ok", len(CAPS), "captions")
+print("ok", len(CAPS), "captions,", len(CAPS_ES), "es")

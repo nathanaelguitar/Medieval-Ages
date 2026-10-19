@@ -9,6 +9,7 @@ Tracks and grids (measured with beats.py / onsets.py):
   DUSKB  Village at Dusk b            89.1 BPM, 0.6734 s     gentle entries 17.23 and 38.10
 
 Usage: make_edls_b2.py [names...]   -> edl_b2_<name>.json (all ten by default)
+       make_edls_b2.py 01_gate_es ...   -> edl_b2_01_gate_es.json: the Spanish cut (text/b2/es/, usted end card)
        B2_SUFFIX=_v2 make_edls_b2.py ...  -> edl_b2_<name>_v2.json with the v2 end card (text/b2/title_soon_b2_v2.png:
        PLAY FREE IN YOUR BROWSER / medieval-ages.pages.dev / iPhone beta on TestFlight); everything else identical
 Render: render_b2.py (assemble, loudness-match to -14 LUFS, upload copy, contact sheet)
@@ -44,6 +45,8 @@ def game2(name, i, beats, **kw): return dict(src=GAME2 + name + ".mp4", **{"in":
 def build(name, track, music_start, shots, title_beats, title_xf=0.5, fade_out=2.4, txt=TXT, title=None, edl=None):
     """txt: the folder of this cut's caption PNGs; title: end-card PNGs (default TITLE); edl: the EDL's name
     (default edl_b2_<name><B2_SUFFIX>.json). The music level is MUSIC_DB[name]."""
+    if ES_OVR:   # a Spanish cut of an English promo: same shots, Spanish captions and end card
+        name, txt, title = name + "_es", ES_OVR["txt"], ES_OVR["title"]
     TXT = txt
     path, B = TRACKS[track]
     out, overlays, sfx, t, ends = [], [], [], 0.0, []
@@ -73,6 +76,7 @@ def build(name, track, music_start, shots, title_beats, title_xf=0.5, fade_out=2
     json.dump(cfg, open(os.path.join(HERE, edl or f"edl_b2_{name}{EDL_SUFFIX}.json"), "w"), indent=1)
     print(f"{name:12s} {t + title_beats * B:5.2f}s  {track} from {music_start}")
 
+ES_OVR = {}
 SWORDS = [("sword_hit_1.wav", 0.5, -10), ("sword_hit_3.wav", 1.7, -10), ("sword_hit_5.wav", 2.9, -11)]
 P = {}
 # 01  QUESTION. "Could you hold the gate?"  The gates slam on the red army; real gameplay: walls, towers, the gate held.
@@ -192,6 +196,18 @@ P["10_king"] = lambda: build("10_king", "MARCH", 77.173, [
     gen2("b_victory", 3.2, 4, z0=1.2, z1=1.26, ay=0.25),
 ], title_beats=8)
 
+# Spanish cuts (Colombian, usted) of the other nine: edl_b2_<name>_es.json, captions from text/b2/es/ (make_text_b2.py
+# CAPS_ES) and the usted end card title_*_b2_es_v2.png. Shots, beats, music and sfx are the English v2 cut's.
+TITLE_ES = {"bg": "text/title_bg.jpg", "text": TXT + "es/title_text_b2_es_v2.png", "soon": TXT + "es/title_soon_b2_es_v2.png"}
+def es_cut(base):
+    def f():
+        ES_OVR.update(txt=TXT + "es/", title=TITLE_ES)
+        try: P[base]()
+        finally: ES_OVR.clear()
+    return f
+for _k in [k for k in P if not k.startswith("08_longbow")]: P[_k + "_es"] = es_cut(_k)
+DEFAULT = [k for k in P if not k.startswith("08_longbow_") and not k.endswith("_es")]
+
 if __name__ == "__main__":
-    for n in (sys.argv[1:] or [k for k in P if not k.startswith("08_longbow_")]):
+    for n in (sys.argv[1:] or DEFAULT):
         P[n]()

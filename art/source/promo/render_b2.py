@@ -4,7 +4,7 @@
 For each promo: write its EDL (make_edls_b2.py), assemble it (assemble_v.py), measure integrated
 loudness and, if it is more than 0.4 LU off -14 LUFS, shift the music level by the difference
 (stored in b2_music_db.json) and re-mix (segments are cached, so only the final pass re-runs).
-Then a size-targeted 2-pass upload copy (<= 9.3 MB, H.264 High, AAC 128k), a 1 fps contact sheet,
+Then a size-targeted 2-pass upload copy (<= 9.3 MB, H.264 High preset slow, AAC 128k), a 1 fps contact sheet,
 and a report of the last 3 s: peak sample jump (clicks) and the final 300 ms level.
 
 Usage: render_b2.py [names...]     (default: all ten)
@@ -44,7 +44,7 @@ def tail_report(p):
 def upload(src, dst):
     d = dur(src); vb = int(min(8000, (9.3e6 * 8 / d - 128000) / 1000))
     log = os.path.join(OUTD, "upload", ".2pass_" + os.path.basename(dst))
-    base = ["ffmpeg", "-y", "-v", "error", "-i", src, "-c:v", "libx264", "-preset", "veryslow", "-profile:v", "high", "-pix_fmt", "yuv420p",
+    base = ["ffmpeg", "-y", "-v", "error", "-i", src, "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-b:v", f"{vb}k", "-maxrate", f"{int(vb*1.5)}k", "-bufsize", f"{vb*2}k", "-passlogfile", log]
     run(["nice"] + base + ["-pass", "1", "-an", "-f", "mp4", "/dev/null"])
     run(["nice"] + base + ["-pass", "2", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart", dst])
@@ -53,7 +53,7 @@ def upload(src, dst):
     return os.path.getsize(dst), vb
 
 import make_edls_b2 as M
-names = sys.argv[1:] or [k for k in M.P if not k.startswith("08_longbow_")]
+names = sys.argv[1:] or M.DEFAULT
 for n in names:
     OUTD = os.path.join(OUTD_EN, "es") if n.endswith("_es") else OUTD_EN
     for d in ("", "upload", "sheets"): os.makedirs(os.path.join(OUTD, d), exist_ok=True)

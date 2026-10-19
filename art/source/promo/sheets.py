@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as td:
     fr = sorted(glob.glob(os.path.join(td, "*.jpg"))); im0 = Image.open(fr[0]); w, h = im0.size
     rows = (len(fr) + a.cols - 1) // a.cols; pad = 4
     sheet = Image.new("RGB", (a.cols * (w + pad) + pad, rows * (h + pad) + pad), (0, 0, 0))
-    f = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 16); d = ImageDraw.Draw(sheet)
+    f = next((ImageFont.truetype(q, 16) for q in ("/System/Library/Fonts/Supplemental/Arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") if os.path.exists(q)), None) or ImageFont.load_default(); d = ImageDraw.Draw(sheet)
     for i, p in enumerate(fr):
         x, y = pad + (i % a.cols) * (w + pad), pad + (i // a.cols) * (h + pad); sheet.paste(Image.open(p), (x, y))
         t = (i + 0.5) / a.fps; d.rectangle([x, y, x + 52, y + 20], fill=(0, 0, 0)); d.text((x + 4, y + 2), f"{t:5.1f}s", font=f, fill=(255, 255, 255))

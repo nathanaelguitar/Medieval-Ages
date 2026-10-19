@@ -1,8 +1,13 @@
 {
  "01_gate": 2.8,
+ "01_gate_es": 2.8,
  "04_coldopen": 3.8,
+ "04_coldopen_es": 3.8,
  "07_mills": 2.7,
+ "07_mills_es": 2.7,
  "08_longbow": -0.4,
  "09_food": 0.4,
- "10_king": 4.2
+ "09_food_es": 0.4,
+ "10_king": 4.2,
+ "10_king_es": 4.2
 }
