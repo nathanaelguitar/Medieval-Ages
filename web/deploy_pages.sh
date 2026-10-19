@@ -24,7 +24,7 @@ find "$SITE" -name '_*.html' -delete            # stray test pages, if any were 
 "$REPO/scripts/pages_add_landing.sh" "$SITE"
 
 # Self-links to the old GitHub Pages address point at the Cloudflare site instead.
-grep -rlE 'nathanaelguitar\.github\.io/Medieval-Ages/' "$SITE" --include='*.html' --include='*.js' \
+{ grep -rlE 'nathanaelguitar\.github\.io/Medieval-Ages/' "$SITE" --include='*.html' --include='*.js' || true; } \
     | while IFS= read -r f; do
         sed -i '' -E 's#(https?://)?nathanaelguitar\.github\.io/Medieval-Ages/#https://medieval-ages.pages.dev/#g' "$f"
     done
