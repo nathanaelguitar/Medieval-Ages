@@ -121,9 +121,10 @@ fi
 if has combine; then
 for S in mxbow mlong; do hasset $S || continue
 R=$([ $S = mxbow ] && echo xbrider || echo lbrider); DROP=$([ $S = mxbow ] && echo xbow_down || echo bow_down)
+IMP=$([ $S = mxbow ] && echo "--impact 0.125")   # the loose (the horse clip's own impact is the hobelar's jab, 0.5)
 echo "== $S: rider on the pony (rig_knight.py)"; T0=$(date +%s)
 $B $V/horse_rig.blend --python art/pipeline/rig_knight.py -- --rider $V/${R}_rig.blend --out $V/${S}_rig.blend \
-    --seat-drop ${SEAT_DROP:-0.3} --seat-fwd ${SEAT_FWD:-0} --fall-to=${FALL_TO:--1.7,1.6} --drop $DROP --drop-at 0.1 \
+    --seat-drop ${SEAT_DROP:-0.3} --seat-fwd ${SEAT_FWD:-0} --fall-to=${FALL_TO:--1.7,1.6} --drop $DROP --drop-at 0.1 $IMP \
     --diag $OUT/previews/$S 2>&1 | grep -E "^==|^   |Traceback|Error"
 echo "   combine $S: $(( $(date +%s) - T0 ))s"
 done

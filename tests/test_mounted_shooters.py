@@ -25,11 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = (ROOT / "ios" / "WebGame" / "index.html").as_uri()
 
 SETUP = """(([civ, foe, lvl]) => {
-  applyLevel(lvl);
   document.getElementById('startBtn').click();
+  applyLevel(lvl);                       // after Begin, which applies the title screen's own pick
   advanceAge(0); advanceAge(1);
   res[0] = {w: 5000, f: 5000, g: 5000, s: 5000}; res[1] = {w: 5000, f: 5000, g: 5000, s: 5000};
   popCap[0] = popCap[1] = 200;
+  paused = true;                         // the world advances only through STEP; rendering (and the tint queue) carry on
   return {civ: TEAM_CIV[0], foe: TEAM_CIV[1], col: TEAM_COL[0], age: AGE[0]};
 })"""
 
@@ -71,8 +72,9 @@ def train(page, stable_id, typ, n=1):
                [stable_id, typ, n])
 
 
-def shot(page, out, name, unit_ids, z=2.4):
-    run(page, """(([ids, z]) => { const l = units.filter(u => ids.includes(u.id)); selection = l; zoom = z; centreOn(l); followMute = 99; })""", [unit_ids, z])
+def shot(page, out, name, unit_ids, z=3.4):
+    run(page, """(([ids, z]) => { const l = units.filter(u => ids.includes(u.id)); selection = l; zoom = z; centreOn(l); followMute = 99;
+      const k = document.getElementById('keyCard'); if (k) k.hidden = true; const b = document.getElementById('ageBanner'); if (b) b.classList.remove('in'); })""", [unit_ids, z])
     page.wait_for_timeout(1800)            # frames decode and the tint queue drains (3 ms a frame)
     p = os.path.join(out, name)
     page.screenshot(path=p)
@@ -137,18 +139,23 @@ def main():
             if not ids:
                 continue
             uid = ids[0]
-            fs = fight_setup(page, uid, dist=4.2)
+            fs = fight_setup(page, uid, dist=4.2, n=3)
             run(page, STEP, 0.6)
             st0 = state(page, uid)
             hp0 = run(page, "((id)=>units.find(u=>u.id===id).hp)", fs["foes"][0])
-            run(page, STEP, 4.5)
+            run(page, STEP, 1.95)                 # the clip at its loose (impact frame) as the second bolt leaves
+            shot(page, a.out, f"mxbow_{civ}_{tag}_shoot.png", [uid])
+            run(page, STEP, 2.6)
             st = state(page, uid)
             foe_hp = run(page, "((id)=>{const f=units.find(u=>u.id===id);return f?f.hp:-1})", fs["foes"][0])
             check(st["fire"] > 0 and foe_hp < hp0, f"{civ}: shot from the saddle, foe hp {hp0} -> {foe_hp} (range {st['range']})")
             check(not st0["dism"] and not st["dism"] and st["set"] == "mxbow", f"{civ}: never dismounts, drawn as {st['set']}")
-            # the moment of the loose: phase the clip at its impact frame
-            run(page, STEP, 1.9)
-            p = shot(page, a.out, f"mxbow_{civ}_{tag}_shoot.png", [uid])
+            # the shoot-and-span clip, phase by phase: the foes stand still 4.5 tiles off (no kiting), wait for a loose
+            run(page, """((uid)=>{const u=units.find(x=>x.id===uid);for(const f of units)if(f.team===1&&f.type==='swords'){f.spd=1e-4;f.x=u.x+4.5;f.y=u.y+0.4}})""", uid)
+            run(page, """((uid)=>{const u=units.find(x=>x.id===uid),dt=1/30,f0=u.fire;for(let i=0;i<150&&u.fire===f0;i++){time+=dt;update(dt)}for(let i=0;i<150&&!(u.fire>f0&&time-u.fire>0.03);i++){time+=dt;update(dt)}})""", uid)
+            for ph, nm in ((0.0, "loose"), (0.7, "lower"), (0.5, "span"), (0.5, "reload")):
+                run(page, STEP, ph)
+                shot(page, a.out, f"mxbow_{civ}_{tag}_{nm}.png", [uid])
             if tag == "red":
                 t = run(page, "TSTAT.tints")
                 check(t > 0, f"{civ}: runtime tint patches made: {t}")
@@ -171,7 +178,7 @@ def main():
         check(len(ids) == 1, f"eng: trained {len(ids)} Mounted Longbowman")
         if ids:
             uid = ids[0]
-            fs = fight_setup(page, uid, dist=10)        # out of range: he rides up first
+            fs = fight_setup(page, uid, dist=10, n=3)   # out of range: he rides up first
             run(page, STEP, 0.4)
             st = state(page, uid)
             check(st["moving"] and not st["dism"] and st["set"] == "mlong", f"eng: rides up mounted ({st['set']}, moving {st['moving']})")
@@ -204,9 +211,11 @@ def main():
             page = open_game(ctx, civ, foe, errors)
             run(page, SETUP, [civ, foe, 7])
             run(page, PLACE, 1)
-            run(page, STEP, 150)
+            for _ in range(20):                    # houses would cap its population: keep the cap open
+                run(page, "popCap[0]=popCap[1]=200")
+                run(page, STEP, 10)
             n = run(page, "(()=>{const c={};units.filter(u=>u.team===1&&!u.dead).forEach(u=>c[u.type]=(c[u.type]||0)+1);return c})()")
-            check(n.get(want, 0) >= 1 and n.get("mxbow" if want == "mlong" else "mlong", 0) == 0, f"AI {foe} (level 7) army {n}")
+            check(n.get(want, 0) >= 1 and n.get("mxbow" if want == "mlong" else "mlong", 0) == 0, f"AI {foe} (level 7) army after 200 s {n}")
             report[f"ai_{foe}"] = n
             ids = run(page, f"units.filter(u=>u.team===1&&u.type==='{want}').map(u=>u.id)")
             if ids:
