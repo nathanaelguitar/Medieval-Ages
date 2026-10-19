@@ -36,7 +36,7 @@ T = {
     tags={"crecy": "26 AUGUST 1346", "poitiers": "19 SEPTEMBER 1356", "agincourt": "25 OCTOBER 1415",
           "gameplay": "GAMEPLAY  ·  ENGLAND VS FRANCEIS"},
     tagline=["Can your knights", "break the line?"],
-    cta=["PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "iPhone beta on TestFlight"]),
+    cta=["PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "Mobile beta open now"]),
  "es": dict(
     hook=["NO ERAN", "CABALLEROS.", "ERAN", "ARQUEROS."],
     places={"crecy": ("CRÉCY", "1346"), "poitiers": ("POITIERS", "1356"), "agincourt": ("AZINCOURT", "1415")},
@@ -52,7 +52,7 @@ T = {
     tags={"crecy": "26 DE AGOSTO DE 1346", "poitiers": "19 DE SEPTIEMBRE DE 1356", "agincourt": "25 DE OCTUBRE DE 1415",
           "gameplay": "GAMEPLAY  ·  INGLATERRA VS. FRANCEIS"},
     tagline=["¿Podrán sus caballeros", "romper la línea?"],
-    cta=["JUEGUE GRATIS EN SU NAVEGADOR", "medieval-ages.pages.dev", "Beta para iPhone en TestFlight"]),
+    cta=["JUEGUE GRATIS EN SU NAVEGADOR", "medieval-ages.pages.dev", "Beta para celular abierta"]),
 }[LANG]
 
 

@@ -4,7 +4,8 @@ The English longbow at its three great victories, Crécy (1346), Poitiers (1356)
 England's red Longbowmen (Castle Age) shooting down the Franceis Mounted Knights in skirmish. 9:16, ~50 s (EN) /
 ~52 s (ES), the grave narrator, burned-in captions, two cuts with the same pictures: `art/out/promo/longbow_epic/en/`
 and `.../es/`. End card: the Wallace/HYW one (MEDIEVAL AGES, "Can your knights break the line?" / "¿Podrán sus
-caballeros romper la línea?", Play free in your browser · medieval-ages.pages.dev · iPhone beta on TestFlight, the
+caballeros romper la línea?", Play free in your browser · medieval-ages.pages.dev · Mobile beta open now (ES: Juegue gratis en su navegador ·
+Beta para celular abierta; marketing never names a platform), the
 Victors & Conquerors crest). No cannons or gunpowder anywhere (Crécy's article mentions early guns: left out).
 
 ## Voice-over
