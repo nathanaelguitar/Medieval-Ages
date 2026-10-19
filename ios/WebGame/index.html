@@ -244,6 +244,7 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 .foeBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.24);box-shadow:0 0 0 1px rgba(255,215,122,.5)}
 .sideBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.30);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
+.pstat{font-weight:600;opacity:.85;font-size:.92em;white-space:nowrap}
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}#pmLevel{margin:-4px 0 8px;text-align:center;color:#d9cfb4;font:italic 600 14px Palatino,'Palatino Linotype',Georgia,serif}
 #pla{pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b{font-weight:800}#pla span{font-weight:700;margin-right:5px;font-size:.92em}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
 #ageBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-10px) scale(.96);width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:10px 26px 11px;white-space:nowrap;border-radius:14px;background:rgba(18,13,5,.88);border:1px solid rgba(217,179,106,.75);box-shadow:0 8px 30px rgba(0,0,0,.55);color:#ffe08a;font:800 26px/1.1 Georgia,'Times New Roman',serif;letter-spacing:.06em;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:9}
@@ -547,7 +548,7 @@ const DEFS={
  swords:{name:'Man-at-Arms',hp:95,atk:9,rng:1.1,cdr:1.0,spd:2.1,cost:{f:60,g:20},t:9},
  archer:{name:'Archer',hp:50,atk:6,rng:5.5,cdr:1.5,spd:2.25,ranged:true,cost:{w:40,g:30},t:9},
  pike:{name:'Pikeman',hp:80,atk:6,rng:1.6,cdr:1.3,spd:2.0,cost:{f:45,w:25},t:8,minAge:3},   /* Barracks, Castle Age (III); rng 1.6 = reach, the second rank strikes over the first; braces (braced()) */
- hob:{name:'Hobelar',hp:75,atk:5,rng:1.1,cdr:1.1,spd:3.8,cost:{f:60,g:20},t:10,minAge:3,at:'stable',mounted:true},   /* light scout cavalry (docs/CASTLE_AGE.md):
+ hob:{name:'Hobelar',hp:75,atk:5,rng:1.1,cdr:1.1,spd:4.3,cost:{f:80},t:10,minAge:3,at:'stable',mounted:true},   /* light scout cavalry (docs/CASTLE_AGE.md):
     the fastest unit, sight 9, weak in a fight, mounted so braced pikes stop it. Trained at the Stable (Castle Age).
     Its own set (manifest_hobelar.js, run_hobelar_v1.sh): a shaggy garron with a team saddle cloth, the rider in a kettle hat,
     aketon and short team tabard with a light spear (an overhand jab from the saddle); smaller than the knight's destrier. */
@@ -2145,11 +2146,13 @@ function tap(px,py,mode){
    else{toast(RESNAME[e.kind]+': '+Math.ceil(e.amt)+' remaining');if(sel&&!selAdd)selection=[]}
    refreshPanel(true);return}
   if(e.kind==='bld'&&e.team===0){
-   lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
+   /* double-tap / double-click a building: every finished building of that kind (AoE2) */
+   const bkey='b:'+e.type,bdbl=lastTap.ty===bkey&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-lastTap.y)<50;
+   lastTap.ty=bkey;lastTap.t=now;lastTap.x=px;lastTap.y=py;
    const v=selUnits(0).filter(u=>u.type==='vill'),gv=selUnits(0).filter(canGarrison);
    if(!sel&&!e.done&&v.length){v.forEach(u=>{u.oq=null;assignBuild(u,e)});ping(e.cx,e.cy,'#9fe08a');voice('ack',v[0]);toast('Villagers are helping finish the '+DEFS[e.type].name);sfx('ok')}
    else if(!sel&&e.type==='farm'&&e.done&&e.amt>0&&v.length){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok')}
-   else if(!cmd){selection=[e];sfx('sel')}   /* a left click on your building just selects it */
+   else if(!cmd){selection=bdbl&&e.done?buildings.filter(b=>!b.dead&&b.done&&b.team===0&&b.type===e.type):[e];sfx('sel')}   /* a left click on your building just selects it */
    refreshPanel(true);return}
  }
  lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
@@ -2378,6 +2381,8 @@ function updateCommandButton(){
   ?'<svg viewBox="0 0 24 24"><path d="m5 19 8.5-8.5" stroke="#f2e4c6" stroke-width="2.5" stroke-linecap="round"/><path d="m13.2 4.2 6.6 6.6" stroke="#d7b36f" stroke-width="3.2" stroke-linecap="round"/><path d="m15.2 2.8 6 6" stroke="#f2e4c6" stroke-width="2.4" stroke-linecap="round"/><path d="M3.8 20.2 6 18" stroke="#c98b4e" stroke-width="2.6" stroke-linecap="round"/></svg>'
   :'<svg viewBox="0 0 24 24"><path d="M20.2 3.8 10 14" stroke="#f2f2ee" stroke-width="2.4" stroke-linecap="round"/><path d="M19 3 21 5" stroke="#f2f2ee" stroke-width="2.4" stroke-linecap="round"/><path d="M7.6 12.2l4.2 4.2" stroke="#c8c8c2" stroke-width="2.2" stroke-linecap="round"/><path d="M8.6 15.4 6 18" stroke="#c98b4e" stroke-width="2.6" stroke-linecap="round"/><circle cx="5.2" cy="18.8" r="1.5" fill="#c98b4e"/></svg>'
 }
+/* the selection is two or more of the player's buildings of one kind (a double-tap) */
+const sameBlds=()=>selection.length>=1&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.type===selection[0].type);
 function refreshPanel(force){
  selection=selection.filter(s=>!s.dead);
  updateCommandButton();
@@ -2393,11 +2398,12 @@ function refreshPanel(force){
  const first=selection[0];
  let title;
  if(selection.length===1)title=(first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name)+
+  (first.kind==='unit'&&!first.animal?`<span class="pstat"> · ♥ <b id="phpn">${Math.ceil(first.hp)}</b>/${Math.ceil(first.maxhp)} · ⚔ ${Math.round(uatk(first)*10)/10}</span>`:'')+
   (first.kind==='bld'&&!first.done?' (building…)':'')+
   (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?` · ${first.garrison.length}/${first.gcap} garrisoned`:'')+
   (first.type==='ram'&&first.garrison?` · ${first.garrison.length}/${first.gcap} inside`:'')+
   (first.type==='farm'&&first.done?` · ${Math.ceil(first.amt)} food`:'');
- else title=selection.length+' units';
+ else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:selection.length+' units';
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
  if(placing)title=(WALL_LINE[placing.type]?'Drawing ':'Placing ')+DEFS[placing.type].name+(WALL_LINE[placing.type]?': drag across the map':': '+tp+' the map');
@@ -2421,8 +2427,8 @@ function refreshPanel(force){
    for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
   if(counts.barracks)acts.push({l:'Man-at-Arms',s:'Man-at-Arms',c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
-  if(counts.siege&&selection.length===1&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
-  if(counts.stable&&selection.length===1&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'60f 20g',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1})}   /* mounted archers / crossbowmen: later, with their art */
+  if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
+  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1})}   /* mounted archers / crossbowmen: later, with their art */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -2447,7 +2453,7 @@ function refreshPanel(force){
    else if(a.t==='trade')tradeMarket(selection[0],a);
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
    else if(a.t==='age')tryAge(selection[0]);
-   else{const b=selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}
+   else{const bs=selection.filter(s=>s.kind==='bld'&&s.team===0&&s.done&&s.type===selection[0].type).sort((p,q)=>p.queue.length-q.queue.length),b=bs[0]||selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}   /* several selected: the least busy one trains */
    refreshPanel(true)}});
  pActs=acts;
  {const row=el.querySelector('.pacts');if(row){const edge=()=>{el.classList.toggle('more-l',row.scrollLeft>2);el.classList.toggle('more-r',row.scrollLeft+row.clientWidth<row.scrollWidth-2)};row.addEventListener('scroll',edge,{passive:true});requestAnimationFrame(edge)}}
@@ -4170,6 +4176,7 @@ function update(dt){
    btn.classList.toggle('no',!affordable);
    btn.classList.toggle('on',(!!placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick))})}
  if(pHP&&selection.length===1)pHP.style.width=(Math.max(0,selection[0].hp/selection[0].maxhp*100))+'%';
+ {const n=$('phpn');if(n&&selection.length===1)n.textContent=Math.max(0,Math.ceil(selection[0].hp))}
  if(pQF&&selection.length===1&&selection[0].kind==='bld'){const b=selection[0];
   if(b.queue.length){const q=b.queue[0];pQF.style.width=(q.t/q.total*100)+'%';
    pQT.textContent=uname(q.type,b.team)+(b.queue.length>1?' +'+(b.queue.length-1):'')}

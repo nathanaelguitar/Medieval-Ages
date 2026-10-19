@@ -178,6 +178,8 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 
 ## Light cavalry: Hobelars and mounted archers (user, 2026-10-18)
 
+**Hobelar cost and speed (user, 2026-10-19):** food only (80 food), and clearly faster than the knight (speed 4.3 vs 3.4).
+
 The user's notes: England learned light cavalry from the Scots. Douglas and Randolph's raiders on hardy native ponies (garrons) ran rings round English knights in the 1310s-1320s, and in the Weardale campaign of 1327 the young Edward III could not catch them. England then raised its own **hobelars**: lightly armed riders on cheap ponies (hobbies), used for scouting, foraging and raiding. From the mid-1300s England replaced them with the **mounted archer**: a longbowman who rides to the fight and dismounts to shoot.
 
 | Unit | Age | Who | Look | Role (proposal) |
