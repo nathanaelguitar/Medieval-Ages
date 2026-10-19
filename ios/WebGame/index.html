@@ -1235,7 +1235,14 @@ function damage(t,amt,fromTeam,src){
      post; the AI's troops answer from much further (a long leash) */
   const reach=leash(t)+urng(t);
   if(o.type==='idle'&&dist2(t.x,t.y,src.x,src.y)<=reach*reach){t.order={type:'attack',target:src,auto:true,ax:t.x,ay:t.y};t.path=null;t.nT=0}
-  else if(o.type==='amove'&&(!o.tgt||o.tgt.dead||o.tgt.kind==='bld'))o.tgt=src}
+  else if(o.type==='amove'&&(!o.tgt||o.tgt.dead||o.tgt.kind==='bld'))o.tgt=src
+  /* Sally. An AI company shot at from beyond its reach -- a schiltron holding the road while longbows pick it off
+     -- used to stand and die. It now charges the shooter as a body (every idle or holding friend within 4 tiles),
+     with a long leash for the sally, then walks back to its post as usual. */
+  else if(t.team===1&&DEFS[src.type].ranged&&t.type!=='treb'&&time>(t.sallyT||0)&&dist2(t.x,t.y,src.x,src.y)<14*14){
+   for(const u of units){if(u.dead||u.team!==1||u.kind!=='unit'||u.type==='vill'||u.type==='treb'||u.garrisoned||time<=(u.sallyT||0))continue;
+    if(dist2(u.x,u.y,t.x,t.y)>16||!(u.order.type==='idle'||u.order.auto))continue;
+    u.sallyT=time+12;u.order={type:'attack',target:src,auto:true,sally:true,ax:u.x,ay:u.y};u.path=null;u.nT=0}}}
  if(src&&src.kind==='unit'){const bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[t.type])||(bt&&bt[t.type]);if(m)amt*=m}   /* the attacker's civ row (the François' knights x1.5 vs archers) over the base table */
  /* Knight charge: the first blow after riding 2 or more tiles (u.runD, kept in the unit update) deals x2. */
  if(src&&src.kind==='unit'&&src.type==='knight'){if((src.runD||0)>=2){amt*=2;src.chargeT=time;if(t.kind==='unit'&&(t.team===0||fromTeam===0))texts.push({x:t.x,y:t.y,str:'Charge!',plain:true,t:0,col:'#ffd27a'})}src.runD=0}
@@ -1691,7 +1698,7 @@ function updUnit(u,dt){
       and the unit has strayed past its leash, or the foe is gone with nobody else near, it walks
       back to where it stood. An attack the player ordered has no leash. */
    if(o.auto){
-    const L=leash(u),far=dist2(u.x,u.y,o.ax,o.ay)>L*L;
+    const L=o.sally?14:leash(u),far=dist2(u.x,u.y,o.ax,o.ay)>L*L;
     if(!t||t.dead||t.hp<=0){const e=acquire(u,4.2);
      if(e&&dist2(e.x,e.y,o.ax,o.ay)<(L+urng(u))**2)o.target=e;
      else{u.order={type:'move'};u.path=null;u.nT=0;setPath(u,o.ax,o.ay)}break}
