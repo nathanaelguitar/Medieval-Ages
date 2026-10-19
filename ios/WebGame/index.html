@@ -1772,7 +1772,7 @@ function aiThink(){
  if(AGE[1]>=3&&!stb.length&&res[1].w>=175)aiPlace('stable');
  const st=stb.find(b=>b.done);
  if(st&&!st.queue.length){const hobs=mil.filter(u=>u.type==='hob').length,kn=mil.filter(u=>u.type==='knight').length;
-  if(hobs<2)tryQueue(st,'hob');   /* the two scouts sit outside the army cap */
+  if(HOB_ON&&hobs<2)tryQueue(st,'hob');   /* the two scouts sit outside the army cap */
   else if(mil.length<LV.milCap&&kn<Math.ceil(mil.length*LV.knight))tryQueue(st,'knight')}
  aiScouts();
  if(mil.length<LV.milCap&&!(saving&&!ageBusy(1))){const q=raxs.filter(b=>b.done&&b.queue.length<LV.rq).sort((a,b)=>a.queue.length-b.queue.length)[0];
@@ -2298,7 +2298,7 @@ function refreshPanel(force){
    for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
   if(counts.barracks)acts.push({l:'Man-at-Arms',s:'Man-at-Arms',c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
-  if(counts.stable&&selection.length===1&&first.done&&!CAMP)acts.push({l:'Hobelar',s:'Hobelar',c:'60f 20g',t:'hob',q:1},{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1})}   /* mounted archers / crossbowmen: later, with their art */
+  if(counts.stable&&selection.length===1&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'60f 20g',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1})}   /* mounted archers / crossbowmen: later, with their art */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -2596,8 +2596,14 @@ function buildingSprite(b){
    view. The heading is the unit's screen-space direction of travel (or towards its target while
    fighting); DIR_UNIT names the baked set per unit type and the colour per team. */
 const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',hob:'knight',vill:'villager'};   /* hob: placeholder, the knight's sprites smaller */
+/* Hobelars stay out of the game until they have their own art (user, 2026-10-18): no Stable button, no AI scouts, none in
+   the campaign. Pointing DIR_UNIT.hob at the hobelar's own sprite set turns them all back on. */
+const HOB_ON=DIR_UNIT.hob!=='knight';
 /* Baked set for a unit: villagers come as a man and a woman sharing every work clip. */
-function dirSet(u){const s=DIR_UNIT[u.type];return s==='villager'?'villager_'+(u.sex||'m'):s}
+/* Crossbowmen (every civ's archers in the Castle Age but England's, whose Longbowmen keep the bow) have
+   their own set: the archer type with a crossbow, and the span folded into the 2.0 s attack clip. */
+const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
+function dirSet(u){const s=DIR_UNIT[u.type];if(s==='archer'&&XBOW_SET&&uname('archer',u.team)==='Crossbowman')return 'crossbow';return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Which work clip a villager plays at a job: an axe at trees, a pickaxe at ore, picking at
    berry bushes, a hoe on farms, a hammer on a building site. Berries and game carcasses are
    worked by hand, kneeling (gather); WORK_ALT is the older clip used where gather is not baked. */
@@ -4063,7 +4069,7 @@ const aiT=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.react:1));
 const killGoal=(n,nat)=>Math.round(n*(CAMP&&CAMP.D&&AI(nat)?CAMP.D.size:1));   /* "30 must fall" grows with the AI army */
 const deadline=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.clock:1)),holdFor=s=>Math.round(s/(CAMP&&CAMP.D?CAMP.D.clock:1));
 /* hobelars: each side's scouts. The player's are theirs; the AI's ride out ahead (campScouts) */
-function campHobs(nat,u,v,n){return campGroup(nat,'hob',n||3,u,v,{tag:'hob_'+nat,big:0.86})}
+function campHobs(nat,u,v,n){if(!HOB_ON)return[];return campGroup(nat,'hob',n||3,u,v,{tag:'hob_'+nat,big:0.86})}
 function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
 function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
 /* Stirling Castle: a real 5x5 castle with a straight curtain wall all round, two tiles out, a 2x2 tower on each corner
@@ -4321,7 +4327,7 @@ const MISS=[null,
  hints:{sco:[{t:'The carse is bog: men wading through it move slowly. Meet the English there, and keep them from the castle road.',tg:()=>({w:[36,22]})}],
   eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})}]}}];
 /* Bannockburn, Scotland: Sir Robert Keith's light horse rode down the English archers */
-MISS[3].hints.sco.push({t:'Your hobelars are Sir Robert Keith’s light horse. At Bannockburn they rode down the English archers: send them at the bowmen, never at the knights.',tg:()=>({grp:tagged('hob_sco')})});
+if(HOB_ON)MISS[3].hints.sco.push({t:'Your hobelars are Sir Robert Keith’s light horse. At Bannockburn they rode down the English archers: send them at the bowmen, never at the knights.',tg:()=>({grp:tagged('hob_sco')})});
 
 /* ---- setup, tick, end ---- */
 function campSetup(m,side){
@@ -4426,7 +4432,7 @@ function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
- const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})},{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
+ const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
  hintStart(hs)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 /* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
