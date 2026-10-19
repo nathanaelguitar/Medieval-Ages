@@ -295,6 +295,12 @@ Not planned yet. **Decided so far:** if it comes, the **Castle trains trebuchets
 
 Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' heraldry (lions, crosses, lilies) is not copied. Confirmed by the user on 2026-10-17.
 
+**Unit lines by age, revised (user, 2026-10-19).** This replaces the man-at-arms plan below.
+- **Man-at-Arms line:** Feudal (II) = Man-at-Arms (a 12th-century look, sword). Castle (III) = **Two-Handed Swordsman** (Zweihänder). Imperial (IV) = the German name, the **Doppelsöldner** (Landsknecht "double-pay man").
+- **Pikeman** to **Halberdier** in Imperial.
+- **Elite:** every unit gets an "Elite" upgrade in Imperial (Elite Longbowman, Elite Crossbowman, Elite Hobelar and so on).
+- **Order of work:** finish the Castle Age first ("let's focus on getting castle age right before worrying about imp").
+
 **Man-at-Arms line by age** (user, 2026-10-17: "in imp, the maa, becomes the 2 handed swordsmen"):
 
 - Feudal (II): a 12th-century man-at-arms with a sword.
