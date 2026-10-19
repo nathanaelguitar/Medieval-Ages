@@ -301,6 +301,7 @@ Team colour stays flat cloth (surcoat, caparison, shield, pennon); the panels' h
 - **Man-at-Arms line:** Feudal (II) = Man-at-Arms (a 12th-century look, sword). Castle (III) = **Two-Handed Swordsman** (Zweihänder). Imperial (IV) = the German name, the **Doppelsöldner** (Landsknecht "double-pay man").
 - **Pikeman** to **Halberdier** in Imperial.
 - **Elite:** every unit gets an "Elite" upgrade in Imperial (Elite Longbowman, Elite Crossbowman, Elite Hobelar and so on).
+- **England's range grows again in Imperial (user, 2026-10-19):** the Elite Longbowman gets +1 more range, 8.5 in total (5.5 base +3). That outranges the Castle (8), so Imperial castles may need +1 range, or towers a counter. Decide when Imperial is built.
 - **Order of work:** finish the Castle Age first ("let's focus on getting castle age right before worrying about imp").
 
 **Man-at-Arms line by age** (user, 2026-10-17: "in imp, the maa, becomes the 2 handed swordsmen"):
