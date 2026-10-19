@@ -504,6 +504,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <script src="sprites/manifest_crossbow.js"></script>
 <script src="sprites/manifest_pike.js"></script>
 <script src="sprites/manifest_knight.js"></script>
+<script src="sprites/manifest_hobelar.js"></script>
 <script src="sprites/manifest_villager_m.js"></script>
 <script src="sprites/manifest_villager_f.js"></script>
 <script src="sprites/manifest_buildings.js"></script>
@@ -525,6 +526,7 @@ const TEAMC=[SIDE_C[0],SIDE_C[1]];   /* indexed by team (0 = you, 1 = the AI); s
 const BLD={tc:{w1:'#dcbd82',w2:'#c2a468',roof:'#a06a35',trim:'#7c4f24'},
  barracks:{w1:'#a89a88',w2:'#8e8071',roof:'#6f4e2e',trim:'#54391f'},
  stable:{w1:'#b39064',w2:'#8f6f48',roof:'#c2a161',trim:'#5a3e22'},
+ siege:{w1:'#a98a62',w2:'#86684a',roof:'#7d5a36',trim:'#4f361f'},
  house:{w1:'#d3ae74',w2:'#b8935c',roof:'#916034',trim:'#6d431f'},
  farm:{w1:'#7a5f38',w2:'#6b5230',roof:'#8fae4a',trim:'#5b4a2c'},
  woodyard:{w1:'#b08455',w2:'#8e673e',roof:'#6d4326',trim:'#4f301e'},
@@ -543,7 +545,8 @@ const DEFS={
  pike:{name:'Pikeman',hp:80,atk:6,rng:1.6,cdr:1.3,spd:2.0,cost:{f:45,w:25},t:8,minAge:3},   /* Barracks, Castle Age (III); rng 1.6 = reach, the second rank strikes over the first; braces (braced()) */
  hob:{name:'Hobelar',hp:75,atk:5,rng:1.1,cdr:1.1,spd:3.8,cost:{f:60,g:20},t:10,minAge:3,at:'stable',mounted:true},   /* light scout cavalry (docs/CASTLE_AGE.md):
     the fastest unit, sight 9, weak in a fight, mounted so braced pikes stop it. Trained at the Stable (Castle Age).
-    PLACEHOLDER ART: drawn with the knight's sprites at 0.86 scale (DIR_UNIT.hob, u.big) until a hobelar sprite exists. */
+    Its own set (manifest_hobelar.js, run_hobelar_v1.sh): a shaggy garron with a team saddle cloth, the rider in a kettle hat,
+    aketon and short team tabard with a light spear (an overhand jab from the saddle); smaller than the knight's destrier. */
  knight:{name:'Mounted Knight',hp:180,atk:14,rng:1.2,cdr:1.2,spd:3.4,cost:{f:70,g:80},t:14,minAge:3,at:'stable',mounted:true},   /* the Stable (it moved from the Castle, 2026-10-18), Castle Age (III);
     charge: the first blow after riding 2+ tiles deals x2 (damage(), u.runD). A mail knight (user, 2026-10-17); in an Imperial Age (IV)
     knights would upgrade to Chevaliers, named by age the way CIV/uname make England's archers Longbowmen (a knightName:[...]
@@ -553,6 +556,7 @@ const DEFS={
  barracks:{name:'Barracks',hp:550,size:3,hh:40,t:16,cost:{w:125}},
  stable:{name:'Stable',hp:700,size:3,hh:34,t:22,cost:{w:175},minAge:3},   /* Castle Age (III): every horseman (user, 2026-10-18): the Hobelar and the Mounted Knight.
     TODO, needs art: mounted archers (England) and mounted crossbowmen (everyone else), docs/CASTLE_AGE.md "Light cavalry". */
+ siege:{name:'Siege Workshop',hp:900,size:3,hh:38,t:30,cost:{w:200},minAge:3},   /* Castle Age (III), the Barracks' size (docs/CASTLE_AGE.md "The Siege Workshop"): the Ram, the Mangonel and the Springald */
  woodyard:{name:'Wood Yard',hp:350,size:2,hh:24,t:10,cost:{w:50}},
  mill:{name:'Mill',hp:380,size:2,hh:26,t:11,cost:{w:60}},
  mine:{name:'Mining Camp',hp:420,size:2,hh:28,t:12,cost:{w:75}},
@@ -566,6 +570,19 @@ const DEFS={
  /* Trebuchet: not placed anywhere yet (the user removed it from the campaign, 2026-10-17); nothing trains it. In the Imperial Age (IV) the Castle will
     (docs/CASTLE_AGE.md). rng 16 and minRng 4 are tiles, atk is the splash damage to a unit, bld the multiplier against buildings.
     TODO: pack/unpack (it fires only while set up and moves only packed). */
+ /* Siege engines (the Siege Workshop, Castle Age; docs/CASTLE_AGE.md). Each comes with a crew of 3-5 men who push and work it: they are
+    part of the unit and its sprite, not units of their own, and die with it. engine:true marks them (isEngine): no blood, no brace,
+    never garrisoned in a building, a ram never drawn into a fight with units. None outranges the Castle (8).
+    Ram: attacks buildings only (acquire/combat), x10 vs buildings (BONUS ram.bld), takes x0.2 from arrows (damage(): any arrow-shooting
+    unit, the springald's bolt and every tower, castle or Town Center volley; not the mangonel's stone, not melee). It carries up to 4 foot
+    soldiers (gcap; men-at-arms, pikemen, archers), each +8% speed (uspd) and +20% attack (damage()).
+    Mangonel: a lobbed stone to a ground point (the trebuchet's siegeCombat/spawnStone path: it does not home, so a walking unit leaves the
+    ring), splash 1.0, half damage to its own side, minimum range 3, a slow stone (stoneSp tiles/s) released `release` s into the throw.
+    Springald: a bolt that flies on to full range and hurts every enemy unit it passes within `pierce` tiles of, once each (spawnBolt);
+    x0.2 vs buildings (BONUS springald.bld), and an enemy building in its path stops it. */
+ ram:{name:'Ram',hp:220,atk:4,rng:1.2,cdr:3.0,spd:1.2,cost:{w:160,g:75},t:18,minAge:3,at:'siege',engine:true,gcap:4},
+ mangonel:{name:'Mangonel',hp:70,atk:30,rng:7,minRng:3,cdr:6.0,spd:1.0,ranged:true,siege:true,splash:1.0,bld:1,stoneSp:4.6,stoneH:22,release:0.4,cost:{w:160,g:135},t:20,minAge:3,at:'siege',engine:true},
+ springald:{name:'Springald',hp:50,atk:10,rng:7,cdr:3.6,spd:1.0,ranged:true,pierce:0.4,cost:{w:75,g:75},t:14,minAge:3,at:'siege',engine:true},
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8}};
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
@@ -603,8 +620,13 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[
    (fra: bonus:{knight:{archer:1.5}}, per age) is merged over BONUS in damage(), keyed on the attacker's civ.
    archer->swords is x3, not x1.5: in 5v5 tests men-at-arms still beat archers at x1.5, x2 (they win at equal
    cost) and x2.5 (even); x3 flips it at equal numbers. archer->pike x1.5 already wins 5v5.
-   Applied in damage() before the brace check. */
-const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3}};
+   Applied in damage() before the brace check. The key `bld` stands for any building (the siege engines' rows).
+   Siege (docs/CASTLE_AGE.md): the ram x10 vs buildings, the springald's bolt x0.2 vs buildings. */
+const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2}};
+/* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
+const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
+/* foot soldiers that can ride in a ram (user, 2026-10-18): men-at-arms, pikemen, archers; not cavalry, not villagers */
+const canRam=u=>u.type==='swords'||u.type==='pike'||u.type==='archer';
 /* Buildings that shoot: Town Center, Guard Tower and Castle. */
 const SHOOTS={tc:1,tower:1,castle:1};
 const shootR2=b=>DEFS[b.type].range||36;
@@ -632,6 +654,10 @@ const ICON={
  mill:'<svg viewBox="0 0 20 20"><circle cx="10" cy="8.5" r="5" fill="#e8e2d2"/><circle cx="10" cy="8.5" r="1.5" fill="#5b4a33"/><path d="M10 3.5v10M5 8.5h10" stroke="#5b4a33" stroke-width="1.2"/><path d="M6 16.5h8l-1.6-3H7.6z" fill="#c89b52"/></svg>',
  farm:'<svg viewBox="0 0 20 20"><path d="M10 17v-6" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M10 11C10 7 7 5.5 4.5 5.5 4.5 9 7 11 10 11zm0 0c0-4 3-5.5 5.5-5.5 0 3.5-2.5 5.5-5.5 5.5z" fill="#e8e2d2"/></svg>',
  stable:'<svg viewBox="0 0 20 20"><path d="M2.5 9.5 10 4l7.5 5.5" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 9v8h12V9" fill="none" stroke="#e8e2d2" stroke-width="1.6"/><path d="M7.5 17v-4.5h5V17" fill="none" stroke="#e8e2d2" stroke-width="1.3"/><path d="M8.4 13.2c.8-.9 2.2-.9 3.2.1" stroke="#c89b52" stroke-width="1.1" fill="none"/></svg>',
+ siege:'<svg viewBox="0 0 20 20"><path d="M2.5 8.5 10 3.5l7.5 5" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 8.5V17M16 8.5V17" stroke="#e8e2d2" stroke-width="1.6"/><path d="M6.5 15.5h7M8 15.5l2.6-5.5" stroke="#e8e2d2" stroke-width="1.4" stroke-linecap="round"/><circle cx="7.4" cy="16.4" r="1.3" fill="none" stroke="#c89b52" stroke-width="1"/><circle cx="12.6" cy="16.4" r="1.3" fill="none" stroke="#c89b52" stroke-width="1"/></svg>',
+ ram:'<svg viewBox="0 0 20 20"><path d="M2.5 9 7 4.5h6.5L17 9z" fill="#b08455" stroke="#e8e2d2" stroke-width="1" stroke-linejoin="round"/><path d="M3.5 9v5.5h12V9" fill="none" stroke="#e8e2d2" stroke-width="1.4"/><path d="M3 11.5h12" stroke="#c89b52" stroke-width="2.2" stroke-linecap="round"/><path d="M15 9.9 18.6 11.5 15 13.1z" fill="#aeb6bd"/><circle cx="6" cy="16" r="1.7" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/><circle cx="13" cy="16" r="1.7" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/></svg>',
+ mangonel:'<svg viewBox="0 0 20 20"><path d="M2.5 13.5h15" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 13.5V6.5M12.8 6.5h3.4" stroke="#c89b52" stroke-width="1.6" stroke-linecap="round"/><path d="M8 12 13.3 4.2" stroke="#e8e2d2" stroke-width="1.7" stroke-linecap="round"/><circle cx="13.6" cy="3.6" r="1.7" fill="#aeb6bd"/><circle cx="5.5" cy="15.8" r="1.6" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/><circle cx="13" cy="15.8" r="1.6" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/></svg>',
+ springald:'<svg viewBox="0 0 20 20"><path d="M2.5 9.5h13" stroke="#c89b52" stroke-width="2" stroke-linecap="round"/><path d="M15 9.5h3.5m0 0-2-1.4m2 1.4-2 1.4" stroke="#e8e2d2" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 3.5v12M11 3.5v12" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 3.5 5 6M11 3.5 14.5 6M8.5 15.5 5 13M11 15.5l3.5-2.5" stroke="#aeb6bd" stroke-width="1"/><circle cx="5.5" cy="17" r="1.4" fill="#5b4a33" stroke="#e8e2d2" stroke-width=".9"/><circle cx="13.5" cy="17" r="1.4" fill="#5b4a33" stroke="#e8e2d2" stroke-width=".9"/></svg>',
  barracks:'<svg viewBox="0 0 20 20"><path d="M6 17V3.5" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M6 4h8.5L12 7l2.5 3H6z" fill="#e8e2d2"/></svg>',
  woodyard:'<svg viewBox="0 0 20 20"><path d="M3 15.5h14M5 15.5V8h10v7.5M4 8l6-4 6 4" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 11h6M7 13.5h6" stroke="#e8e2d2" stroke-width="1.4"/></svg>',
  mine:'<svg viewBox="0 0 20 20"><path d="M3 16.5 6 8l4 3 4-6 3 11.5z" fill="#aeb6bd" stroke="#e8e2d2" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 16.5h11" stroke="#d9b36a" stroke-width="1.6"/></svg>',
@@ -679,7 +705,7 @@ const keys=new Set();
    only): Q economic, W military. Market: sell on the top row, buy below. */
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
- barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',knight:'W',ungarrison:'G',back:'Esc'};
+ barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
 const ECO=['house','mill','mine','woodyard','farm','market'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
 let bPage=null;   /* desktop build page open on the bar: null (villager root), 'eco' or 'mil' */
@@ -701,18 +727,20 @@ let cw=0,ch=0,dpr=1;
    vills  : villager cap     v0: starting villagers (max 9)   res: multiplier on its starting stock
    raxAt  : earliest second it may lay a barracks          rax: barracks count   rq: barracks queue depth
    ageAt  : second from which it advances to the Castle Age (levels 5-10; none below; 500f 150g for the AI), then lays one Stable
-   knight : share of its army it keeps as knights from the Stable, plus two hobelars that scout (aiScouts) */
+   knight : share of its army it keeps as knights from the Stable, plus two hobelars that scout (aiScouts)
+   ramLoad: foot soldiers it puts in each of its two rams when a wave marches (Siege Workshop, once the player has a Castle or
+            two towers; aiSiege)          mang: mangonels it keeps beside the rams (levels 8-10 only) */
 const LEVELS=[
  {name:'The Quiet Border', first:420,gap:240,send:2,wave:3, step:1,max:5, archer:.10,milCap:5, econ:.55,gather:.6, vills:5, v0:3,res:.6, raxAt:150,rax:1,rq:1},
  {name:'Sleepy Scouts',    first:390,gap:220,send:2,wave:3, step:1,max:6, archer:.15,milCap:6, econ:.65,gather:.7, vills:6, v0:4,res:.7, raxAt:120,rax:1,rq:1},
  {name:'Local Raiders',    first:340,gap:200,send:3,wave:4, step:1,max:7, archer:.20,milCap:8, econ:.75,gather:.8, vills:7, v0:4,res:.8, raxAt:90, rax:1,rq:1},
  {name:'Border Skirmish',  first:300,gap:185,send:3,wave:4, step:2,max:8, archer:.22,milCap:10,econ:.85,gather:.9, vills:8, v0:5,res:.9, raxAt:60, rax:1,rq:2},
- {name:'Rising Tension',   first:270,gap:170,send:3,wave:5, step:2,max:10,archer:.26,milCap:12,econ:.93,gather:.95,vills:9, v0:6,res:1,  raxAt:0,  rax:1,rq:2, ageAt:600,knight:.15},
- {name:'The Skirmish',     first:240,gap:150,send:3,wave:5, step:2,max:12,archer:.30,milCap:14,econ:1,  gather:1,  vills:9, v0:6,res:1,  raxAt:0,  rax:1,rq:2, ageAt:540,knight:.2},
- {name:'Hardened Foe',     first:215,gap:130,send:4,wave:6, step:2,max:14,archer:.36,milCap:17,econ:1.15,gather:1.1,vills:10,v0:7,res:1.15,raxAt:0, rax:1,rq:2, ageAt:480,knight:.25},
- {name:'War Host',         first:195,gap:110,send:5,wave:7, step:2,max:16,archer:.42,milCap:20,econ:1.3,gather:1.2,vills:11,v0:8,res:1.25,raxAt:0, rax:2,rq:2, ageAt:420,knight:.3},
- {name:'Iron Tide',        first:175,gap:90, send:6,wave:8, step:2,max:18,archer:.48,milCap:23,econ:1.5,gather:1.35,vills:12,v0:8,res:1.4,raxAt:0,rax:2,rq:3, ageAt:360,knight:.33},
- {name:'No Mercy',         first:165,gap:70, send:8,wave:10,step:2,max:22,archer:.55,milCap:24,econ:1.8,gather:1.5,vills:14,v0:9,res:1.6,  raxAt:0, rax:2,rq:3, ageAt:300,knight:.36}];
+ {name:'Rising Tension',   first:270,gap:170,send:3,wave:5, step:2,max:10,archer:.26,milCap:12,econ:.93,gather:.95,vills:9, v0:6,res:1,  raxAt:0,  rax:1,rq:2, ageAt:600,knight:.15,ramLoad:1},
+ {name:'The Skirmish',     first:240,gap:150,send:3,wave:5, step:2,max:12,archer:.30,milCap:14,econ:1,  gather:1,  vills:9, v0:6,res:1,  raxAt:0,  rax:1,rq:2, ageAt:540,knight:.2,ramLoad:2},
+ {name:'Hardened Foe',     first:215,gap:130,send:4,wave:6, step:2,max:14,archer:.36,milCap:17,econ:1.15,gather:1.1,vills:10,v0:7,res:1.15,raxAt:0, rax:1,rq:2, ageAt:480,knight:.25,ramLoad:2},
+ {name:'War Host',         first:195,gap:110,send:5,wave:7, step:2,max:16,archer:.42,milCap:20,econ:1.3,gather:1.2,vills:11,v0:8,res:1.25,raxAt:0, rax:2,rq:2, ageAt:420,knight:.3,ramLoad:3,mang:1},
+ {name:'Iron Tide',        first:175,gap:90, send:6,wave:8, step:2,max:18,archer:.48,milCap:23,econ:1.5,gather:1.35,vills:12,v0:8,res:1.4,raxAt:0,rax:2,rq:3, ageAt:360,knight:.33,ramLoad:4,mang:1},
+ {name:'No Mercy',         first:165,gap:70, send:8,wave:10,step:2,max:22,archer:.55,milCap:24,econ:1.8,gather:1.5,vills:14,v0:9,res:1.6,  raxAt:0, rax:2,rq:3, ageAt:300,knight:.36,ramLoad:4,mang:2}];
 /* Progress lives in localStorage; every access is wrapped because storage can throw (private mode). */
 let unlocked=1,level=1,LV=LEVELS[0];
 try{const u=parseInt(localStorage.getItem('pe_level_unlocked'),10);if(u>=1)unlocked=Math.min(LEVELS.length,u)}catch(_){}
@@ -918,6 +946,7 @@ function genResources(){
 /* ============ entities ============ */
 function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team,'archerHp',0):0);const u={kind:'unit',id:uid++,team,type,x,y,hp:hp0,maxhp:hp0,cd:rnd(0.3),order:{type:'idle'},lastTask:null,path:null,pi:0,dx:0,dy:0,carry:0,gt:0,gres:null,lastRes:null,face:1,anim:rnd(9),stuck:0,retries:0,lx:x,ly:y,flash:0,nT:0,fleeT:0,moving:false,engaged:-9,fire:-9};
  if(type==='vill')u.sex=Math.random()<0.5?'f':'m';
+ if(d.gcap){u.garrison=[];u.gcap=d.gcap}   /* a ram carries foot soldiers (the building garrison code, with the ram as the holder) */
  units.push(u);return u}
 /* Farms are open ground: they claim their tiles (grid value 2) so nothing is built on them, but
    units walk across them. A blocking farm laid over a villager used to trap him inside it. */
@@ -941,17 +970,36 @@ function garrisonVillagers(villagers,tc){
  const room=Math.max(0,tc.gcap-tc.garrison.length);
  if(!room){toast(DEFS[tc.type].name+' garrison is full');sfx('no');return}
  const put=villagers.filter(u=>u.team===tc.team&&!u.dead&&!u.garrisoned&&canGarrison(u)).slice(0,room);
- put.forEach(u=>{
-  rememberTask(u);u.oq=null;
-  if(u.carry>0){const k=u.order.ctype||(u.lastRes&&KCT[u.lastRes.kind]);if(k)res[u.team][k]+=Math.floor(u.carry);u.carry=0}
-  u.garrisoned=tc;u.order={type:'garrison',building:tc};u.path=null;u.moving=false;u.x=tc.cx;u.y=tc.cy;tc.garrison.push(u)
- });
+ put.forEach(u=>enterGarrison(u,tc));
  selection=selection.filter(u=>!put.includes(u));
  toast(put.length+' garrisoned · '+tc.garrison.length+'/'+tc.gcap+' inside, +'+tc.garrison.length+' arrows');sfx('ok')
 }
+/* One unit steps inside a holder: a building, or a ram (a unit with garrison/gcap). Inside, it is skipped by everything
+   (targeting, drawing, separation) and rides at the holder's position (updUnit). */
+function enterGarrison(u,h){
+ rememberTask(u);u.oq=null;
+ if(u.carry>0){const k=u.order.ctype||(u.lastRes&&KCT[u.lastRes.kind]);if(k)res[u.team][k]+=Math.floor(u.carry);u.carry=0}
+ u.garrisoned=h;u.order={type:'garrison',building:h};u.path=null;u.moving=false;u.x=h.kind==='bld'?h.cx:h.x;u.y=h.kind==='bld'?h.cy:h.y;h.garrison.push(u);
+ if(selection.includes(u))selection=selection.filter(s=>s!==u)}
+/* Soldiers board a ram: those beside it step in at once, the rest walk to it (order 'board', updUnit) and step in on arrival. */
+function boardRam(list,r){
+ if(!r||r.dead||r.type!=='ram')return 0;
+ const room=r.gcap-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r&&!list.includes(u)).length;
+ if(room<=0){if(r.team===0){toast('The ram is full · '+r.garrison.length+'/'+r.gcap+' inside');sfx('no')}return 0}
+ const put=list.filter(u=>u.team===r.team&&!u.dead&&!u.garrisoned&&canRam(u)).sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,room);
+ put.forEach(u=>{if(dist2(u.x,u.y,r.x,r.y)<2.6)enterGarrison(u,r);else{rememberTask(u);u.oq=null;u.order={type:'board',ram:r};u.path=null;u.nT=0;setPath(u,r.x,r.y)}});
+ if(r.team===0&&put.length){toast(put.length+' boarding the ram · '+r.garrison.length+'/'+r.gcap+' inside');sfx('ok')}
+ return put.length}
+/* Where a released unit steps out: beside a building (freeTileAround), or the nearest open tile around a ram. */
+function spotNear(b){
+ if(b.kind==='bld')return freeTileAround(b);
+ const fx=Math.floor(b.x),fy=Math.floor(b.y);
+ for(let r=0;r<5;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!==r||!passable(fx+i,fy+j,b.team))continue;
+  if(!units.some(u=>!u.dead&&!u.garrisoned&&u!==b&&Math.abs(u.x-(fx+i+0.5))<0.45&&Math.abs(u.y-(fy+j+0.5))<0.45))return[fx+i,fy+j]}
+ return[fx,fy]}
 function releaseGarrison(b){
  const list=b.garrison.splice(0);
- list.forEach(u=>{u.garrisoned=null;const s=freeTileAround(b);u.x=s[0]+0.5;u.y=s[1]+0.5;u.order={type:'idle'};u.path=null;u.moving=false;
+ list.forEach(u=>{u.garrisoned=null;const s=spotNear(b);u.x=s[0]+0.5;u.y=s[1]+0.5;u.order={type:'idle'};u.path=null;u.moving=false;
   /* Released units head for the building's rally flag, the same as freshly trained ones:
      villagers flagged onto a resource go straight back to gathering it. */
   const r=b.rally;if(!r)return;
@@ -1144,7 +1192,7 @@ function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(M
    minute without the map turning permanently red. */
 let stains=[];
 function bleed(t,amt){
- if(t.kind!=='unit'||t.type==='treb')return;
+ if(t.kind!=='unit'||isEngine(t))return;
  const[sx,sy]=w2s(t.x,t.y);
  const n=Math.min(12,3+Math.round(amt*0.6));
  for(let i=0;i<n;i++){const a=rnd(-Math.PI*0.95,-Math.PI*0.05);const v=rnd(18,58);
@@ -1187,9 +1235,27 @@ function spawnArrow(src,target,dmg){
    does half. TREB counts the shots for the balance runs. */
 const TREB={shots:0,hits:0,dmg:0,kills:0,own:0};
 function spawnStone(src,gx,gy){
- const d0=Math.hypot(gx-src.x,gy-src.y)||1;
- arrows.push({kind:'stone',x:src.x,y:src.y,px:src.x,py:src.y,tx:gx,ty:gy,target:null,src,sp:6.5,dmg:DEFS[src.type].atk,team:src.team,life:8,dead:false,
-  trav:0,h0:84,h1:0,arc:Math.min(120,26+d0*6),trail:[]});TREB.shots++}
+ const d0=Math.hypot(gx-src.x,gy-src.y)||1,D=DEFS[src.type];   /* the mangonel's stone is slower and leaves lower (stoneSp, stoneH) */
+ arrows.push({kind:'stone',x:src.x,y:src.y,px:src.x,py:src.y,tx:gx,ty:gy,target:null,src,sp:D.stoneSp||6.5,dmg:D.atk,team:src.team,life:8,dead:false,
+  trav:0,h0:D.stoneH||84,h1:0,arc:Math.min(120,26+d0*6),trail:[],R:D.splash});TREB.shots++}
+/* Springald bolt (docs/CASTLE_AGE.md): it does not stop at its target but flies on to the engine's full range along the line of the
+   shot, and every enemy unit it passes within `pierce` tiles of is hit once. An enemy building in the way stops it (x0.2 there, BONUS). */
+function spawnBolt(src,target,dmg){
+ const c=closestPoint(target,src.x,src.y),d0=Math.hypot(c[0]-src.x,c[1]-src.y)||1,ux=(c[0]-src.x)/d0,uy=(c[1]-src.y)/d0,L=urng(src)+0.5;
+ arrows.push({kind:'bolt',x:src.x+ux*0.4,y:src.y+uy*0.4,px:src.x,py:src.y,ux,uy,tx:src.x+ux*L,ty:src.y+uy*L,L,target,src,sp:13,dmg,team:src.team,life:2,dead:false,
+  trav:0,rem:L,h0:13,h1:6,arc:Math.min(10,2+d0*0.9),trail:[],hit:new Set()})}
+function updBolt(a,dt){
+ a.px=a.x;a.py=a.y;
+ const st=Math.min(a.sp*dt,a.L-a.trav),nx=a.x+a.ux*st,ny=a.y+a.uy*st,R=DEFS.springald.pierce;
+ for(const t of units){if(t.dead||t.garrisoned||t.animal||t.team===a.team||a.hit.has(t))continue;
+  /* distance from the unit to this step's segment */
+  const wx=t.x-a.x,wy=t.y-a.y,k=clamp(wx*a.ux+wy*a.uy,0,st),ex=wx-a.ux*k,ey=wy-a.uy*k;
+  if(ex*ex+ey*ey<=R*R){a.hit.add(t);damage(t,a.dmg,a.team,a.src);hitFx(t.x,t.y);playAt('arrow_hit',t.x,t.y,0.8);BOLT.hits++}}
+ for(const b of buildings){if(b.dead||b.team===a.team||b.type==='farm')continue;
+  if(nx>b.tx&&nx<b.tx+b.size&&ny>b.ty&&ny<b.ty+b.size){damage(b,a.dmg,a.team,a.src);hitFx(nx,ny);playAt('arrow_hit',nx,ny,0.6);a.dead=true;return}}
+ a.x=nx;a.y=ny;a.trav+=st;a.rem=a.L-a.trav;
+ a.life-=dt;if(a.trav>=a.L-1e-4||a.life<=0)a.dead=true}
+const BOLT={hits:0};   /* counts bolt hits for the tests */
 function updStone(a,dt){
  a.px=a.x;a.py=a.y;
  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),st=a.sp*dt;
@@ -1221,6 +1287,7 @@ function trebSally(treb){
  notice('The enemy rushes the trebuchet!')}
 function updArrow(a,dt){
  if(a.kind==='stone')return updStone(a,dt);
+ if(a.kind==='bolt')return updBolt(a,dt);
  a.px=a.x;a.py=a.y;
  if(a.target&&a.target.garrisoned){a.dead=true;return}
  if(a.target&&!a.target.dead&&a.target.hp>0){const c=closestPoint(a.target,a.x,a.y);a.tx=c[0];a.ty=c[1]}
@@ -1240,7 +1307,7 @@ function damage(t,amt,fromTeam,src){
     it -- arrows included. Without this, idle troops only noticed enemies within 4.2 tiles, so
     archers (range 5.5) could stand just outside and shoot them down unanswered. Villagers flee
     instead (below), and a unit already fighting another unit keeps its target. */
- if(t.kind==='unit'&&t.type!=='vill'&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){
+ if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='ram'&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit */
   const o=t.order;
   /* defensive stance: the player's units only answer a foe they can reach without leaving their
      post; the AI's troops answer from much further (a long leash) */
@@ -1250,11 +1317,17 @@ function damage(t,amt,fromTeam,src){
   /* Sally. An AI company shot at from beyond its reach -- a schiltron holding the road while longbows pick it off
      -- used to stand and die. It now charges the shooter as a body (every idle or holding friend within 4 tiles),
      with a long leash for the sally, then walks back to its post as usual. */
-  else if(t.team===1&&DEFS[src.type].ranged&&t.type!=='treb'&&time>(t.sallyT||0)&&dist2(t.x,t.y,src.x,src.y)<14*14){
-   for(const u of units){if(u.dead||u.team!==1||u.kind!=='unit'||u.type==='vill'||u.type==='treb'||u.garrisoned||time<=(u.sallyT||0))continue;
+  else if(t.team===1&&DEFS[src.type].ranged&&!isEngine(t)&&time>(t.sallyT||0)&&dist2(t.x,t.y,src.x,src.y)<14*14){
+   for(const u of units){if(u.dead||u.team!==1||u.kind!=='unit'||u.type==='vill'||isEngine(u)||u.garrisoned||time<=(u.sallyT||0))continue;
     if(dist2(u.x,u.y,t.x,t.y)>16||!(u.order.type==='idle'||u.order.auto))continue;
     u.sallyT=time+12;u.order={type:'attack',target:src,auto:true,sally:true,ax:u.x,ay:u.y};u.path=null;u.nT=0}}}
- if(src&&src.kind==='unit'){const bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[t.type])||(bt&&bt[t.type]);if(m)amt*=m}   /* the attacker's civ row (the Franceis' knights x1.5 vs archers) over the base table */
+ if(src&&src.kind==='unit'){const tk=t.kind==='bld'?'bld':t.type,bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[tk])||(bt&&bt[tk]);if(m)amt*=m}
+ /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
+    x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
+ if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
+ if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2;
+ /* the AI's soldiers step out of a ram that men are hacking at, and fight them */
+ if(t.type==='ram'&&t.team===1&&t.garrison&&t.garrison.length&&src&&src.kind==='unit'&&!DEFS[src.type].ranged)releaseGarrison(t);   /* the attacker's civ row (the Franceis' knights x1.5 vs archers) over the base table */
  /* Knight charge: the first blow after riding 2 or more tiles (u.runD, kept in the unit update) deals x2. */
  if(src&&src.kind==='unit'&&src.type==='knight'){if((src.runD||0)>=2){amt*=2;src.chargeT=time;if(t.kind==='unit'&&(t.team===0||fromTeam===0))texts.push({x:t.x,y:t.y,str:'Charge!',plain:true,t:0,col:'#ffd27a'})}src.runD=0}
  /* Brace: three or more friends within 3 tiles, standing still, blunt a horseman's blow (x0.35). Pikemen
@@ -1278,7 +1351,7 @@ function damage(t,amt,fromTeam,src){
   const d=findDrop(t);if(d){t.order={type:'move'};setPath(t,d.cx,d.cy);t.fleeT=time+8}}
  if(t.team===1&&fromTeam===0&&time>t.alertT){
   t.alertT=time+5;
-  units.forEach(u=>{if(CAMP&&(u.hold||dist2(u.x,u.y,t.x!==undefined?t.x:t.cx,t.y!==undefined?t.y:t.cy)>100))return;if(u.team===1&&u.type!=='vill'&&!u.dead&&u.order.type==='idle'){u.order={type:'amove',x:t.x!==undefined?t.x:t.cx,y:t.y!==undefined?t.y:t.cy,tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)}})}
+  units.forEach(u=>{if(CAMP&&(u.hold||dist2(u.x,u.y,t.x!==undefined?t.x:t.cx,t.y!==undefined?t.y:t.cy)>100))return;if(u.team===1&&u.type!=='vill'&&u.type!=='ram'&&!u.dead&&u.order.type==='idle'){u.order={type:'amove',x:t.x!==undefined?t.x:t.cx,y:t.y!==undefined?t.y:t.cy,tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)}})}
  if(t.hp<=0)kill(t)}
 /* A kill lands a beat of slow motion. It is the cheapest way to make a death feel like it mattered
    without adding frames, and it doubles as the moment the eye reads the whole board -- so it is
@@ -1289,7 +1362,8 @@ function kill(t){
  if(CAMP&&t.kind==='unit')campKill(t);
  hitStop(t.kind==='unit'?0.12:0.2);
  if(t.kind==='unit'){burst(t.x,t.y,TEAMC[t.team].m,10,55);shake=Math.max(shake,2.4);hitFx(t.x,t.y);
-  if(t.type==='treb'){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7)}   /* it splinters; no blood */
+  if(t.garrison&&t.garrison.length)releaseGarrison(t);   /* the soldiers in a broken ram step out */
+  if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);if(t.type!=='treb')addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
   else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
  else{playAt('building_collapse',t.cx,t.cy,0.8);if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
@@ -1331,18 +1405,24 @@ function trebTarget(u){
   if(mine.some(m=>Math.hypot(m.x-c[0],m.y-c[1])<=R+1))continue;bd=d;best=b}
  return best}
 function acquire(u,r){
- if(u.type==='treb')return trebTarget(u);
+ if(DEFS[u.type].siege)return trebTarget(u);   /* the trebuchet and the mangonel pick the best clump in range */
+ if(u.type==='ram')return ramTarget(u,r);
  let best=null,bd=r*r;
  for(const t of units){if(t.dead||t.garrisoned||t.team===u.team)continue;const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
  if(best)return best;
  bd=r*r+4;
  for(const b of buildings){if(b.dead||b.team===u.team)continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}
  return best}
+/* A ram looks for buildings only: the nearest enemy building within r of it (to its nearest edge), fields excepted (open ground). */
+function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /* the AI's rams look further: they are sent at a base */
+ for(const b of buildings){if(b.dead||b.team===u.team||b.type==='farm')continue;const c=closestPoint(b,u.x,u.y),d=dist2(u.x,u.y,c[0],c[1]);if(d<bd){bd=d;best=b}}
+ return best}
 /* Attack range with civ bonuses. England (the red Three Lions side) draws the longbow: its archers reach
    +1 tile in the Feudal Age (+2 as Longbowmen once the Castle Age exists). */
 /* Move speed with civ bonuses. Scotland (the blue Lion Rampant side) answers the longbow with quick,
    lightly burdened foot: its men-at-arms move 10% faster. */
-function uspd(u){const s=u.spd||DEFS[u.type].spd,m=civ(u.team,'infSpd',1);return m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s}
+function uspd(u){const s=u.spd||DEFS[u.type].spd,m=civ(u.team,'infSpd',1);
+ if(u.type==='ram')return s*(1+0.08*(u.garrison?u.garrison.length:0));   /* each soldier inside pushes: +8% (1.2/1.30/1.39/1.49/1.58) */return m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s}
 function urng(u){const r=DEFS[u.type].rng;return u.type==='archer'?r+civ(u.team,'archerRng',0):r}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
    and the stone leaves the sling 0.65 s after the arm starts to swing (u.tp, released in updUnit). The AI's
@@ -1361,11 +1441,13 @@ function siegeCombat(u,t,c,d,def,dt){
     let sx=0,sy=0,n=0;for(const f of units)if(!f.dead&&!f.garrisoned&&!f.animal&&f.team!==u.team&&Math.hypot(f.x-aim.x,f.y-aim.y)<=1.0){sx+=f.x;sy+=f.y;n++}
     ax=n?sx/n:aim.x;ay=n?sy/n:aim.y}
    ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
-   u.cd=def.cdr;u.fire=time;u.tp={t:time+0.65,x:ax,y:ay};playAt('sword_swing',u.x,u.y,0.9)}}
+   u.cd=def.cdr;u.fire=time;u.tp={t:time+(def.release||0.65),x:ax,y:ay};playAt('sword_swing',u.x,u.y,0.9)}}
  else if(u.team===1&&u.hold){u.order={type:'idle'};u.path=null}
  else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
 function combat(u,t,dt){
+ /* a ram fights buildings only: an ordered attack on a unit is dropped (an attack-move keeps marching) */
+ if(u.type==='ram'&&t.kind!=='bld'){if(u.order.type==='amove')u.order.tgt=null;else{u.order={type:'idle'};if(u.team===0)notice('Rams attack buildings only')}return}
  const c=closestPoint(t,u.x,u.y);
  const d=Math.hypot(c[0]-u.x,c[1]-u.y),def=DEFS[u.type];
  if(def.siege)return siegeCombat(u,t,c,d,def,dt);
@@ -1378,9 +1460,10 @@ function combat(u,t,dt){
   /* the swing's whoosh builds for ~150ms, so it starts just before the blade lands on the hit */
   if(!def.ranged&&u.type!=='vill'&&u.cd>0&&u.cd<=0.15&&!u.swung){u.swung=true;playAt('sword_swing',u.x,u.y,0.6)}
   if(u.cd<=0){u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}
+   if(def.ranged){if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
+    else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
     else playAt('sword_hit',c[0],c[1],0.8)}}
  }else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
@@ -1676,7 +1759,8 @@ function updUnit(u,dt){
  /* applyJoy runs earlier in the same tick and has already moved stick-driven units, so keep its
     verdict instead of clearing it -- otherwise they glide across the map in their idle pose. */
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
- if(u.tp&&time>=u.tp.t){spawnStone(u,u.tp.x,u.tp.y);u.tp=null}   /* the trebuchet's stone leaves the sling */
+ if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
+ if(u.tp&&time>=u.tp.t){if(!u.dead)spawnStone(u,u.tp.x,u.tp.y);u.tp=null}   /* the trebuchet's stone leaves the sling */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
   if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y),cand=[];
@@ -1702,7 +1786,7 @@ function updUnit(u,dt){
   case 'amove':
    if(!o.tgt||o.tgt.dead||o.tgt.hp<=0)o.tgt=acquire(u,6);
    if(o.tgt)combat(u,o.tgt,dt);
-   else if(followPath(u,dt))u.order={type:'idle'};break;
+   else if(followPath(u,dt)){if(u.type==='ram'&&dist2(u.x,u.y,o.x,o.y)>6&&time>u.nT){u.nT=time+1.5;setPath(u,o.x,o.y)}else if(u.type!=='ram'||dist2(u.x,u.y,o.x,o.y)<=6)u.order={type:'idle'}}break;   /* a ram that broke a building on the way goes on to where it was sent */
   case 'attack':{const t=o.target;
    /* A fight the unit started itself (o.auto: it was attacked or an enemy came close) is a
       defensive stance: it fights near its post but does not chase. Once the foe is out of reach
@@ -1719,7 +1803,11 @@ function updUnit(u,dt){
    if(!t||t.dead||t.hp<=0){const e=acquire(u,6.5);if(e)o.target=e;else u.order={type:'idle'};break}
    combat(u,t,dt);break}
   case 'gather':gatherStep(u,dt);break;
-  case 'build':buildStep(u,dt);break}
+  case 'build':buildStep(u,dt);break;
+  case 'board':{const r=o.ram;   /* walking to a ram to ride in it (boardRam) */
+   if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap){u.order={type:'idle'};break}
+   if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast('Ram · '+r.garrison.length+'/'+r.gcap+' inside')}break}
+   if(time>u.nT){u.nT=time+0.6;setPath(u,r.x,r.y)}if(u.path)followPath(u,dt);break}}
  /* Stuck means no real headway for a while: the unit is trying to move but has stayed within a
     third of a tile. Measured against an anchor rather than frame to frame, because in a crowd the
     separation shove moves a blocked unit a little every frame and used to hide it for good. */
@@ -1756,7 +1844,7 @@ function aiThink(){
  res[1].w+=1.1*LV.econ;res[1].f+=1.1*LV.econ;res[1].g+=0.7*LV.econ;res[1].s+=0.7*LV.econ;
  const my=units.filter(u=>u.team===1&&!u.dead);
  const vills=my.filter(u=>u.type==='vill');
- const mil=my.filter(u=>u.type!=='vill');
+ const mil=my.filter(u=>u.type!=='vill'&&!isEngine(u));   /* siege engines sit outside the army cap and the knight share */
  const tc=buildings.find(b=>b.team===1&&b.type==='tc'&&b.done&&!b.dead);
  if(!tc)return;
  const ptc=buildings.find(b=>b.team===0&&b.type==='tc'&&!b.dead);
@@ -1776,6 +1864,7 @@ function aiThink(){
   if(HOB_ON&&hobs<2)tryQueue(st,'hob');   /* the two scouts sit outside the army cap */
   else if(mil.length<LV.milCap&&kn<Math.ceil(mil.length*LV.knight))tryQueue(st,'knight')}
  aiScouts();
+ aiSiege(my,saving);
  if(mil.length<LV.milCap&&!(saving&&!ageBusy(1))){const q=raxs.filter(b=>b.done&&b.queue.length<LV.rq).sort((a,b)=>a.queue.length-b.queue.length)[0];
   if(q)tryQueue(q,AGE[1]>=3&&Math.random()<0.25?'pike':Math.random()<LV.archer?'archer':'swords')}
  /* A site can be orphaned when a later placement re-tasks its builders (two barracks, a house in
@@ -1790,9 +1879,28 @@ function aiThink(){
   if(time>ai.next&&((mil.length>=LV.send)||idle.length>=ai.wave)){
    if(idle.length>=ai.wave)ai.wave=Math.min(ai.wave+LV.step,LV.max);
    ai.next=time+LV.gap;
-   mil.forEach(u=>{if(u.type==='hob')return;u.order={type:'amove',x:ptc.cx+rnd(-2,2),y:ptc.cy+rnd(-2,2),tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)});   /* the scouts keep scouting */
+   mil.forEach(u=>{if(u.type==='hob'||u.garrisoned)return;u.order={type:'amove',x:ptc.cx+rnd(-2,2),y:ptc.cy+rnd(-2,2),tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)});   /* the scouts keep scouting */
+   /* the siege train marches with the wave: rams first take their load of foot soldiers out of it (ramLoad a ram), then
+      every engine attack-moves on the Town Center (a ram strikes buildings only, a mangonel shells clumps) */
+   const eng=my.filter(u=>isEngine(u)&&u.type!=='treb');
+   for(const r of eng)if(r.type==='ram'){const want=Math.min(LV.ramLoad||0,r.gcap-r.garrison.length);
+    if(want>0)boardRam(mil.filter(f=>canRam(f)&&!f.garrisoned&&f.order.type!=='board'&&dist2(f.x,f.y,r.x,r.y)<400).sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,want),r)}
+   eng.forEach(u=>{u.order={type:'amove',x:ptc.cx+rnd(-1.5,1.5),y:ptc.cy+rnd(-1.5,1.5),tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)});
    notice('⚔ The enemy army is marching!');sfx('horn')   /* the horn still sounds every wave */}}}
 
+/* Skirmish AI siege (docs/CASTLE_AGE.md): in the Castle Age, once the player has a Castle or two or more Guard Towers, the AI lays one Siege
+   Workshop and from then on keeps two rams ready to go with the next wave (filled with ramLoad soldiers each as it marches), plus LV.mang
+   mangonels at levels 8-10. A lost ram is replaced. The workshop waits while the AI saves for its age. */
+function aiSiege(my,saving){
+ if(AGE[1]<3)return;
+ const pb=buildings.filter(b=>b.team===0&&!b.dead&&b.done);
+ if(!ai.siegeOn&&(pb.some(b=>b.type==='castle')||pb.filter(b=>b.type==='tower').length>=2))ai.siegeOn=time;
+ if(!ai.siegeOn)return;
+ const sws=buildings.filter(b=>b.team===1&&b.type==='siege'&&!b.dead);
+ if(!sws.length&&!saving&&res[1].w>=DEFS.siege.cost.w)aiPlace('siege');
+ const sw=sws.find(b=>b.done);if(!sw||sw.queue.length)return;
+ const rams=my.filter(u=>u.type==='ram').length,mg=my.filter(u=>u.type==='mangonel').length;
+ if(rams<2)tryQueue(sw,'ram');else if(mg<(LV.mang||0))tryQueue(sw,'mangonel')}
 /* Skirmish AI hobelars scout: they ride toward the player's side of the map and back, and break off from any fight with two
    or more foes near (the campaign's campScouts does the same for its scripted armies) */
 function aiScouts(){const home=buildings.find(b=>b.team===1&&b.type==='tc'&&!b.dead),foe=buildings.find(b=>b.team===0&&b.type==='tc'&&!b.dead);if(!home||!foe)return;
@@ -1931,7 +2039,7 @@ function unitAtScreen(px,py){
  const[wx,wy]=scr2wS(px,py);let best=null,bd=1e9;
  for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;
   const[sx,sy]=w2s(u.x,u.y),dx=wx-sx,dy=wy-sy;
-  const tb=u.type==='treb';if(Math.abs(dx)<(tb?28:10)&&dy<5&&dy>(tb?-70:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
+  const tb=u.type==='treb',eg=!tb&&isEngine(u);if(Math.abs(dx)<(tb?28:eg?20:10)&&dy<5&&dy>(tb?-70:eg?-46:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
  return best}
 function entityAt(wx,wy){
  let best=null,bd=0.3;
@@ -1944,6 +2052,11 @@ function entityAt(wx,wy){
  for(const r of resources){if(r.dead)continue;const d=dist2(wx,wy,r.gx,r.gy);if(d<brd){brd=d;br=r}}
  return br}
 const garrisonInto=g=>{const gv=selUnits(0).filter(canGarrison);garrisonVillagers(gv,g);ping(g.cx,g.cy,'#7fd4ff');if(gv[0])voice('ack',gv[0])};
+/* the selected foot soldiers board one of your rams */
+const boardInto=r=>{const f=selUnits(0).filter(canRam);if(!f.length){toast('Only foot soldiers ride in a ram');sfx('no');return}
+ if(boardRam(f,r)){ping(r.x,r.y,'#7fd4ff');voice('ack',f[0])}};
+/* a ram of yours on the field: the Garrison button then also takes foot soldiers */
+const myRam=()=>units.some(u=>u.type==='ram'&&u.team===0&&!u.dead);
 /* mode: undefined for touch, where one tap both selects and orders, as it always has. The mouse
    splits it: 'sel' (left click) only selects, 'cmd' (right click) only gives the context order.
    Both run through the same branches below rather than copies of them. */
@@ -1953,6 +2066,7 @@ function tap(px,py,mode){
  /* armed by the Garrison button: the next tap picks the shelter, anything else calls it off */
  if(garrisonPick){garrisonPick=false;const g=unitAtScreen(px,py)||entityAt(wx,wy);
   if(g&&g.kind==='bld'&&g.team===0&&SHOOTS[g.type]&&g.done)garrisonInto(g);
+  else if(g&&g.kind==='unit'&&g.team===0&&g.type==='ram'&&!g.dead)boardInto(g);
   else{toast('Garrison cancelled');sfx('no')}
   refreshPanel(true);return}
  if(placing&&WALL_LINE[placing.type]){const t=wTile([wx,wy]);placing.line=[t,t];placing.pend=true;return}
@@ -1978,12 +2092,13 @@ function tap(px,py,mode){
  /* With a Town Center or Barracks selected, tapping a resource (or one of your farms) plants the
     rally flag on it, so villagers trained there walk straight out to work instead of just being
     told how much wood is left. */
- const rb=selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0&&(SHOOTS[selection[0].type]||selection[0].type==='barracks'||selection[0].type==='stable')&&selection[0].done?selection[0]:null;
+ const rb=selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0&&(SHOOTS[selection[0].type]||selection[0].type==='barracks'||selection[0].type==='stable'||selection[0].type==='siege')&&selection[0].done?selection[0]:null;
  /* Right click: a target the selection cannot act on (your own unit or finished building, a tree
     with no villagers) is just the ground under the cursor, so it moves or plants the flag there.
     Your Town Center or a tower takes villagers and archers in -- no Garrison button needed. */
  if(cmd&&e){const v=selUnits(0).some(u=>u.type==='vill');
   if(e.kind==='bld'&&e.team===0&&e.done&&e.gcap&&selUnits(0).some(canGarrison)){garrisonInto(e);refreshPanel(true);return}
+  if(e.kind==='unit'&&e.team===0&&e.type==='ram'&&!selection.includes(e)&&selUnits(0).some(canRam)){boardInto(e);refreshPanel(true);return}
   const own=e.kind==='bld'&&e.team===0,farm=own&&e.type==='farm'&&e.done&&e.amt>0;
   const act=e.team===1?selUnits(0).length||selection.some(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done)
    :KCT[e.kind]&&!own||farm?v||rb:own&&!e.done?v:false;
@@ -2033,7 +2148,7 @@ function tap(px,py,mode){
  }
  lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
  /* a tower's flag is where its garrison walks to when unloaded */
- const one=selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0&&(SHOOTS[selection[0].type]||selection[0].type==='barracks'||selection[0].type==='stable')&&selection[0].done;
+ const one=selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0&&(SHOOTS[selection[0].type]||selection[0].type==='barracks'||selection[0].type==='stable'||selection[0].type==='siege')&&selection[0].done;
  if(one&&!sel){const b=selection[0];b.rally={x:wx,y:wy};b.rallyRes=resAt(wx,wy);ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast('Unloaded units will go here')}
  else{const f=selUnits(0);
   if(f.length&&!sel){orderMove(f,wx,wy);ping(wx,wy,'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
@@ -2274,12 +2389,13 @@ function refreshPanel(force){
  if(selection.length===1)title=(first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name)+
   (first.kind==='bld'&&!first.done?' (building…)':'')+
   (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?` · ${first.garrison.length}/${first.gcap} garrisoned`:'')+
+  (first.type==='ram'&&first.garrison?` · ${first.garrison.length}/${first.gcap} inside`:'')+
   (first.type==='farm'&&first.done?` · ${Math.ceil(first.amt)} food`:'');
  else title=selection.length+' units';
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
  if(placing)title=(WALL_LINE[placing.type]?'Drawing ':'Placing ')+DEFS[placing.type].name+(WALL_LINE[placing.type]?': drag across the map':': '+tp+' the map');
- else if(garrisonPick)title='Garrison: '+tp+' the Town Center, a tower or a castle';
+ else if(garrisonPick)title='Garrison: '+tp+(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?' a ram, the Town Center, a tower or a castle':' one of your rams'):' the Town Center, a tower or a castle');
  let html='<div class="prow">';
  for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${ICON[k]||''}${n>1?`<i>${n}</i>`:''}</div>`;
  html+=`<div class="pname">${title}</div><button class="pclose" id="pcx">✕</button></div>`;
@@ -2288,17 +2404,18 @@ function refreshPanel(force){
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
      building with villagers selected used to shelter them, and a misclick emptied the fields. */
-  if(selUnits(0).some(canGarrison))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
+  if(selUnits(0).some(canGarrison)||(selUnits(0).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
   if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Palisade',s:'Palisade',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
-  if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'});
+  if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
   if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
-  if(selection.length===1&&first.kind==='bld'&&first.garrison&&first.garrison.length)acts.push({l:'Unload '+first.garrison.length,s:'Unload',c:'',t:'ungarrison'});
+  if(selection.length===1&&first.garrison&&first.garrison.length)acts.push({l:'Unload '+first.garrison.length,s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram */
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:'Sell 100 '+RESLABEL[k]+' for '+mktSell(k)+' gold',s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
    for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
   if(counts.barracks)acts.push({l:'Man-at-Arms',s:'Man-at-Arms',c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
+  if(counts.siege&&selection.length===1&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
   if(counts.stable&&selection.length===1&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'60f 20g',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1})}   /* mounted archers / crossbowmen: later, with their art */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
@@ -2320,7 +2437,7 @@ function refreshPanel(force){
   btn.onclick=()=>{
    if(DEFS[a.t]&&DEFS[a.t].size&&a.t!=='tc')startPlace(a.t);
    else if(a.t==='ungarrison')ungarrison(selection[0]);
-   else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast('Tap your Town Center, a tower or a castle')}}
+   else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?'Tap your Town Center, a tower or a castle'+(selUnits(0).some(canRam)&&myRam()?', or a ram':''):'Tap one of your rams')}}
    else if(a.t==='trade')tradeMarket(selection[0],a);
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
    else if(a.t==='age')tryAge(selection[0]);
@@ -2486,8 +2603,8 @@ const KEYMAP=()=>[
  ['Delete','<kbd>Delete</kbd> (Mac <kbd>delete</kbd>) one · <kbd>Shift</kbd>+<kbd>Delete</kbd> all selected · the last Town Center needs Shift'],
  ['#','Command grid · AoE2 positions'],
  ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market'],
- ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Palisade <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle (Castle Age) · <kbd>T</kbd> Garrison'],
- ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · Stable (Castle Age; build <kbd>W</kbd> <kbd>E</kbd>) <kbd>Q</kbd> Hobelar <kbd>W</kbd> Mounted Knight · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
+ ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Palisade <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle <kbd>E</kbd> Stable <kbd>R</kbd> Siege Workshop (Castle Age) · <kbd>T</kbd> Garrison (a ram takes 4 foot soldiers)'],
+ ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · Stable (Castle Age; build <kbd>W</kbd> <kbd>E</kbd>) <kbd>Q</kbd> Hobelar <kbd>W</kbd> Mounted Knight · Siege Workshop <kbd>Q</kbd> Ram <kbd>W</kbd> Mangonel <kbd>E</kbd> Springald · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
  ['#','Game'],
  ['Pause','<kbd>F3</kbd> or <kbd>P</kbd> pause · <kbd>F10</kbd> menu · <kbd>?</kbd> this card'],
  ['Esc','Closes the menu, cancels a placement, leaves a build page, then deselects'],
@@ -2558,7 +2675,7 @@ function drawSpr(k,sx,sy,targetW){
    each footprint lands on the tile diamond. Every structure now has its own sprite, the Mill,
    farms and walls included; without its sprite a structure draws as vector art. */
 const BLDSPR={tc:'med_tc',barracks:'med_barracks',woodyard:'med_woodyard',mine:'med_mine',market:'med_market',
- tower:'med_tower',castle:'med_castle',stable:'med_stable',mill:'med_mill',farm:'med_farm',palisade:'med_palisade',stonewall:'med_stonewall',gate:'med_gate'};
+ tower:'med_tower',castle:'med_castle',stable:'med_stable',siege:'med_siege',mill:'med_mill',farm:'med_farm',palisade:'med_palisade',stonewall:'med_stonewall',gate:'med_gate'};
 const HOUSES=['med_house_a','med_house_b'];   /* single-storey cottages; the two-storey house_c read as leaning and was dropped */
 /* The Mill's sails are their own face-on sprite (med_mill_sails, hub at its centre), turned over the
    sail-less body at the windshaft. MILL_HUB is that windshaft in med_mill's (@2x) pixels and
@@ -2596,7 +2713,7 @@ function buildingSprite(b){
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
    view. The heading is the unit's screen-space direction of travel (or towards its target while
    fighting); DIR_UNIT names the baked set per unit type and the colour per team. */
-const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',hob:'knight',vill:'villager'};   /* hob: placeholder, the knight's sprites smaller */
+const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',hob:'hobelar',vill:'villager'};   /* hob: light horse on a garron (run_hobelar_v1.sh) */
 /* Hobelars stay out of the game until they have their own art (user, 2026-10-18): no Stable button, no AI scouts, none in
    the campaign. Pointing DIR_UNIT.hob at the hobelar's own sprite set turns them all back on. */
 const HOB_ON=DIR_UNIT.hob!=='knight';
@@ -3214,6 +3331,108 @@ function drawTreb(u,sx,sy){
  ctx.restore();
  if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-18,16,13,0,0,7);ctx.fill();ctx.globalAlpha=1}
  if(showHP(u))drawBar(sx,sy-66,26,u.hp/u.maxhp)}
+/* Siege engines, drawn on the canvas until their baked sprites exist (PLACEHOLDER art, in the trebuchet's style): a side view mirrored
+   by u.face, each with its crew in team-colour tunics (part of the unit: they push, crank and load, and die with it).
+   Ram: a covered ram, hide roof, the log on chains swung by the men inside. Mangonel: one arm in a rope skein, thrown up against the padded
+   crossbar and winched back. Springald: a two-spring bolt thrower on a turntable cart; it swivels toward its target and recoils. */
+const ENG_C={INK:'#1b140d',W1:'#8d653a',W2:'#5d4122',WH:'#bb9360',IRON:'#5b626c',HIDE:'#94704c',HIDE2:'#6e5034',ROPE:'#cdb98d',SKIN:'#e2b38a',JACK:'#6b4a2c'};
+function engBeam(x1,y1,x2,y2,w,col){const C=ENG_C;
+ ctx.strokeStyle=C.INK;ctx.lineWidth=w+1.6;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ ctx.strokeStyle=col||C.W1;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ if(col!==C.W2&&w>1.5){ctx.strokeStyle=C.WH;ctx.globalAlpha=0.7;ctx.lineWidth=Math.max(0.6,w*0.25);ctx.beginPath();ctx.moveTo(x1,y1-w*0.22);ctx.lineTo(x2,y2-w*0.22);ctx.stroke();ctx.globalAlpha=1}}
+function engWheel(x,y,r,rot,far){const C=ENG_C;
+ ctx.fillStyle=far?C.W2:C.W1;ctx.strokeStyle=C.INK;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();
+ ctx.strokeStyle=C.IRON;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,r-0.7,0,7);ctx.stroke();
+ ctx.strokeStyle=far?'#3e2b17':C.W2;ctx.lineWidth=1;ctx.beginPath();
+ for(let k=0;k<3;k++){const a=rot+k*Math.PI/3;ctx.moveTo(x+Math.cos(a)*(r-1.4),y+Math.sin(a)*(r-1.4));ctx.lineTo(x-Math.cos(a)*(r-1.4),y-Math.sin(a)*(r-1.4))}ctx.stroke();
+ ctx.fillStyle=C.IRON;ctx.beginPath();ctx.arc(x,y,1.3,0,7);ctx.fill()}
+/* one crewman: feet on (x,y), lean forward (+) or back, step (-1..1) spreads the legs, hand = where both hands are, far = in shade behind the engine */
+function engMan(x,y,lean,step,hx,hy,tc,far){const C=ENG_C,col=far?tc.d:tc.m,hip=[x+lean*1.2,y-7],sh=[x+lean*5,y-13.2],hd=[sh[0]+lean*1.6,sh[1]-3.1];
+ ctx.lineCap='round';
+ const ln=(a,b,w,c)=>{ctx.strokeStyle=C.INK;ctx.lineWidth=w+1.4;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()};
+ ln(hip,[x-2.2+step*2.4,y],2.1,far?'#4a4234':'#6a5c48');ln(hip,[x+2.2-step*2.4,y],2.1,far?'#4a4234':'#6a5c48');
+ ln(hip,sh,5.2,col);ln([hip[0]+lean*0.4,hip[1]-1.2],[sh[0]-lean*0.3,sh[1]+1.3],3,far?'#4c3520':C.JACK);
+ ln(sh,[hx,hy],1.9,col);ctx.fillStyle=C.SKIN;ctx.beginPath();ctx.arc(hx,hy,1.1,0,7);ctx.fill();
+ ctx.fillStyle=far?'#b48a68':C.SKIN;ctx.strokeStyle=C.INK;ctx.lineWidth=0.9;ctx.beginPath();ctx.arc(hd[0],hd[1],2.5,0,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#8c949c';ctx.beginPath();ctx.arc(hd[0],hd[1]-0.6,2.6,Math.PI,0);ctx.fill();ctx.stroke();
+ ctx.strokeStyle='#6c747c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hd[0]-3.6,hd[1]-0.4);ctx.lineTo(hd[0]+3.6,hd[1]-0.4);ctx.stroke()}
+function engPennon(x,y,u,tc){const C=ENG_C,wv=Math.sin(time*3.2+u.id)*1.4;engBeam(x,y,x,y-11,1,C.W2);
+ ctx.fillStyle=tc.m;ctx.beginPath();ctx.moveTo(x,y-11);ctx.lineTo(x+9,y-9+wv);ctx.lineTo(x+7.4+wv*.3,y-7+wv*.5);ctx.lineTo(x,y-5.6);ctx.closePath();ctx.fill();ctx.strokeStyle=C.INK;ctx.lineWidth=.7;ctx.stroke()}
+/* the facing to draw: toward the foe while fighting (rams and springalds swivel to it), else the way it moves */
+function engFace(u){const t=u.foe;if(t&&!t.dead&&time-u.engaged<0.9){const c=closestPoint(t,u.x,u.y),dx=c[0]-u.x,dy=c[1]-u.y;if(Math.abs(dx-dy)>0.05)u.face=(dx-dy)>=0?1:-1;
+  return{F:u.face,ax:(dx-dy)*TW2,ay:(dx+dy)*TH2}}return{F:u.face||1,ax:u.face||1,ay:0}}
+function mangPose(u){const D=DEFS.mangonel,REST=Math.PI+0.2,UP=Math.PI*1.5+0.42,T=time-u.fire,w0=D.cdr-3.4,w1=D.cdr-0.4,sm=p=>p*p*(3-2*p);
+ if(T<0||T>=w1)return{a:REST,T,loaded:true};
+ if(T<0.35)return{a:REST+(UP-REST)*sm(T/0.35),T,loaded:T<D.release};
+ if(T<w0)return{a:UP+Math.sin((T-0.35)*14)*0.05*Math.exp(-(T-0.35)*3),T,loaded:false};
+ const f=sm((T-w0)/(w1-w0));return{a:UP+(REST-UP)*f,T,loaded:f>0.85,crank:true}}
+function drawEngine(u,sx,sy){
+ const C=ENG_C,tc=TEAMC[u.team],fc=engFace(u),F=fc.F,S=1.12,T=time-u.fire,mv=u.moving,ph=u.anim,rot=-ph*0.45;
+ const fighting=!mv&&time-u.engaged<0.9&&u.fire>=0;
+ ctx.save();ctx.translate(sx,sy-(mv?Math.abs(Math.sin(ph*1.6))*0.5:0));ctx.lineCap='round';ctx.lineJoin='round';
+ if(u.type==='ram'){ctx.scale(F*S,S);
+  const n=u.garrison?u.garrison.length:0;
+  let sw=0;if(fighting){if(T<0.4)sw=6*(1-T/0.4);else if(u.cd<0.7)sw=-5*(1-u.cd/0.7)}
+  else if(mv)sw=Math.sin(ph*0.8)*0.6;
+  const dx=4,dy=-2.2,st=Math.sin(ph*1.2);
+  engWheel(-11+dx,-5.5+dy,5.4,rot,1);engWheel(12+dx,-5.5+dy,5.4,rot,1);
+  engBeam(-17+dx,-6+dy,19+dx,-6+dy,3,C.W2);engBeam(-15+dx,-6+dy,-15+dx,-28+dy,2.4,C.W2);engBeam(16+dx,-6+dy,16+dx,-28+dy,2.4,C.W2);
+  /* the four men inside, two seen on this side, swinging the log or pushing; soldiers riding along show as more helmets */
+  const lean=mv?0.9:fighting?(sw>0?0.8:-0.5):0.2;
+  engMan(-4.5+dx*0.5,-1+dy*0.5,lean,mv?st:0.3,-1+sw,-13,tc,1);engMan(7+dx*0.5,-1+dy*0.5,lean,mv?-st:0.3,10+sw,-13,tc,1);
+  for(let k=0;k<Math.min(n,4);k++){ctx.fillStyle='#8c949c';ctx.strokeStyle=C.INK;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(-10+k*6.5,-19.5,2.3,Math.PI,0);ctx.fill();ctx.stroke()}
+  /* chains and the log with its iron head */
+  ctx.strokeStyle='#4a4f56';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-5,-30);ctx.lineTo(-5+sw*0.85,-14);ctx.moveTo(9,-30);ctx.lineTo(9+sw*0.85,-14);ctx.stroke();
+  engBeam(-16+sw,-13,19+sw,-13,4.6,'#7a5631');ctx.strokeStyle=C.IRON;ctx.lineWidth=1.2;[-8,4,14].forEach(x=>{ctx.beginPath();ctx.moveTo(x+sw,-15.6);ctx.lineTo(x+sw,-10.4);ctx.stroke()});
+  ctx.fillStyle=C.IRON;ctx.strokeStyle=C.INK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(19+sw,-16);ctx.lineTo(26+sw,-13);ctx.lineTo(19+sw,-10);ctx.closePath();ctx.fill();ctx.stroke();
+  /* near frame and roof of hides */
+  engBeam(-18,-6,20,-6,3.4);engBeam(-16,-6,-16,-27,2.6);engBeam(17,-6,17,-27,2.6);engBeam(-16,-17,17,-17,1.4,C.W2);
+  ctx.fillStyle=C.HIDE;ctx.strokeStyle=C.INK;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-20,-22);ctx.lineTo(22,-22);ctx.lineTo(19+dx*0.3,-34);ctx.lineTo(-17+dx*0.3,-34);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle=C.HIDE2;ctx.lineWidth=0.8;ctx.beginPath();for(let x=-12;x<20;x+=8){ctx.moveTo(x,-22.5);ctx.lineTo(x+0.6,-33.5)}ctx.moveTo(-19,-27.5);ctx.lineTo(21,-27.5);ctx.stroke();
+  ctx.fillStyle='#d9c7a2';for(let x=-16;x<21;x+=4){ctx.fillRect(x,-23.6,0.9,0.9)}
+  engBeam(-17+dx*0.3,-34,19+dx*0.3,-34,2,C.W2);
+  engWheel(-11,-5.5,5.6,rot);engWheel(13,-5.5,5.6,rot);
+  engPennon(-15,-34,u,tc)}
+ else if(u.type==='mangonel'){ctx.scale(F*S,S);
+  const ps=mangPose(u),dx=4,dy=-2.2,st=Math.sin(ph*1.2);
+  engWheel(-13+dx,-5.2+dy,5,rot,1);engWheel(10+dx,-5.2+dy,5,rot,1);
+  engBeam(-21+dx,-6+dy,16+dx,-6+dy,2.8,C.W2);engBeam(13+dx,-6+dy,13+dx,-25+dy,2.4,C.W2);
+  /* crew: two push from behind on the march; at rest one works the windlass and one loads the sling */
+  if(mv){engMan(-26,-0.5,1,st,-21,-10,tc);engMan(-21.5,-1.6,1,-st,-17,-11,tc,1)}
+  else{const ck=ps.crank?Math.sin(time*7)*2:0;engMan(-25,-0.5,0.5,0.4,-20+ck,-10-ck*0.5,tc);
+   const cup=[-2+Math.cos(ps.a)*22,-8+Math.sin(ps.a)*22];engMan(-14,-1.6,ps.T>=0&&ps.T<0.6?-0.6:0.9,-0.3,ps.a<Math.PI+0.4?cup[0]+1:-10,ps.a<Math.PI+0.4?cup[1]+1:-11,tc,1)}
+  /* frame, skein, the arm and its sling cup */
+  engBeam(-22,-6,17,-6,3.2);engBeam(-19,-9,9,-9,1.6,C.W2);
+  ctx.fillStyle=C.ROPE;ctx.strokeStyle=C.INK;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(-2,-8,3.2,4,0,0,7);ctx.fill();ctx.stroke();
+  const tip=[-2+Math.cos(ps.a)*22,-8+Math.sin(ps.a)*22];engBeam(-2,-8,tip[0],tip[1],2.6);
+  ctx.fillStyle='#6b4a2c';ctx.strokeStyle=C.INK;ctx.lineWidth=.9;ctx.beginPath();ctx.ellipse(tip[0],tip[1],3,2,ps.a,0,7);ctx.fill();ctx.stroke();
+  if(ps.loaded){const g=ctx.createRadialGradient(tip[0]-.7,tip[1]-1.6,.3,tip[0],tip[1]-1,3);g.addColorStop(0,'#b4b8bc');g.addColorStop(1,'#4f545a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(tip[0],tip[1]-1.4,2.4,0,7);ctx.fill();ctx.stroke()}
+  ctx.fillStyle=C.W2;ctx.beginPath();ctx.arc(-18,-9.5,2.6,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle=C.ROPE;ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(-18,-9.5);ctx.lineTo(tip[0],tip[1]);ctx.globalAlpha=ps.crank||ps.T<0||ps.T>=DEFS.mangonel.cdr-0.4?0.9:0;ctx.stroke();ctx.globalAlpha=1;
+  engBeam(11,-6,11,-25,2.8);engBeam(8,-25.5,16,-25.5,3);ctx.fillStyle='#7a5a3a';ctx.beginPath();ctx.arc(12,-25.5,2.2,0,7);ctx.fill();ctx.stroke();
+  engWheel(-13,-5.2,5.2,rot);engWheel(10,-5.2,5.2,rot);
+  engPennon(16,-26,u,tc)}
+ else{ /* springald */
+  const len=Math.hypot(fc.ax,fc.ay)||1,fs=0.6+0.4*Math.abs(fc.ax)/len;   /* the turntable: a shot toward or away from the camera foreshortens the bow */
+  ctx.scale(F*S,S);
+  const rc=fighting&&T>=0&&T<0.3?-3*(1-T/0.3):0,loaded=!(fighting&&T>=0&&T<ucdr(u)*0.6),dx=4,dy=-2,st=Math.sin(ph*1.2);
+  engWheel(-9+dx,-4.8+dy,4.6,rot,1);engWheel(9+dx,-4.8+dy,4.6,rot,1);engBeam(-15+dx,-5.5+dy,15+dx,-5.5+dy,2.4,C.W2);
+  if(mv){engMan(21,-0.8,1,st,16,-9,tc,1);engMan(27,-0.3,1.1,-st,22,-9,tc);ctx.strokeStyle=C.ROPE;ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(13,-6);ctx.lineTo(23,-9);ctx.stroke()}
+  else{const ck=fighting&&!loaded?Math.sin(time*8)*1.8:0;engMan(-15,-1,0.6,0.3,-11+ck,-13+ck*0.4,tc,1);engMan(9,-1.2,-0.2,-0.4,7,-15,tc,1)}
+  engBeam(-15,-5.5,15,-5.5,3);engBeam(0,-5.5,0,-11,3,C.W2);ctx.fillStyle=C.W2;ctx.strokeStyle=C.INK;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,-11.5,6,1.8,0,0,7);ctx.fill();ctx.stroke();
+  ctx.save();ctx.translate(rc,-15);ctx.scale(fs,1);
+  engBeam(-13,0,13,0,3.4);ctx.fillStyle=C.W2;ctx.beginPath();ctx.arc(-11,0.5,2.4,0,7);ctx.fill();ctx.stroke();
+  [[5.5,1],[3,0]].forEach(([x,far])=>{ctx.fillStyle=far?'#a8946c':C.ROPE;ctx.strokeStyle=C.INK;ctx.lineWidth=1;ctx.beginPath();ctx.rect(x-1.8,-8.5,3.6,12);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='rgba(90,70,40,.6)';ctx.lineWidth=.6;ctx.beginPath();for(let y=-7;y<3;y+=2.2){ctx.moveTo(x-1.8,y);ctx.lineTo(x+1.8,y+1)}ctx.stroke()});
+  const pull=loaded?-9:-1;engBeam(4,-8,pull+2,-12.5,1.4);ctx.strokeStyle='#e5dcc6';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(pull+2,-12.5);ctx.lineTo(loaded?-10:4,loaded?-1:-2);ctx.stroke();
+  if(loaded){ctx.strokeStyle=C.INK;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-8,-2);ctx.lineTo(13,-2);ctx.stroke();ctx.strokeStyle='#8a6a3e';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-8,-2);ctx.lineTo(13,-2);ctx.stroke();
+   ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(13,-3.6);ctx.lineTo(17.5,-2);ctx.lineTo(13,-0.4);ctx.closePath();ctx.fill()}
+  ctx.restore();
+  if(!mv)engMan(-20,-0.5,0.4,0.2,-15,-12,tc);else engMan(-19,-0.5,1,-st,-15,-8,tc);
+  engWheel(-9,-4.8,4.8,rot);engWheel(9,-4.8,4.8,rot);
+  engPennon(-14,-8,u,tc)}
+ ctx.restore();
+ if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
+ if(showHP(u))drawBar(sx,sy-48,22,u.hp/u.maxhp)}
 function drawUnit(u){
  if(u.garrisoned)return;
  const[sx,sy]=w2s(u.x,u.y),tc=TEAMC[u.team];
@@ -3221,7 +3440,7 @@ function drawUnit(u){
  const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
  const INK='#1b140d',SKIN='#e9ba8e';
  /* soft contact shadow: a flat ellipse reads as a sticker, a gradient reads as ground */
- const SK=u.type==='knight'?1.9:u.type==='hob'?1.65:1;   /* a horse throws a longer shadow than a man */
+ const SK=u.type==='knight'?1.9:u.type==='hob'?1.65:isEngine(u)?2.3:1;   /* a horse throws a longer shadow than a man */
  const sg=ctx.createRadialGradient(sx,sy+1,0.5,sx,sy+1,9.5*SK);
  sg.addColorStop(0,'rgba(0,0,0,.36)');sg.addColorStop(.55,'rgba(0,0,0,.15)');sg.addColorStop(1,'rgba(0,0,0,0)');
  ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(sx,sy+1.5,9.5*SK,4.2*SK,0,0,7);ctx.fill();
@@ -3232,6 +3451,7 @@ function drawUnit(u){
  /* Directional units (dirSprite) carry their own facing, team colours and swing. Until a clip's
     frames have decoded the procedural figure below stands in. */
  if(u.type==='treb'){drawTreb(u,sx,sy);return}
+ if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
  const ds=dirSprite(u);
  if(ds){
   drawDirFrame(ds,sx,sy,u.big||1);
@@ -3352,7 +3572,7 @@ function drawBuilding(b,ghost){
     the information the player needs. Scaling the model's projected ground footprint onto this
     building's tile diamond keeps every structure on the grid and preserves scale between types. */
  const bs=ghost&&b.type!=='gate'?null:buildingSprite(b);   /* a gate ghost shows its sprite: which way it faces is the point */
- const bimg=bs?((b.type==='castle'||b.type==='stable')&&!ghost&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
+ const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='siege')&&!ghost&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
  if(bimg){
   const bm=SPRM[bs],kk=(s*TW)/bm[1];
   const[ccx,ccy]=w2s(b.cx,b.cy);
@@ -3369,7 +3589,7 @@ function drawBuilding(b,ghost){
   if(b.type==='mill'&&b.done&&!ghost)drawSails(b,dx+MILL_HUB[0]*kk,dy+MILL_HUB[1]*kk,kk);   /* none while it is going up */
   /* Banner on the sprite path too, planted on the sprite's own top edge rather than the tile
      footprint, so it sits on the roof instead of floating over the middle of the model. */
-  if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
+  if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
   if(selection.includes(b)||b.hp<b.maxhp)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
   return}
  ctx.save();if(ghost)ctx.globalAlpha=0.55;
@@ -3610,7 +3830,7 @@ function render(){
   if(s.kind==='unit'){const[sx,sy]=w2s(s.x,s.y);
    const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
    ctx.strokeStyle=s.team===0?'rgba(240,255,240,.95)':TEAMSEL[1];ctx.lineWidth=1.6;
-   const rz=s.type==='treb'?2.1:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
+   const rz=s.type==='treb'?2.1:isEngine(s)?1.7:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
    ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':TEAMFILL[1];ctx.fill()}
   else{const A=w2s(s.tx,s.ty),B=w2s(s.tx+s.size,s.ty),C=w2s(s.tx+s.size,s.ty+s.size),D=w2s(s.tx,s.ty+s.size);
    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
@@ -3689,7 +3909,7 @@ function render(){
   const x=g[0],y=g[1]-h,tr=a.trail||(a.trail=[]);
   if(a.kind==='stone'){
    /* the landing ring marks the splash on the ground, the shadow slides under the stone, the stone noses over at the top */
-   const[lx,ly]=w2s(a.tx,a.ty),R=DEFS.treb.splash*1.4142,pu=0.55+0.45*p;
+   const[lx,ly]=w2s(a.tx,a.ty),R=(a.R||DEFS.treb.splash)*1.4142,pu=0.55+0.45*p;
    ctx.strokeStyle='rgba(255,226,170,'+(0.25+0.3*p)+')';ctx.fillStyle='rgba(255,226,170,'+(0.05+0.07*p)+')';ctx.lineWidth=1.2;
    ctx.beginPath();ctx.ellipse(lx,ly,R*TW2*pu,R*TH2*pu,0,0,7);ctx.fill();ctx.stroke();
    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(g[0],g[1],4.4-1.8*Math.min(1,h/90),2.1-0.8*Math.min(1,h/90),0,0,7);ctx.fill();
@@ -3697,7 +3917,20 @@ function render(){
    for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle='rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=2.2*k;
     ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
    const sg=ctx.createRadialGradient(x-1.1,y-1.2,0.3,x,y,4);sg.addColorStop(0,'#b4b8bc');sg.addColorStop(0.55,'#7d838a');sg.addColorStop(1,'#464b51');
-   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,3.7,0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,a.R&&a.R<1.2?3:3.7,0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
+   continue}
+  if(a.kind==='bolt'){
+   /* the springald's bolt: a heavy dart on a flat flight along its whole line, with a faint wake */
+   const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1){tr.push([x,y]);if(tr.length>7)tr.shift()}
+   const g0=w2s(a.x-a.ux,a.y-a.uy),ux0=g[0]-g0[0],uy0=g[1]-g0[1],ln=Math.hypot(ux0,uy0)||1,ux=ux0/ln,uy=uy0/ln,L=15;
+   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle='rgba(240,232,210,'+(0.28*k)+')';ctx.lineWidth=1.8*k;
+    ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
+   ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(g[0],g[1],3,1.3,0,0,7);ctx.fill();
+   const bx=x-ux*L,by=y-uy*L;ctx.lineCap='round';
+   ctx.strokeStyle='#1b140d';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
+   ctx.strokeStyle='#8a6a3e';ctx.lineWidth=1.9;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
+   ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(x+ux*5,y+uy*5);ctx.lineTo(x-uy*2.2,y+ux*2.2);ctx.lineTo(x+uy*2.2,y-ux*2.2);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#c9b48a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx-uy*2.6,by+ux*2.6);ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx+uy*2.6,by-ux*2.6);ctx.stroke();
    continue}
   const last=tr.length?tr[tr.length-1]:null;
   if(!last||Math.hypot(x-last[0],y-last[1])>0.5){tr.push([x,y]);if(tr.length>6)tr.shift()}
@@ -3753,7 +3986,7 @@ function render(){
    lays over the world through the tile transform, smoothed, so the edges are soft: unexplored is black, explored but out
    of sight is dimmed, in sight is clear. Enemy units are drawn, labelled, bannered, listed on the minimap and pickable
    only in sight; enemy buildings once seen stay as last seen. The AI keeps its scripted knowledge. */
-const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
+const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5,ram:4,mangonel:6,springald:6},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
 let FOG=null;
 function fogInit(keys){const n=MAP*FOG_R;FOG={n,vis:new Float32Array(n*n),exp:new Uint8Array(n*n),t:0,cv:document.createElement('canvas')};
  FOG.cv.width=FOG.cv.height=n;FOG.cx=FOG.cv.getContext('2d');FOG.img=FOG.cx.createImageData(n,n);
@@ -3991,7 +4224,7 @@ const slowAt=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);return i>=0&&j>=0&&i<
 /* screen axes: u = x - y runs left to right, v = x + y top to bottom; P(u,v) is the world point */
 const P=(u,v)=>[(v+u)/2,(v-u)/2];
 function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='attack'&&o.auto)))return false;let n=0;   /* only men holding their ground: not on an ordered charge */
- for(const o of units)if(o!==t&&!o.dead&&o.team===t.team&&o.type!=='vill'&&!o.garrisoned&&dist2(o.x,o.y,t.x,t.y)<9&&++n>=3){
+ for(const o of units)if(o!==t&&!o.dead&&o.team===t.team&&o.type!=='vill'&&!o.garrisoned&&!isEngine(o)&&dist2(o.x,o.y,t.x,t.y)<9&&++n>=3){
   if(time>(window.brT||0)&&(t.team===0||selection.length)){window.brT=time+4;texts.push({x:t.x,y:t.y,str:'Braced',plain:true,t:0,col:'#cfe3ff'})}
   return true}
  return false}
@@ -4076,7 +4309,7 @@ const aiT=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.react:1));
 const killGoal=(n,nat)=>Math.round(n*(CAMP&&CAMP.D&&AI(nat)?CAMP.D.size:1));   /* "30 must fall" grows with the AI army */
 const deadline=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.clock:1)),holdFor=s=>Math.round(s/(CAMP&&CAMP.D?CAMP.D.clock:1));
 /* hobelars: each side's scouts. The player's are theirs; the AI's ride out ahead (campScouts) */
-function campHobs(nat,u,v,n){if(!HOB_ON)return[];return campGroup(nat,'hob',n||3,u,v,{tag:'hob_'+nat,big:0.86})}
+function campHobs(nat,u,v,n){if(!HOB_ON)return[];return campGroup(nat,'hob',n||3,u,v,{tag:'hob_'+nat})}
 function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
 function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
 /* Stirling Castle: a real 5x5 castle with a straight curtain wall all round, two tiles out, a 2x2 tower on each corner

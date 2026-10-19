@@ -1,0 +1,3 @@
+VIEW: straight BACK view: we see his back (the back of the jack and the blue tunic, the back of the kettle hat); the pouch and knife on his belt are seen from behind. Arms as in the pose reference.
+Save as exactly: crew_blue_apose_back.png
+When done, print the file path.

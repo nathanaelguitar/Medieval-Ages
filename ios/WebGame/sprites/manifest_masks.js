@@ -11573,6 +11573,28 @@ window.PE_TEAM_MASKS = Object.assign(window.PE_TEAM_MASKS || {}, {
    "red": "#af5e89"
   }
  },
+ "med_siege": {
+  "bb": [
+   294,
+   23,
+   207,
+   311,
+   0
+  ],
+  "dodge": {
+   "red": "#030303"
+  },
+  "file": "masks/med_siege.png",
+  "fit_rms": {
+   "red": 2.5
+  },
+  "lift": {
+   "red": "#270000"
+  },
+  "tint": {
+   "red": "#c01b1e"
+  }
+ },
  "med_stable": {
   "bb": [
    143,

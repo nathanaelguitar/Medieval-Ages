@@ -1,0 +1,12 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the FRONT VIEW of this exact crewman (match his face, helmet, jack, tunic, belt, pouch, knife, hose and boots exactly; same proportions, same size in frame, same render). The SECOND is a POSE reference from another character, showing the camera direction for this view (use only its orientation; ignore its clothing, buckler and colours).
+
+SUBJECT (one crewman of a siege engine, like the men in the attached crew sheet): an engine crewman / labourer of an English or Scottish army, about 1300. A plain round steel kettle hat (chapel de fer, narrow brim) over a natural linen arming cap; a sleeveless padded quilted JACK of brown leather (a short padded vest, laced at the front) worn over a long-sleeved, knee-length wool TUNIC in PLAIN SOLID ROYAL BLUE (the blue shows on both arms from shoulder to wrist and as the skirt below the jack, to just above the knees); a brown leather belt with a small pouch and a knife; grey-brown wool hose; brown leather ankle boots. Bare hands (no gloves), a short dark beard, a strong working man's build. Weathered, used, a little muddy.
+
+BOTH HANDS ARE EMPTY, open, fingers relaxed. No weapon, no tool, no rope, no shield, no bow, no cape, no cloak.
+
+POSE AND FRAMING (match the attached A-POSE reference image exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the helmet to the soles of the boots, centred, the same size and position in the frame as the reference, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the reference.
+
+TEAM COLOUR: the tunic is the ONLY coloured cloth, a PLAIN SOLID FLAT royal blue with no heraldry, no emblem, no stripes, no pattern, no trim. Everything else (steel, leather, linen, wool hose, skin) is neutral and contains no blue and no red.
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery.

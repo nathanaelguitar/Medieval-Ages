@@ -1,0 +1,3 @@
+VIEW: straight FRONT view, facing the camera.
+Save as exactly: crew_blue_apose_front.png
+When done, print the file path.

@@ -1,0 +1,3 @@
+VIEW: a TRUE SIDE PROFILE (90 degrees, not three-quarter), the man faces toward the LEFT edge of the image, exactly like the pose reference, so we see HIS LEFT SIDE. The near (left) arm hangs slightly out from the body as in the pose reference.
+Save as exactly: crew_blue_apose_left.png
+When done, print the file path.
