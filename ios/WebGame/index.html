@@ -4814,6 +4814,23 @@ function applyLevel(n){
   if(r)setGather(u,r)}
  $('plv').style.display='none';$('pmLevel').textContent='Level '+n+' \u00b7 '+LV.name}
 if(!CAMP)applyLevel(level);
+/* Sandbox for local testing only (file://, never the website): index.html#sandbox[=fra|eng|sco] starts a skirmish as
+   that civ (default the Franceis) against England, already in the Castle Age, with unlimited resources and one of every
+   building standing round the Town Center. */
+if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener('load',()=>setTimeout(()=>{
+ const civ0=(location.hash.split('=')[1]||'fra').slice(0,3),foe=civ0==='eng'?'fra':'eng';
+ try{localStorage.setItem('pe_tut_done','1')}catch(_){}
+ const io=$('introOv');if(io)io.style.display='none';
+ setCivs(civ0,foe);$('startBtn').click();
+ setTimeout(()=>{try{if(H&&H.on&&typeof tutStop==='function')tutStop()}catch(_){}
+  advanceAge(0);
+  const fill=()=>{for(const k of['w','f','g','s'])res[0][k]=99999};fill();setInterval(fill,1000);
+  const tc=buildings.find(b=>b.team===0&&b.type==='tc');
+  const want=['barracks','stable','siege','castle','market','mill','woodyard','mine','tower','house','house','house','house','house','house','house','house'];
+  for(const type of want){const sz=DEFS[type].size;let done=false;
+   for(let r=4;r<22&&!done;r++)for(let k=0;k<32&&!done;k++){const a=k/32*6.283,x=Math.round(tc.cx+Math.cos(a)*r-sz/2),y=Math.round(tc.cy+Math.sin(a)*r-sz/2);
+    if(canPlace(x-1,y-1,sz+2)){mkBuilding(0,type,x,y,true);done=true}}}
+  recalcPop();refreshPanel(true);toast('Sandbox: Castle Age, unlimited resources, every building')},700)},400));
 /* fine primary pointer and no touch points: start with the desktop layout (see setDesk) */
 try{if(matchMedia('(pointer:fine)').matches&&!navigator.maxTouchPoints)setDesk(true)}catch(_){}
 selection=CAMP?[]:units.filter(u=>u.team===0);
