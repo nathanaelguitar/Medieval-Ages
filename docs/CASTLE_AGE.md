@@ -186,6 +186,8 @@ The user's notes: England learned light cavalry from the Scots. Douglas and Rand
 | **Mounted Archer** | Castle (III) | England | a longbowman in the Longbowman look (red surcoat, three lions) on a hackney | rides fast, **dismounts to shoot** (as English mounted archers really did), remounts to move: strong vs infantry and pikes, caught by hobelars and knights while dismounted |
 | **Mounted Crossbowman** | Castle (III) | every other civ (automatic, like the Crossbowman) | a crossbowman on a hackney | the same mobility with the crossbow's harder, slower shot; shoots from the saddle (Castilian, Italian and French practice), which makes him weaker per shot but able to kite |
 
+Reference (user, 2026-10-18): `art/source/castle_age/ref/mounted_crossbowman_ref.mp4` (made in Gemini, 10 s). A rider in a kettle hat, mail coif and dark padded jack on a bay hackney shoots from the saddle at a walk or trot, then spans the crossbow against the saddle and reloads on the move, with a bolt case at the thigh and a sword at the hip. Use it for the look and for the shoot and reload clips.
+
 **No cavalry before the Castle Age (user, 2026-10-18).** The Feudal Age is foot only; every horseman, the hobelar included, unlocks with the Castle Age and the Stable.
 
 **Fit with the counter loop** (archer > men-at-arms > pikeman > knight > archer): the hobelar is the cheap answer to archers and siege that doesn't cost a knight's gold, and pikes stop him as they stop all horsemen (brace applies). Mounted archers and crossbowmen are archers on horses: they beat infantry, and both kinds of cavalry run them down.
