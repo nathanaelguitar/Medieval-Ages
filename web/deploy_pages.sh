@@ -6,9 +6,8 @@
 #
 #   web/deploy_pages.sh [REV]      (default HEAD)
 #
-# RULE: NEVER deploy a campaign / Castle Age build. That content must not be published to the web
-# until the user says so. The guard below refuses any game build that contains it, so pass a
-# pre-campaign revision (the live game is 0332391d). Do not weaken or bypass the guard.
+# The campaign and Castle Age ship on the web too: the user lifted the old "no campaign on the web" rule on
+# 2026-10-18 ("Everything" to the site). Before that, a guard here refused any build that contained them.
 #
 # The game is ios/WebGame exactly as committed at REV (git archive), never the working tree, so
 # uncommitted or in-progress edits are not shipped. scripts/pages_add_landing.sh then moves the game
@@ -21,12 +20,6 @@ trap 'rm -rf "$OUT"' EXIT
 git -C "$REPO" archive "$REV" ios/WebGame | tar -x -C "$OUT"
 SITE="$OUT/ios/WebGame"
 find "$SITE" -name '_*.html' -delete            # stray test pages, if any were ever committed
-
-# Campaign / Castle Age guard (game build only; the homepage copy may mention what is coming).
-if ls "$SITE"/audio/camp_* >/dev/null 2>&1 || grep -qiE 'campaign|castle ?age' "$SITE"/*.html; then
-    echo "REFUSING: $REV contains campaign / Castle Age content, which must never be deployed." >&2
-    exit 1
-fi
 
 "$REPO/scripts/pages_add_landing.sh" "$SITE"
 

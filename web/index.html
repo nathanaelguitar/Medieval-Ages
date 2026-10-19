@@ -88,11 +88,13 @@ section{padding:96px 0}
 .feat .num{font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--gold2);margin-bottom:6px}
 
 /* banners */
-.banners{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:780px;margin:44px auto 0}
+.banners{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1020px;margin:44px auto 0}
+@media (min-width:821px){.banners .banner{flex-direction:column;text-align:center;padding:24px 16px 20px;gap:14px}}
 .banner{border-radius:18px;padding:28px 22px 24px;border:1px solid var(--line);display:flex;gap:20px;align-items:center;text-align:left}
 .banner img{width:74px;height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
 .banner.sco{background:linear-gradient(135deg,rgba(47,95,174,.35),rgba(27,22,15,.9))}
 .banner.eng{background:linear-gradient(135deg,rgba(176,48,42,.35),rgba(27,22,15,.9))}
+.banner.fra{background:linear-gradient(135deg,rgba(40,70,170,.35),rgba(27,22,15,.9))}
 .banner b{display:block;font-size:22px;color:var(--ink)}
 .banner em{font-family:var(--sans);font-style:normal;font-size:13px;color:var(--mute)}
 
@@ -202,7 +204,7 @@ footer small{font-family:var(--sans);color:var(--dim);font-size:12px}
     <div class="center reveal">
       <div class="eyebrow">The game</div>
       <h2>How it plays</h2>
-      <p class="lead">Village-to-army strategy in the style of Age of Empires, laid out for a phone screen. Mouse and keyboard work too.</p>
+      <p class="lead">Village-to-army strategy in the style of Age of Empires, laid out for a phone screen. Grow from the Feudal Age into the Castle Age: castles, pikemen, mounted knights, longbows and crossbows. Mouse and keyboard work too.</p>
     </div>
 
     <div class="feat reveal">
@@ -227,11 +229,12 @@ footer small{font-family:var(--sans);color:var(--dim);font-size:12px}
 <section class="alt center" id="banners">
   <div class="wrap reveal">
     <div class="eyebrow">Choose your banner</div>
-    <h2>Two kingdoms</h2>
-    <p class="lead">Play as Scotland (blue) or England (red). England's archers shoot farther; Scotland's men-at-arms move faster.</p>
+    <h2>Three kingdoms</h2>
+    <p class="lead">Scotland, England or the François. England's archers shoot farther and become Longbowmen; Scotland's men-at-arms and pikemen move faster; the François' knights ride down archers.</p>
     <div class="banners">
       <div class="banner sco"><img src="img/herald_scotland.png" alt="Lion Rampant of Scotland" width="163" height="256" loading="lazy"><div><b>Scotland</b><em>Blue · Lion Rampant</em></div></div>
       <div class="banner eng"><img src="img/herald_lions3.png" alt="Three Lions of England" loading="lazy"><div><b>England</b><em>Red · Three Lions</em></div></div>
+      <div class="banner fra"><img src="img/herald_france.png" alt="Fleurs-de-lis of France" width="163" height="256" loading="lazy"><div><b>François</b><em>Blue · Fleur-de-lis</em></div></div>
     </div>
   </div>
 </section>
@@ -239,9 +242,9 @@ footer small{font-family:var(--sans);color:var(--dim);font-size:12px}
 <section id="campaign">
   <div class="wrap">
     <div class="center reveal">
-      <div class="eyebrow">In development</div>
+      <div class="eyebrow">The campaign</div>
       <h2>The Wars of Scottish Independence</h2>
-      <p class="lead">Three narrated historical missions, each playable as Scotland or as England.</p>
+      <p class="lead">Three narrated historical missions in the Castle Age, each playable as Scotland or as England, with fog of war and a difficulty from 1 to 10.</p>
     </div>
     <div class="camp reveal">
       <div class="mission"><div class="yr">11 SEPTEMBER 1297</div><h3>Stirling Bridge</h3><p>Wallace and Moray wait while Surrey's army files across a narrow bridge over the Forth.</p></div>
