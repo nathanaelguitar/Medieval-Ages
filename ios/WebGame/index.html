@@ -4819,10 +4819,10 @@ if(!CAMP)applyLevel(level);
    building standing round the Town Center. */
 if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener('load',()=>setTimeout(()=>{
  const civ0=(location.hash.split('=')[1]||'fra').slice(0,3),foe=civ0==='eng'?'fra':'eng';
- try{localStorage.setItem('pe_tut_done','1')}catch(_){}
+ try{localStorage.setItem(TUT_KEY,'1')}catch(_){}
  const io=$('introOv');if(io)io.style.display='none';
  setCivs(civ0,foe);$('startBtn').click();
- setTimeout(()=>{try{if(H&&H.on&&typeof tutStop==='function')tutStop()}catch(_){}
+ setTimeout(()=>{try{tutEnd()}catch(_){};try{keyCard(false)}catch(_){}
   advanceAge(0);
   const fill=()=>{for(const k of['w','f','g','s'])res[0][k]=99999};fill();setInterval(fill,1000);
   const tc=buildings.find(b=>b.team===0&&b.type==='tc');
