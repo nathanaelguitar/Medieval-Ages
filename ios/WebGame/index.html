@@ -1410,6 +1410,9 @@ function trebTarget(u){
   if(d>hi||d<lo||d>=bd)continue;
   if(mine.some(m=>Math.hypot(m.x-c[0],m.y-c[1])<=R+1))continue;bd=d;best=b}
  return best}
+/* How far a unit looks for a foe on its own: its usual radius, but never less than its range, so an
+   idle Longbowman (7.5) shoots whatever it can reach instead of waiting to be hit first. */
+function seek(u,r){return DEFS[u.type].ranged?Math.max(r,urng(u)):r}
 function acquire(u,r){
  if(DEFS[u.type].siege)return trebTarget(u);   /* the trebuchet and the mangonel pick the best clump in range */
  if(u.type==='ram')return ramTarget(u,r);
@@ -1786,7 +1789,7 @@ function updUnit(u,dt){
  else if(u.oq&&!u.oq.length&&u.order.type==='gather')u.oq=null;   /* gathering never ends: the queue is spent */
  const o=u.order;
  switch(o.type){
-  case 'idle':if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||(u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
+  case 'idle':if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||seek(u,u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
   case 'drive':{const b=u.type==='vill'?nearbyBuild(u):null;if(b)assignBuild(u,b);break}
   case 'move':{
    const reached=followPath(u,dt);
@@ -1794,7 +1797,7 @@ function updUnit(u,dt){
    if(b&&dist2(u.dx,u.dy,b.cx,b.cy)<16){assignBuild(u,b);break}
    if(reached)u.order={type:'idle'};break}
   case 'amove':
-   if(!o.tgt||o.tgt.dead||o.tgt.hp<=0)o.tgt=acquire(u,6);
+   if(!o.tgt||o.tgt.dead||o.tgt.hp<=0)o.tgt=acquire(u,seek(u,6));
    if(o.tgt)combat(u,o.tgt,dt);
    else if(followPath(u,dt)){if(u.type==='ram'&&dist2(u.x,u.y,o.x,o.y)>6&&time>u.nT){u.nT=time+1.5;setPath(u,o.x,o.y)}else if(u.type!=='ram'||dist2(u.x,u.y,o.x,o.y)<=6)u.order={type:'idle'}}break;   /* a ram that broke a building on the way goes on to where it was sent */
   case 'attack':{const t=o.target;
@@ -1804,13 +1807,13 @@ function updUnit(u,dt){
       back to where it stood. An attack the player ordered has no leash. */
    if(o.auto){
     const L=o.sally?14:leash(u),far=dist2(u.x,u.y,o.ax,o.ay)>L*L;
-    if(!t||t.dead||t.hp<=0){const e=acquire(u,4.2);
+    if(!t||t.dead||t.hp<=0){const e=acquire(u,seek(u,4.2));
      if(e&&dist2(e.x,e.y,o.ax,o.ay)<(L+urng(u))**2)o.target=e;
      else{u.order={type:'move'};u.path=null;u.nT=0;setPath(u,o.ax,o.ay)}break}
     /* past the leash the fight is over, even if the foe stays just in reach while backing off --
        otherwise a retreating enemy drags the defender along at matching speed */
     if(far){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,o.ax,o.ay);break}}
-   if(!t||t.dead||t.hp<=0){const e=acquire(u,6.5);if(e)o.target=e;else u.order={type:'idle'};break}
+   if(!t||t.dead||t.hp<=0){const e=acquire(u,seek(u,6.5));if(e)o.target=e;else u.order={type:'idle'};break}
    combat(u,t,dt);break}
   case 'gather':gatherStep(u,dt);break;
   case 'build':buildStep(u,dt);break;

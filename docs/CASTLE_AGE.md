@@ -126,12 +126,13 @@ The roster stays small for mobile: **two new trainable units and one upgrade**.
 | **Pikeman** | Barracks (III) | 45 food, 25 wood | 80 | 6 | 1.6 (reach) | 1.3 | 2.0 | 8 | cheap, no gold; **×3 vs knights**; braces against horsemen; beaten by men-at-arms and archers |
 | **Mounted Knight** | Castle | 70 food, 80 gold | 180 | 14 | 1.2 | 1.2 | 3.4 | 14 | fastest unit; beats archers on speed and HP (no bonus); charge; stopped by braced pikes |
 | **Longbowman** | England's archers, automatic at III | as Archer | 55 | 6 | **7.5** (5.5 +2) | 1.5 | 2.25 | 9 | England's unique upgrade of the archer: **range and rate** |
-| **Crossbowman** | every other civ's archers, automatic at III (in the game: Scotland and the Franceis) | as Archer | 55 | **9** | 5.5 | **2.0** | 2.25 | 9 | **punch**: hits harder, reloads slower, shorter range than the longbow; archer bonuses apply. In a 5v5 test crossbowmen beat longbowmen 6/6 (2-3 left standing) |
+| **Crossbowman** | every other civ's archers, automatic at III (in the game: Scotland and the Franceis) | as Archer | 55 | **9** | 5.5 | **2.0** | 2.25 | 9 | **punch**: hits harder, reloads slower, shorter range than the longbow; archer bonuses apply. Either side can win the 5v5 duel; it comes down to micro (user, 2026-10-19: "it's all about the player's micro. a smart player will hit and run or have a meat shield"), so the reloads stay 1.5 s / 2.0 s |
 
 **Counter loop (user, 2026-10-17):** a clean four-way cycle, **archer > men-at-arms > pikeman > knight > archer**. Archers (and England's Longbowmen) counter infantry in general, men-at-arms counter pikemen, pikemen counter knights, and knights clean up archers on speed and HP alone. Villagers are not infantry. The knight's ×1.5 vs archers is the **Franceis'** civ bonus (in the game since 2026-10-18; below).
 
 **Engine notes:**
 
+- **Idle units look as far as they shoot** (2026-10-19): `seek()` makes every search radius (idle, attack-move, next target) at least the unit's range, so an idle Longbowman (7.5) fires at anything it can reach instead of waiting to be hit. Before this, idle player units only saw 4.2 tiles.
 - **Bonus damage** (in the game): one table, `BONUS[src.type][t.type]`, applied in `damage()` before the brace check, no armour classes: **archer→men-at-arms ×3, archer→pike ×1.5, men-at-arms→pike ×1.5, pike→knight ×3**, and no knight→archer entry.
   - archer→men-at-arms was set at ×1.5 and raised to ×3 on the 5v5 tests (2026-10-17): men-at-arms still beat archers at ×1.5 and ×2 (archers win at equal cost from ×2) and it is even at ×2.5. archer→pike ×1.5 already wins 5v5.
   - Per-civ bonus damage (in the game): a civ's `bonus` row in `CIV`, one value per age like every other key (`CIV.fra.bonus`: `{knight:{archer:1.5}}` in II and III), merged over `BONUS` in `damage()` and keyed on the **attacker's** civ, so the Franceis' knights get ×1.5 against archers whichever team they are on, and nobody else's do.
