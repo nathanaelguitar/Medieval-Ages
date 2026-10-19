@@ -65,6 +65,24 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 
   Stirling Bridge as England and Bannockburn as Scotland are knife-edge for the test player already at 3 (7 and 12 left) and tip at 4; a human who protects the commander and crosses with care does better than that player.
 
+**Fog of war in the campaign (user, 2026-10-18: "add a fog of war to campaigns to make them harder"); skirmish is unchanged.**
+
+- **Sight:** villager 4, foot 5, archers (longbow and crossbow alike) 6, knight 6, hobelar 9, trebuchet 5; buildings 6 plus half their size, tower 8, castle 9, garrisoned +1 (`SIGHT`, `BSIGHT`).
+- **Three states** on a 4-cells-per-tile grid (224 × 224), recomputed every 0.25 s (about 1.6 ms): unexplored is black, explored but out of sight is dimmed, in sight is clear. It is drawn as one small canvas over the world through the tile transform with smoothing, so the edges are soft (`putImageData` on our own canvas; no `getImageData`). It adds about 4 ms to a 115 ms headless render, roughly 3%.
+- **Hidden outside sight:** enemy units with their standards, health bars, names, minimap dots and damage numbers. They cannot be tapped or picked, and an enemy that leaves sight drops out of the selection. Their arrows still land. Enemy buildings stay as last seen once seen; trees show once explored, game animals only in sight. The objectives' ♔ row never centres on an enemy commander out of sight.
+- **Revealed at the start:** the player's own area, plus each mission's key places (`M.keys()`): the bridge at Stirling Bridge, and Stirling Castle at Bannockburn.
+- The AI keeps its scripted knowledge; the fog is the player's information only.
+- **Balance:** the sims' player sees everything, so they cannot show what the fog costs a human. Together with the hobelars and the AI sallies (2ecb14bc), the AI is eased by 0.6 of a difficulty level everywhere (`FOG_EASE`), and the Falkirk and Bannockburn climb rates were re-fitted. New table (2 runs each, own soldiers left in brackets):
+
+  | Mission, side | 1 | 3 | 5 | 7 | 10 | passive |
+  |---|---|---|---|---|---|---|
+  | Stirling Bridge, England | 2/2 (25-26) | 2/2 (8-12) | 0/2 | 0/2 | 0/2 | lost at every level |
+  | Stirling Bridge, Scotland | 2/2 (23-26) | 2/2 (7-23) | 1/2 (10) | 0/2 | 0/2 | lost |
+  | Falkirk, England | 2/2 (23-24) | 2/2 (18-20) | 2/2 (7-13) | 0/2 | 0/2 | lost |
+  | Falkirk, Scotland | 2/2 (38) | 2/2 (33-35) | 2/2 (22-23) | 0/2 | 0/2 | lost |
+  | Bannockburn, England | 2/2 (36-38) | 2/2 (30-32) | 2/2 (23-26) | 1/2 (17) | 0/2 | lost |
+  | Bannockburn, Scotland | 2/2 (33-35) | 2/2 (24-25) | 0/2 | 0/2 | 0/2 | lost |
+
 ## The Castle
 
 A stone fortress. It is the Castle Age's only new building, and it does three jobs: it trains the knight, it is the strongest defensive point, and it gives stone a real use.
@@ -177,6 +195,8 @@ The user's notes: England learned light cavalry from the Scots. Douglas and Rand
 **Decided (user, 2026-10-18):**
 1. **A new Stable** (Castle Age; user, 2026-10-18: "you don't get cav until castle age") trains every horseman: hobelars, mounted archers / crossbowmen, and the knight, which **moves from the Castle to the Stable** (this replaces the 2026-10-17 "No Stable" call). The Castle keeps the unique things: trebuchets and Warwolf in Imperial.
 2. **Separate units:** hobelars stay the cheap raiders all game, and mounted archers / crossbowmen are trained alongside them (not an upgrade).
+
+**In the campaign now (2026-10-18):** `DEFS.hob` = **Hobelar**: HP 75, atk 5, range 1.1, cooldown 1.1, speed 3.8 (the fastest unit), sight 9, mounted (braced pikes stop him), campaign only until the Stable exists. Every mission gives each side 2-3 (`campHobs`). The player's are theirs to scout with; the AI's ride out ahead toward the enemy and fall back to their army from any fight with two or more foes near, or when hurt (`campScouts`). Bannockburn as Scotland has a hint: they are Sir Robert Keith's light horse, who rode down the English archers. They do not count as the army for "20 across the Forth" or "10 at the castle". **Placeholder art:** drawn with the knight's sprites at 0.86 scale (`DIR_UNIT.hob='knight'`) until the pony and light rider below exist.
 
 **Sprites:** a second horse body, a small shaggy pony rather than the knight's destrier (Codex horse sheet → TRELLIS → `rig_quadruped.py` with the knight's trot/gallop), plus two light riders on the knight's seat rig. The mounted archer also needs a dismount/remount clip, or a cheat: the rider swaps to the foot Longbowman sprite with the pony standing beside him. About 8-10 MB per unit as blue + red sets, much less once runtime tinting lands.
 

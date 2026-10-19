@@ -539,6 +539,9 @@ const DEFS={
  swords:{name:'Man-at-Arms',hp:95,atk:9,rng:1.1,cdr:1.0,spd:2.1,cost:{f:60,g:20},t:9},
  archer:{name:'Archer',hp:50,atk:6,rng:5.5,cdr:1.5,spd:2.25,ranged:true,cost:{w:40,g:30},t:9},
  pike:{name:'Pikeman',hp:80,atk:6,rng:1.6,cdr:1.3,spd:2.0,cost:{f:45,w:25},t:8,minAge:3},   /* Barracks, Castle Age (III); rng 1.6 = reach, the second rank strikes over the first; braces (braced()) */
+ hob:{name:'Hobelar',hp:75,atk:5,rng:1.1,cdr:1.1,spd:3.8,cost:{f:60,w:30},t:10,minAge:3,mounted:true,campOnly:true},   /* light scout cavalry (docs/CASTLE_AGE.md):
+    the fastest unit, sight 9, weak in a fight, mounted so braced pikes stop it. Campaign only for now; a Stable will train it in skirmish.
+    PLACEHOLDER ART: drawn with the knight's sprites at 0.86 scale (DIR_UNIT.hob, u.big) until a hobelar sprite exists. */
  knight:{name:'Mounted Knight',hp:180,atk:14,rng:1.2,cdr:1.2,spd:3.4,cost:{f:70,g:80},t:14,minAge:3,at:'castle',mounted:true},   /* Castle only, Castle Age (III); the fastest unit;
     charge: the first blow after riding 2+ tiles deals x2 (damage(), u.runD). A mail knight (user, 2026-10-17); in an Imperial Age (IV)
     knights would upgrade to Chevaliers, named by age the way CIV/uname make England's archers Longbowmen (a knightName:[...]
@@ -618,6 +621,7 @@ const ICON={
  treb:'<svg viewBox="0 0 20 20"><path d="M3 17h14M6 17 10 5l4 12" stroke="#c89b52" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 3 5 12" stroke="#e8e2d2" stroke-width="1.9" stroke-linecap="round"/><rect x="3" y="11.5" width="4" height="4" fill="#8a9098" stroke="#e8e2d2" stroke-width=".8"/></svg>',
  swords:'<svg viewBox="0 0 20 20"><path d="M16.5 3.5 8 12" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.4 10.4l3.2 3.2" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M6.6 14.6l-2.4 2.4" stroke="#c89b52" stroke-width="2.6" stroke-linecap="round"/></svg>',
  pike:'<svg viewBox="0 0 20 20"><path d="M3.5 18.5 14.6 5.4" stroke="#c89b52" stroke-width="1.9" stroke-linecap="round"/><path d="M14 6.1 17.6 1.9 16.4 7.4z" fill="#e8e2d2" stroke="#e8e2d2" stroke-width=".8" stroke-linejoin="round"/></svg>',
+ hob:'<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M3 4.5h4M2 7h3" stroke="#c89b52" stroke-width="1.3" stroke-linecap="round"/></svg>',
  knight:'<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M15.5 2.5 9 16" stroke="#c89b52" stroke-width="1.3" stroke-linecap="round"/></svg>',
  archer:'<svg viewBox="0 0 20 20"><path d="M6 3c5 2 5 12 0 14" stroke="#e8e2d2" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M6 3v14" stroke="#e8e2d2" stroke-width="1"/><path d="M4 10h11m0 0-2.5-2M15 10l-2.5 2" stroke="#e8e2d2" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
  house:'<svg viewBox="0 0 20 20"><path d="M3 10 10 3.5 17 10v7H3z" fill="#e8e2d2"/><rect x="8.4" y="12" width="3.2" height="5" fill="#5b4a33"/></svg>',
@@ -1899,15 +1903,15 @@ function selectType(type){
    foot point wins. */
 function unitAtScreen(px,py){
  const[wx,wy]=scr2wS(px,py);let best=null,bd=1e9;
- for(const u of units){if(u.dead||u.garrisoned)continue;
+ for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;
   const[sx,sy]=w2s(u.x,u.y),dx=wx-sx,dy=wy-sy;
   const tb=u.type==='treb';if(Math.abs(dx)<(tb?28:10)&&dy<5&&dy>(tb?-70:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
  return best}
 function entityAt(wx,wy){
  let best=null,bd=0.3;
- for(const u of units){if(u.dead||u.garrisoned)continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
+ for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
  if(best)return best;
- for(const b of buildings){if(b.dead)continue;const k=b.hh/32;
+ for(const b of buildings){if(b.dead||(FOG&&!fogShows(b)))continue;const k=b.hh/32;
   if(wx>b.tx-0.3&&wx<b.tx+b.size+0.3&&wy>b.ty-0.3&&wy<b.ty+b.size+0.3)return b;
   if(wx>b.tx-0.3-k&&wx<b.tx+b.size+0.3-k&&wy>b.ty-0.3-k&&wy<b.ty+b.size+0.3-k)return b}
  let br=null;let brd=0.55;
@@ -2566,7 +2570,7 @@ function buildingSprite(b){
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
    view. The heading is the unit's screen-space direction of travel (or towards its target while
    fighting); DIR_UNIT names the baked set per unit type and the colour per team. */
-const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',vill:'villager'};
+const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',hob:'knight',vill:'villager'};   /* hob: placeholder, the knight's sprites smaller */
 /* Baked set for a unit: villagers come as a man and a woman sharing every work clip. */
 function dirSet(u){const s=DIR_UNIT[u.type];return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Which work clip a villager plays at a job: an axe at trees, a pickaxe at ore, picking at
@@ -3050,6 +3054,7 @@ function drawStandards(){
  standardHits=[];
  const k=Math.max(1,0.95/zoom);
  for(const g of companies()){
+  if(FOG&&g[0].team!==0&&!g.some(m=>fogSees(m.x,m.y)))continue;
   const u=g[0],[sx,sy]=w2s(u.x,u.y),top=sy-46*k-18,bx=sx+5,c=TEAMC[u.team],sway=Math.sin(time*2.2+u.id)*1.2*k;
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#2e2114';ctx.lineWidth=1.7*k;ctx.beginPath();ctx.moveTo(bx,sy-14);ctx.lineTo(bx,top-13*k);ctx.stroke();
@@ -3184,7 +3189,7 @@ function drawUnit(u){
  const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
  const INK='#1b140d',SKIN='#e9ba8e';
  /* soft contact shadow: a flat ellipse reads as a sticker, a gradient reads as ground */
- const SK=u.type==='knight'?1.9:1;   /* a horse throws a longer shadow than a man */
+ const SK=u.type==='knight'?1.9:u.type==='hob'?1.65:1;   /* a horse throws a longer shadow than a man */
  const sg=ctx.createRadialGradient(sx,sy+1,0.5,sx,sy+1,9.5*SK);
  sg.addColorStop(0,'rgba(0,0,0,.36)');sg.addColorStop(.55,'rgba(0,0,0,.15)');sg.addColorStop(1,'rgba(0,0,0,0)');
  ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(sx,sy+1.5,9.5*SK,4.2*SK,0,0,7);ctx.fill();
@@ -3203,7 +3208,7 @@ function drawUnit(u){
    ctx.strokeStyle='#1b140d';ctx.lineWidth=.85;ctx.stroke()}
   if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';
    ctx.beginPath();ctx.arc(sx,sy-9,6,0,7);ctx.fill();ctx.globalAlpha=1}
-  if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:33)*(u.big||1),u.type==='knight'?22:16,u.hp/u.maxhp);
+  if(showHP(u))drawBar(sx,sy-(u.type==='knight'||u.type==='hob'?HP_KNIGHT:33)*(u.big||1),u.type==='knight'||u.type==='hob'?20:16,u.hp/u.maxhp);
   return}
  ctx.save();ctx.translate(sx,sy-bob);ctx.scale(u.face*1.12,1.12);
  ctx.lineJoin='round';ctx.lineCap='round';
@@ -3486,16 +3491,17 @@ function renderMM(){
  mctx.fillStyle='#0d150c';mctx.fillRect(0,0,W,H);
  if(CAMP&&campMM)mctx.drawImage(campMM,0,0);else{mctx.fillStyle='#26421f';
  mctx.beginPath();mctx.moveTo(mX(0),mY(0));mctx.lineTo(mX(1792),mY(896));mctx.lineTo(mX(0),mY(1792));mctx.lineTo(mX(-1792),mY(896));mctx.closePath();mctx.fill()}
- for(const r of resources){if(r.dead)continue;
+ for(const r of resources){if(r.dead||(FOG&&!fogShows(r)))continue;
   mctx.fillStyle=r.kind==='tree'?'#173316':r.kind==='gold'?'#c9a53e':r.kind==='stone'?'#aeb6bd'
    :r.kind==='boar'?'#7d4a33':r.kind==='sheep'?'#ded6c4':'#a33c46';
   mctx.fillRect(mX((r.tx-r.ty)*TW2)-1,mY((r.tx+r.ty)*TH2)-1,2,2)}
- for(const b of buildings){if(b.dead)continue;
+ if(FOG){mctx.save();mctx.imageSmoothingEnabled=true;mctx.setTransform(k*TW2/FOG_R,k*TH2/FOG_R,-k*TW2/FOG_R,k*TH2/FOG_R,MAP*TW2*k,4);mctx.drawImage(FOG.cv,0,0);mctx.restore()}
+ for(const b of buildings){if(b.dead||(FOG&&!fogShows(b)))continue;
   mctx.fillStyle=TEAMC[b.team].m;
   const sz=b.type==='tc'||b.type==='castle'?5:3;
   mctx.fillRect(mX((b.cx-b.cy)*TW2)-sz/2,mY((b.cx+b.cy)*TH2)-sz/2,sz,sz);
   if(selection.includes(b)){mctx.strokeStyle='#fff';mctx.strokeRect(mX((b.cx-b.cy)*TW2)-sz/2-1,mY((b.cx+b.cy)*TH2)-sz/2-1,sz+2,sz+2)}}
- for(const u of units){if(u.dead||u.garrisoned)continue;
+ for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;
   mctx.fillStyle=TEAMC[u.team].s;
   mctx.fillRect(mX((u.x-u.y)*TW2)-1,mY((u.x+u.y)*TH2)-1,2.4,2.4);
   if(u.hero){mctx.strokeStyle='#ffd77a';mctx.lineWidth=1.2;mctx.strokeRect(mX((u.x-u.y)*TW2)-2.5,mY((u.x+u.y)*TH2)-2.5,5,5)}}
@@ -3615,19 +3621,22 @@ function render(){
  for(const r of resources){if(r.dead)continue;
   const sx=(r.tx-r.ty)*TW2,sy=(r.tx+r.ty)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
+  if(FOG&&!(r.animal?fogSees(r.gx,r.gy):fogExplored(r.gx,r.gy)))continue;   /* fog: trees once explored, animals in sight */
   dl.push([r.gx+r.gy,0,r])}   /* gx+gy == tx+ty+1 for static nodes, and stays correct for moving game */
  for(const b of buildings){if(b.dead)continue;
   const sx=(b.cx-b.cy)*TW2,sy=(b.cx+b.cy)*TH2;
   if(sx<L-120||sx>R+120||sy<T-120||sy>B+120)continue;
+  if(FOG&&!fogShows(b))continue;
   /* farms are flat ground, so they sort behind whoever is working them */
   dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b])}
  for(const u of units){if(u.dead)continue;
   const sx=(u.x-u.y)*TW2,sy=(u.x+u.y)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
+  if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;
   dl.push([u.x+u.y,2,u])}
  corpses=corpses.filter(c=>time-c.born<CORPSE_LIFE);
  for(const c of corpses){const sx=(c.x-c.y)*TW2,sy=(c.x+c.y)*TH2;
-  if(sx<L||sx>R||sy<T||sy>B)continue;dl.push([c.x+c.y-0.05,3,c])}
+  if(sx<L||sx>R||sy<T||sy>B)continue;if(FOG&&!fogSees(c.x,c.y))continue;dl.push([c.x+c.y-0.05,3,c])}
  dl.sort((a,b)=>a[0]-b[0]);const silB=PERF.sil;
  /* units a building or tree will hide, with the occluders in front of them */
  const hid=[];for(const d of dl)if(d[1]===2&&!d[2].garrisoned){const[sx,sy]=w2s(d[2].x,d[2].y);hid.push({u:d[2],z:d[0],x0:sx-10,x1:sx+10,y0:sy-42,y1:sy+2})}
@@ -3675,11 +3684,12 @@ function render(){
   ctx.globalAlpha=1-t;ctx.fillStyle=p.col;
   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
  ctx.globalAlpha=1;
+ drawFog();
  drawStandards();
  if(CAMP)drawCampLabels();
  // floating texts
  ctx.font='bold 13px -apple-system,system-ui,sans-serif';ctx.textAlign='center';
- for(const t of texts){const[sx,sy]=w2s(t.x,t.y);const a=1-t.t/1.2;
+ for(const t of texts){if(FOG&&!fogSees(t.x,t.y))continue;const[sx,sy]=w2s(t.x,t.y);const a=1-t.t/1.2;
   ctx.globalAlpha=Math.max(0,a);ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=3;
   const label=(t.ic||'')+(t.plain?'':(t.neg?'−':'+'))+t.str;
   ctx.strokeText(label,sx,sy-30-t.t*22);
@@ -3697,6 +3707,36 @@ function render(){
   ctx.fillRect(Math.min(box.x0,box.x1),Math.min(box.y0,box.y1),Math.abs(box.x1-box.x0),Math.abs(box.y1-box.y0));
   ctx.strokeRect(Math.min(box.x0,box.x1),Math.min(box.y0,box.y1),Math.abs(box.x1-box.x0),Math.abs(box.y1-box.y0))}
  renderMM()}
+
+/* ============ fog of war (campaign only; user, 2026-10-18) ============
+   What the player's side can see. FOG_R cells per tile (224x224 on the 56-tile map); each own unit and building lights
+   the cells within its sight with a soft rim (visibility 0..1). Cells seen once stay explored. Every 0.25 s the grid is
+   recomputed and written (putImageData on our own, never-tainted canvas: no getImageData) to a small canvas that render()
+   lays over the world through the tile transform, smoothed, so the edges are soft: unexplored is black, explored but out
+   of sight is dimmed, in sight is clear. Enemy units are drawn, labelled, bannered, listed on the minimap and pickable
+   only in sight; enemy buildings once seen stay as last seen. The AI keeps its scripted knowledge. */
+const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
+let FOG=null;
+function fogInit(keys){const n=MAP*FOG_R;FOG={n,vis:new Float32Array(n*n),exp:new Uint8Array(n*n),t:0,cv:document.createElement('canvas')};
+ FOG.cv.width=FOG.cv.height=n;FOG.cx=FOG.cv.getContext('2d');FOG.img=FOG.cx.createImageData(n,n);
+ for(const[x,y,r]of keys||[])fogLight(x,y,r,true);fogUpdate()}
+function fogLight(x,y,r,exploreOnly){const F=FOG,n=F.n,R=FOG_R,x0=Math.max(0,Math.floor((x-r-1)*R)),x1=Math.min(n-1,Math.ceil((x+r+1)*R)),
+  y0=Math.max(0,Math.floor((y-r-1)*R)),y1=Math.min(n-1,Math.ceil((y+r+1)*R));
+ for(let j=y0;j<=y1;j++){const dy=(j+0.5)/R-y;for(let i=x0;i<=x1;i++){const dx=(i+0.5)/R-x,d=Math.sqrt(dx*dx+dy*dy);if(d>r+0.6)continue;
+  const k=j*n+i,v=Math.min(1,Math.max(0,(r+0.6-d)/1.7));if(v>0.3)F.exp[k]=1;if(!exploreOnly&&v>F.vis[k])F.vis[k]=v}}}
+function fogUpdate(){const F=FOG;F.vis.fill(0);
+ for(const u of units)if(!u.dead&&!u.garrisoned&&u.team===0)fogLight(u.x,u.y,SIGHT[u.type]||5);
+ for(const b of buildings)if(!b.dead&&b.team===0&&b.done)fogLight(b.cx,b.cy,(BSIGHT[b.type]||6)+(b.garrison&&b.garrison.length?1:0)+b.size/2);
+ for(const b of buildings)if(!b.dead&&b.team!==0&&fogSees(b.cx,b.cy))b.seen=true;
+ if(selection.some(e=>e.team!==0&&!fogShows(e))){selection=selection.filter(e=>e.team===0||fogShows(e));refreshPanel(true)}
+ const d=F.img.data,n=F.n;
+ for(let k=0;k<n*n;k++){const a=F.exp[k]?0.56*(1-F.vis[k]):1;d[k*4]=6;d[k*4+1]=8;d[k*4+2]=5;d[k*4+3]=Math.round(a*(F.exp[k]?255:250))}
+ F.cx.putImageData(F.img,0,0)}
+function fogSees(x,y){if(!FOG)return true;const i=Math.floor(x*FOG_R),j=Math.floor(y*FOG_R);return i>=0&&j>=0&&i<FOG.n&&j<FOG.n&&FOG.vis[j*FOG.n+i]>0.5}
+function fogExplored(x,y){if(!FOG)return true;const i=Math.floor(x*FOG_R),j=Math.floor(y*FOG_R);return i>=0&&j>=0&&i<FOG.n&&j<FOG.n&&FOG.exp[j*FOG.n+i]===1}
+/* is this entity shown to the player? own: always; enemy unit: in sight; enemy building: once seen; resource: explored */
+function fogShows(e){if(!FOG||e.team===0)return true;if(e.kind==='unit')return fogSees(e.x,e.y);if(e.kind==='bld')return !!e.seen;return fogExplored(e.gx??e.cx,e.gy??e.cy)}
+function drawFog(){if(!FOG)return;ctx.save();ctx.imageSmoothingEnabled=true;ctx.transform(TW2/FOG_R,TH2/FOG_R,-TW2/FOG_R,TH2/FOG_R,0,0);ctx.drawImage(FOG.cv,0,0);ctx.restore()}
 
 /* ============ main loop ============ */
 function applyJoy(dt){
@@ -3784,6 +3824,7 @@ function followCamera(dt){
  if(Math.abs(tx-camX)<0.5&&Math.abs(ty-camY)<0.5)return;
  camX+=(tx-camX)*k;camY+=(ty-camY)*k;clampCam()}
 function update(dt){
+ if(FOG&&(FOG.t-=dt)<=0){FOG.t=0.25;fogUpdate()}
  applyJoy(dt);applyKeys(dt);
  followCamera(dt);
  updAnimals(dt);
@@ -3989,10 +4030,15 @@ function campDiffK(d){const x=d-3;return{d,
  clock:1-0.035*x}}                 /* the player's deadlines: x1.07 at 1, x0.76 at 10; hold times are divided by it */
 /* how steeply each mission and side climbs above 3 (from the sims): Stirling Bridge as England is fought across one narrow
    bridge and tips early, Falkirk's held schiltrons barely threaten a careful player, so they climb slower or faster */
-const DIFF_W={1:{sco:1,eng:0.55},2:{sco:1.35,eng:1.7},3:{sco:0.85,eng:1}};
+const DIFF_W={1:{sco:1,eng:0.55},2:{sco:0.9,eng:0.9},3:{sco:0.85,eng:1.3}};   /* re-fitted 2026-10-18 with the fog, hobelars and AI sallies */
+/* the fog of war (2026-10-18) makes every mission harder for a human, which the headless sims cannot show (their player sees
+   everything), and the hobelars and AI sallies shifted them too: the AI side is eased by this much difficulty everywhere */
+const FOG_EASE=0.6;
 const aiT=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.react:1));
 const killGoal=(n,nat)=>Math.round(n*(CAMP&&CAMP.D&&AI(nat)?CAMP.D.size:1));   /* "30 must fall" grows with the AI army */
 const deadline=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.clock:1)),holdFor=s=>Math.round(s/(CAMP&&CAMP.D?CAMP.D.clock:1));
+/* hobelars: each side's scouts. The player's are theirs; the AI's ride out ahead (campScouts) */
+function campHobs(nat,u,v,n){return campGroup(nat,'hob',n||3,u,v,{tag:'hob_'+nat,big:0.86})}
 function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
 function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
 /* Stirling Castle: a real 5x5 castle with a straight curtain wall all round, two tiles out, a 2x2 tower on each corner
@@ -4009,6 +4055,16 @@ function campCastle(nat,tx,ty){const t=CAMP.team[nat],b=mkBuilding(t,'castle',tx
  for(let x=x0+1;x<x1;x++){wall(x,y0);wall(x,y1)}   /* the corner tiles are the towers' */
  for(let y=y0+1;y<y1;y++){wall(x0,y);wall(x1,y)}
  return b}
+/* AI hobelars scout and screen: they ride out ahead of their army toward the enemy and fall back from any fight they would
+   lose (two or more foes near, or hurt), then ride out again */
+function campScouts(){for(const u of units){if(u.dead||u.team!==1||u.type!=='hob'||u.hold)continue;
+ const own=centroid(soldiersOf(u.nat).filter(m=>m.type!=='hob'))||[u.x,u.y],foe=centroid(units.filter(m=>!m.dead&&m.team===0&&m.type!=='vill'))||[MAP/2,MAP/2];
+ let near=0;for(const m of units)if(!m.dead&&m.team===0&&m.type!=='vill'&&dist2(m.x,m.y,u.x,u.y)<36)near++;
+ if(near>=2||u.hp<u.maxhp*0.5){if(u.scoutBack)continue;u.scoutBack=true;u.order={type:'move'};u.path=null;u.nT=0;setPath(u,own[0]+rnd(-2,2),own[1]+rnd(-2,2));continue}
+ if(u.order.type==='idle'||(u.scoutBack&&dist2(u.x,u.y,own[0],own[1])<16)){u.scoutBack=false;
+  const dx=foe[0]-own[0],dy=foe[1]-own[1],L=Math.hypot(dx,dy)||1,f=Math.min(L*0.6,rnd(8,13)),s=rnd(-6,6);
+  const tx=clamp(own[0]+dx/L*f-dy/L*s,1,MAP-2),ty=clamp(own[1]+dy/L*f+dx/L*s,1,MAP-2);
+  u.order={type:'move'};u.path=null;u.nT=0;setPath(u,tx,ty)}}}
 /* ---- orders ---- */
 const alive=l=>l.filter(u=>!u.dead);
 function campOrder(list,x,y,attack){alive(list).forEach((u,i)=>{const f=FORM[i%FORM.length];u.oq=null;u.route=null;
@@ -4064,12 +4120,14 @@ const MISS=[null,
   campGroup('sco','swords',12,-26,55,{tag:'craig'});campGroup('sco','archer',6,-32,55,{tag:'craig'});
   campLeader('sco','Andrew Moray',-23,73,{tag:'moray'});campGroup('sco','swords',7,-21.5,73,{tag:'moray'});
   CAMP.vanN=tagged('van').length;
+  campHobs('eng',27,51);campHobs('sco',-33,49);
   if(AI('sco'))campHold([...tagged('craig'),...tagged('moray'),heroOf('sco')]);
   if(AI('eng'))campHold([heroOf('eng')]);
   this.crossed=new Set();this.held=0},
+ keys(){return[[this.E[0],this.E[1],5],[this.W[0],this.W[1],5]]},   /* the bridge */
  west(u){return u.x-u.y<this.c(u.x+u.y)},
  tick(t){
-  const eng=soldiersOf('eng'),acrossN=eng.filter(u=>this.west(u)).length;
+  const eng=soldiersOf('eng').filter(u=>u.type!=='hob'),acrossN=eng.filter(u=>this.west(u)).length;   /* scouts are not the army crossing */
   eng.forEach(u=>{if(this.west(u))this.crossed.add(u.id)});
   for(const rt of[150,270])if(t>=rt&&once('reinf'+rt)){const w=campSpawnWave('eng',[['swords',5,38,55,'main'],['archer',2,38,60,'main']]);
    if(AI('eng'))campRoute(w,[this.EB]);campNote(AI('eng')?'More of Surrey’s army reaches the bridge.':'Reinforcements have arrived on the south bank.')}
@@ -4130,6 +4188,7 @@ const MISS=[null,
   campGroup('eng','swords',4,30,55,{tag:'guard'});
   campGroup('eng','knight',KN_FALKIRK,15,55,{tag:'kn'});   /* Edward's knights */
   campGroup('eng','archer',4,24,55,{tag:'arch'});
+  campHobs('eng',35,49);campHobs('sco',-26,48,2);
   if(AI('sco'))campHold([...tagged('sch'),...tagged('sarch'),heroOf('sco')]);
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')]);
   this.safe={eng:P(40,55),sco:P(-30,55)};
@@ -4199,8 +4258,11 @@ const MISS=[null,
   this.route=[[26,17],[16,11],[9.5,8]];
   {const[u,v]=at(42,23);campGroup('eng','swords',4,u,v,{tag:'guard'})}
   this.safe={eng:[51,15],sco:[8,24]};
+  {const[u,v]=at(17,15);campHobs('sco',u,v)}   /* Sir Robert Keith's light horse */
+  {const[u,v]=at(44,18);campHobs('eng',u,v)}
   if(AI('sco')){campHold([...tagged('div'),heroOf('sco')]);alive([...tagged('div'),heroOf('sco')]).forEach(u=>{u.leash=4;u.acq=u.type==='archer'?5.8:4.5})}
   if(AI('eng'))campHold([heroOf('eng'),...tagged('guard')])},
+ keys(){return[[this.cz[0],this.cz[1],8]]},   /* Stirling Castle, the objective */
  inZone(u){return dist2(u.x,u.y,this.cz[0],this.cz[1])<64},
  tick(t){
   const h=heroOf('sco'),b=tagged('bohun')[0];
@@ -4219,7 +4281,7 @@ const MISS=[null,
    if((t>=aiT(150)||near)&&once('adv')){campRelease([...tagged('div'),h]);campNote('The Scots advance out of the New Park!')}
    if(CAMP.done.adv&&t%12===0){const e=heroOf('eng'),c=e&&!e.dead?[e.x,e.y]:centroid(soldiersOf('eng'));
     if(c)alive([...tagged('div'),...tagged('folk'),h]).forEach(u=>{if(u.order.type==='idle'){u.order={type:'amove',x:c[0],y:c[1],tgt:null};u.path=null;u.nT=0;setPath(u,c[0],c[1])}})}}
-  this.zoneN=soldiersOf('eng').filter(u=>this.inZone(u)&&!u.hero).length},
+  this.zoneN=soldiersOf('eng').filter(u=>this.inZone(u)&&!u.hero&&u.type!=='hob').length},   /* scouts do not relieve a castle */
  check(t){const S=CAMP.side,e=heroOf('eng');
   if(S==='sco'){if(heroDead('sco'))return[false,'Robert the Bruce has fallen.'];if(heroDead('eng'))return[true,'King Edward has fallen. The English army breaks.'];
    if(CAMP.fallen[CAMP.team.eng]>=killGoal(30,'eng'))return[true,'The English army breaks, and King Edward flees the field.'];if(this.zoneN>=10)return[false,'The English have relieved Stirling Castle.']}
@@ -4233,18 +4295,21 @@ const MISS=[null,
   return[{s:`Bring Edward and 10 soldiers to the castle (${z}/10${ein?', king there':''})`,ok:ein&&z>=10},{s:'Midsummer in '+mmss(deadline(720)-t),bad:deadline(720)-t<120},{s:'King Edward must survive',hero:'eng'},{s:'Or: slay the Bruce',sub:1}]},
  hints:{sco:[{t:'The carse is bog: men wading through it move slowly. Meet the English there, and keep them from the castle road.',tg:()=>({w:[36,22]})}],
   eng:[{t:'Stirling Castle lies to the north-west, up the road. The bog slows you, and the Bruce bars the way.',tg:m=>({b:m.castle})}]}}];
+/* Bannockburn, Scotland: Sir Robert Keith's light horse rode down the English archers */
+MISS[3].hints.sco.push({t:'Your hobelars are Sir Robert Keith’s light horse. At Bannockburn they rode down the English archers: send them at the bowmen, never at the knights.',tg:()=>({grp:tagged('hob_sco')})});
 
 /* ---- setup, tick, end ---- */
 function campSetup(m,side){
  const M=MISS[m];
  CAMP={m,side,M,t:0,done:{},heroes:{},fallen:[0,0],team:{sco:side==='sco'?0:1,eng:side==='eng'?0:1}};
- CAMP.diff=campDiffGet();{const w=DIFF_W[m][side],x=CAMP.diff-3;CAMP.D=campDiffK(3+(x>0?x*w:x))}
+ CAMP.diff=campDiffGet();{const w=DIFF_W[m][side],x=CAMP.diff-3-FOG_EASE;CAMP.D=campDiffK(3+(x>0?x*w:x))}
  setSide(side==='sco'?0:1);
  document.body.classList.add('camp');
  res=[{w:0,f:0,g:0,s:0},{w:0,f:0,g:0,s:0}];
  LV=LEVELS[5];
  AGE[0]=AGE[1]=3;   /* every mission is fought in the Castle Age: set before the armies exist, so England's archers are Longbowmen from the start */
  M.build();recalcPop();
+ fogInit(M.keys?M.keys():[]);   /* fog of war: the player's start and the mission's key places */
  for(const n of['sco','eng']){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=Math.round(h.maxhp*600/420)}}
  $('plv').textContent=M.name;$('pmLevel').textContent=M.name;   /* the age pill (III) sits beside the mission name in the pill row; there is no age-up button in a mission */
  /* the camera opens on the player's commander */
@@ -4256,7 +4321,7 @@ function campTick(){
  if(!CAMP||!started||over)return;
  if(!H.on)CAMP.t++;
  const t=CAMP.t;
- campRoutes();
+ campRoutes();campScouts();
  /* an AI commander falls back to his rear when enemies close in on him and his guard is thin */
  for(const n of['sco','eng']){const h=heroOf(n);if(!h||h.dead||h.team!==1||!CAMP.M.safe)continue;
   let foes=0,friends=0;for(const u of units){if(u.dead||u.garrisoned||u.type==='vill'||u===h)continue;const d=dist2(u.x,u.y,h.x,h.y);if(u.team!==h.team&&d<49)foes++;else if(u.team===h.team&&d<16)friends++}
@@ -4280,7 +4345,7 @@ function campStatus(force){
  if(html===objSig&&!force)return;objSig=html;$('objBox').innerHTML=html}
 $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('h4')){objTouched=true;setObjMin(!objMin);return}
  const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
- const h=heroOf(d.dataset.h);if(!h||h.dead)return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
+ const h=heroOf(d.dataset.h);if(!h||h.dead||(FOG&&!fogShows(h)))return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
 function campEnd(win,why){
  if(over||!CAMP)return;over=true;sfx(win?'done':'crash');hintEnd();campHush();
  const M=CAMP.M,s=CAMP.side;
@@ -4336,7 +4401,7 @@ function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
- const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
+ const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})},{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
  hintStart(hs)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 /* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
@@ -4397,12 +4462,12 @@ function drawBridge(){const B=CAMP.bridge;if(!B)return;
 function drawCampLabels(){
  const k=Math.max(1,0.95/zoom);ctx.textAlign='center';ctx.lineJoin='round';
  const L=camX-cw/(2*zoom)-60,R=camX+cw/(2*zoom)+60,T=camY-ch/(2*zoom)-60,Bt=camY+ch/(2*zoom)+60;
- for(const u of units){if(u.dead||u.garrisoned||!u.name)continue;const[sx,sy]=w2s(u.x,u.y);if(sx<L||sx>R||sy<T||sy>Bt)continue;
+ for(const u of units){if(u.dead||u.garrisoned||!u.name)continue;if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;const[sx,sy]=w2s(u.x,u.y);if(sx<L||sx>R||sy<T||sy>Bt)continue;
   ctx.font=`${u.hero?'800':'700'} ${Math.round((u.hero?9:7.5)*k)}px Palatino,Georgia,serif`;
   ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3*k;ctx.strokeText(u.name,sx,sy+13*k);
   ctx.fillStyle=u.hero?'#ffd77a':'#efe3c4';ctx.fillText(u.name,sx,sy+13*k);
   if(u.hero){ctx.strokeStyle='rgba(255,215,122,.85)';ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(sx,sy+1.5,10,4.6,0,0,7);ctx.stroke()}}
- for(const b of buildings){if(b.dead||!b.name)continue;const[sx,sy]=w2s(b.cx,b.cy);if(sx<L||sx>R||sy<T||sy>Bt)continue;
+ for(const b of buildings){if(b.dead||!b.name||(FOG&&!fogShows(b)))continue;const[sx,sy]=w2s(b.cx,b.cy);if(sx<L||sx>R||sy<T||sy>Bt)continue;
   ctx.font=`800 ${Math.round(10*k)}px Palatino,Georgia,serif`;const yy=sy-b.hh-26;
   ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3.2*k;ctx.strokeText(b.name,sx,yy);ctx.fillStyle='#f2e4c6';ctx.fillText(b.name,sx,yy)}}
 /* ---- menu ---- */
