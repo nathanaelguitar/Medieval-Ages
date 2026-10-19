@@ -219,6 +219,8 @@ A Castle Age (III) building that trains **rams, mangonels and springalds**. It g
 |---|---|---|---|---|---|---|---|---|
 | **Ram** | 160 wood, 75 gold | 220 | 4 (×10 vs buildings) | 1.2 | 3.0 | 1.2 | 18 | attacks **buildings only**; takes ×0.2 from arrows (unit, tower or castle); dies to melee |
 | **Mangonel** | 160 wood, 135 gold | 70 | 30, splash radius 1.0 | 7, minimum 3 | 6.0 | 1.0 | 20 | area damage vs packed units; hurts its own side in the splash at half damage; slow shot that can be walked out of |
+
+**Mangonel vs buildings and rams (user, 2026-10-19: "mangos should be good vs buildings and rams"):** ×2.5 vs buildings (75 a stone) and ×1.5 vs rams (45, full damage, not counted as an arrow). A ram in range is its first target, moving or not.
 | **Springald** | 75 wood, 75 gold | 50 | 10, the bolt passes through every unit on its line | 7 | 3.6 | 1.0 | 14 | anti-infantry lines; ×0.2 vs buildings |
 
 **How they fit the counter loop.**

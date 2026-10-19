@@ -584,7 +584,7 @@ const DEFS={
     Springald: a bolt that flies on to full range and hurts every enemy unit it passes within `pierce` tiles of, once each (spawnBolt);
     x0.2 vs buildings (BONUS springald.bld), and an enemy building in its path stops it. */
  ram:{name:'Ram',hp:220,atk:4,rng:1.2,cdr:3.0,spd:1.2,cost:{w:160,g:75},t:18,minAge:3,at:'siege',engine:true,gcap:4},
- mangonel:{name:'Mangonel',hp:70,atk:30,rng:7,minRng:3,cdr:6.0,spd:1.0,ranged:true,siege:true,splash:1.0,bld:1,stoneSp:4.6,stoneH:22,release:0.4,cost:{w:160,g:135},t:20,minAge:3,at:'siege',engine:true},
+ mangonel:{name:'Mangonel',hp:70,atk:30,rng:7,minRng:3,cdr:6.0,spd:1.0,ranged:true,siege:true,splash:1.0,bld:2.5,stoneSp:4.6,stoneH:22,release:0.4,cost:{w:160,g:135},t:20,minAge:3,at:'siege',engine:true},
  springald:{name:'Springald',hp:50,atk:10,rng:7,cdr:3.6,spd:1.0,ranged:true,pierce:0.4,cost:{w:75,g:75},t:14,minAge:3,at:'siege',engine:true},
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8}};
@@ -625,7 +625,7 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[
    cost) and x2.5 (even); x3 flips it at equal numbers. archer->pike x1.5 already wins 5v5.
    Applied in damage() before the brace check. The key `bld` stands for any building (the siege engines' rows).
    Siege (docs/CASTLE_AGE.md): the ram x10 vs buildings, the springald's bolt x0.2 vs buildings. */
-const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2}};
+const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2},mangonel:{ram:1.5}};   /* the mangonel is good against buildings (bld 2.5) and rams (user, 2026-10-19) */
 /* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
 const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
 /* foot soldiers that can ride in a ram (user, 2026-10-18): men-at-arms, pikemen, archers; not cavalry, not villagers */
@@ -1400,6 +1400,7 @@ function trebTarget(u){
   let sc=0;for(const f of foes)if(Math.hypot(f.x-t.x,f.y-t.y)<=R)sc+=f.moving?0.3:1;
   for(const m of mine)if(Math.hypot(m.x-t.x,m.y-t.y)<=R+1)sc-=1.5;
   if(t.moving)sc*=0.4;
+  if(t.type==='ram'&&u.type==='mangonel')sc+=6;   /* a ram is the mangonel's first target, moving or not */
   sc-=d*0.01;if(sc>bs+0.2){bs=sc;best=t}}
  if(best)return best;
  let bd=1e9;
