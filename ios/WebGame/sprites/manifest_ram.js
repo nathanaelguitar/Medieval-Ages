@@ -41,7 +41,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d0_0": {
   "file": "ram_blue_attack_d0_0.png",
-  "fill": 0.2494,
+  "fill": 0.2465,
   "fp_cx": 201.7,
   "fp_cy": 351.68,
   "fp_w": 272.46,
@@ -50,7 +50,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d0_1": {
   "file": "ram_blue_attack_d0_1.png",
-  "fill": 0.2461,
+  "fill": 0.245,
   "fp_cx": 196.54,
   "fp_cy": 349.1,
   "fp_w": 272.46,
@@ -59,7 +59,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d0_2": {
   "file": "ram_blue_attack_d0_2.png",
-  "fill": 0.2461,
+  "fill": 0.2453,
   "fp_cx": 188.16,
   "fp_cy": 344.92,
   "fp_w": 272.46,
@@ -68,7 +68,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d0_3": {
   "file": "ram_blue_attack_d0_3.png",
-  "fill": 0.2465,
+  "fill": 0.2455,
   "fp_cx": 181.8,
   "fp_cy": 341.74,
   "fp_w": 272.46,
@@ -77,7 +77,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d0_4": {
   "file": "ram_blue_attack_d0_4.png",
-  "fill": 0.2463,
+  "fill": 0.2454,
   "fp_cx": 181.18,
   "fp_cy": 341.42,
   "fp_w": 272.46,
@@ -86,7 +86,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d0_5": {
   "file": "ram_blue_attack_d0_5.png",
-  "fill": 0.2462,
+  "fill": 0.2455,
   "fp_cx": 190.18,
   "fp_cy": 345.92,
   "fp_w": 272.46,
@@ -113,7 +113,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d1_0": {
   "file": "ram_blue_attack_d1_0.png",
-  "fill": 0.28,
+  "fill": 0.2784,
   "fp_cx": 193.22,
   "fp_cy": 366.02,
   "fp_w": 272.46,
@@ -122,7 +122,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d1_1": {
   "file": "ram_blue_attack_d1_1.png",
-  "fill": 0.2745,
+  "fill": 0.2737,
   "fp_cx": 185.92,
   "fp_cy": 366.02,
   "fp_w": 272.46,
@@ -131,7 +131,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d1_2": {
   "file": "ram_blue_attack_d1_2.png",
-  "fill": 0.273,
+  "fill": 0.2721,
   "fp_cx": 174.08,
   "fp_cy": 366.02,
   "fp_w": 272.46,
@@ -140,7 +140,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d1_3": {
   "file": "ram_blue_attack_d1_3.png",
-  "fill": 0.2731,
+  "fill": 0.2722,
   "fp_cx": 165.08,
   "fp_cy": 366.02,
   "fp_w": 272.46,
@@ -149,7 +149,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d1_4": {
   "file": "ram_blue_attack_d1_4.png",
-  "fill": 0.2735,
+  "fill": 0.2727,
   "fp_cx": 164.2,
   "fp_cy": 366.02,
   "fp_w": 272.46,
@@ -158,7 +158,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d1_5": {
   "file": "ram_blue_attack_d1_5.png",
-  "fill": 0.2732,
+  "fill": 0.2723,
   "fp_cx": 176.92,
   "fp_cy": 366.02,
   "fp_w": 272.46,
@@ -185,7 +185,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d2_0": {
   "file": "ram_blue_attack_d2_0.png",
-  "fill": 0.2487,
+  "fill": 0.2458,
   "fp_cx": 200.86,
   "fp_cy": 329.1,
   "fp_w": 272.46,
@@ -194,7 +194,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d2_1": {
   "file": "ram_blue_attack_d2_1.png",
-  "fill": 0.2457,
+  "fill": 0.2445,
   "fp_cx": 195.72,
   "fp_cy": 331.68,
   "fp_w": 272.46,
@@ -203,7 +203,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d2_2": {
   "file": "ram_blue_attack_d2_2.png",
-  "fill": 0.2437,
+  "fill": 0.2425,
   "fp_cx": 187.34,
   "fp_cy": 335.86,
   "fp_w": 272.46,
@@ -212,7 +212,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d2_3": {
   "file": "ram_blue_attack_d2_3.png",
-  "fill": 0.2439,
+  "fill": 0.2419,
   "fp_cx": 180.96,
   "fp_cy": 339.04,
   "fp_w": 272.46,
@@ -221,7 +221,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d2_4": {
   "file": "ram_blue_attack_d2_4.png",
-  "fill": 0.2438,
+  "fill": 0.2417,
   "fp_cx": 180.34,
   "fp_cy": 339.36,
   "fp_w": 272.46,
@@ -230,7 +230,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d2_5": {
   "file": "ram_blue_attack_d2_5.png",
-  "fill": 0.2439,
+  "fill": 0.243,
   "fp_cx": 189.34,
   "fp_cy": 334.86,
   "fp_w": 272.46,
@@ -257,7 +257,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d3_0": {
   "file": "ram_blue_attack_d3_0.png",
-  "fill": 0.1682,
+  "fill": 0.1655,
   "fp_cx": 184.0,
   "fp_cy": 327.48,
   "fp_w": 272.46,
@@ -266,7 +266,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d3_1": {
   "file": "ram_blue_attack_d3_1.png",
-  "fill": 0.1686,
+  "fill": 0.1675,
   "fp_cx": 184.0,
   "fp_cy": 331.12,
   "fp_w": 272.46,
@@ -275,7 +275,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d3_2": {
   "file": "ram_blue_attack_d3_2.png",
-  "fill": 0.1692,
+  "fill": 0.1683,
   "fp_cx": 184.0,
   "fp_cy": 337.04,
   "fp_w": 272.46,
@@ -284,7 +284,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d3_3": {
   "file": "ram_blue_attack_d3_3.png",
-  "fill": 0.1697,
+  "fill": 0.1689,
   "fp_cx": 184.0,
   "fp_cy": 341.54,
   "fp_w": 272.46,
@@ -293,7 +293,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d3_4": {
   "file": "ram_blue_attack_d3_4.png",
-  "fill": 0.1698,
+  "fill": 0.1689,
   "fp_cx": 184.0,
   "fp_cy": 341.98,
   "fp_w": 272.46,
@@ -302,7 +302,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d3_5": {
   "file": "ram_blue_attack_d3_5.png",
-  "fill": 0.169,
+  "fill": 0.1681,
   "fp_cx": 184.0,
   "fp_cy": 335.62,
   "fp_w": 272.46,
@@ -329,7 +329,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d4_0": {
   "file": "ram_blue_attack_d4_0.png",
-  "fill": 0.2494,
+  "fill": 0.2465,
   "fp_cx": 166.3,
   "fp_cy": 329.56,
   "fp_w": 272.46,
@@ -338,7 +338,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d4_1": {
   "file": "ram_blue_attack_d4_1.png",
-  "fill": 0.2467,
+  "fill": 0.2452,
   "fp_cx": 171.46,
   "fp_cy": 332.14,
   "fp_w": 272.46,
@@ -347,7 +347,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d4_2": {
   "file": "ram_blue_attack_d4_2.png",
-  "fill": 0.2455,
+  "fill": 0.2445,
   "fp_cx": 179.84,
   "fp_cy": 336.32,
   "fp_w": 272.46,
@@ -356,7 +356,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d4_3": {
   "file": "ram_blue_attack_d4_3.png",
-  "fill": 0.2458,
+  "fill": 0.2442,
   "fp_cx": 186.2,
   "fp_cy": 339.5,
   "fp_w": 272.46,
@@ -365,7 +365,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d4_4": {
   "file": "ram_blue_attack_d4_4.png",
-  "fill": 0.2457,
+  "fill": 0.2441,
   "fp_cx": 186.82,
   "fp_cy": 339.82,
   "fp_w": 272.46,
@@ -374,7 +374,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d4_5": {
   "file": "ram_blue_attack_d4_5.png",
-  "fill": 0.2459,
+  "fill": 0.2451,
   "fp_cx": 177.82,
   "fp_cy": 335.32,
   "fp_w": 272.46,
@@ -401,7 +401,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d5_0": {
   "file": "ram_blue_attack_d5_0.png",
-  "fill": 0.2794,
+  "fill": 0.2775,
   "fp_cx": 174.78,
   "fp_cy": 366.26,
   "fp_w": 272.46,
@@ -410,7 +410,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d5_1": {
   "file": "ram_blue_attack_d5_1.png",
-  "fill": 0.274,
+  "fill": 0.2727,
   "fp_cx": 182.08,
   "fp_cy": 366.26,
   "fp_w": 272.46,
@@ -419,7 +419,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d5_2": {
   "file": "ram_blue_attack_d5_2.png",
-  "fill": 0.272,
+  "fill": 0.2707,
   "fp_cx": 193.92,
   "fp_cy": 366.26,
   "fp_w": 272.46,
@@ -428,7 +428,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d5_3": {
   "file": "ram_blue_attack_d5_3.png",
-  "fill": 0.2713,
+  "fill": 0.2701,
   "fp_cx": 202.92,
   "fp_cy": 366.26,
   "fp_w": 272.46,
@@ -437,7 +437,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d5_4": {
   "file": "ram_blue_attack_d5_4.png",
-  "fill": 0.2717,
+  "fill": 0.2702,
   "fp_cx": 203.8,
   "fp_cy": 366.26,
   "fp_w": 272.46,
@@ -446,7 +446,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d5_5": {
   "file": "ram_blue_attack_d5_5.png",
-  "fill": 0.2724,
+  "fill": 0.2712,
   "fp_cx": 191.08,
   "fp_cy": 366.26,
   "fp_w": 272.46,
@@ -473,7 +473,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d6_0": {
   "file": "ram_blue_attack_d6_0.png",
-  "fill": 0.2487,
+  "fill": 0.2449,
   "fp_cx": 167.14,
   "fp_cy": 349.68,
   "fp_w": 272.46,
@@ -482,7 +482,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d6_1": {
   "file": "ram_blue_attack_d6_1.png",
-  "fill": 0.2447,
+  "fill": 0.2435,
   "fp_cx": 172.28,
   "fp_cy": 347.1,
   "fp_w": 272.46,
@@ -491,7 +491,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d6_2": {
   "file": "ram_blue_attack_d6_2.png",
-  "fill": 0.2441,
+  "fill": 0.2432,
   "fp_cx": 180.66,
   "fp_cy": 342.92,
   "fp_w": 272.46,
@@ -500,7 +500,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d6_3": {
   "file": "ram_blue_attack_d6_3.png",
-  "fill": 0.2442,
+  "fill": 0.2429,
   "fp_cx": 187.04,
   "fp_cy": 339.74,
   "fp_w": 272.46,
@@ -509,7 +509,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d6_4": {
   "file": "ram_blue_attack_d6_4.png",
-  "fill": 0.2443,
+  "fill": 0.243,
   "fp_cx": 187.66,
   "fp_cy": 339.42,
   "fp_w": 272.46,
@@ -518,7 +518,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d6_5": {
   "file": "ram_blue_attack_d6_5.png",
-  "fill": 0.2442,
+  "fill": 0.2434,
   "fp_cx": 178.66,
   "fp_cy": 343.92,
   "fp_w": 272.46,
@@ -545,7 +545,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d7_0": {
   "file": "ram_blue_attack_d7_0.png",
-  "fill": 0.1743,
+  "fill": 0.1741,
   "fp_cx": 184.0,
   "fp_cy": 354.36,
   "fp_w": 272.46,
@@ -563,7 +563,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d7_2": {
   "file": "ram_blue_attack_d7_2.png",
-  "fill": 0.1713,
+  "fill": 0.1712,
   "fp_cx": 184.0,
   "fp_cy": 344.78,
   "fp_w": 272.46,
@@ -572,7 +572,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d7_3": {
   "file": "ram_blue_attack_d7_3.png",
-  "fill": 0.171,
+  "fill": 0.1708,
   "fp_cx": 184.0,
   "fp_cy": 340.28,
   "fp_w": 272.46,
@@ -581,7 +581,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d7_4": {
   "file": "ram_blue_attack_d7_4.png",
-  "fill": 0.1707,
+  "fill": 0.1705,
   "fp_cx": 184.0,
   "fp_cy": 339.84,
   "fp_w": 272.46,
@@ -590,7 +590,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_attack_d7_5": {
   "file": "ram_blue_attack_d7_5.png",
-  "fill": 0.1714,
+  "fill": 0.1712,
   "fp_cx": 184.0,
   "fp_cy": 346.22,
   "fp_w": 272.46,
@@ -617,7 +617,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d0_0": {
   "file": "ram_blue_death_d0_0.png",
-  "fill": 0.247,
+  "fill": 0.2461,
   "fp_cx": 205.14,
   "fp_cy": 327.02,
   "fp_w": 272.46,
@@ -626,7 +626,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d0_1": {
   "file": "ram_blue_death_d0_1.png",
-  "fill": 0.2455,
+  "fill": 0.2446,
   "fp_cx": 204.32,
   "fp_cy": 327.82,
   "fp_w": 272.46,
@@ -635,7 +635,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d0_2": {
   "file": "ram_blue_death_d0_2.png",
-  "fill": 0.2429,
+  "fill": 0.233,
   "fp_cx": 203.14,
   "fp_cy": 325.36,
   "fp_w": 272.46,
@@ -644,7 +644,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d0_3": {
   "file": "ram_blue_death_d0_3.png",
-  "fill": 0.2689,
+  "fill": 0.2499,
   "fp_cx": 196.92,
   "fp_cy": 325.56,
   "fp_w": 272.46,
@@ -653,7 +653,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d0_4": {
   "file": "ram_blue_death_d0_4.png",
-  "fill": 0.273,
+  "fill": 0.2504,
   "fp_cx": 196.66,
   "fp_cy": 325.5,
   "fp_w": 272.46,
@@ -662,7 +662,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d0_5": {
   "file": "ram_blue_death_d0_5.png",
-  "fill": 0.2735,
+  "fill": 0.245,
   "fp_cx": 196.66,
   "fp_cy": 325.5,
   "fp_w": 272.46,
@@ -689,7 +689,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d1_0": {
   "file": "ram_blue_death_d1_0.png",
-  "fill": 0.2812,
+  "fill": 0.2804,
   "fp_cx": 195.72,
   "fp_cy": 317.16,
   "fp_w": 272.46,
@@ -698,7 +698,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d1_1": {
   "file": "ram_blue_death_d1_1.png",
-  "fill": 0.2705,
+  "fill": 0.2697,
   "fp_cx": 196.28,
   "fp_cy": 318.02,
   "fp_w": 272.46,
@@ -707,7 +707,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d1_2": {
   "file": "ram_blue_death_d1_2.png",
-  "fill": 0.2606,
+  "fill": 0.2506,
   "fp_cx": 191.96,
   "fp_cy": 316.7,
   "fp_w": 272.46,
@@ -716,7 +716,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d1_3": {
   "file": "ram_blue_death_d1_3.png",
-  "fill": 0.2748,
+  "fill": 0.2463,
   "fp_cx": 187.86,
   "fp_cy": 319.04,
   "fp_w": 272.46,
@@ -725,7 +725,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d1_4": {
   "file": "ram_blue_death_d1_4.png",
-  "fill": 0.2764,
+  "fill": 0.2452,
   "fp_cx": 187.58,
   "fp_cy": 319.08,
   "fp_w": 272.46,
@@ -734,7 +734,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d1_5": {
   "file": "ram_blue_death_d1_5.png",
-  "fill": 0.276,
+  "fill": 0.2386,
   "fp_cx": 187.58,
   "fp_cy": 319.08,
   "fp_w": 272.46,
@@ -761,7 +761,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d2_0": {
   "file": "ram_blue_death_d2_0.png",
-  "fill": 0.2437,
+  "fill": 0.243,
   "fp_cx": 188.62,
   "fp_cy": 309.18,
   "fp_w": 272.46,
@@ -770,7 +770,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d2_1": {
   "file": "ram_blue_death_d2_1.png",
-  "fill": 0.2395,
+  "fill": 0.2381,
   "fp_cx": 190.22,
   "fp_cy": 309.6,
   "fp_w": 272.46,
@@ -779,7 +779,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d2_2": {
   "file": "ram_blue_death_d2_2.png",
-  "fill": 0.2457,
+  "fill": 0.2301,
   "fp_cx": 185.3,
   "fp_cy": 310.18,
   "fp_w": 272.46,
@@ -788,7 +788,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d2_3": {
   "file": "ram_blue_death_d2_3.png",
-  "fill": 0.2626,
+  "fill": 0.2351,
   "fp_cx": 185.72,
   "fp_cy": 313.3,
   "fp_w": 272.46,
@@ -797,7 +797,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d2_4": {
   "file": "ram_blue_death_d2_4.png",
-  "fill": 0.2652,
+  "fill": 0.2351,
   "fp_cx": 185.58,
   "fp_cy": 313.42,
   "fp_w": 272.46,
@@ -806,7 +806,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d2_5": {
   "file": "ram_blue_death_d2_5.png",
-  "fill": 0.2657,
+  "fill": 0.235,
   "fp_cx": 185.58,
   "fp_cy": 313.42,
   "fp_w": 272.46,
@@ -833,7 +833,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d3_0": {
   "file": "ram_blue_death_d3_0.png",
-  "fill": 0.1689,
+  "fill": 0.1681,
   "fp_cx": 165.58,
   "fp_cy": 302.6,
   "fp_w": 272.46,
@@ -842,7 +842,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d3_1": {
   "file": "ram_blue_death_d3_1.png",
-  "fill": 0.1701,
+  "fill": 0.1692,
   "fp_cx": 167.28,
   "fp_cy": 302.32,
   "fp_w": 272.46,
@@ -851,7 +851,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d3_2": {
   "file": "ram_blue_death_d3_2.png",
-  "fill": 0.1951,
+  "fill": 0.1867,
   "fp_cx": 164.64,
   "fp_cy": 304.48,
   "fp_w": 272.46,
@@ -860,7 +860,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d3_3": {
   "file": "ram_blue_death_d3_3.png",
-  "fill": 0.2427,
+  "fill": 0.224,
   "fp_cx": 169.34,
   "fp_cy": 306.52,
   "fp_w": 272.46,
@@ -869,7 +869,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d3_4": {
   "file": "ram_blue_death_d3_4.png",
-  "fill": 0.246,
+  "fill": 0.2234,
   "fp_cx": 169.42,
   "fp_cy": 306.68,
   "fp_w": 272.46,
@@ -878,7 +878,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d3_5": {
   "file": "ram_blue_death_d3_5.png",
-  "fill": 0.2462,
+  "fill": 0.2248,
   "fp_cx": 169.42,
   "fp_cy": 306.68,
   "fp_w": 272.46,
@@ -905,7 +905,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d4_0": {
   "file": "ram_blue_death_d4_0.png",
-  "fill": 0.2472,
+  "fill": 0.2464,
   "fp_cx": 162.86,
   "fp_cy": 305.86,
   "fp_w": 272.46,
@@ -914,7 +914,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d4_1": {
   "file": "ram_blue_death_d4_1.png",
-  "fill": 0.247,
+  "fill": 0.2455,
   "fp_cx": 163.68,
   "fp_cy": 305.06,
   "fp_w": 272.46,
@@ -923,7 +923,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d4_2": {
   "file": "ram_blue_death_d4_2.png",
-  "fill": 0.2496,
+  "fill": 0.239,
   "fp_cx": 164.86,
   "fp_cy": 307.52,
   "fp_w": 272.46,
@@ -932,7 +932,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d4_3": {
   "file": "ram_blue_death_d4_3.png",
-  "fill": 0.2817,
+  "fill": 0.2622,
   "fp_cx": 171.08,
   "fp_cy": 307.32,
   "fp_w": 272.46,
@@ -941,7 +941,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d4_4": {
   "file": "ram_blue_death_d4_4.png",
-  "fill": 0.2862,
+  "fill": 0.2647,
   "fp_cx": 171.34,
   "fp_cy": 307.38,
   "fp_w": 272.46,
@@ -950,7 +950,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d4_5": {
   "file": "ram_blue_death_d4_5.png",
-  "fill": 0.2876,
+  "fill": 0.2694,
   "fp_cx": 171.34,
   "fp_cy": 307.38,
   "fp_w": 272.46,
@@ -977,7 +977,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d5_0": {
   "file": "ram_blue_death_d5_0.png",
-  "fill": 0.2797,
+  "fill": 0.2782,
   "fp_cx": 172.28,
   "fp_cy": 335.16,
   "fp_w": 272.46,
@@ -986,7 +986,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d5_1": {
   "file": "ram_blue_death_d5_1.png",
-  "fill": 0.2708,
+  "fill": 0.2701,
   "fp_cx": 171.72,
   "fp_cy": 334.32,
   "fp_w": 272.46,
@@ -995,7 +995,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d5_2": {
   "file": "ram_blue_death_d5_2.png",
-  "fill": 0.2599,
+  "fill": 0.2562,
   "fp_cx": 176.04,
   "fp_cy": 335.64,
   "fp_w": 272.46,
@@ -1004,7 +1004,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d5_3": {
   "file": "ram_blue_death_d5_3.png",
-  "fill": 0.2851,
+  "fill": 0.2637,
   "fp_cx": 180.14,
   "fp_cy": 333.28,
   "fp_w": 272.46,
@@ -1013,7 +1013,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d5_4": {
   "file": "ram_blue_death_d5_4.png",
-  "fill": 0.2955,
+  "fill": 0.2718,
   "fp_cx": 180.42,
   "fp_cy": 333.24,
   "fp_w": 272.46,
@@ -1022,7 +1022,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d5_5": {
   "file": "ram_blue_death_d5_5.png",
-  "fill": 0.2969,
+  "fill": 0.2761,
   "fp_cx": 180.42,
   "fp_cy": 333.24,
   "fp_w": 272.46,
@@ -1049,7 +1049,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d6_0": {
   "file": "ram_blue_death_d6_0.png",
-  "fill": 0.2454,
+  "fill": 0.2442,
   "fp_cx": 179.38,
   "fp_cy": 325.0,
   "fp_w": 272.46,
@@ -1058,7 +1058,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d6_1": {
   "file": "ram_blue_death_d6_1.png",
-  "fill": 0.2434,
+  "fill": 0.2415,
   "fp_cx": 177.78,
   "fp_cy": 324.58,
   "fp_w": 272.46,
@@ -1067,7 +1067,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d6_2": {
   "file": "ram_blue_death_d6_2.png",
-  "fill": 0.243,
+  "fill": 0.2315,
   "fp_cx": 182.7,
   "fp_cy": 324.0,
   "fp_w": 272.46,
@@ -1076,7 +1076,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d6_3": {
   "file": "ram_blue_death_d6_3.png",
-  "fill": 0.2674,
+  "fill": 0.2446,
   "fp_cx": 182.28,
   "fp_cy": 320.88,
   "fp_w": 272.46,
@@ -1085,7 +1085,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d6_4": {
   "file": "ram_blue_death_d6_4.png",
-  "fill": 0.2753,
+  "fill": 0.2511,
   "fp_cx": 182.42,
   "fp_cy": 320.76,
   "fp_w": 272.46,
@@ -1094,7 +1094,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d6_5": {
   "file": "ram_blue_death_d6_5.png",
-  "fill": 0.2753,
+  "fill": 0.2531,
   "fp_cx": 182.42,
   "fp_cy": 320.76,
   "fp_w": 272.46,
@@ -1121,7 +1121,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d7_0": {
   "file": "ram_blue_death_d7_0.png",
-  "fill": 0.1722,
+  "fill": 0.172,
   "fp_cx": 202.42,
   "fp_cy": 317.42,
   "fp_w": 272.46,
@@ -1130,7 +1130,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d7_1": {
   "file": "ram_blue_death_d7_1.png",
-  "fill": 0.1703,
+  "fill": 0.1699,
   "fp_cx": 200.72,
   "fp_cy": 317.7,
   "fp_w": 272.46,
@@ -1139,7 +1139,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d7_2": {
   "file": "ram_blue_death_d7_2.png",
-  "fill": 0.1861,
+  "fill": 0.1809,
   "fp_cx": 203.36,
   "fp_cy": 315.54,
   "fp_w": 272.46,
@@ -1148,7 +1148,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d7_3": {
   "file": "ram_blue_death_d7_3.png",
-  "fill": 0.2296,
+  "fill": 0.212,
   "fp_cx": 198.66,
   "fp_cy": 313.5,
   "fp_w": 272.46,
@@ -1157,7 +1157,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d7_4": {
   "file": "ram_blue_death_d7_4.png",
-  "fill": 0.2353,
+  "fill": 0.2165,
   "fp_cx": 198.58,
   "fp_cy": 313.34,
   "fp_w": 272.46,
@@ -1166,7 +1166,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_death_d7_5": {
   "file": "ram_blue_death_d7_5.png",
-  "fill": 0.2356,
+  "fill": 0.2164,
   "fp_cx": 198.58,
   "fp_cy": 313.34,
   "fp_w": 272.46,
@@ -1192,7 +1192,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d0_0": {
   "file": "ram_blue_idle_d0_0.png",
-  "fill": 0.2685,
+  "fill": 0.2677,
   "fp_cx": 188.16,
   "fp_cy": 331.3,
   "fp_w": 272.46,
@@ -1201,7 +1201,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d0_1": {
   "file": "ram_blue_idle_d0_1.png",
-  "fill": 0.2686,
+  "fill": 0.2678,
   "fp_cx": 188.16,
   "fp_cy": 331.3,
   "fp_w": 272.46,
@@ -1210,7 +1210,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d0_2": {
   "file": "ram_blue_idle_d0_2.png",
-  "fill": 0.2682,
+  "fill": 0.2674,
   "fp_cx": 188.16,
   "fp_cy": 331.3,
   "fp_w": 272.46,
@@ -1219,7 +1219,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d0_3": {
   "file": "ram_blue_idle_d0_3.png",
-  "fill": 0.2681,
+  "fill": 0.2673,
   "fp_cx": 188.16,
   "fp_cy": 331.3,
   "fp_w": 272.46,
@@ -1228,7 +1228,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d0_4": {
   "file": "ram_blue_idle_d0_4.png",
-  "fill": 0.2682,
+  "fill": 0.2674,
   "fp_cx": 188.16,
   "fp_cy": 331.3,
   "fp_w": 272.46,
@@ -1237,7 +1237,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d0_5": {
   "file": "ram_blue_idle_d0_5.png",
-  "fill": 0.2686,
+  "fill": 0.2678,
   "fp_cx": 188.16,
   "fp_cy": 331.3,
   "fp_w": 272.46,
@@ -1263,7 +1263,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d1_0": {
   "file": "ram_blue_idle_d1_0.png",
-  "fill": 0.2989,
+  "fill": 0.2977,
   "fp_cx": 176.0,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1272,7 +1272,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d1_1": {
   "file": "ram_blue_idle_d1_1.png",
-  "fill": 0.2989,
+  "fill": 0.2978,
   "fp_cx": 176.0,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1281,7 +1281,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d1_2": {
   "file": "ram_blue_idle_d1_2.png",
-  "fill": 0.2992,
+  "fill": 0.2979,
   "fp_cx": 176.0,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1290,7 +1290,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d1_3": {
   "file": "ram_blue_idle_d1_3.png",
-  "fill": 0.2993,
+  "fill": 0.298,
   "fp_cx": 176.0,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1299,7 +1299,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d1_4": {
   "file": "ram_blue_idle_d1_4.png",
-  "fill": 0.2992,
+  "fill": 0.2979,
   "fp_cx": 176.0,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1308,7 +1308,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d1_5": {
   "file": "ram_blue_idle_d1_5.png",
-  "fill": 0.2989,
+  "fill": 0.2978,
   "fp_cx": 176.0,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1334,7 +1334,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d2_0": {
   "file": "ram_blue_idle_d2_0.png",
-  "fill": 0.2668,
+  "fill": 0.2658,
   "fp_cx": 187.78,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1343,7 +1343,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d2_1": {
   "file": "ram_blue_idle_d2_1.png",
-  "fill": 0.2669,
+  "fill": 0.2659,
   "fp_cx": 187.78,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1352,7 +1352,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d2_2": {
   "file": "ram_blue_idle_d2_2.png",
-  "fill": 0.2668,
+  "fill": 0.2658,
   "fp_cx": 187.78,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1361,7 +1361,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d2_3": {
   "file": "ram_blue_idle_d2_3.png",
-  "fill": 0.267,
+  "fill": 0.2659,
   "fp_cx": 187.78,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1370,7 +1370,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d2_4": {
   "file": "ram_blue_idle_d2_4.png",
-  "fill": 0.2668,
+  "fill": 0.2658,
   "fp_cx": 187.78,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1379,7 +1379,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d2_5": {
   "file": "ram_blue_idle_d2_5.png",
-  "fill": 0.2669,
+  "fill": 0.2659,
   "fp_cx": 187.78,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1405,7 +1405,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d3_0": {
   "file": "ram_blue_idle_d3_0.png",
-  "fill": 0.1842,
+  "fill": 0.1831,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1414,7 +1414,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d3_1": {
   "file": "ram_blue_idle_d3_1.png",
-  "fill": 0.1842,
+  "fill": 0.1831,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1423,7 +1423,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d3_2": {
   "file": "ram_blue_idle_d3_2.png",
-  "fill": 0.1841,
+  "fill": 0.1831,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1432,7 +1432,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d3_3": {
   "file": "ram_blue_idle_d3_3.png",
-  "fill": 0.1841,
+  "fill": 0.1832,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1441,7 +1441,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d3_4": {
   "file": "ram_blue_idle_d3_4.png",
-  "fill": 0.1841,
+  "fill": 0.1831,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1450,7 +1450,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d3_5": {
   "file": "ram_blue_idle_d3_5.png",
-  "fill": 0.1842,
+  "fill": 0.1831,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1476,7 +1476,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d4_0": {
   "file": "ram_blue_idle_d4_0.png",
-  "fill": 0.2691,
+  "fill": 0.2683,
   "fp_cx": 163.84,
   "fp_cy": 318.36,
   "fp_w": 272.46,
@@ -1485,7 +1485,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d4_1": {
   "file": "ram_blue_idle_d4_1.png",
-  "fill": 0.2689,
+  "fill": 0.2681,
   "fp_cx": 163.84,
   "fp_cy": 318.36,
   "fp_w": 272.46,
@@ -1494,7 +1494,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d4_2": {
   "file": "ram_blue_idle_d4_2.png",
-  "fill": 0.2686,
+  "fill": 0.2679,
   "fp_cx": 163.84,
   "fp_cy": 318.36,
   "fp_w": 272.46,
@@ -1503,7 +1503,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d4_3": {
   "file": "ram_blue_idle_d4_3.png",
-  "fill": 0.2685,
+  "fill": 0.2678,
   "fp_cx": 163.84,
   "fp_cy": 318.36,
   "fp_w": 272.46,
@@ -1512,7 +1512,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d4_4": {
   "file": "ram_blue_idle_d4_4.png",
-  "fill": 0.2686,
+  "fill": 0.2679,
   "fp_cx": 163.84,
   "fp_cy": 318.36,
   "fp_w": 272.46,
@@ -1521,7 +1521,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d4_5": {
   "file": "ram_blue_idle_d4_5.png",
-  "fill": 0.2689,
+  "fill": 0.2681,
   "fp_cx": 163.84,
   "fp_cy": 318.36,
   "fp_w": 272.46,
@@ -1547,7 +1547,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d5_0": {
   "file": "ram_blue_idle_d5_0.png",
-  "fill": 0.2976,
+  "fill": 0.2959,
   "fp_cx": 176.0,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -1556,7 +1556,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d5_1": {
   "file": "ram_blue_idle_d5_1.png",
-  "fill": 0.2978,
+  "fill": 0.2962,
   "fp_cx": 176.0,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -1565,7 +1565,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d5_2": {
   "file": "ram_blue_idle_d5_2.png",
-  "fill": 0.298,
+  "fill": 0.2965,
   "fp_cx": 176.0,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -1574,7 +1574,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d5_3": {
   "file": "ram_blue_idle_d5_3.png",
-  "fill": 0.2982,
+  "fill": 0.2966,
   "fp_cx": 176.0,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -1583,7 +1583,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d5_4": {
   "file": "ram_blue_idle_d5_4.png",
-  "fill": 0.298,
+  "fill": 0.2965,
   "fp_cx": 176.0,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -1592,7 +1592,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d5_5": {
   "file": "ram_blue_idle_d5_5.png",
-  "fill": 0.2978,
+  "fill": 0.2962,
   "fp_cx": 176.0,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -1618,7 +1618,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d6_0": {
   "file": "ram_blue_idle_d6_0.png",
-  "fill": 0.2669,
+  "fill": 0.2658,
   "fp_cx": 164.22,
   "fp_cy": 330.86,
   "fp_w": 272.46,
@@ -1627,7 +1627,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d6_1": {
   "file": "ram_blue_idle_d6_1.png",
-  "fill": 0.2668,
+  "fill": 0.2657,
   "fp_cx": 164.22,
   "fp_cy": 330.86,
   "fp_w": 272.46,
@@ -1636,7 +1636,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d6_2": {
   "file": "ram_blue_idle_d6_2.png",
-  "fill": 0.2669,
+  "fill": 0.2657,
   "fp_cx": 164.22,
   "fp_cy": 330.86,
   "fp_w": 272.46,
@@ -1645,7 +1645,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d6_3": {
   "file": "ram_blue_idle_d6_3.png",
-  "fill": 0.2669,
+  "fill": 0.2657,
   "fp_cx": 164.22,
   "fp_cy": 330.86,
   "fp_w": 272.46,
@@ -1654,7 +1654,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d6_4": {
   "file": "ram_blue_idle_d6_4.png",
-  "fill": 0.2669,
+  "fill": 0.2657,
   "fp_cx": 164.22,
   "fp_cy": 330.86,
   "fp_w": 272.46,
@@ -1663,7 +1663,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d6_5": {
   "file": "ram_blue_idle_d6_5.png",
-  "fill": 0.2668,
+  "fill": 0.2657,
   "fp_cx": 164.22,
   "fp_cy": 330.86,
   "fp_w": 272.46,
@@ -1689,7 +1689,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d7_0": {
   "file": "ram_blue_idle_d7_0.png",
-  "fill": 0.1875,
+  "fill": 0.1874,
   "fp_cx": 176.0,
   "fp_cy": 333.88,
   "fp_w": 272.46,
@@ -1698,7 +1698,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d7_1": {
   "file": "ram_blue_idle_d7_1.png",
-  "fill": 0.1873,
+  "fill": 0.1872,
   "fp_cx": 176.0,
   "fp_cy": 333.88,
   "fp_w": 272.46,
@@ -1707,7 +1707,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d7_2": {
   "file": "ram_blue_idle_d7_2.png",
-  "fill": 0.1873,
+  "fill": 0.1872,
   "fp_cx": 176.0,
   "fp_cy": 333.88,
   "fp_w": 272.46,
@@ -1716,7 +1716,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d7_3": {
   "file": "ram_blue_idle_d7_3.png",
-  "fill": 0.1872,
+  "fill": 0.1871,
   "fp_cx": 176.0,
   "fp_cy": 333.88,
   "fp_w": 272.46,
@@ -1725,7 +1725,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d7_4": {
   "file": "ram_blue_idle_d7_4.png",
-  "fill": 0.1873,
+  "fill": 0.1872,
   "fp_cx": 176.0,
   "fp_cy": 333.88,
   "fp_w": 272.46,
@@ -1734,7 +1734,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_idle_d7_5": {
   "file": "ram_blue_idle_d7_5.png",
-  "fill": 0.1873,
+  "fill": 0.1872,
   "fp_cx": 176.0,
   "fp_cy": 333.88,
   "fp_w": 272.46,
@@ -1760,7 +1760,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d0_0": {
   "file": "ram_blue_walk_d0_0.png",
-  "fill": 0.2685,
+  "fill": 0.2677,
   "fp_cx": 187.16,
   "fp_cy": 327.24,
   "fp_w": 272.46,
@@ -1769,7 +1769,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d0_1": {
   "file": "ram_blue_walk_d0_1.png",
-  "fill": 0.2685,
+  "fill": 0.2645,
   "fp_cx": 184.74,
   "fp_cy": 326.04,
   "fp_w": 272.46,
@@ -1778,7 +1778,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d0_2": {
   "file": "ram_blue_walk_d0_2.png",
-  "fill": 0.2674,
+  "fill": 0.2653,
   "fp_cx": 185.26,
   "fp_cy": 326.3,
   "fp_w": 272.46,
@@ -1787,7 +1787,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d0_3": {
   "file": "ram_blue_walk_d0_3.png",
-  "fill": 0.2673,
+  "fill": 0.2653,
   "fp_cx": 187.16,
   "fp_cy": 327.24,
   "fp_w": 272.46,
@@ -1796,7 +1796,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d0_4": {
   "file": "ram_blue_walk_d0_4.png",
-  "fill": 0.2651,
+  "fill": 0.2636,
   "fp_cx": 189.02,
   "fp_cy": 328.18,
   "fp_w": 272.46,
@@ -1805,7 +1805,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d0_5": {
   "file": "ram_blue_walk_d0_5.png",
-  "fill": 0.2687,
+  "fill": 0.266,
   "fp_cx": 189.24,
   "fp_cy": 328.28,
   "fp_w": 272.46,
@@ -1831,7 +1831,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d1_0": {
   "file": "ram_blue_walk_d1_0.png",
-  "fill": 0.3036,
+  "fill": 0.3028,
   "fp_cx": 176.02,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1840,7 +1840,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d1_1": {
   "file": "ram_blue_walk_d1_1.png",
-  "fill": 0.3032,
+  "fill": 0.2985,
   "fp_cx": 172.6,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1849,7 +1849,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d1_2": {
   "file": "ram_blue_walk_d1_2.png",
-  "fill": 0.3005,
+  "fill": 0.2982,
   "fp_cx": 173.34,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1858,7 +1858,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d1_3": {
   "file": "ram_blue_walk_d1_3.png",
-  "fill": 0.3041,
+  "fill": 0.3017,
   "fp_cx": 176.02,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1867,7 +1867,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d1_4": {
   "file": "ram_blue_walk_d1_4.png",
-  "fill": 0.2975,
+  "fill": 0.2948,
   "fp_cx": 178.66,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1876,7 +1876,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d1_5": {
   "file": "ram_blue_walk_d1_5.png",
-  "fill": 0.305,
+  "fill": 0.3004,
   "fp_cx": 178.98,
   "fp_cy": 350.02,
   "fp_w": 272.46,
@@ -1902,7 +1902,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d2_0": {
   "file": "ram_blue_walk_d2_0.png",
-  "fill": 0.2698,
+  "fill": 0.2688,
   "fp_cx": 185.12,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1911,7 +1911,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d2_1": {
   "file": "ram_blue_walk_d2_1.png",
-  "fill": 0.2707,
+  "fill": 0.2681,
   "fp_cx": 182.7,
   "fp_cy": 319.1,
   "fp_w": 272.46,
@@ -1920,7 +1920,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d2_2": {
   "file": "ram_blue_walk_d2_2.png",
-  "fill": 0.2658,
+  "fill": 0.2648,
   "fp_cx": 183.22,
   "fp_cy": 318.84,
   "fp_w": 272.46,
@@ -1929,7 +1929,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d2_3": {
   "file": "ram_blue_walk_d2_3.png",
-  "fill": 0.2641,
+  "fill": 0.261,
   "fp_cx": 185.12,
   "fp_cy": 317.88,
   "fp_w": 272.46,
@@ -1938,7 +1938,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d2_4": {
   "file": "ram_blue_walk_d2_4.png",
-  "fill": 0.263,
+  "fill": 0.261,
   "fp_cx": 186.98,
   "fp_cy": 316.96,
   "fp_w": 272.46,
@@ -1947,7 +1947,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d2_5": {
   "file": "ram_blue_walk_d2_5.png",
-  "fill": 0.2699,
+  "fill": 0.2669,
   "fp_cx": 187.2,
   "fp_cy": 316.84,
   "fp_w": 272.46,
@@ -1973,7 +1973,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d3_0": {
   "file": "ram_blue_walk_d3_0.png",
-  "fill": 0.1838,
+  "fill": 0.1828,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -1982,7 +1982,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d3_1": {
   "file": "ram_blue_walk_d3_1.png",
-  "fill": 0.1831,
+  "fill": 0.1819,
   "fp_cx": 176.0,
   "fp_cy": 319.96,
   "fp_w": 272.46,
@@ -1991,7 +1991,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d3_2": {
   "file": "ram_blue_walk_d3_2.png",
-  "fill": 0.1869,
+  "fill": 0.1853,
   "fp_cx": 176.0,
   "fp_cy": 319.6,
   "fp_w": 272.46,
@@ -2000,7 +2000,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d3_3": {
   "file": "ram_blue_walk_d3_3.png",
-  "fill": 0.185,
+  "fill": 0.1834,
   "fp_cx": 176.0,
   "fp_cy": 318.26,
   "fp_w": 272.46,
@@ -2009,7 +2009,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d3_4": {
   "file": "ram_blue_walk_d3_4.png",
-  "fill": 0.185,
+  "fill": 0.1833,
   "fp_cx": 176.0,
   "fp_cy": 316.94,
   "fp_w": 272.46,
@@ -2018,7 +2018,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d3_5": {
   "file": "ram_blue_walk_d3_5.png",
-  "fill": 0.1859,
+  "fill": 0.1844,
   "fp_cx": 176.0,
   "fp_cy": 316.78,
   "fp_w": 272.46,
@@ -2044,7 +2044,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d4_0": {
   "file": "ram_blue_walk_d4_0.png",
-  "fill": 0.2664,
+  "fill": 0.2653,
   "fp_cx": 164.84,
   "fp_cy": 318.32,
   "fp_w": 272.46,
@@ -2053,7 +2053,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d4_1": {
   "file": "ram_blue_walk_d4_1.png",
-  "fill": 0.2664,
+  "fill": 0.2638,
   "fp_cx": 167.26,
   "fp_cy": 319.54,
   "fp_w": 272.46,
@@ -2062,7 +2062,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d4_2": {
   "file": "ram_blue_walk_d4_2.png",
-  "fill": 0.266,
+  "fill": 0.2642,
   "fp_cx": 166.74,
   "fp_cy": 319.26,
   "fp_w": 272.46,
@@ -2071,7 +2071,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d4_3": {
   "file": "ram_blue_walk_d4_3.png",
-  "fill": 0.2668,
+  "fill": 0.2634,
   "fp_cx": 164.84,
   "fp_cy": 318.32,
   "fp_w": 272.46,
@@ -2080,7 +2080,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d4_4": {
   "file": "ram_blue_walk_d4_4.png",
-  "fill": 0.2683,
+  "fill": 0.2653,
   "fp_cx": 162.98,
   "fp_cy": 317.4,
   "fp_w": 272.46,
@@ -2089,7 +2089,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d4_5": {
   "file": "ram_blue_walk_d4_5.png",
-  "fill": 0.2715,
+  "fill": 0.2685,
   "fp_cx": 162.76,
   "fp_cy": 317.28,
   "fp_w": 272.46,
@@ -2115,7 +2115,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d5_0": {
   "file": "ram_blue_walk_d5_0.png",
-  "fill": 0.306,
+  "fill": 0.3043,
   "fp_cx": 175.98,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -2124,7 +2124,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d5_1": {
   "file": "ram_blue_walk_d5_1.png",
-  "fill": 0.3028,
+  "fill": 0.299,
   "fp_cx": 179.4,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -2133,7 +2133,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d5_2": {
   "file": "ram_blue_walk_d5_2.png",
-  "fill": 0.2996,
+  "fill": 0.2972,
   "fp_cx": 178.66,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -2142,7 +2142,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d5_3": {
   "file": "ram_blue_walk_d5_3.png",
-  "fill": 0.3033,
+  "fill": 0.2992,
   "fp_cx": 175.98,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -2151,7 +2151,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d5_4": {
   "file": "ram_blue_walk_d5_4.png",
-  "fill": 0.2975,
+  "fill": 0.2942,
   "fp_cx": 173.34,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -2160,7 +2160,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d5_5": {
   "file": "ram_blue_walk_d5_5.png",
-  "fill": 0.3049,
+  "fill": 0.3002,
   "fp_cx": 173.02,
   "fp_cy": 350.26,
   "fp_w": 272.46,
@@ -2186,7 +2186,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d6_0": {
   "file": "ram_blue_walk_d6_0.png",
-  "fill": 0.2699,
+  "fill": 0.2689,
   "fp_cx": 166.88,
   "fp_cy": 327.22,
   "fp_w": 272.46,
@@ -2195,7 +2195,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d6_1": {
   "file": "ram_blue_walk_d6_1.png",
-  "fill": 0.2699,
+  "fill": 0.2668,
   "fp_cx": 169.3,
   "fp_cy": 326.0,
   "fp_w": 272.46,
@@ -2204,7 +2204,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d6_2": {
   "file": "ram_blue_walk_d6_2.png",
-  "fill": 0.2671,
+  "fill": 0.2653,
   "fp_cx": 168.78,
   "fp_cy": 326.28,
   "fp_w": 272.46,
@@ -2213,7 +2213,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d6_3": {
   "file": "ram_blue_walk_d6_3.png",
-  "fill": 0.2669,
+  "fill": 0.2649,
   "fp_cx": 166.88,
   "fp_cy": 327.22,
   "fp_w": 272.46,
@@ -2222,7 +2222,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d6_4": {
   "file": "ram_blue_walk_d6_4.png",
-  "fill": 0.2655,
+  "fill": 0.2642,
   "fp_cx": 165.02,
   "fp_cy": 328.14,
   "fp_w": 272.46,
@@ -2231,7 +2231,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d6_5": {
   "file": "ram_blue_walk_d6_5.png",
-  "fill": 0.2702,
+  "fill": 0.2678,
   "fp_cx": 164.8,
   "fp_cy": 328.26,
   "fp_w": 272.46,
@@ -2257,7 +2257,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d7_0": {
   "file": "ram_blue_walk_d7_0.png",
-  "fill": 0.1877,
+  "fill": 0.1873,
   "fp_cx": 176.0,
   "fp_cy": 327.88,
   "fp_w": 272.46,
@@ -2266,7 +2266,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d7_1": {
   "file": "ram_blue_walk_d7_1.png",
-  "fill": 0.1876,
+  "fill": 0.1874,
   "fp_cx": 176.0,
   "fp_cy": 326.16,
   "fp_w": 272.46,
@@ -2275,7 +2275,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d7_2": {
   "file": "ram_blue_walk_d7_2.png",
-  "fill": 0.1884,
+  "fill": 0.1881,
   "fp_cx": 176.0,
   "fp_cy": 326.54,
   "fp_w": 272.46,
@@ -2284,7 +2284,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d7_3": {
   "file": "ram_blue_walk_d7_3.png",
-  "fill": 0.1881,
+  "fill": 0.188,
   "fp_cx": 176.0,
   "fp_cy": 327.88,
   "fp_w": 272.46,
@@ -2293,7 +2293,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d7_4": {
   "file": "ram_blue_walk_d7_4.png",
-  "fill": 0.1873,
+  "fill": 0.1872,
   "fp_cx": 176.0,
   "fp_cy": 329.2,
   "fp_w": 272.46,
@@ -2302,7 +2302,7 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "ram_blue_walk_d7_5": {
   "file": "ram_blue_walk_d7_5.png",
-  "fill": 0.1872,
+  "fill": 0.187,
   "fp_cx": 176.0,
   "fp_cy": 329.36,
   "fp_w": 272.46,
