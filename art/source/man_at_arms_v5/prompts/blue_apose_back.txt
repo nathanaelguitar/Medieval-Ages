@@ -1,0 +1,4 @@
+
+VIEW: BACK, the man faces directly AWAY from the camera (we see his back, the back of the helm and mail coif and the back of the surcoat; no face). The scabbard hangs on HIS LEFT hip, which is on the LEFT side of this image when seen from behind. Coloured cloth colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_back.png
+When done, print the file path.

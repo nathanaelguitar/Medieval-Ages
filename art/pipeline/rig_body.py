@@ -108,7 +108,8 @@ def parse_args():
                     help="degrees to swing the rig's upper arms outward (default: measured from the mesh)")
     ap.add_argument("--sword", default="auto", help="'auto' builds a procedural sword; 'none' skips it; or a GLB path")
     # v1 archer/villagers: generic props. Fields separated by ';' (vectors use ','):
-    #   name=<kind or GLB path>  kind: bow, axe, pickaxe, hoe, hammer, basket, log, pike (grip=, radius=), lance, heater, crossbow (span=)
+    #   name=<kind or GLB path>  kind: bow, axe, pickaxe, hoe, hammer, basket, log, pike (grip=, radius=), lance, heater (shape=kite),
+    #                            crossbow (span=), greatsword (grip=)
     #   bone=none                no bone: a static prop parented to the Rig object, placed at pos (world)
     #   bone=Biped_hand_R        clips=chop|carry (bake visibility; omit = every clip)
     #   at=chop:0.4              clip and phase the prop is placed at (default: base clip, frame 1)
@@ -759,13 +760,25 @@ def build_prop(kind, name, size=None, opts=None):
             f.material_index = 2
         return _prop_object(name, bm, ["ash_lt", "steel_lt", "team"])
     if kind == "heater":                     # knight's heater shield: face in the local X-Y plane, +Y up,
-        # facing local +Z; team-colour face (material 2), iron rim, wooden back
+        # facing local +Z; team-colour face (material 2), iron rim, wooden back. shape=kite (the 12th-century
+        # man-at-arms): a long kite, round-topped, tapering to a point, more strongly curved round the body
         H = size or 1.75
-        W = H * 0.78
+        kite = bool(opts) and opts.get("shape") == "kite"
+        W = H * (0.56 if kite else 0.78)
         n = 14
-        right = [(W / 2 * max(0.0, 1 - (i / n) ** 2.2) ** 0.6, H / 2 - (i / n) * H) for i in range(n + 1)]
+        if kite:
+            r, cy = W / 2, H / 2 - W / 2                                         # round top: a half circle
+            right = []
+            for i in range(5):
+                a = math.pi / 2 * (1 - i / 4)
+                right.append((r * math.cos(a), cy + r * math.sin(a)))
+            for i in range(1, n + 1):
+                t = i / n                                                        # cy down to the point
+                right.append((r * (1 - t) ** 0.85, cy - t * (cy + H / 2)))
+        else:
+            right = [(W / 2 * max(0.0, 1 - (i / n) ** 2.2) ** 0.6, H / 2 - (i / n) * H) for i in range(n + 1)]
         poly = right + [(-x, y) for x, y in right[::-1][1:]]                    # clockwise from the top right
-        bow = 0.12                                                               # curved face
+        bow = 0.2 if kite else 0.12                                              # curved face
         def zc(x):
             return bow * (1 - (2 * x / W) ** 2)
         front = [bm.verts.new(Vector((x, y, zc(x) + 0.03))) for x, y in poly]
@@ -814,6 +827,33 @@ def build_prop(kind, name, size=None, opts=None):
                 Vector((0.1, yp + 0.34, 0)), Vector((0.19, yp + 0.22, 0)), Vector((0.17, yp, 0))]
         _tube(bm, loop, [0.035] * len(loop), 1, sides=5)
         return _prop_object(name, bm, ["ash_lt", "steel_lt", "string"])
+    if kind == "greatsword":                 # the Two-Handed Swordsman's Zweihander (Castle Age): origin at the
+        # right hand on the grip just below the guard, blade along local +Y, the long two-hand grip and the pommel
+        # toward -Y, the edges along local X (so `edge` = where the edge cuts), the flats facing local Z.
+        # A wide straight cross-guard, a leather-wrapped ricasso with a pair of side lugs (parrierhaken) and a
+        # broad blade tapering to the point. A little larger than life (~1.65 m), with a pale steel that reads at
+        # ~30 px (like the pike: a fully metallic grey picks up the sky fill and reads blue).
+        L = size or 3.85
+        grip = float(opts.get("grip", 0.12)) if opts else 0.12                  # grip length behind the hand, as a fraction
+        y_pom = -grip * L - 0.55                                                 # pommel end (room for the left hand)
+        y_g = 0.16                                                               # cross-guard line
+        _box(bm, 0, y_pom + 0.06, 0, 0.17, 0.13, 0.17, 2)                         # pommel
+        _box(bm, 0, (y_pom + 0.13 + y_g - 0.03) / 2, 0, 0.1, y_g - 0.03 - (y_pom + 0.13), 0.11, 1)   # grip, leather
+        _box(bm, 0, y_g, 0, 0.86, 0.07, 0.1, 0)                                  # cross-guard
+        for sx in (-1, 1):                                                       # guard ends turned toward the blade
+            _box(bm, sx * 0.43, y_g + 0.06, 0, 0.07, 0.16, 0.09, 0)
+        y_r = y_g + 0.04
+        _box(bm, 0, y_r + 0.2, 0, 0.12, 0.4, 0.06, 1)                            # ricasso, leather wrapped
+        for sx in (-1, 1):                                                       # parrierhaken
+            _box(bm, sx * 0.13, y_r + 0.42, 0, 0.16, 0.05, 0.05, 0)
+        y0 = y_r + 0.44
+        blade_len = L - (y0 - (y_pom))
+        bv = _box(bm, 0, y0 + blade_len / 2, 0, 0.19, blade_len, 0.045, 0)
+        for v in bv:
+            t = min(1.0, max(0.0, (v.co.y - y0) / blade_len))
+            v.co.x *= (1.0 - 0.9 * t ** 2.6)
+            v.co.z *= (1.0 - 0.5 * t)
+        return _prop_object(name, bm, ["steel_lt", "leather", "iron"])
     if kind == "log":
         L = size or 1.6
         res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=0.2, radius2=0.18, depth=L)
@@ -1259,7 +1299,13 @@ def main():
             obj = build_prop(kind, pname, float(d["size"]) if "size" in d else None, opts=d)
         obj.name = pname
         if any(m and m.name.endswith("_team") for m in obj.data.materials):
-            obj["team_rgb"] = json.dumps(TEAM_RGB)
+            # teamk= darkens the team cloth on a large flat face (the man-at-arms' kite shield read as a flat
+            # bright slab beside the TRELLIS surcoat at the same colour)
+            k = float(d.get("teamk", 1.0))
+            obj["team_rgb"] = json.dumps({t: [c * k for c in v] for t, v in TEAM_RGB.items()})
+        if d.get("smooth") == "1":
+            for poly in obj.data.polygons:
+                poly.use_smooth = True
         if "clips" in d:
             obj["clips"] = ",".join(d["clips"].split("|"))
         # pose at the placement frame
