@@ -1,0 +1,4 @@
+
+VIEW: FRONT, the man faces the camera directly, the three gold lions on his chest fully visible. The arrow bag hangs on HIS RIGHT hip, which is on the LEFT side of this image (we face him). Coloured cloth colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_front.png
+When done, print the file path.

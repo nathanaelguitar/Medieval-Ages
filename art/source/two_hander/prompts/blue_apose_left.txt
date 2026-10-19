@@ -1,0 +1,4 @@
+
+VIEW: a TRUE SIDE PROFILE (90 degrees, not three-quarter), the man faces toward the LEFT edge of the image, exactly like the pose reference. Because he faces left, we see HIS LEFT SIDE: the dagger on his RIGHT hip is on the FAR side, hidden. The near (left) arm hangs slightly out from the body as in the pose reference; the sallet's tail shows in profile. Coloured cloth colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_left.png
+When done, print the file path.
