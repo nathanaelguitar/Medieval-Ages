@@ -898,7 +898,6 @@ function sfx(k){if(!AC)return;switch(k){
  case 'coin':tone('triangle',880,1180,0.08,0.3);break;
  case 'atk':tone('sawtooth',180,80,0.14,0.5);break;
  case 'horn':tone('sawtooth',196,196,0.5,0.35);tone('sawtooth',294,294,0.5,0.25,0.05);break;
- case 'alarm':tone('sawtooth',392,392,0.16,0.3);tone('sawtooth',392,392,0.16,0.3,0.2);tone('sawtooth',523,523,0.5,0.33,0.4);tone('sawtooth',262,262,0.5,0.18,0.4);break;   /* under attack: a short trumpet call, AoE style */
  case 'done':tone('sine',523,523,0.12,0.45);tone('sine',659,659,0.14,0.45,0.1);break;
  case 'crash':tone('square',110,40,0.4,0.55);tone('sawtooth',70,30,0.5,0.35);break;
  case 'no':tone('square',180,140,0.12,0.35);break;}}
@@ -1368,9 +1367,9 @@ function damage(t,amt,fromTeam,src){
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
   const away=Math.abs(sx-camX)>cw/(2*zoom)||Math.abs(sy-camY)>ch/(2*zoom);
-  /* the trumpet (user, 2026-10-19, AoE style): an attack out of view, or the first blow after a lull; at most every 30 s */
-  if(time>alarmT&&(away||time-lastFight>20)){alarmT=time+30;sfx('alarm');if(!DESK&&away)toast('Under attack!')}
-  if(DESK&&time>noteToastT&&away){noteToastT=time+20;toast('Under attack! Press Space to look')}}
+  if(DESK&&time>noteToastT&&away){noteToastT=time+20;toast('Under attack! Press Space to look')}
+  if(!DESK&&away&&time>noteToastT){noteToastT=time+20;toast('Under attack!')}
+  attackHorn(nx,ny)}   /* the recorded trumpet (feature/attack-horn) replaces the earlier synth 'alarm' */
  if((t.team===0&&fromTeam===1)||(t.team===1&&fromTeam===0))lastFight=time;
  bleed(t,amt);
  /* floating damage numbers, but only for fights the player is part of, and throttled so a
@@ -2070,7 +2069,7 @@ function tryPlace(wx,wy){
  /* holding Shift keeps the building armed, AoE style, for as long as the stockpile pays */
  if(qHeld()&&canAfford(0,d.cost))placing={type:b.type,ghost:[wx,wy]};else{placing=null;bPage=null;queueBuild=false;updateCommandButton()}
  refreshPanel(true)}
-let shiftHeld=false,alarmT=0;
+let shiftHeld=false;
 /* touch has no Shift: with a building armed and villagers selected, the hammer button toggles the same queue (queueBuild).
    Tap the hammer again, or the red X, to stop. It switches off by itself whenever nothing is armed. */
 let queueBuild=false;
@@ -2631,6 +2630,17 @@ function goTC(){const l=buildings.filter(b=>b.team===0&&b.type==='tc'&&!b.dead);
 /* Last notification (Space, or Home as in AoE2): where you were last attacked, while it is fresh;
    otherwise Space looks at the selection as before. */
 let lastNote=null,noteToastT=-99;
+/* The under-attack trumpet (user, 2026-10-19: "a trumpet when getting attacked, like AoE does"): a short brass alarm
+   (sfx bank attack_horn, Stable Audio 3 via ~/sfx/sfx_alarm.py; the synth 'horn' if the bank lacks it) when an enemy
+   hits one of your units or buildings. Once per fight, as in AoE2: again after 25 s, or after 8 s for an attack more
+   than 10 tiles from the last one. Never in the first 3 s of a match. */
+let hornT=-99,hornX=-99,hornY=-99;
+function attackHorn(x,y){
+ if(time<3)return;
+ const far=(x-hornX)**2+(y-hornY)**2>100;
+ if(time-hornT<(far?8:25))return;
+ hornT=time;hornX=x;hornY=y;
+ if(!playS('attack_horn',1,0.15))sfx('horn')}
 function goNote(){if(lastNote&&time-lastNote.t<45){const[sx,sy]=w2s(lastNote.x,lastNote.y);camX=sx;camY=sy;clampCam();followMute=1.5;ping(lastNote.x,lastNote.y,'#ff8a7a');return}
  centreOn(selection.length?selection:sheepSel.length?sheepSel:[homeTC()])}
 /* Delete (Mac: delete) removes your selected unit or building through the normal death or collapse,
