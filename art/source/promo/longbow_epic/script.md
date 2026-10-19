@@ -64,7 +64,9 @@ Colours: England RED (red tunics, the royal banner red with three gold lions), F
 4. Gameplay: `capture_lbe.py lbe_wide|lbe_break|lbe_line OUTDIR --game ~/medieval/promo_longbow/WebGame` (the Mac's
    current ios/WebGame rsynced; scenes_lbe.py: staged with low knight hp, a longer longbow reach, no damage numbers,
    no blood decals).
-5. Text: `make_text_lbe.py en|es OUTDIR keys/a_legend.png` (Mac, Palatino). Edit: make_edl_lbe.py. Render on the Spark
+5. Fallback pictures (not in the final cut): `make_stills_lbe.py NAME...` pushes in on a keyframe for any take
+   FastH3 has not rendered yet (the GPU lock was busy for ~1 h; v1 was rendered that way, the final cut has every take).
+6. Text: `make_text_lbe.py en|es OUTDIR keys/a_legend.png` (Mac, Palatino). Edit: make_edl_lbe.py. Render on the Spark
    in tmux `longbow_epic` (~/medieval/promo_longbow, the repo layout): `nice -n 10 python3 render_lbe.py en|es`;
    contact sheet on the Mac (sheets.py).
 

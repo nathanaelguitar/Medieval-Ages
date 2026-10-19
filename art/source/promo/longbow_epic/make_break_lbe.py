@@ -13,7 +13,7 @@ SRC = os.path.join(ROOT, "art/source/promo/gemini_clips/gemini_bbc76b9c.mp4")
 OUT = os.path.join(ROOT, "art/out/promo/longbow_epic/clips/break_9x16.mp4")
 vf = ("crop=405:720:330:0,scale=1080:1920:flags=lanczos,"
       "huesaturation=colors=r+m:saturation=-1:strength=4,huesaturation=colors=y:saturation=-0.45:strength=2,"
-      "colorbalance=rs=0.05:gs=-0.03:bs=-0.06:rm=0.04:gm=-0.02:bm=-0.05,eq=saturation=0.95:contrast=1.06")
+      "colorbalance=rs=0.07:gs=0.01:bs=-0.10:rm=0.07:gm=0.02:bm=-0.09:rh=0.04:bh=-0.05,eq=saturation=1.0:contrast=1.08")
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "6.1", "-t", "1.25", "-i", SRC, "-vf", vf, "-an",
                 "-c:v", "libx264", "-preset", "slow", "-crf", "12", "-pix_fmt", "yuv420p", OUT], check=True)
 print(OUT)

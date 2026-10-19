@@ -27,7 +27,7 @@
    "dur": 6.9333
   },
   {
-   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/c_genoese.mp4",
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/c_genoese.mp4",
    "in": 0.3,
    "grade": "default",
    "amb": -90,
@@ -35,7 +35,7 @@
    "dur": 2.6667
   },
   {
-   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/c_charge.mp4",
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/c_charge.mp4",
    "in": 0.0,
    "grade": "default",
    "amb": -90,
@@ -59,7 +59,7 @@
    "dur": 3.7333
   },
   {
-   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/a_stakes.mp4",
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/a_stakes.mp4",
    "in": 0.0,
    "grade": "default",
    "amb": -90,
@@ -77,15 +77,15 @@
    "dur": 1.0667
   },
   {
-   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/a_storm.mp4",
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/a_storm.mp4",
    "in": 0.0,
    "grade": "default",
    "amb": -90,
-   "speed": 0.85,
+   "speed": 0.737,
    "dur": 6.9333
   },
   {
-   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/stills/a_legend.mp4",
+   "src": "/home/nathanaelguitar/medieval/promo_longbow/art/out/promo/longbow_epic/gen/a_legend.mp4",
    "in": 0.0,
    "grade": "default",
    "amb": -90,
