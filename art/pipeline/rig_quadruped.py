@@ -69,6 +69,8 @@ def parse_args():
     ap.add_argument("--gallop-frames", type=int, default=12)
     ap.add_argument("--attack-frames", type=int, default=29, help="the knight's 1.2 s cooldown at 24 fps")
     ap.add_argument("--death-frames", type=int, default=40)
+    ap.add_argument("--rear", type=float, default=1.0,
+                    help="attack: scale of the half-rear and foreleg paw (the hobelar's pony: a small toss under a jab)")
     ap.add_argument("--saddle-y", type=float, default=0.42,
                     help="saddle seat as a fraction of the way from the front legs to the hind legs")
     return ap.parse_args(argv)
@@ -472,14 +474,14 @@ def knight_clips(a, arm, body, pbs, rot, loc, key_pose, new_action, legs, H, X, 
     act["impact_phase"] = 0.5
     for f in range(N + 1):
         ph = f / N
-        rear = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.05) / 0.45))) ** 1.5    # 0 .. 1 .. 0 by 0.5
-        land = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.48) / 0.2)))
+        rear = a.rear * math.sin(math.pi * min(1.0, max(0.0, (ph - 0.05) / 0.45))) ** 1.5    # 0 .. 1 .. 0 by 0.5
+        land = a.rear * math.sin(math.pi * min(1.0, max(0.0, (ph - 0.48) / 0.2)))
         pose = {"root": (rot("root", X, -9.0 * rear + 3.0 * land), None),
                 "neck": (rot("neck", X, -8.0 * rear + 8.0 * land), None),
                 "head": (rot("head", X, 4.0 * rear), None)}
         for k in ("LF", "RF"):
             d = 0.0 if k == "LF" else 0.08
-            r2 = math.sin(math.pi * min(1.0, max(0.0, (ph - 0.05 - d) / 0.45)))
+            r2 = a.rear * math.sin(math.pi * min(1.0, max(0.0, (ph - 0.05 - d) / 0.45)))
             leg_pose(pose, k, 18.0 * r2, 70.0 * r2)
         for k in ("LH", "RH"):
             leg_pose(pose, k, 10.0 * rear, 8.0 * rear)

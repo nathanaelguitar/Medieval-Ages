@@ -2922,7 +2922,7 @@ function dirSprite(u){
    (1.25x the original 28.6, so units read clearly next to the buildings). */
 const DIR_K=35.75/144;
 let TFADE=null;
-const HP_KNIGHT=48;
+const HP_KNIGHT=48,HP_HOB=40;   /* the hobelar's bar sits lower: a light rider on a small garron */
 const KNIGHT_JAB=[3,4,5,6,7,8];   /* attack-clip frames of the knight's melee jab (6 = the hit): a short draw back, the thrust, the hold */   /* the knight's health bar sits above the rider's helm */
 function drawDirFrame(f,sx,sy,s=1){
  const m=SPRM[f.key],cx=m?m[2]:f.img.width/2,cy=m?m[3]:f.img.height,K=DIR_K*s,x=sx-cx*K,y=sy-cy*K;
@@ -3460,7 +3460,7 @@ function drawUnit(u){
    ctx.strokeStyle='#1b140d';ctx.lineWidth=.85;ctx.stroke()}
   if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';
    ctx.beginPath();ctx.arc(sx,sy-9,6,0,7);ctx.fill();ctx.globalAlpha=1}
-  if(showHP(u))drawBar(sx,sy-(u.type==='knight'||u.type==='hob'?HP_KNIGHT:33)*(u.big||1),u.type==='knight'||u.type==='hob'?20:16,u.hp/u.maxhp);
+  if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:u.type==='hob'?HP_HOB:33)*(u.big||1),u.type==='knight'||u.type==='hob'?20:16,u.hp/u.maxhp);
   return}
  ctx.save();ctx.translate(sx,sy-bob);ctx.scale(u.face*1.12,1.12);
  ctx.lineJoin='round';ctx.lineCap='round';

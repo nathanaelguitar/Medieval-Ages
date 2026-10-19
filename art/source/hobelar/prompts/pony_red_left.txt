@@ -1,0 +1,4 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Square 1024x1024.
+
+EDIT the attached image: change ONLY the colour of the pony's small saddle cloth from royal blue to a PLAIN SOLID DEEP CRIMSON RED (the red of an English royal surcoat), with the same cloth texture and shading. Keep EVERYTHING ELSE IDENTICAL: the same pony, coat, mane, tail, legs, pose, framing, size and position in the frame, saddle, stirrups, bridle, flat magenta background and lighting. No other red anywhere, no pattern. No text, no watermark.
+Save as exactly: pony_red_left.png

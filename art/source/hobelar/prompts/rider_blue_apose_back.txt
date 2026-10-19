@@ -1,0 +1,16 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the FRONT VIEW of this exact man (match his kettle hat, mail collar, quilted aketon, tabard, belt, sword, knife, gloves, hose and boots exactly; same proportions, same size in frame, same render). The SECOND is a POSE reference from another character, showing the camera direction for this view (use only its orientation; ignore its clothing and colours).
+
+SUBJECT: a HOBELAR, a light scout horseman of the Anglo-Scottish wars about 1300-1320, standing on foot WITHOUT his pony: a lean, wiry man in LIGHT kit. A plain steel KETTLE HAT (chapel de fer, wide brim) over a small mail coif or mail collar; a thick padded quilted AKETON (jack) in natural off-white / oatmeal linen reaching mid-thigh, with long padded sleeves; over it a SHORT SLEEVELESS TABARD in PLAIN SOLID ROYAL BLUE reaching the hips; a brown leather belt with a sword in a brown scabbard on the LEFT hip and a knife on the right; brown leather gloves; dark wool hose and tall soft brown leather riding boots. A short beard. Weathered, used, real materials. Slim, tall, adult proportions (about 7.5 heads tall), NOT stocky. NO plate armour, no great helm, no mail hauberk.
+
+The spear and shield are NOT in this image: BOTH HANDS ARE EMPTY, open, fingers relaxed. No spear, no lance, no shield, no weapon in hand, no cape, no cloak, no pony.
+
+POSE AND FRAMING (match the attached A-POSE reference image exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the hat to the soles of the boots, centred, the same size and position in the frame as the reference, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the reference.
+
+TEAM COLOUR: the tabard is the ONLY coloured cloth, a PLAIN SOLID FLAT colour with no heraldry, no lion, no cross, no saltire, no stripes, no pattern, no trim. Everything else (steel, linen, leather, wool) is neutral and contains no blue and no red.
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery.
+
+VIEW: BACK, the man faces directly away from the camera (we see his back, the back of the hat and the back of the tabard; the sword on his LEFT hip is now on the LEFT side of the image). Tabard colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: rider_blue_apose_back.png
+When done, print the file path.
