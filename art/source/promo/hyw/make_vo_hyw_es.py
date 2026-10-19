@@ -44,7 +44,10 @@ LINES_ES = {
 # French names as a Latin American narrator says them (Spanish "ll" in Castillon would be fine, but the French
 # "-on" and the silent letters would not be)
 NAMES = [("Crécy", "Kresí"), ("Poitiers", "Puatié"), ("Azincourt", "Asincúr"), ("Formigny", "Formiñí"),
-         ("Castillon", "Castiyón"), ("Bureau", "Buró")]
+         ("Castillon", "Castiyón"), ("Bureau", "Buró"),
+         # "gendarme(s)": the first l12 pick was read with a hard g ([k e n d a r m e s]); spelled with "j" the model
+         # cannot miss the Spanish [x] (l7 and l14 were already [x]; the l12 retake is out_hyw_es_fix, LINES=l12)
+         ("gendarme", "jendarme")]
 # what Whisper writes for the numbers
 DIGITS = [("mil trescientos cuarenta y seis", "1346"), ("mil trescientos cincuenta y seis", "1356"),
           ("mil cuatrocientos quince", "1415"), ("mil cuatrocientos cuarenta y cinco", "1445"),
@@ -73,7 +76,9 @@ GAP_AT = {"l0": 6 / 10, "l1": 1 / 6, "l2": 6 / 13, "l3": 1 / 4, "l6": 6 / 14, "l
 # manual picks after listening-by-proxy: (ref, take, finish?)  l0: the shouted reference gives the cry (Whisper hears
 # "¡Ha llegado Wallace!", f0 276, clean IPA); l11: after the speed-up large-v3 heard t2 as "Bannockville", t4 is clean
 # manual picks after reading the report: l10 t1 was heard as "los barben"; t4 is clean ("los barren")
-PIN = {"l10": ("grave", 4, True)}
+# l12 retake (out_hyw_es_fix): t3 has the full [x i n d a ɾ m e s] (as l7/l14 say it) and pitch near the reference;
+# the top-ranked t2 lost the [x] ("lo' endarmes")
+PIN = {"l10": ("grave", 4, True), "l12": ("grave", 3, True)}
 TEMPO = 1.05      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
 
 

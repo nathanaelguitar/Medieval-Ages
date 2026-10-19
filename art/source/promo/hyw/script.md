@@ -18,6 +18,14 @@ Beta para iPhone en TestFlight), the Victors & Conquerors crest.
 TTS text spells numbers as words; French names are respelled for each narrator (see make_vo_hyw.py,
 make_vo_hyw_es.py); the caption text is in `make_text_hyw.py`.
 
+"Gendarme(s)" retakes (the user heard the first pass as wrong): EN l7, l12, l14 by make_vo_hyw_fix.py. The
+first pass's "zhon-darms" came out [z ɔ n d ɑːɹ m z] ("ZON-darms", Whisper "Zondarms"); the picks now are
+[ʒ ɑː n d ɑːɹ m z] (l7, spelled "Zhahn darms"), [ʒ ɔ n d ɑːɹ m z] (l12, "Jean-darms") and [ʒ ɑ̃ d ɑː m] (l14,
+"Jean-darm"), all three heard by Whisper as "gendarme(s)" (vox_en/pin.txt; first pass kept in vox_en/pick_v1).
+ES: l7 and l14 were already [x i n d a ɾ m e s]; l12 had a hard g ([k e n d a r m e s]) and is retaken with the
+spelling "jendarmes". Formigny was checked and kept: EN [f ɔːɹ m iː n j iː], ES [f o ɾ m i ɲ i] ("Four mean ye"
+is only Whisper failing to spell the name).
+
 | id  | English | Spanish (neutral Latin American) |
 |-----|---------|----------------------------------|
 | l0  | The longbow won the battles. France won the war. | El arco largo ganó las batallas. Francia ganó la guerra. |

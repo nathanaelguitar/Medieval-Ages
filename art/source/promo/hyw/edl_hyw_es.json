@@ -302,24 +302,24 @@
   {
    "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/hyw/text_es/sub_l12a.png",
    "at": 66.4,
-   "dur": 1.827,
+   "dur": 1.814,
    "fade": 0.08
   },
   {
    "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/hyw/text_es/sub_l12b.png",
-   "at": 68.287,
-   "dur": 3.113,
+   "at": 68.274,
+   "dur": 3.126,
    "fade": 0.08
   },
   {
    "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/hyw/text_es/sub_l13.png",
-   "at": 71.657,
+   "at": 71.667,
    "dur": 5.149,
    "fade": 0.08
   },
   {
    "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/hyw/text_es/sub_l14.png",
-   "at": 76.866,
+   "at": 76.876,
    "dur": 2.515,
    "fade": 0.08
   }
@@ -522,12 +522,12 @@
   },
   {
    "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/hyw/vox_es/pick/l13.wav",
-   "at": 71.757,
+   "at": 71.767,
    "db": 3.4
   },
   {
    "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/hyw/vox_es/pick/l14.wav",
-   "at": 76.966,
+   "at": 76.976,
    "db": 3.4
   }
  ]
