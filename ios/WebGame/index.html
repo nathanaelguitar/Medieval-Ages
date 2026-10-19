@@ -511,6 +511,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <script src="sprites/manifest_resources.js"></script>
 <script src="sprites/manifest_animal_boar.js"></script>
 <script src="sprites/manifest_animal_sheep.js"></script>
+<script src="sprites/manifest_ram.js"></script>
 <script src="sprites/manifest_masks.js"></script>
 <script>
 "use strict";
@@ -2722,6 +2723,9 @@ const HOB_ON=DIR_UNIT.hob!=='knight';
    their own set: the archer type with a crossbow, and the span folded into the 2.0 s attack clip. */
 const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
 function dirSet(u){const s=DIR_UNIT[u.type];if(s==='archer'&&XBOW_SET&&uname('archer',u.team)==='Crossbowman')return 'crossbow';return s==='villager'?'villager_'+(u.sex||'m'):s}
+/* Siege engines (the Siege Workshop) switch from their canvas placeholders (drawEngine) to baked sets, engine and crew in one sprite
+   (art/pipeline/rig_siege.py, run_siege_v1.sh), as soon as a set's manifest is loaded. */
+for(const t of ['ram','mangonel','springald'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
 /* Which work clip a villager plays at a job: an axe at trees, a pickaxe at ore, picking at
    berry bushes, a hoe on farms, a hammer on a building site. Berries and game carcasses are
    worked by hand, kneeling (gather); WORK_ALT is the older clip used where gather is not baked. */
@@ -3194,7 +3198,7 @@ function setSide(c){setCivs(c?'eng':'sco',c?'sco':'eng')}
 try{const a=localStorage.getItem('pe_civ'),b=localStorage.getItem('pe_foe');
  if(CIV_NAME[a]&&CIV_NAME[b]&&a!==b)setCivs(a,b);else setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
 function companies(pool){
- const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.type!=='treb').sort((a,b)=>a.id-b.id),used=new Set();
+ const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'&&!isEngine(u)).sort((a,b)=>a.id-b.id),used=new Set();
  for(const a of mil){if(used.has(a))continue;const g=[a];used.add(a);
   for(const b of mil)if(!used.has(b)&&b.team===a.team&&g.some(m=>dist2(m.x,m.y,b.x,b.y)<6.25)){g.push(b);used.add(b)}
   out.push(g)}
@@ -3335,6 +3339,7 @@ function drawTreb(u,sx,sy){
    by u.face, each with its crew in team-colour tunics (part of the unit: they push, crank and load, and die with it).
    Ram: a covered ram, hide roof, the log on chains swung by the men inside. Mangonel: one arm in a rope skein, thrown up against the padded
    crossbar and winched back. Springald: a two-spring bolt thrower on a turntable cart; it swivels toward its target and recoils. */
+const HP_ENGINE=52;   /* a baked engine's bar sits above the ram's roof and the mangonel's posts */
 const ENG_C={INK:'#1b140d',W1:'#8d653a',W2:'#5d4122',WH:'#bb9360',IRON:'#5b626c',HIDE:'#94704c',HIDE2:'#6e5034',ROPE:'#cdb98d',SKIN:'#e2b38a',JACK:'#6b4a2c'};
 function engBeam(x1,y1,x2,y2,w,col){const C=ENG_C;
  ctx.strokeStyle=C.INK;ctx.lineWidth=w+1.6;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -3452,6 +3457,10 @@ function drawUnit(u){
     frames have decoded the procedural figure below stands in. */
  if(u.type==='treb'){drawTreb(u,sx,sy);return}
  if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
+ if(isEngine(u)){const de=dirSprite(u);   /* a baked engine with its crew; its bar sits above the roof / the posts */
+  if(de){drawDirFrame(de,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
+   if(showHP(u))drawBar(sx,sy-HP_ENGINE,22,u.hp/u.maxhp);return}
+  drawEngine(u,sx,sy);return}
  const ds=dirSprite(u);
  if(ds){
   drawDirFrame(ds,sx,sy,u.big||1);
