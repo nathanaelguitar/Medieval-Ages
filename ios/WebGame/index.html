@@ -1341,7 +1341,8 @@ function damage(t,amt,fromTeam,src){
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
-  if(DESK&&time>noteToastT&&(Math.abs(sx-camX)>cw/(2*zoom)||Math.abs(sy-camY)>ch/(2*zoom))){noteToastT=time+20;toast('Under attack! Press Space to look')}}
+  if(DESK&&time>noteToastT&&(Math.abs(sx-camX)>cw/(2*zoom)||Math.abs(sy-camY)>ch/(2*zoom))){noteToastT=time+20;toast('Under attack! Press Space to look')}
+  attackHorn(nx,ny)}
  if((t.team===0&&fromTeam===1)||(t.team===1&&fromTeam===0))lastFight=time;
  bleed(t,amt);
  /* floating damage numbers, but only for fights the player is part of, and throttled so a
@@ -2527,6 +2528,17 @@ function goTC(){const l=buildings.filter(b=>b.team===0&&b.type==='tc'&&!b.dead);
 /* Last notification (Space, or Home as in AoE2): where you were last attacked, while it is fresh;
    otherwise Space looks at the selection as before. */
 let lastNote=null,noteToastT=-99;
+/* The under-attack trumpet (user, 2026-10-19: "a trumpet when getting attacked, like AoE does"): a short brass alarm
+   (sfx bank attack_horn, Stable Audio 3 via ~/sfx/sfx_alarm.py; the synth 'horn' if the bank lacks it) when an enemy
+   hits one of your units or buildings. Once per fight, as in AoE2: again after 25 s, or after 8 s for an attack more
+   than 10 tiles from the last one. Never in the first 3 s of a match. */
+let hornT=-99,hornX=-99,hornY=-99;
+function attackHorn(x,y){
+ if(time<3)return;
+ const far=(x-hornX)**2+(y-hornY)**2>100;
+ if(time-hornT<(far?8:25))return;
+ hornT=time;hornX=x;hornY=y;
+ if(!playS('attack_horn',1,0.15))sfx('horn')}
 function goNote(){if(lastNote&&time-lastNote.t<45){const[sx,sy]=w2s(lastNote.x,lastNote.y);camX=sx;camY=sy;clampCam();followMute=1.5;ping(lastNote.x,lastNote.y,'#ff8a7a');return}
  centreOn(selection.length?selection:sheepSel.length?sheepSel:[homeTC()])}
 /* Delete (Mac: delete) removes your selected unit or building through the normal death or collapse,
