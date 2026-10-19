@@ -58,11 +58,11 @@ CREW = {
             ("ram", {"idle": (-0.42, 0.30, 0)}), ("ram", {"idle": (0.42, 0.30, 0)})],
     "mangonel": [("crank", {"idle": (-0.55, 1.22, 0), "walk": (-0.5, 1.25, 0), "attack": (-0.42, 1.2, 0)}),
                  ("crank", {"idle": (0.55, 1.22, 0), "walk": (0.5, 1.25, 0), "attack": (0.42, 1.2, 0)}),
-                 ("load", {"idle": (1.75, 0.45, 70), "walk": (-0.55, -1.75, 0), "attack": (1.7, 0.55, 90)}),
-                 ("load", {"idle": (-1.75, 0.45, -70), "walk": (0.55, -1.75, 0), "attack": (-1.7, 0.2, -90)})],
+                 ("load", {"idle": (1.12, 0.45, 70), "walk": (-0.5, -1.42, 0), "attack": (1.08, 0.55, 90)}),
+                 ("load", {"idle": (-1.12, 0.45, -70), "walk": (0.5, -1.42, 0), "attack": (-1.08, 0.2, -90)})],
     "springald": [("crank", {"idle": (0.0, 1.3, 0), "walk": (0.0, 1.3, 0), "attack": (0.0, 1.25, 0)}),
-                  ("load", {"idle": (1.7, 0.2, 80), "walk": (-0.55, -1.8, 0), "attack": (1.65, -0.25, 90)}),
-                  ("crank", {"idle": (-1.6, 0.75, -60), "walk": (0.55, -1.8, 0), "attack": (-1.55, 0.65, -70)})],
+                  ("load", {"idle": (1.7, 0.2, 80), "walk": (-0.45, -1.4, 0), "attack": (1.65, -0.25, 90)}),
+                  ("crank", {"idle": (-1.6, 0.75, -60), "walk": (0.45, -1.4, 0), "attack": (-1.55, 0.65, -70)})],
 }
 
 
@@ -197,8 +197,20 @@ def find_parts(engine, V):
             sl = col & (y >= b0) & (y < b1) & (z > 0.3 * H)
             tops.append(float(z[sl].max()) if sl.any() else None)
         # the beam runs where the top rises steadily; start at the first slice whose top is above 0.4 H
-        idx = [i for i, t in enumerate(tops) if t is not None and t > 0.4 * H]
-        i0, i1 = idx[0], idx[-1]
+        # the beam: the longest run of slices whose top edge changes smoothly (the posts in front and the windlass behind
+        # break it with a jump)
+        runs, cur = [], []
+        for i, t in enumerate(tops):
+            if t is not None and t > 0.4 * H and (not cur or abs(t - tops[cur[-1]]) < 0.05 * H):
+                cur.append(i)
+            else:
+                if cur:
+                    runs.append(cur)
+                cur = [i] if (t is not None and t > 0.4 * H) else []
+        if cur:
+            runs.append(cur)
+        run = max(runs, key=len)
+        i0, i1 = run[0], run[-1]
         armsel = np.zeros(len(V), bool)
         depth = 0.055 * L
         for i in range(i0, i1 + 1):
@@ -356,6 +368,18 @@ def main():
         if n:
             print(f"   {part}: {n} verts" + (f", pivot {tuple(round(v, 2) for v in info['pivot_' + part])}"
                                             if "pivot_" + part in info else ""))
+
+    # ---- cut the parts free: a face with corners in two parts would stretch into a fin as they move apart
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    cut = [f for f in bm.faces if len({lab[v.index] for v in f.verts}) > 1]
+    bmesh.ops.delete(bm, geom=cut, context="FACES_ONLY")
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+    print(f"   cut {len(cut)} faces along the part seams")
 
     # ---- armature
     arm_d = bpy.data.armatures.new("Source")
