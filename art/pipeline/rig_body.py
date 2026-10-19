@@ -1299,7 +1299,13 @@ def main():
             obj = build_prop(kind, pname, float(d["size"]) if "size" in d else None, opts=d)
         obj.name = pname
         if any(m and m.name.endswith("_team") for m in obj.data.materials):
-            obj["team_rgb"] = json.dumps(TEAM_RGB)
+            # teamk= darkens the team cloth on a large flat face (the man-at-arms' kite shield read as a flat
+            # bright slab beside the TRELLIS surcoat at the same colour)
+            k = float(d.get("teamk", 1.0))
+            obj["team_rgb"] = json.dumps({t: [c * k for c in v] for t, v in TEAM_RGB.items()})
+        if d.get("smooth") == "1":
+            for poly in obj.data.polygons:
+                poly.use_smooth = True
         if "clips" in d:
             obj["clips"] = ",".join(d["clips"].split("|"))
         # pose at the placement frame

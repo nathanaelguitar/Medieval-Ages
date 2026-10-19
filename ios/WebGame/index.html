@@ -615,10 +615,10 @@ const CIV_NAME={sco:'Scotland',eng:'England',fra:'Franceis'};
    and rate, crossbow = punch. England overrides all of it. */
 CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],archerHp:[0,5],
  /* Men-at-arms become Two-Handed Swordsmen at the Castle Age, every civ, automatically (user, 2026-10-19): harder hitting and a bit
-    slower, still the pike counter (BONUS swords.pike x1.5 is keyed on the type) and still shot down by archers (x3): atk 9 -> 14,
-    swing 1.0 -> 1.3 s (9 -> 10.8 dps, 16.2 vs pikes), HP 95 -> 105 (still 4 crossbow bolts, 6 longbow arrows: archers x3), speed 2.1 -> 1.95. A third age value goes here for the Imperial
+    slower, still the pike counter (BONUS swords.pike x1.5 is keyed on the type) and still shot down by archers (x3): atk 9 -> 13,
+    swing 1.0 -> 1.3 s (9 -> 10 dps, 15 vs pikes; 5 blows to kill an archer, as the man-at-arms needs 7), HP 95 -> 105 (still 4 crossbow bolts, 6 longbow arrows: archers x3), speed 2.1 -> 1.9. 5v5 duels (10 each): beats pikes 10/10, loses to longbows and crossbows 10/10 (atk 14 + speed 1.95 won 2/6 against crossbows). A third age value goes here for the Imperial
     Doppelsoldner (TODO, not yet). The campaign keeps its men-at-arms (swLine): 1297-1314, and its heroes carry their own stats. */
- swordsName:['Man-at-Arms','Two-Handed Swordsman'],swordsAtk:[0,5],swordsCdr:[0,0.3],swordsHp:[0,10],swordsSpd:[0,-0.15]};
+ swordsName:['Man-at-Arms','Two-Handed Swordsman'],swordsAtk:[0,4],swordsCdr:[0,0.3],swordsHp:[0,10],swordsSpd:[0,-0.2]};
 function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
 /* the man-at-arms line by age (CIV._all swords*); campaign missions keep plain men-at-arms */
 function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
