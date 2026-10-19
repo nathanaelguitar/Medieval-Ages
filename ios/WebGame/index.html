@@ -565,11 +565,12 @@ const DEFS={
     charge: the first blow after riding 2+ tiles adds +14 once, then 20 s to recharge (damage(), u.runD, CHARGE_CD). A mail knight (user, 2026-10-17); in an Imperial Age (IV)
     knights would upgrade to Chevaliers, named by age the way CIV/uname make England's archers Longbowmen (a knightName:[...]
     row), with their own sprite set (e.g. chevalier_<team>_...) picked in dirSet(); the Franks' top tier would be the Gendarme. Looks by century: knight 12th, chevalier 13th, gendarme 14th (docs/CASTLE_AGE.md). */
- mxbow:{name:'Mounted Crossbowman',hp:70,atk:9,rng:4,cdr:2.0,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true},   /* every civ but England
+ mxbow:{name:'Mounted Crossbowman',hp:70,atk:9,rng:4,cdr:2.0,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* every civ but England
     (CIV mshoot), Castle Age, the Stable (docs/CASTLE_AGE.md "Light cavalry"): the crossbow's punch (9, x3 vs men-at-arms as an archer's) and its
-    2.0 s span, range 5 in the Castle Age (base 4, +1 an age in urng()), shot from the saddle, so no delay before the first bolt and he can shoot, ride off while he spans and turn again (kite).
-    Archers on horses: they beat infantry; hobelars (x2) and knights run them down (3.8 and 3.4 vs 3.2); a pike hits a horseman x2, and braced
-    pikes take a mounted shot at x0.35 like any mounted blow. Its own set (manifest_mxbow.js, run_mounted_v1.sh): the hobelar's garron, a rider in
+    2.0 s span, range 5 in the Castle Age (base 4, +1 an age in urng()), shot from the saddle, so no delay before the first bolt; while he spans he
+    rides away from foot closing within `kite` tiles (combat()) and turns to shoot again.
+    Archers on horses: they beat infantry; hobelars (x2) and knights run them down (4.3 and 3.4 vs 3.2); braced pikes take his saddle shots at
+    x0.35 like any mounted blow. Its own set (manifest_mxbow.js, run_mounted_v1.sh): the hobelar's garron, a rider in
     a kettle hat, mail coif and dark padded jack with a team tabard, the foot crossbowman's shoot-and-span clip on the saddle. */
  mlong:{name:'Mounted Longbowman',hp:60,atk:6,rng:6.5,cdr:1.5,spd:3.2,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,dismount:0.8,remount:0.6},   /* England
     only (CIV mshoot), Castle Age, the Stable: a longbowman who rides to the fight and DISMOUNTS TO SHOOT, as English mounted archers did. In range
@@ -651,8 +652,8 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||DEFS[
    Applied in damage() before the brace check. The key `bld` stands for any building (the siege engines' rows).
    Siege (docs/CASTLE_AGE.md): the ram x10 vs buildings, the springald's bolt x0.2 vs buildings. */
 const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2},mangonel:{ram:1.5}};   /* the mangonel is good against buildings (bld 2.5) and rams (user, 2026-10-19) */
-/* Mounted shooters are archers on horses: the archer's bonus against infantry; hobelars run them down (x2) and a pike's thrust takes a horse (x2). */
-Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2}});Object.assign(BONUS.pike,{mxbow:2,mlong:2});
+/* Mounted shooters are archers on horses: the archer's bonus against infantry; hobelars run them down (x2). */
+Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2}});
 /* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
 const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
 /* foot soldiers that can ride in a ram (user, 2026-10-18): men-at-arms, pikemen, archers; not cavalry, not villagers */
@@ -1504,6 +1505,10 @@ function combat(u,t,dt){
  /* Anything within reach of a target counts as engaged, whether or not this frame lands a blow:
     the stance should hold through the whole exchange, not blink on each swing. */
  if(d<=urng(u)+1.6){u.engaged=time;u.foe=t}
+ /* The Mounted Crossbowman spans on the move: while he reloads, a foot soldier or a pikeman closing on him is ridden away from
+    (DEFS.mxbow.kite tiles), and he turns to shoot again when the bolt is laid. Never on a held post (campaign) or against horsemen. */
+ if(def.kite&&u.cd>0.25&&t.kind==='unit'&&d<def.kite&&!DEFS[t.type].ranged&&!DEFS[t.type].mounted&&!isEngine(t)&&!u.hold){
+  u.engaged=time;u.foe=t;u.path=null;stepMove(u,u.x-(c[0]-u.x)/Math.max(d,0.01)*3,u.y-(c[1]-u.y)/Math.max(d,0.01)*3,dt);return}
  if(d<=urng(u)+0.12){
   u.path=null;
   if(def.dismount){u.remT=0;if(!u.dism){u.dism=true;u.disHd=u.hd;u.cd=Math.max(u.cd,def.dismount)}}   /* the Mounted Longbowman gets down to shoot */

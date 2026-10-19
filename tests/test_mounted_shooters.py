@@ -91,7 +91,7 @@ def fight_setup(page, uid, foe_type="swords", dist=4.0, n=1):
       }
       u.x = x0; u.y = y0; u.path = null; u.order = {type: 'idle'};
       const foes = [];
-      for (let k = 0; k < n; k++) { const f = mkUnit(1, ft, x0 + dist, y0 + dist * 0.15 + k * 0.6); f.hold = true; f.cd = 1e9; f.order = {type: 'idle'}; units.push(f); foes.push(f.id); }
+      for (let k = 0; k < n; k++) { const f = mkUnit(1, ft, x0 + dist, y0 + dist * 0.15 + k * 0.6); f.hold = true; f.cd = 1e9; f.order = {type: 'idle'}; foes.push(f.id); }
       u.order = {type: 'attack', target: units.find(f => f.id === foes[0])}; u.path = null; u.nT = 0;
       return {x: x0, y: y0, foes};
     })""", [uid, foe_type, dist, n])
