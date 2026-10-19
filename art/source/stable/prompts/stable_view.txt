@@ -1,0 +1,10 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `stable_view.png`. Square 1024x1024.
+
+The attached image is a building (a barracks) from the same medieval strategy game, cut out on transparency. Make a NEW building for that game in exactly the same style, scale, camera and materials: a STABLE of the late 13th century (England and Scotland, about 1300).
+
+The stable: a long, low timber-framed building on a low rubble-stone plinth, oak frame with wattle-and-daub panels, a steep THATCHED roof (straw thatch, weathered), wide plank doors at one end; along its front-right long side, a row of open half-door STALL BAYS with a brown HORSE'S HEAD looking out over one stall door; in front of it a wooden HITCHING RAIL with one saddled bay horse tied to it, a stone water trough, a few hay bales and a hay rack; a small plain SOLID ROYAL BLUE pennon flying from a pole on the roof ridge (the team colour, no emblem). Historically plausible, used and weathered, a little mud and straw on the ground.
+
+Camera and framing (match the attached image): corner-on (the building's diagonal pointing at the camera, 45 degrees yaw), elevated camera about 30-35 degrees above the horizon, orthographic-looking with minimal perspective. The stable stands on a flat square patch of packed brown earth that is exactly its footprint, seen as a diamond, and the whole stable, the horse, the rail and the whole earth diamond fit inside the image with a margin. Plain flat light-grey studio background around it, soft even daylight from the upper left, photoreal pre-rendered 3D game-asset style like the attached building.
+
+NO text, NO letters, NO watermark, no people, no other buildings, no trees. The pennon is the ONLY blue thing.
+When done, save the file in the current working directory and print the file path.

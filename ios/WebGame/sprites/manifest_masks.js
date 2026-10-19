@@ -8490,6 +8490,25 @@ window.PE_TEAM_MASKS = Object.assign(window.PE_TEAM_MASKS || {}, {
    "red": "#af5e89"
   }
  },
+ "med_stable": {
+  "bb": [
+   143,
+   77,
+   51,
+   23,
+   0
+  ],
+  "file": "masks/med_stable.png",
+  "fit_rms": {
+   "red": 1.2
+  },
+  "lift": {
+   "red": "#200000"
+  },
+  "tint": {
+   "red": "#c3568c"
+  }
+ },
  "pike": {
   "base": "blue",
   "clips": {
