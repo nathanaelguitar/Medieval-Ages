@@ -1,0 +1,4 @@
+
+VIEW: RIGHT SIDE PROFILE: a TRUE side profile (90 degrees, not three-quarter), the man faces toward the RIGHT edge of the image, exactly like the pose reference. Because he faces right, we see HIS RIGHT SIDE (the case on his right hip is near the camera); the sword on his left hip is on the far side, mostly hidden. The arms hang slightly out from the body as in the pose reference.
+Save as exactly: lb_blue_apose_right.png
+When done, print the file path.

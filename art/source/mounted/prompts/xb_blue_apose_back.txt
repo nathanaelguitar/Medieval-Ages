@@ -1,0 +1,4 @@
+
+VIEW: BACK, the man faces directly away from the camera (we see his back, the back of the hat and the back of the coloured cloth; the sword on his LEFT hip is now on the LEFT side of the image).
+Save as exactly: xb_blue_apose_back.png
+When done, print the file path.

@@ -1,0 +1,2 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the FRONT VIEW of this exact man (match his face, helmet, mail, padded coat, tabard or surcoat, belt, sword, case or quiver, gloves, hose and boots exactly; same proportions, same size in frame, same render). The SECOND is a POSE reference from another character, showing the camera direction for this view (use only its orientation; ignore its clothing and colours).

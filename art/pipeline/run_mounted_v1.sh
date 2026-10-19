@@ -19,6 +19,9 @@
 #   rig_knight.py puts each rider on the pony; bake_sprites.py bakes mxbow, mlong and pony (blue + red: make_team_masks.py
 #   needs the red pair; only blue ships, red is pruned to runtime-tint masks).
 #   cd ~/medieval && bash art/source/mounted/gen_all.sh                    # Codex views (+ red_views.py)
+# v1 as shipped (2026-10-19) was textured from the FRONT views only (VIEWS=front: TRELLIS.2 fills in the sides and back): Codex
+# hung on the Spark after the two fronts. With all four views in gen/, re-run the whole thing without VIEWS for a better back.
+#   cd ~/medieval && VIEWS=front bash art/pipeline/run_mounted_v1.sh
 #   cd ~/medieval && bash art/pipeline/run_mounted_v1.sh 2>&1 | tee art/out/mounted_v1/run.log
 #   STAGES=riderrig,combine bash art/pipeline/run_mounted_v1.sh          # iterate on the clips (diag filmstrips)
 # Every GPU / Blender run takes the shared lock (~/fasth3_promo.lock) and runs niced.
