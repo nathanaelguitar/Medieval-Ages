@@ -36,7 +36,7 @@ LINES_ES = {
     "l9": "Londres, mil trescientos cinco. Acusado de traición, responde que nunca juró lealtad a Eduardo.",
     "l10": "Lo ejecutan ese mismo día.",
     "l11": "Nueve años después, Roberto Bruce vence en Bannockburn.",
-    "l12": "Próximamente: guía a Wallace en el puente de Stirling.",
+    "l12": "Ahora te toca a ti: guía a Wallace en el puente de Stirling.",   # was "Próximamente: ..." (the campaign is live on the site since 2026-10-18)
 }
 # names as a Latin American narrator says them (Spanish "ll" would make Wallace "Wayas"; Moray is said "Murray")
 NAMES = [("Wallace", "Uálas"), ("sheriff", "chérif"), ("Andrew Moray", "Ándru Múrei"), ("Stirling", "Stírling"),
@@ -63,10 +63,11 @@ REFS = os.environ.get("ES_REFS", "grave").split(",")             # the EN narrat
 GRID = [(0.6, 0.3, 0.7), (0.5, 0.3, 0.7)]                        # (exaggeration, cfg_weight, temperature): the probe's cleanest
 HOOK_GRID = [(1.4, 0.3, 0.8), (1.7, 0.3, 0.8), (1.2, 0.3, 0.8)]
 FINISH = {"l1": 0.30, "l2": 0.30, "l3": 0.35, "l4": 0.30, "l6": 0.30, "l8": 0.30, "l9": 0.30, "l12": 0.25}
-GAP_AT = {"l1": 4 / 12, "l2": 4 / 6, "l3": 10 / 16, "l4": 9 / 15, "l6": 4 / 9, "l8": 4 / 13, "l9": 4 / 15, "l12": 1 / 9}
+GAP_AT = {"l1": 4 / 12, "l2": 4 / 6, "l3": 10 / 16, "l4": 9 / 15, "l6": 4 / 9, "l8": 4 / 13, "l9": 4 / 15, "l12": 5 / 12}
 # manual picks after listening-by-proxy: (ref, take, finish?)  l0: the shouted reference gives the cry (Whisper hears
 # "¡Ha llegado Wallace!", f0 276, clean IPA); l11: after the speed-up large-v3 heard t2 as "Bannockville", t4 is clean
-PIN = {"l0": ("shout", 3, False), "l11": ("grave", 4, True)}
+PIN = {"l0": ("shout", 3, False), "l11": ("grave", 4, True),
+       "l12": ("grave", 1, True)}   # l12 (the live-campaign line): the top-ranked t2 drops the "a" ("guía Wallace"), t3 trails a syllable
 TEMPO = 1.05      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
 
 

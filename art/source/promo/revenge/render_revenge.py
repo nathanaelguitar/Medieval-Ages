@@ -11,17 +11,29 @@
 4. Upload copy <= 9.5 MB (2-pass H.264 High, AAC 128k) and a tail report (clicks, last 300 ms level).
    The 1 fps contact sheet is made on the Mac (sheets.py needs its Arial).
 
-Usage: render_revenge.py [--params JSON] [--no-upload]
-Outputs: art/out/promo/revenge/medieval_ages_revenge_9x16.mp4, upload/…, work/bed.wav, work/edl.json
+Usage: render_revenge.py [--params JSON] [--suffix _v2] [--no-upload]
+  params as make_edl_revenge.build(): {"lang": "es"} for the Spanish cut, {"card": "soon"} for the first cut's end
+  card (the default is the v2 call to action with medieval-ages.pages.dev), {"vo_off": {...}} to re-place lines.
+Outputs: art/out/promo/revenge/medieval_ages_revenge_9x16<suffix>.mp4, upload/…, work/bed.wav, work/edl.json;
+         ES: art/out/promo/revenge/es/medieval_ages_revenge_es_9x16<suffix>.mp4, es/upload/, es/work/
+         (es/.seg_cache is a symlink to ../.seg_cache: segments are keyed on their content)
 """
 import argparse, json, os, re, subprocess, sys
 import numpy as np, soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__)); PROMO = os.path.dirname(HERE)
-OUTD = os.path.normpath(os.path.join(HERE, "../../../out/promo/revenge"))
-WORK = os.path.join(OUTD, "work"); os.makedirs(WORK, exist_ok=True); os.makedirs(os.path.join(OUTD, "upload"), exist_ok=True)
-MASTER = os.path.join(OUTD, "medieval_ages_revenge_9x16.mp4")
-DB_FILE = os.path.join(HERE, "bed_db.json")
+OUTD0 = os.path.normpath(os.path.join(HERE, "../../../out/promo/revenge"))
+OUTD, WORK, MASTER, DB_FILE = OUTD0, os.path.join(OUTD0, "work"), os.path.join(OUTD0, "medieval_ages_revenge_9x16.mp4"), os.path.join(HERE, "bed_db.json")
+
+def set_out(lang, suffix):
+    global OUTD, WORK, MASTER, DB_FILE
+    OUTD = OUTD0 if lang == "en" else os.path.join(OUTD0, lang)
+    WORK = os.path.join(OUTD, "work"); os.makedirs(WORK, exist_ok=True); os.makedirs(os.path.join(OUTD, "upload"), exist_ok=True)
+    if lang != "en" and not os.path.exists(os.path.join(OUTD, ".seg_cache")):
+        os.symlink(os.path.join(OUTD0, ".seg_cache"), os.path.join(OUTD, ".seg_cache"))
+    tag = "revenge" if lang == "en" else f"revenge_{lang}"
+    MASTER = os.path.join(OUTD, f"medieval_ages_{tag}_9x16{suffix}.mp4")
+    DB_FILE = os.path.join(HERE, "bed_db.json" if lang == "en" else f"bed_db_{lang}.json")
 SR = 48000
 sys.path.insert(0, HERE)
 import make_edl_revenge as M
@@ -30,6 +42,7 @@ import make_edl_revenge as M
 SUBS = {"l1": (["sub_l1"], []), "l2": (["sub_l2a", "sub_l2b"], [2 / 7]), "l3": (["sub_l3"], []), "l4a": (["sub_l4a"], []),
         "l4b": (["sub_l4b"], []), "l5": (["sub_l5a", "sub_l5b", "sub_l5c"], [4 / 8, 6 / 8]), "l6": (["sub_l6"], []),
         "l7": (["sub_l7a", "sub_l7b"], [2 / 4])}
+SUBS_LANG = {"es": dict(SUBS, l5=(["sub_l5a", "sub_l5b", "sub_l5c"], [8 / 14, 11 / 14]))}   # "Veinte inviernos entrené. | Construí. | Esperé.": by syllables (by words, 3/5 landed on the stop inside "con-struí")
 VO_DB = -1.0       # VO level in the bed (files are -3 dBFS peak)
 MUSIC_REL = -3.0   # music under the VO, before ducking (the score is -16 LUFS, the VO peaks at -4 dBFS)
 
@@ -152,11 +165,15 @@ def upload(src, dst, target=9.3e6):
     return os.path.getsize(dst), vb
 
 def main():
+    global SUBS
     ap = argparse.ArgumentParser(); ap.add_argument("--params", default="{}"); ap.add_argument("--no-upload", action="store_true")
+    ap.add_argument("--suffix", default="")
     a = ap.parse_args()
-    e = M.build(json.loads(a.params))
+    params = json.loads(a.params); lang = params.get("lang", "en")
+    set_out(lang, a.suffix); SUBS = SUBS_LANG.get(lang, SUBS)
+    e = M.build(params)
     db = json.load(open(DB_FILE)) if os.path.exists(DB_FILE) else {"bed": 0.0}
-    edl_path = os.path.join(HERE, "edl_revenge.json")
+    edl_path = os.path.join(HERE, "edl_revenge.json" if lang == "en" else f"edl_revenge_{lang}.json")
     for attempt in range(4):
         bed, subs, spans = build_bed(e, db["bed"])
         cfg = {"amb_db": -17, "crf": 18,

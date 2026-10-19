@@ -174,7 +174,7 @@
    "title": {
     "bg": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text/title_bg.jpg",
     "text": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text/title_text.png",
-    "soon": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text/title_soon.png",
+    "soon": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text/title_cta.png",
     "dur": 6.117,
     "text_at": 0.5,
     "soon_at": 1.3

@@ -127,7 +127,7 @@
    "title": {
     "bg": "../text/revenge/end_bg.jpg",
     "text": "../text/revenge/end_text.png",
-    "soon": "../text/revenge/end_soon.png",
+    "soon": "../text/revenge/end_cta.png",
     "dur": 7.25,
     "text_at": 0.5,
     "soon_at": 1.4

@@ -161,3 +161,13 @@ Probed before writing a line (`probe_es.py`, `phones_es.py`; ~/voice/out_es_prob
 - Choice: the EN narrator's own voice (grave reference) speaking Spanish, so both cuts have the same narrator;
   the es-419 `em_alex` seed is the fallback reference. Each line: 4 takes per reference, ranked on the large-v3
   match, zero [θ] and zero English-accent phones, then pitch and pace (`make_vo_wallace_es.py`).
+
+## ES v2 (2026-10-18): new site, campaign live
+
+The site moved to medieval-ages.pages.dev (the end card's CTA now says so; github.io only redirects), and the
+full game, campaign included, is now playable there. The Spanish cut was re-rendered as
+`es/medieval_ages_wallace_es_9x16_v2.mp4` (`render_wallace.py es --suffix _v2`) with only these changes: the CTA
+URL; the end-card tagline "Ya disponible en tu navegador: / la campaña de Stirling Bridge." (was "Próximamente:");
+and l12, "Ahora te toca a ti: guía a Wallace en el puente de Stirling." (was "Próximamente: guía a Wallace en el
+puente de Stirling.", new take pinned in make_vo_wallace_es.py) with its subtitle. Every other line, shot and
+caption is unchanged. The English cut was already posted and is untouched.

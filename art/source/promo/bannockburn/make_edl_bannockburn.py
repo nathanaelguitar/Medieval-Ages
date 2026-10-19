@@ -13,8 +13,13 @@ to true silence. The bed ducks under every VO line. The hook (the viewer's comme
 FastH3's own audio is muted on every take (revenge lesson: it invents voices); the scene sound is the
 reused SFX masters (sfx/; never arrow_flesh) plus an ffmpeg-made axe whoosh.
 
-Usage: make_edl_bannockburn.py   -> edl_bannockburn.json, out/promo/bannockburn/work/{bed.wav,black.mp4,start.mp4}
-Render: render_bannockburn.py
+Usage: make_edl_bannockburn.py [es]   -> edl_bannockburn[_es].json, out/promo/bannockburn/[es/]work/{bed.wav,black.mp4,start.mp4}
+Render: render_bannockburn.py [es]
+
+The Spanish cut (lang "es", as the Wallace short): same pictures, re-timed on the Spanish narration (vox_es/pick), Spanish
+text (text_es/), breaths x0.85 (the Spanish lines are longer). The split hints below are seconds into the EN takes; for
+Spanish they are taken from ES_HINTS (measured on the picked takes with Whisper word times) or else scaled by the
+take-length ratio.
 """
 import json, math, os, re, subprocess
 
@@ -57,9 +62,32 @@ SUBS = {"l2": (["l2"], []), "l3": (["l3"], []), "l4": (["l4a", "l4b"], [3.5]), "
         "l6": (["l6a", "l6b"], [1.0]), "l7": (["l7a", "l7b"], [2.7]), "l8": (["l8a", "l8b"], [1.4]),
         "l9": (["l9a", "l9b"], [1.1]), "l10": (["l10"], []), "l11": (["l11"], []), "l12": (["l12a", "l12b"], [0.93])}
 
+LANG = "en"
+VOX_EN = VOX
+# line -> [seconds into the ES take], measured on the picked takes (vox_es/pick, Whisper large-v3 word times and the
+# silencedetect gaps): the caption splits, and l3's cut to the king, on "...dos, | tal vez tres veces" (the Spanish line
+# names Bruce only at its end, too late for the host shot to hold)
+ES_HINTS = {"l3": [1.5], "l4": [3.73], "l5": [1.77], "l6": [0.95], "l7": [2.74], "l8": [1.88], "l9": [1.06], "l12": [1.02]}
+ES_HIT = 3.54          # l6 "...Sus lanceros | atacaron": no pause before the word, so its onset is given directly
+
+def set_lang(lang):
+    """Point the module at one language's narration, text and work folder (EN is the default and unchanged)."""
+    global LANG, VOX, TXT, WORK
+    LANG = lang
+    if lang == "es":
+        VOX = os.path.join(OUTD, "vox_es/pick") + "/"; TXT = os.path.join(HERE, "text_es") + "/"
+        WORK = os.path.join(OUTD, "es", "work"); os.makedirs(WORK, exist_ok=True)
+
+def H(line, sec, i=0):
+    """A split hint given in seconds into the EN take, for the current language."""
+    if LANG == "en": return sec
+    if line in ES_HINTS and i < len(ES_HINTS[line]): return ES_HINTS[line][i]
+    return sec / dur_of(VOX_EN + line + ".wav") * dur_of(VOX + line + ".wav")
+
 def timeline():
     V, t = {}, 0.0
     for ln, breath in ORDER:
+        if LANG == "es" and ln not in ("l1", "l6"): breath *= 0.85     # the Spanish lines are longer: shorter breaths
         d = dur_of(VOX + ln + ".wav")
         at = (breath if ln == "l1" else t + breath)
         V[ln] = {"at": round(at, 3), "dur": d, "end": at + d}
@@ -117,10 +145,11 @@ def make_start(switch):
                     "-c:v", "libx264", "-crf", "12", "-t", "6", p], check=True)
     return p
 
-def build(music_db=0.0):
+def build(music_db=0.0, lang="en"):
+    set_lang(lang)
     V = timeline()
-    sp = {ln: [V[ln]["at"] + split(ln, h) for h in SUBS[ln][1]] for ln in SUBS}     # absolute split times
-    hit_t = V["l6"]["at"] + split("l6", 3.13) + 0.02          # "...spearmen | attacked": the march's hit lands on the word
+    sp = {ln: [V[ln]["at"] + split(ln, H(ln, h, i)) for i, h in enumerate(SUBS[ln][1])] for ln in SUBS}     # absolute split times
+    hit_t = V["l6"]["at"] + (ES_HIT if LANG == "es" else split("l6", 3.13)) + 0.02          # "...spearmen | attacked": the march's hit lands on the word
     M0 = hit_t - HIT                                          # timeline time of the track's 0
     def kt(k): return hit_t + k * B
     def snap(x): return kt(round((x - hit_t) / B))
@@ -133,7 +162,7 @@ def build(music_db=0.0):
     end_black = end_axe + 0.5
     EDIT = [
         (g("e_castle", 0.0, z0=1.0, z1=1.04),                 V["l2"]["at"] - 0.2),
-        (g("e_host", 0.1, speed=0.85),                                   V["l3"]["at"] + 1.35),          # cut to the king on "Bruce's"
+        (g("e_host", 0.1, speed=0.85),                                   V["l3"]["at"] + H("l3", 1.35)),          # cut to the king on "Bruce's"
         (g("s_bruce", 0.0, speed=0.75),                        end_bruce),
         (g("e_bohun", "land"),                                 end_bohun),
         (g("s_axe", "end"),                                    end_axe),
@@ -160,6 +189,9 @@ def build(music_db=0.0):
         if s["in"] == "end": s["in"] = round(max(0.0, have - 0.08 - d * spd), 3)              # the take's last moment on the cut
         if s["in"] == "land": s["in"] = round(max(0.0, min(have - 0.08 - d * spd, 1.0)), 3)
         s["dur"] = d
+        if s["in"] + d * spd > have - 0.04 and LANG != "en":     # the longer Spanish lines: slow a short take to fit (as Wallace)
+            s["speed"] = spd = round((have - 0.06 - s["in"]) / d, 3); print(f"  {names[-1]}: speed -> {spd}")
+            assert spd > 0.6, (names[-1], spd)
         assert s["in"] + d * spd <= have - 0.04, (s["src"], s["in"], d, have)
         shots.append(s); t = end
     starts = [0.0]
@@ -211,7 +243,7 @@ def build(music_db=0.0):
     cfg = {"amb_db": MUTE, "crf": 18,
            "music": {"path": bed_p, "start": 0, "db": music_db, "fade_in": 0.02, "fade_out": 0.05, "tail": 0.0},
            "shots": shots, "overlays": overlays, "sfx": sfx}
-    json.dump(cfg, open(os.path.join(HERE, "edl_bannockburn.json"), "w"), indent=1)
+    json.dump(cfg, open(os.path.join(HERE, "edl_bannockburn.json" if LANG == "en" else f"edl_bannockburn_{LANG}.json"), "w"), indent=1)
     tl = {"total": round(total, 3), "hit": round(hit_t, 3), "M0": round(M0, 3), "exit_k": exit_k, "end_card": round(t_end, 3),
           "vo": {k: (v["at"], round(v["end"], 3)) for k, v in V.items()}, "cuts": {k: (round(a, 3), round(b, 3)) for k, (a, b) in cut.items()},
           "subs": [(k, round(a, 3), round(b, 3)) for k, a, b in subs]}
@@ -244,4 +276,5 @@ def bed(total, M0, hit_t, x_t, t_end, spans, drop):
     return out
 
 if __name__ == "__main__":
-    build()
+    import sys
+    build(lang=sys.argv[1] if len(sys.argv) > 1 else "en")

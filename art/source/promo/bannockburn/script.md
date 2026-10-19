@@ -75,3 +75,32 @@ game's blue-and-gold side), a great helm, and a lance.
   - That Bruce wore the arms on his surcoat at Bannockburn is a common depiction, unsourced. He is shown that way, flagged as assumed.
   - Saltire: St Andrew on his cross appears on Scottish seals from about 1180 and on the Guardians' seal (1286), but the first order to wear a white saltire as a field sign is from 1385 (Wikipedia, Flag of Scotland). No saltire flags or shields are shown in 1314.
   - England: three gold lions on red were the royal arms from Richard I (1198), so Edward II's arms are correct.
+
+## Spanish cut (2026-10-18)
+
+Same pictures, re-timed on Spanish narration (the Wallace ES method: `make_vo_bannockburn_es.py`, Chatterbox
+Multilingual, the EN narrator's grave reference, seseo by spelling, Whisper large-v3 and the IPA check). Text:
+`make_text_bannockburn.py text_es <still> --lang es`. Edit: `make_edl_bannockburn.py es` (split hints in `ES_HINTS`,
+measured on the picked takes; the hit lands on "atacaron"). Render: `render_bannockburn.py es` ->
+`art/out/promo/bannockburn/es/`. Captions: `art/out/promo/bannockburn/es/captions.md`.
+
+| id  | Spanish (TTS, neutral Latin American) |
+|-----|----------------------------------------|
+| l1  | Bannockburn... mil trescientos catorce. |
+| l2  | Eduardo Segundo marchó al norte para socorrer el castillo de Stirling. |
+| l3  | Su ejército era dos, tal vez tres veces más grande que el de Bruce. |
+| l4  | Primer día. Henry de Bohun vio al rey escocés... y cargó. |
+| l5  | Bruce esquivó la lanza... y levantó el hacha. |
+| l6  | Segundo día. Los escoceses no esperaron. Sus lanceros atacaron. |
+| l7  | Muros de lanzas empujaron a los caballeros hacia el terreno pantanoso entre los arroyos. |
+| l8  | Los ingleses se desbandaron. Eduardo huyó del campo de batalla. |
+| l9  | La guerra siguió. En mil trescientos veintiocho, Inglaterra reconoció a Escocia como reino independiente. |
+| l10 | Así que sí... Inglaterra sí podía perder así. |
+| l11 | Y en el juego, ya puedes elegir tu bandera. |
+| l12 | ¿León azul... o tres leones? |
+
+Changes from the EN script: the banner picker is live on medieval-ages.pages.dev now, so l11 says "ya puedes
+elegir tu bandera" (not "next update"), and the end card carries the site CTA (JUEGA GRATIS EN TU NAVEGADOR /
+medieval-ages.pages.dev / Beta para iPhone en TestFlight) instead of FREE ON MOBILE · SOON. The hook names the
+chess Short ("UN COMENTARIO EN NUESTRO SHORT DE AJEDREZ"). The Spanish line names Bruce only at its end, so the
+cut to the king comes on "tal vez tres veces"; short takes are slowed to fit (never below 0.69x).

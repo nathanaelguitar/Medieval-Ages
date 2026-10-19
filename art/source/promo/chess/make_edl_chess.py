@@ -13,7 +13,10 @@ beat 0.53404 s). The bed is pre-rendered here as one WAV for the whole timeline:
   * it ducks under both spoken lines.
 Shots are measured in beats from k = 0, so every cut, click and impact is on the grid.
 
-Usage: make_edl_chess.py      -> edl_chess.json, out/promo/chess/work/bed.wav
+Usage: make_edl_chess.py [en|es] [soon|cta]  -> edl_chess[_es].json, out/promo/chess[/es]/work/bed.wav
+  en/es: the language of the text (text/ or text_es/) and the kings' lines (vox/ or vox_es/pick/); the pictures,
+  music and timing are the same. soon|cta: the end card's lower block, the first cut's FREE ON MOBILE · SOON
+  (title_soon.png) or the v2 call to action with medieval-ages.pages.dev (title_cta.png, the default).
 Render: render_chess.py
 """
 import json, os, subprocess
@@ -107,6 +110,19 @@ def sfx_list():
     add(SFXC + "cheer.wav", kt(53) + 0.4, -12)
     return S
 
+LANG = "en"
+VOICE_FILES = {"en": ("red_your_move.wav", "blue_checkmate.wav"), "es": ("pick/red.wav", "pick/blue.wav")}
+
+def set_lang(lang):
+    """Point TXT/VOX/WORK at the language's text, voices and work folder (EN: the original paths)."""
+    global LANG, TXT, VOX, WORK, VOICE
+    LANG = lang
+    TXT = os.path.join(HERE, "text" if lang == "en" else f"text_{lang}") + "/"
+    VOX = os.path.join(OUTD, "vox" if lang == "en" else f"vox_{lang}") + "/"
+    WORK = os.path.join(OUTD, "work" if lang == "en" else f"{lang}/work"); os.makedirs(WORK, exist_ok=True)
+    r, b = VOICE_FILES[lang]
+    VOICE = [(r, VOICE[0][1], VOICE[0][2]), (b, VOICE[1][1], VOICE[1][2])]
+
 def bed(total):
     """The music bed: march + splice into the ending, low-pass under the board, ducks, fade to silence."""
     out = os.path.join(WORK, "bed.wav")
@@ -128,7 +144,8 @@ def bed(total):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", MUSIC, "-filter_complex", fc, "-map", "[out]", "-c:a", "pcm_s24le", out], check=True)
     return out
 
-def build(music_db=0.0):
+def build(music_db=0.0, lang="en", card="cta"):
+    set_lang(lang)
     shots, overlays, t = [], [], 0.0
     for s, end in EDIT:
         s = dict(s); land = s.pop("land", None); d = round(end - t, 4)
@@ -142,7 +159,7 @@ def build(music_db=0.0):
         if s["grade"] == "game": overlays.append({"png": TXT + "tag_gameplay.png", "at": round(t, 3), "dur": round(d, 3), "fade": 0.08})
         shots.append(s); t = end
     total_cut = t
-    shots.append({"title": {"bg": TXT + "title_bg.jpg", "text": TXT + "title_text.png", "soon": TXT + "title_soon.png",
+    shots.append({"title": {"bg": TXT + "title_bg.jpg", "text": TXT + "title_text.png", "soon": TXT + ("title_soon.png" if card == "soon" else "title_cta.png"),
                             "dur": round(TITLE_DUR + TITLE_XF, 4), "text_at": 0.5, "soon_at": 1.3}, "xf": TITLE_XF, "xfk": "fadeblack"})
     total = total_cut - TITLE_XF + TITLE_DUR + TITLE_XF
     for png, a, d, f in CAPS: overlays.append({"png": TXT + png, "at": a, "dur": d, "fade": f})
@@ -152,9 +169,10 @@ def build(music_db=0.0):
     cfg = {"amb_db": -90, "crf": 18,
            "music": {"path": bed(total), "start": 0, "db": music_db, "fade_in": 0.02, "fade_out": 0.05, "tail": 0.0},
            "shots": shots, "overlays": overlays, "sfx": sfx}
-    json.dump(cfg, open(os.path.join(HERE, "edl_chess.json"), "w"), indent=1)
+    json.dump(cfg, open(os.path.join(HERE, "edl_chess.json" if lang == "en" else f"edl_chess_{lang}.json"), "w"), indent=1)
     print(f"cut {total_cut:.2f}s + end card -> {total:.2f}s, {len(shots) - 1} shots, {len(sfx)} sfx")
     return cfg
 
 if __name__ == "__main__":
-    build()
+    import sys
+    build(lang=sys.argv[1] if len(sys.argv) > 1 else "en", card=sys.argv[2] if len(sys.argv) > 2 else "cta")

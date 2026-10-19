@@ -1,0 +1,391 @@
+{
+ "amb_db": -90,
+ "crf": 18,
+ "music": {
+  "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/es/work/bed.wav",
+  "start": 0,
+  "db": 4.3,
+  "fade_in": 0.02,
+  "fade_out": 0.05,
+  "tail": 0.0
+ },
+ "shots": [
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_hall2.mp4",
+   "in": 0.0,
+   "grade": "default",
+   "dur": 2.7
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_red.mp4",
+   "in": 0.2,
+   "grade": "default",
+   "z0": 1.0,
+   "z1": 1.03,
+   "dur": 1.65
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_blue.mp4",
+   "in": 1.6,
+   "grade": "default",
+   "z0": 1.0,
+   "z1": 1.04,
+   "dur": 2.1
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_pawn.mp4",
+   "in": 0.473,
+   "grade": "default",
+   "dur": 1.027
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_shield.mp4",
+   "in": 0.2,
+   "grade": "default",
+   "dur": 2.6702
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_knight.mp4",
+   "in": 2.298,
+   "grade": "default",
+   "dur": 1.6021
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_cav.mp4",
+   "in": 1.6,
+   "grade": "default",
+   "dur": 3.2043
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_bishop.mp4",
+   "in": 3.732,
+   "grade": "default",
+   "dur": 1.0681
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_volley.mp4",
+   "in": 0.1,
+   "grade": "default",
+   "speed": 0.7,
+   "dur": 2.6702
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_capture.mp4",
+   "in": 1.332,
+   "grade": "default",
+   "dur": 1.0681
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_fall.mp4",
+   "in": 1.9,
+   "grade": "default",
+   "dur": 2.1362
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_rook.mp4",
+   "in": 0.002,
+   "grade": "default",
+   "dur": 1.0681
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_tower.mp4",
+   "in": 0.2,
+   "grade": "default",
+   "speed": 0.75,
+   "dur": 2.1362
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/clips/battle.mp4",
+   "in": 2.4,
+   "grade": "game",
+   "amb": -90,
+   "z0": 1.3,
+   "z1": 1.38,
+   "ay": 0.3,
+   "dur": 1.0681
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_pawn.mp4",
+   "in": 0.966,
+   "grade": "default",
+   "dur": 0.534
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_clash.mp4",
+   "in": 0.7,
+   "grade": "default",
+   "dur": 0.534
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_rook.mp4",
+   "in": 0.536,
+   "grade": "default",
+   "dur": 0.534
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/clips/tcfall.mp4",
+   "in": 2.4,
+   "grade": "game",
+   "amb": -90,
+   "z0": 1.0,
+   "z1": 1.04,
+   "dur": 1.0681
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_knight.mp4",
+   "in": 3.366,
+   "grade": "default",
+   "dur": 0.534
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_mate.mp4",
+   "in": 1.566,
+   "grade": "default",
+   "dur": 1.6021
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/c_topple.mp4",
+   "in": 3.102,
+   "grade": "default",
+   "dur": 1.6021
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/clips/tcfall.mp4",
+   "in": 5.2,
+   "grade": "game",
+   "amb": -90,
+   "dur": 1.6021
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_burn.mp4",
+   "in": 2.5,
+   "grade": "default",
+   "dur": 1.6021
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/gen/w_banner.mp4",
+   "in": 0.6,
+   "grade": "default",
+   "z0": 1.0,
+   "z1": 1.05,
+   "dur": 2.6702
+  },
+  {
+   "title": {
+    "bg": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/title_bg.jpg",
+    "text": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/title_text.png",
+    "soon": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/title_cta.png",
+    "dur": 6.117,
+    "text_at": 0.5,
+    "soon_at": 1.3
+   },
+   "xf": 0.5,
+   "xfk": "fadeblack"
+  }
+ ],
+ "overlays": [
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/tag_gameplay.png",
+   "at": 25.1,
+   "dur": 1.068,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/tag_gameplay.png",
+   "at": 27.771,
+   "dur": 1.068,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/tag_gameplay.png",
+   "at": 32.577,
+   "dur": 1.602,
+   "fade": 0.08
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/cap_hook.png",
+   "at": 0.0,
+   "dur": 2.55,
+   "fade": 0
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/sub_your_move.png",
+   "at": 4.45,
+   "dur": 1.5,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/chess/text_es/sub_checkmate.png",
+   "at": 29.927,
+   "dur": 1.3,
+   "fade": 0.1
+  }
+ ],
+ "sfx": [
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/hall_fire.wav",
+   "at": 0.0,
+   "db": -11.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/hall_fire.wav",
+   "at": 5.2,
+   "db": -13.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/hall_fire.wav",
+   "at": 29.273,
+   "db": -12.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 7.472,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 11.744,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 16.017,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 22.959,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 19.46,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_topple.wav",
+   "at": 19.61,
+   "db": -4.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 26.698,
+   "db": -1.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 27.766,
+   "db": -1.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 29.368,
+   "db": -1.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/boom.wav",
+   "at": 7.477,
+   "db": -3.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/march.wav",
+   "at": 7.577,
+   "db": -7.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/hooves.wav",
+   "at": 11.749,
+   "db": -2.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/volley.wav",
+   "at": 16.172,
+   "db": -3.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/sword_hit_2.wav",
+   "at": 19.81,
+   "db": -3.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/death_grunt_1.wav",
+   "at": 20.06,
+   "db": -11.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/bow_release_1.wav",
+   "at": 23.164,
+   "db": -5.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/bow_release_1.wav",
+   "at": 24.232,
+   "db": -6.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/sword_hit_1.wav",
+   "at": 25.1,
+   "db": -4.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/sword_hit_3.wav",
+   "at": 25.635,
+   "db": -5.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/sword_hit_4.wav",
+   "at": 26.703,
+   "db": -2.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/boom.wav",
+   "at": 26.703,
+   "db": -5.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_click.wav",
+   "at": 29.902,
+   "db": 1.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/boom.wav",
+   "at": 30.975,
+   "db": 0.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/piece_topple.wav",
+   "at": 32.013,
+   "db": -0.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/building_collapse_1.wav",
+   "at": 32.877,
+   "db": -0.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/boom.wav",
+   "at": 32.877,
+   "db": -2.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/fire_roar.wav",
+   "at": 34.179,
+   "db": -5.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/sfx/cheer.wav",
+   "at": 36.181,
+   "db": -7.7
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/vox_es/pick/red.wav",
+   "at": 4.55,
+   "db": 3.3
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/chess/vox_es/pick/blue.wav",
+   "at": 30.027,
+   "db": 3.3
+  }
+ ]
+}

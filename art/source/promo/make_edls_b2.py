@@ -9,6 +9,8 @@ Tracks and grids (measured with beats.py / onsets.py):
   DUSKB  Village at Dusk b            89.1 BPM, 0.6734 s     gentle entries 17.23 and 38.10
 
 Usage: make_edls_b2.py [names...]   -> edl_b2_<name>.json (all ten by default)
+       B2_SUFFIX=_v2 make_edls_b2.py ...  -> edl_b2_<name>_v2.json with the v2 end card (text/b2/title_soon_b2_v2.png:
+       PLAY FREE IN YOUR BROWSER / medieval-ages.pages.dev / iPhone beta on TestFlight); everything else identical
 Render: render_b2.py (assemble, loudness-match to -14 LUFS, upload copy, contact sheet)
 """
 import json, os, subprocess, sys
@@ -18,7 +20,8 @@ GEN, GEN2 = "../../out/promo/fasth3/", "../../out/promo/fasth3_b2/"     # FastH3
 GAME, GAME2 = "../../out/promo/game/", "../../out/promo/game_b2/"       # gameplay captures, batch 1 / batch 2
 SFX = "../../out/sfx/game/"
 TXT = "text/b2/"
-TITLE = {"bg": "text/title_bg.jpg", "text": TXT + "title_text_b2.png", "soon": TXT + "title_soon_b2.png"}
+EDL_SUFFIX = os.environ.get("B2_SUFFIX", "")       # "" = the posted cuts; "_v2" = same cut, end card with the site URL
+TITLE = {"bg": "text/title_bg.jpg", "text": TXT + f"title_text_b2{EDL_SUFFIX}.png", "soon": TXT + f"title_soon_b2{EDL_SUFFIX}.png"}
 TRACKS = {
     "MARCH": ("../intro/edit/music_march_decoded.m4a", 60 / 112.35),
     "NOBLE": ("../music/march_of_the_noble.m4a", 60 / 112.35),
@@ -38,7 +41,10 @@ def gen2(name, i, beats, **kw):  return dict(src=GEN2 + name + ".mp4", **{"in": 
 def game(name, i, beats, **kw):  return dict(src=GAME + name + ".mp4", **{"in": i}, beats=beats, grade="game", amb=-90, **kw)
 def game2(name, i, beats, **kw): return dict(src=GAME2 + name + ".mp4", **{"in": i}, beats=beats, grade="game", amb=-90, **kw)
 
-def build(name, track, music_start, shots, title_beats, title_xf=0.5, fade_out=2.4):
+def build(name, track, music_start, shots, title_beats, title_xf=0.5, fade_out=2.4, txt=TXT, title=None, edl=None):
+    """txt: the folder of this cut's caption PNGs; title: end-card PNGs (default TITLE); edl: the EDL's name
+    (default edl_b2_<name><B2_SUFFIX>.json). The music level is MUSIC_DB[name]."""
+    TXT = txt
     path, B = TRACKS[track]
     out, overlays, sfx, t, ends = [], [], [], 0.0, []
     for s in shots:
@@ -60,11 +66,11 @@ def build(name, track, music_start, shots, title_beats, title_xf=0.5, fade_out=2
         lim = ends[j] - xfs[j]
         if o["at"] + o["dur"] > lim: o["dur"] = round(lim - o["at"], 3)
     for x in sfx: assert x["at"] < ends[-1] - title_xf, ("sfx inside the end-card fade", name, x)
-    out.append({"title": dict(TITLE, dur=round(title_beats * B + title_xf, 4)), "xf": title_xf, "xfk": "fadeblack"})
+    out.append({"title": dict(title or TITLE, dur=round(title_beats * B + title_xf, 4)), "xf": title_xf, "xfk": "fadeblack"})
     cfg = {"amb_db": -14, "crf": 18,
            "music": {"path": path, "start": music_start, "db": MUSIC_DB.get(name, 0), "fade_in": 0.05, "fade_out": fade_out, "tail": 0.3},
            "shots": out, "overlays": overlays, "sfx": sfx}
-    json.dump(cfg, open(os.path.join(HERE, f"edl_b2_{name}.json"), "w"), indent=1)
+    json.dump(cfg, open(os.path.join(HERE, edl or f"edl_b2_{name}{EDL_SUFFIX}.json"), "w"), indent=1)
     print(f"{name:12s} {t + title_beats * B:5.2f}s  {track} from {music_start}")
 
 SWORDS = [("sword_hit_1.wav", 0.5, -10), ("sword_hit_3.wav", 1.7, -10), ("sword_hit_5.wav", 2.9, -11)]
@@ -145,6 +151,28 @@ P["08_longbow"] = lambda: build("08_longbow", "NOBLE", 150.093, [
     game2("garrison", 1.9, 9, cap=[("cap_garr.png", 0.1, 8.8)], sfx=[("bow_release_1.wav", 5.0, -12)]),
     game("battle", 3.0, 4, sfx=SWORDS[:2]),
 ], title_beats=8)
+# 08 v2  The same cut with RED English longbowmen (the brief's colour logic: England = red), and its Spanish version.
+#   The first cut's archers (b_volley_hill*, b_wall_archers) wore blue lion surcoats and shot at a red host, and the
+#   gameplay archers were the player's blue (Scotland). Now: two FastH3 takes of English archers in red
+#   (longbow/gen_yaml_longbow.py; lb_field has the French across the mud in blue with gold lis), the Wallace short's
+#   e_archers (English archers under the red royal banner), and gameplay recaptured with the player as England (red)
+#   against the Franceis (blue, fleurs-de-lis) (longbow/scenes_longbow.py). Same track, beats, captions and sfx.
+GEN3, GAME3, WGEN = "../../out/promo/longbow/gen/", "../../out/promo/longbow/game/", "../../out/promo/wallace/gen/"
+def gen3(name, i, beats, **kw):  return dict(src=GEN3 + name + ".mp4", **{"in": i}, beats=beats, grade=kw.pop("grade", "golden"), **kw)
+def game3(name, i, beats, **kw): return dict(src=GAME3 + name + ".mp4", **{"in": i}, beats=beats, grade="game", amb=-90, **kw)
+def longbow_v2(name, txt, title):
+    return build(name, "NOBLE", 150.093, [
+        gen3("lb_volley", 0.4, 4, cap=[("cap_longbow.png", 0, 4)], sfx=[("bow_release_1.wav", 2.0, -8)]),
+        gen3("lb_field", 0.5, 4, grade="default", cap=[("cap_crecy.png", 0.1, 3.8)]),
+        dict(src=WGEN + "e_archers.mp4", **{"in": 0.3}, beats=5, grade="golden", amb=-90,
+             cap=[("cap_volley.png", 0.1, 4.8)], sfx=[("bow_release_1.wav", 0.4, -9)]),
+        game3("lb_volley", 0.9, 3, z0=1.0, z1=1.04, cap=[("cap_my_archers.png", 0.1, 2.8), ("tag_gameplay.png", 0, 3)],
+              sfx=[("bow_release_1.wav", 0.3, -10), ("arrow_hit_3.wav", 1.2, -12)]),
+        game3("lb_garrison", 1.4, 9, cap=[("cap_garr.png", 0.1, 8.8)], sfx=[("bow_release_1.wav", 5.5, -12)]),   # from 1.4 s: the red archers walk in (the tower flashes white from ~7 s)
+        game3("lb_battle", 3.0, 4, sfx=SWORDS[:2]),
+    ], title_beats=8, txt=txt, title=title)
+P["08_longbow_v2"] = lambda: longbow_v2("08_longbow_v2", TXT, {"bg": "text/title_bg.jpg", "text": TXT + "title_text_b2_v2.png", "soon": TXT + "title_soon_b2_v2.png"})
+P["08_longbow_es"] = lambda: longbow_v2("08_longbow_es", TXT + "es/", {"bg": "text/title_bg.jpg", "text": TXT + "es/title_text_b2_es.png", "soon": TXT + "es/title_soon_b2_es.png"})
 # 09  HISTORY. "What did a medieval village eat?"  Bread, mutton, and boar (mostly for lords) -> hunting and herding in the game.
 P["09_food"] = lambda: build("09_food", "DUSKB", 17.229, [
     gen2("b_market", 0.3, 5, z0=1.0, z1=1.05, cap=[("cap_eat_q.png", 0, 5)]),
@@ -165,5 +193,5 @@ P["10_king"] = lambda: build("10_king", "MARCH", 77.173, [
 ], title_beats=8)
 
 if __name__ == "__main__":
-    for n in (sys.argv[1:] or list(P)):
+    for n in (sys.argv[1:] or [k for k in P if not k.startswith("08_longbow_")]):
         P[n]()

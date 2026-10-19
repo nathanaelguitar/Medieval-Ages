@@ -44,7 +44,7 @@ T = {
           "capture": "NEAR GLASGOW  ·  1305", "london": "LONDON  ·  23 AUGUST 1305", "bannock": "BANNOCKBURN  ·  1314",
           "gameplay": "GAMEPLAY  ·  STIRLING BRIDGE"},
     tagline=["Campaign coming soon:", "play Stirling Bridge as Wallace."],
-    cta=["PLAY FREE IN YOUR BROWSER", "nathanaelguitar.github.io/Medieval-Ages", "iPhone beta on TestFlight"]),
+    cta=["PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "iPhone beta on TestFlight"]),
  "es": dict(
     hook=["¡HA LLEGADO", "WALLACE!"],
     legend="LA LEYENDA", myths=["La cara pintada", "La falda escocesa", "La princesa"],
@@ -60,14 +60,14 @@ T = {
         "l9a": "Londres, 1305.", "l9b": "Acusado de traición,|responde que nunca juró|lealtad a Eduardo.",
         "l10": "Lo ejecutan|ese mismo día.",
         "l11": "Nueve años después,|Roberto Bruce|vence en Bannockburn.",
-        "l12": "Próximamente:|guía a Wallace en|el puente de Stirling.",
+        "l12": "Ahora te toca a ti:|guía a Wallace en|el puente de Stirling.",
     },
     note_menteith="Sir John de Menteith  ·  Robroyston, cerca de Glasgow",
     tags={"lanark": "LANARK  ·  MAYO DE 1297", "bridge": "PUENTE DE STIRLING  ·  11 SEPT. 1297", "falkirk": "FALKIRK  ·  22 JULIO 1298",
           "capture": "CERCA DE GLASGOW  ·  1305", "london": "LONDRES  ·  23 AGOSTO 1305", "bannock": "BANNOCKBURN  ·  1314",
           "gameplay": "GAMEPLAY  ·  STIRLING BRIDGE"},
-    tagline=["Próximamente:", "la campaña de Stirling Bridge."],
-    cta=["JUEGA GRATIS EN TU NAVEGADOR", "nathanaelguitar.github.io/Medieval-Ages", "Beta para iPhone en TestFlight"]),
+    tagline=["Ya disponible en tu navegador:", "la campaña de Stirling Bridge."],
+    cta=["JUEGA GRATIS EN TU NAVEGADOR", "medieval-ages.pages.dev", "Beta para iPhone en TestFlight"]),
 }[LANG]
 
 

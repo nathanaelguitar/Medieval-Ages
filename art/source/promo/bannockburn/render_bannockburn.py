@@ -8,16 +8,20 @@ the last 3 s (peak sample jump, final 300 ms level: must be true silence).
 
 Outputs: art/out/promo/bannockburn/medieval_ages_bannockburn_9x16.mp4, upload/medieval_ages_bannockburn_9x16.mp4,
          sheets/bannockburn_1fps.jpg
+Usage: render_bannockburn.py [es] [--no-upload]   (es: the Spanish cut -> bannockburn/es/medieval_ages_bannockburn_es_9x16.mp4,
+       es/upload/(same name), es/sheets/bannockburn_es_1fps.jpg; its own gain file bannockburn_gain_es.json)
 """
 import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import make_edl_bannockburn as M
-OUTD = M.OUTD
+LANG = "es" if "es" in sys.argv[1:] else "en"
+OUTD = M.OUTD if LANG == "en" else os.path.join(M.OUTD, "es")
 for d in ("upload", "sheets"): os.makedirs(os.path.join(OUTD, d), exist_ok=True)
 PY = sys.executable
-OUT = os.path.join(OUTD, "medieval_ages_bannockburn_9x16.mp4")
-EDL = os.path.join(HERE, "edl_bannockburn.json")
-GAIN_FILE = os.path.join(HERE, "bannockburn_gain.json")
+TAG = "" if LANG == "en" else "_" + LANG
+OUT = os.path.join(OUTD, f"medieval_ages_bannockburn{TAG}_9x16.mp4")
+EDL = os.path.join(HERE, f"edl_bannockburn{TAG}.json")
+GAIN_FILE = os.path.join(HERE, f"bannockburn_gain{TAG}.json")
 
 def run(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -50,9 +54,9 @@ def upload(src, dst):
         if f.startswith(".2pass"): os.remove(os.path.join(OUTD, "upload", f))
     return os.path.getsize(dst), vb
 
-gain = json.load(open(GAIN_FILE))["db"] if os.path.exists(GAIN_FILE) else 0.0
+gain = json.load(open(GAIN_FILE if os.path.exists(GAIN_FILE) else os.path.join(HERE, "bannockburn_gain.json")))["db"]   # ES starts from the EN level
 for attempt in range(4):
-    cfg = M.build()
+    cfg = M.build(lang=LANG)
     # one gain for the whole mix: scale the music bed and every sfx/voice together
     cfg["music"]["db"] = round(cfg["music"].get("db", 0) + gain, 2)
     for x in cfg["sfx"]: x["db"] = round(x.get("db", -6) + gain, 2)
@@ -66,5 +70,5 @@ if "--no-upload" not in sys.argv:
     size, vb = upload(OUT, os.path.join(OUTD, "upload", os.path.basename(OUT)))
 else:
     size, vb = 0, 0
-run([PY, os.path.join(os.path.dirname(HERE), "sheets.py"), OUT, os.path.join(OUTD, "sheets", "bannockburn_1fps.jpg")])
-print(f"bannockburn: {dur(OUT):.2f}s  {I:.1f} LUFS  peak {pk:.1f} dBFS  upload {size / 1e6:.2f} MB @ {vb}k  {tail_report(OUT)}", flush=True)
+run([PY, os.path.join(os.path.dirname(HERE), "sheets.py"), OUT, os.path.join(OUTD, "sheets", f"bannockburn{TAG}_1fps.jpg")])
+print(f"bannockburn{TAG}: {dur(OUT):.2f}s  {I:.1f} LUFS  peak {pk:.1f} dBFS  upload {size / 1e6:.2f} MB @ {vb}k  {tail_report(OUT)}", flush=True)

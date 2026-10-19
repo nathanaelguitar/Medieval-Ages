@@ -24,6 +24,13 @@ SFXR = "../../../out/promo/revenge/sfx/"       # ambience made for this cut (sfx
                                                # it is a near-pure 185 Hz tone (54 dB spike), too close to the old beep
 VO = "../../../out/promo/revenge/vo/pick/"
 TXT = "../text/revenge/"
+TXT_BG = TXT                                   # the end card's background (end_bg.jpg) is the same in every language
+
+def set_lang(lang):
+    """EN: vo/pick + text/revenge (the original paths); other languages: vo_<lang>/pick + text/revenge_<lang>."""
+    global VO, TXT
+    VO = "../../../out/promo/revenge/vo/pick/" if lang == "en" else f"../../../out/promo/revenge/vo_{lang}/pick/"
+    TXT = "../text/revenge/" if lang == "en" else f"../text/revenge_{lang}/"
 MUSIC_PATH = "../../music/survivors_vow.m4a"
 
 BEAT_B = 0.5573; BAR_B = 4 * BEAT_B
@@ -40,7 +47,11 @@ def gen(name, i, d, **kw):  return dict(src=GEN + name + ".mp4", **{"in": i}, du
 def game(name, i, d, **kw): return dict(src=GAME + name + ".mp4", **{"in": i}, dur=d, grade="game", amb=-90, **kw)
 
 def build(params=None):
+    """params: take/in-point overrides as before, plus lang (en|es), card (soon: the first cut's FREE ON MOBILE ·
+    SOON; cta: the v2 call to action with medieval-ages.pages.dev, the default) and vo_off {line: offset into its
+    shot} to re-place a line (the Spanish lines run longer)."""
     p = params or {}
+    set_lang(p.get("lang", "en")); voff = p.get("vo_off", {})
     # ---- picture: (shot, sfx [(file, offset, dB)], vo [(line, offset)], tag png) ------------------------
     act1 = [   # the raid: under A
         (gen(p.get("village", "r_village"), 0.4, 4.2, grade="warm"),   [(SFXR + "village_dusk.wav", 0.0, -20), (SFXR + "anvil.wav", 2.6, -20)], [("l1", 0.45)], None),
@@ -75,7 +86,7 @@ def build(params=None):
         for s, fx, lines, tag in grp:
             s = dict(s); s["dur"] = round(s["dur"], 4)
             for f, o, db in fx: sfx.append({"path": f, "at": round(max(0.0, t + o), 3), "db": db})
-            for ln, o in lines: vo.append({"line": ln, "at": round(t + o, 3)})
+            for ln, o in lines: vo.append({"line": ln, "at": round(t + voff.get(ln, o), 3)})
             if tag: overlays.append({"png": TXT + tag, "at": round(t, 3), "dur": s["dur"], "fade": 0.1})
             shots.append(s); t += s["dur"]
     t_end = t
@@ -85,7 +96,8 @@ def build(params=None):
     vo.append({"line": "l5", "at": round(marks["skip"] + 0.2, 3), "parts": [round(marks["skip"] + 0.2, 3), round(t_tl + 0.2, 3), round(t_tl + 1.55, 3)]})
     vo.sort(key=lambda v: v["at"])
     end_dur = round(TRACK_END - C_HIT + 0.25 + 0.3, 3)           # the chord's whole decay, then 0.3 s of silence
-    shots.append({"title": {"bg": TXT + "end_bg.jpg", "text": TXT + "end_text.png", "soon": TXT + "end_soon.png",
+    shots.append({"title": {"bg": TXT_BG + "end_bg.jpg", "text": TXT + "end_text.png",
+                            "soon": TXT + ("end_soon.png" if p.get("card", "cta") == "soon" else "end_cta.png"),
                             "dur": end_dur, "text_at": 0.5, "soon_at": 1.4}, "xf": 0, "xfk": "fadeblack"})
     total = t_end + end_dur
     # ---- music: the three sections, as (track_start, track_end, out_at, crossfade_in) --------------------

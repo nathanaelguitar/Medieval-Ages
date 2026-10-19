@@ -6,18 +6,28 @@ whole mix (music bed + sfx + voices) is shifted via a final gain (segments are c
 re-runs) -> 2-pass upload copy (<= 9.3 MB, H.264 High, AAC 128k) -> 1 fps contact sheet -> a report of
 the last 3 s (peak sample jump, final 300 ms level: must be true silence).
 
-Outputs: art/out/promo/chess/medieval_ages_chess_9x16.mp4, upload/medieval_ages_chess_9x16.mp4,
-         sheets/chess_1fps.jpg
+Usage: render_chess.py [--lang en|es] [--suffix _v2] [--end soon|cta] [--no-upload]
+Outputs: art/out/promo/chess/medieval_ages_chess_9x16<suffix>.mp4, upload/(same name), sheets/chess<suffix>_1fps.jpg;
+         ES: art/out/promo/chess/es/medieval_ages_chess_es_9x16<suffix>.mp4, es/upload/, es/sheets/
+  (v2, Oct 2026: the end card's FREE ON MOBILE · SOON became the call to action with medieval-ages.pages.dev; the
+   first cut is rendered with --end soon and no suffix. The ES cut shares the EN segment cache: es/.seg_cache is a
+   symlink to ../.seg_cache, segments are keyed on their content.)
 """
 import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import make_edl_chess as M
-OUTD = M.OUTD
+def opt(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+LANG, SUFFIX, END = opt("--lang", "en"), opt("--suffix", ""), opt("--end", "cta")
+OUTD = M.OUTD if LANG == "en" else os.path.join(M.OUTD, LANG)
 for d in ("upload", "sheets"): os.makedirs(os.path.join(OUTD, d), exist_ok=True)
+if LANG != "en" and not os.path.exists(os.path.join(OUTD, ".seg_cache")):
+    os.symlink(os.path.join(M.OUTD, ".seg_cache"), os.path.join(OUTD, ".seg_cache"))
 PY = sys.executable
-OUT = os.path.join(OUTD, "medieval_ages_chess_9x16.mp4")
-EDL = os.path.join(HERE, "edl_chess.json")
-GAIN_FILE = os.path.join(HERE, "chess_gain.json")
+TAG = "chess" if LANG == "en" else f"chess_{LANG}"
+OUT = os.path.join(OUTD, f"medieval_ages_{TAG}_9x16{SUFFIX}.mp4")
+EDL = os.path.join(HERE, "edl_chess.json" if LANG == "en" else f"edl_chess_{LANG}.json")
+GAIN_FILE = os.path.join(HERE, "chess_gain.json" if LANG == "en" else f"chess_gain_{LANG}.json")
 
 def run(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -52,7 +62,7 @@ def upload(src, dst):
 
 gain = json.load(open(GAIN_FILE))["db"] if os.path.exists(GAIN_FILE) else 0.0
 for attempt in range(4):
-    cfg = M.build()
+    cfg = M.build(lang=LANG, card=END)
     # one gain for the whole mix: scale the music bed and every sfx/voice together
     cfg["music"]["db"] = round(cfg["music"].get("db", 0) + gain, 2)
     for x in cfg["sfx"]: x["db"] = round(x.get("db", -6) + gain, 2)
@@ -66,5 +76,5 @@ if "--no-upload" not in sys.argv:
     size, vb = upload(OUT, os.path.join(OUTD, "upload", os.path.basename(OUT)))
 else:
     size, vb = 0, 0
-run([PY, os.path.join(os.path.dirname(HERE), "sheets.py"), OUT, os.path.join(OUTD, "sheets", "chess_1fps.jpg")])
-print(f"chess: {dur(OUT):.2f}s  {I:.1f} LUFS  peak {pk:.1f} dBFS  upload {size / 1e6:.2f} MB @ {vb}k  {tail_report(OUT)}", flush=True)
+run([PY, os.path.join(os.path.dirname(HERE), "sheets.py"), OUT, os.path.join(OUTD, "sheets", f"{TAG}{SUFFIX}_1fps.jpg")])
+print(f"{TAG}{SUFFIX}: {dur(OUT):.2f}s  {I:.1f} LUFS  peak {pk:.1f} dBFS  upload {size / 1e6:.2f} MB @ {vb}k  {tail_report(OUT)}", flush=True)

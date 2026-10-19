@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render the Wallace short end to end, EN or ES (the Bannockburn recipe, ../bannockburn/render_bannockburn.py).
-Usage: render_wallace.py en|es [--no-upload]
+Usage: render_wallace.py en|es [--no-upload] [--suffix _v2]   (the suffix goes on the master, upload copy and sheet names,
+       so a re-render never overwrites a file already queued or posted)
 
 make_edl_wallace.build(lang) -> ../bannockburn/assemble_bannockburn.py (../chess/assemble_chess.py, frame-exact) -> integrated loudness; if more than 0.4 LU off -14 LUFS the
 whole mix (music bed + sfx + voices) is shifted via a final gain (segments are cached, so only the mix
@@ -17,7 +18,8 @@ LANG = sys.argv[1]; assert LANG in ("en", "es")
 OUTD = os.path.join(M.OUTW, LANG)
 for d in ("upload", "sheets"): os.makedirs(os.path.join(OUTD, d), exist_ok=True)
 PY = sys.executable
-OUT = os.path.join(OUTD, f"medieval_ages_wallace_{LANG}_9x16.mp4")
+SUF = sys.argv[sys.argv.index("--suffix") + 1] if "--suffix" in sys.argv else ""
+OUT = os.path.join(OUTD, f"medieval_ages_wallace_{LANG}_9x16{SUF}.mp4")
 EDL = os.path.join(HERE, f"edl_wallace_{LANG}.json")
 GAIN_FILE = os.path.join(HERE, f"wallace_gain_{LANG}.json")
 
@@ -68,5 +70,5 @@ if "--no-upload" not in sys.argv:
     size, vb = upload(OUT, os.path.join(OUTD, "upload", os.path.basename(OUT)))
 else:
     size, vb = 0, 0
-run([PY, os.path.join(os.path.dirname(HERE), "sheets.py"), OUT, os.path.join(OUTD, "sheets", f"wallace_{LANG}_1fps.jpg")])
+run([PY, os.path.join(os.path.dirname(HERE), "sheets.py"), OUT, os.path.join(OUTD, "sheets", f"wallace_{LANG}{SUF}_1fps.jpg")])
 print(f"wallace {LANG}: {dur(OUT):.2f}s  {I:.1f} LUFS  peak {pk:.1f} dBFS  upload {size / 1e6:.2f} MB @ {vb}k  {tail_report(OUT)}", flush=True)

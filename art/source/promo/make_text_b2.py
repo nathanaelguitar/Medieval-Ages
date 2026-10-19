@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Text overlays for the batch-2 promos (ten daily posts), in the same gold Palatino style as
 make_text.py and inside the same TikTok/Shorts safe zone (x 70..900, y 220..1500).
-Usage: make_text_b2.py OUTDIR        -> OUTDIR/cap_<key>.png, tag_*.png, title_text_b2.png, title_soon_b2.png
+Usage: make_text_b2.py OUTDIR        -> OUTDIR/cap_<key>.png, tag_*.png, title_text_b2.png, title_soon_b2.png,
+                                        title_text_b2_v2.png, title_soon_b2_v2.png (the v2 end card: the site URL),
+                                        es/ the Spanish longbow cut's captions and end card (same names)
 Long captions shrink until every line fits 800 px."""
 import os, sys
 from PIL import ImageDraw
@@ -70,4 +72,38 @@ ImageDraw.Draw(title).line([(CX - 150, 1240), (CX + 150, 1240)], fill=GOLD_D + (
 title.save(os.path.join(OUT, "title_text_b2.png"))
 text_layer([("FREE ON MOBILE  ·  SOON", 38, REG, GOLD, 1398, 5),
             ("@nathanael_medieval", 30, ITAL, CREAM, 1452, 1)]).save(os.path.join(OUT, "title_soon_b2.png"))
+
+# v2 end card (the site moved to medieval-ages.pages.dev): the title lifted 50 px and the "soon" line + handle replaced
+# by the call to action, as the Wallace end card: PLAY FREE IN YOUR BROWSER / the URL / the TestFlight beta.
+# Everything stays above y 1500 (the caption block).
+def end_card_v2(suffix, tag, cta):
+    title = text_layer([
+        ("MEDIEVAL", 132, BOLD, GOLD, 900, 6),
+        ("AGES", 132, BOLD, GOLD_D, 1040, 40),
+        (tag[0], 46, ITAL, CREAM, 1208, 1),
+        (tag[1], 46, ITAL, CREAM, 1264, 1),
+    ])
+    ImageDraw.Draw(title).line([(CX - 150, 1190), (CX + 150, 1190)], fill=GOLD_D + (200,), width=2)
+    title.save(os.path.join(OUT, f"title_text_b2{suffix}.png"))
+    c1, c2, c3 = cta
+    fitw = lambda t, sz, face, tr: max(20, next(z for z in range(sz, 10, -2) if width(t, z, face, tr) <= MAXW))
+    text_layer([(c1, fitw(c1, 38, REG, 5), REG, GOLD, 1350, 5),
+                (c2, fitw(c2, 42, BOLD, 1), BOLD, (240, 234, 220), 1400, 1),
+                (c3, fitw(c3, 32, REG, 2), REG, CREAM, 1452, 2)]).save(os.path.join(OUT, f"title_soon_b2{suffix}.png"))
+end_card_v2("_v2", ("Build a village. Raise an army.", "Hold the realm."),
+            ("PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "iPhone beta on TestFlight"))
+
+# ---- Spanish (natural Latin American) for the longbow cut: OUT/es/, same file names as the English ----
+ES = OUT; OUT = os.path.join(ES, "es"); os.makedirs(OUT, exist_ok=True)
+CAPS_ES = {
+    "longbow": "El arco largo ganó|batallas medievales", "crecy": "Crécy, 1346|Azincourt, 1415", "volley": "Andanada|tras andanada",
+    "my_archers": "Mis arqueros|hacen lo mismo", "garr": "Arqueros en la torre:|+1 flecha por arquero",
+}
+for k, t in CAPS_ES.items():
+    sz = cap(k, t)
+    if sz < 86: print(f"  es {k}: shrunk to {sz}")
+text_layer([("GAMEPLAY", 34, REG, CREAM, 236, 9)], scrim=90).save(os.path.join(OUT, "tag_gameplay.png"))
+end_card_v2("_es", ("Construye una aldea. Levanta un ejército.", "Defiende el reino."),
+            ("JUEGA GRATIS EN TU NAVEGADOR", "medieval-ages.pages.dev", "Beta para iPhone en TestFlight"))
+OUT = ES
 print("ok", len(CAPS), "captions")
