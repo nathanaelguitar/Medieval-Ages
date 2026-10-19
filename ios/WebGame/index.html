@@ -898,6 +898,7 @@ function sfx(k){if(!AC)return;switch(k){
  case 'coin':tone('triangle',880,1180,0.08,0.3);break;
  case 'atk':tone('sawtooth',180,80,0.14,0.5);break;
  case 'horn':tone('sawtooth',196,196,0.5,0.35);tone('sawtooth',294,294,0.5,0.25,0.05);break;
+ case 'alarm':tone('sawtooth',392,392,0.16,0.3);tone('sawtooth',392,392,0.16,0.3,0.2);tone('sawtooth',523,523,0.5,0.33,0.4);tone('sawtooth',262,262,0.5,0.18,0.4);break;   /* under attack: a short trumpet call, AoE style */
  case 'done':tone('sine',523,523,0.12,0.45);tone('sine',659,659,0.14,0.45,0.1);break;
  case 'crash':tone('square',110,40,0.4,0.55);tone('sawtooth',70,30,0.5,0.35);break;
  case 'no':tone('square',180,140,0.12,0.35);break;}}
@@ -1366,7 +1367,10 @@ function damage(t,amt,fromTeam,src){
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
-  if(DESK&&time>noteToastT&&(Math.abs(sx-camX)>cw/(2*zoom)||Math.abs(sy-camY)>ch/(2*zoom))){noteToastT=time+20;toast('Under attack! Press Space to look')}}
+  const away=Math.abs(sx-camX)>cw/(2*zoom)||Math.abs(sy-camY)>ch/(2*zoom);
+  /* the trumpet (user, 2026-10-19, AoE style): an attack out of view, or the first blow after a lull; at most every 30 s */
+  if(time>alarmT&&(away||time-lastFight>20)){alarmT=time+30;sfx('alarm');if(!DESK&&away)toast('Under attack!')}
+  if(DESK&&time>noteToastT&&away){noteToastT=time+20;toast('Under attack! Press Space to look')}}
  if((t.team===0&&fromTeam===1)||(t.team===1&&fromTeam===0))lastFight=time;
  bleed(t,amt);
  /* floating damage numbers, but only for fights the player is part of, and throttled so a
@@ -2066,7 +2070,7 @@ function tryPlace(wx,wy){
  /* holding Shift keeps the building armed, AoE style, for as long as the stockpile pays */
  if(qHeld()&&canAfford(0,d.cost))placing={type:b.type,ghost:[wx,wy]};else{placing=null;bPage=null;queueBuild=false;updateCommandButton()}
  refreshPanel(true)}
-let shiftHeld=false;
+let shiftHeld=false,alarmT=0;
 /* touch has no Shift: with a building armed and villagers selected, the hammer button toggles the same queue (queueBuild).
    Tap the hammer again, or the red X, to stop. It switches off by itself whenever nothing is armed. */
 let queueBuild=false;
@@ -2325,7 +2329,9 @@ cv.addEventListener('pointermove',e=>{
   p.moved=true;return}
  if(Math.hypot(p.x-p.sx,p.y-p.sy)>(p.ms?5:11))p.moved=true;   /* a mouse click barely moves */
  if(p.moved){
-  if(placing){placing.ghost=scr2w(p.x,p.y);
+  /* touch queue mode (the hammer): a drag pans, so the map can move between sites; a tap places */
+  if(placing&&queueBuild&&!p.ms){if(ptrs.size===1){camX-=(p.x-ox)/zoom;camY-=(p.y-oy)/zoom;clampCam();followMute=2.5}}
+  else if(placing){placing.ghost=scr2w(p.x,p.y);
    if(WALL_LINE[placing.type]){placing.line=[wTile(scr2w(p.sx,p.sy)),wTile(placing.ghost)];placing.pend=false}}
   else if(box){box.x1=p.x;box.y1=p.y;box.active=true}
   else if(ptrs.size===1){camX-=(p.x-ox)/zoom;camY-=(p.y-oy)/zoom;clampCam();followMute=2.5}}});
@@ -2337,6 +2343,7 @@ const ptrUp=e=>{
  if(p.moved){
   if(placing&&WALL_LINE[placing.type]){if(placing.line)placing.pend=true}
   else if(placing&&placing.type==='gate'&&!p.ms)placing.pend=true
+  else if(placing&&queueBuild&&!p.ms){}   /* a pan in queue mode places nothing */
   else if(placing){const g=scr2w(p.x,p.y);tryPlace(g[0],g[1])}
   else if(box&&box.active){box.x1=p.x;box.y1=p.y;selAdd=p.add;doBox()}}
  else if(p.ms){selAdd=p.add;tap(p.x,p.y,'sel')}
