@@ -30,6 +30,7 @@ The game has two ages today. There is no Age I or Dark Age. An Imperial Age (IV)
 
 **Levels and campaign.**
 
+- **A second campaign, the Hundred Years' War (2026-10-20):** Crécy, Poitiers and Agincourt, playable as England or France, in `ios/WebGame/campaign_hyw.js` on the same controller. It adds morale, fatigue, limited arrows, mud and deployable stakes, all opt-in per mission so these three missions are unchanged. See [HUNDRED_YEARS_WAR.md](HUNDRED_YEARS_WAR.md).
 - **Skirmish:** levels 1-7 start in the Feudal Age. Levels 8-10 could offer "Start in Castle Age (III)" for both sides.
 - **Campaign (decided 2026-10-17, in the game):** every mission is fought in the **Castle Age (III) for both sides**, because the missions have castles. `campSetup` sets `AGE[0]=AGE[1]=3` before the armies are built, so England's archers are Longbowmen (7.5 range, 55 HP) from the first second and the HUD pill reads III (it sits beside the mission name). There is no age-up in a mission, and no building (the `!CAMP` gates stay).
   - **Stirling Castle is a real `castle` building** (5x5, 4800 HP, 8-tile arrows, the med_castle sprite, red flags for England) instead of a renamed Town Center. In Stirling Bridge it stands at (28,4) and in Bannockburn at (5,2): one tile north-west of the old 3x3, so its centre, the objective zone and the road are unchanged. England owns it in both missions and in both sides' games, so it shoots at Scots who come within 8 tiles.
