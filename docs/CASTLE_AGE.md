@@ -225,7 +225,7 @@ Reference (user, 2026-10-18): `art/source/castle_age/ref/mounted_crossbowman_ref
   - **Mounted Longbowman clips:** idle and walk with the longbow held upright in his left hand, and death; no attack clip.
   - **The `pony` set:** the riderless garron's idle.
   - All three sets are 256-colour quantized and ship as blue plus runtime-tint masks: `mxbow` 4.27 MB + 0.13 MB of masks (the blue + red bake was 20.7 MB), `mlong` 3.03 + 0.11 MB, `pony` 0.51 + 0.01 MB. `ios/WebGame` grew by 8.3 MB, from 152.3 to 160.6 MB.
-  - **v1 is textured from the front views only** (`VIEWS=front` in `trellis_units_v1.sh`; TRELLIS.2 fills in the back and sides). Codex hung on the Spark after the two front views. With all four views in `art/source/mounted/gen`, a re-run of `run_mounted_v1.sh` without `VIEWS` gives a truer back. At sprite size the riders read well already.
+  - **Textured from all four Codex A-pose views** (front, back, left, right; 2026-10-20). The first bake used the fronts only, while Codex hung on the Spark; both riders were re-done from the full set.
 - **Tests:** `tests/test_mounted_shooters.py` (Playwright WebKit against file://; screenshots to `art/out/castle_age/mounted/`).
 
 ## The Siege Workshop (user, 2026-10-17)
