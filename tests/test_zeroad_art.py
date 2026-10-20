@@ -56,7 +56,17 @@ class ZeroADArtTests(unittest.TestCase):
         prefix = "window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {}, "
         manifest = {}
         for path in sorted(sprite_dir.glob("manifest_*.js")):
-            body = path.read_text().split("\n", 1)[1]
+            # manifest_masks.js is the team-colour mask index (window.PE_TEAM_MASKS), not a
+            # sprite manifest; it was added after this test and is not part of the sprite set.
+            if path.name == "manifest_masks.js":
+                continue
+            # The pipeline emits a variable number of leading comment lines (the generator
+            # line, then one per post-processing pass), so drop all of them rather than
+            # exactly one. Dropping a fixed count broke as soon as a second pass was added.
+            lines = path.read_text().splitlines()
+            while lines and lines[0].lstrip().startswith(("/*", "//")):
+                lines.pop(0)
+            body = "\n".join(lines)
             self.assertTrue(body.startswith(prefix), path.name)
             manifest.update(json.loads(body[len(prefix):].rstrip().removesuffix(");")))
         for kind in ("boar", "sheep"):
