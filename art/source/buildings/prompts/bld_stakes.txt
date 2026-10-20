@@ -1,0 +1,8 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly: bld_stakes.png (square 1024x1024).
+
+Attached: the FIRST image is the framing and style reference: a game building asset, one square patch of packed earth seen from the game camera (about 30-35 degrees above, looking at a corner, 45 degrees yaw), on a flat mid-grey studio background, photoreal pre-rendered 3D game-asset look. Match its camera, scale, earth patch (same size, shape and position in the frame), lighting, background and render style exactly.
+
+SUBJECT, replacing the wooden palisade fence of the reference: a field of ARCHERS' STAKES as English longbowmen planted them at Agincourt: SEVEN rough wooden stakes (oak or ash poles with the bark partly on, each about as long as the reference's posts are tall), each SHARPENED TO A POINT at the upper end, driven into the earth and all LEANING FORWARD at about 45 degrees in the SAME direction, toward the lower left of the image (toward the viewer), their sharp points jutting out at chest height of a horse. They stand in TWO STAGGERED ROWS along the same diagonal line as the reference's posts (four in the back row, three in the front row in the gaps), with gaps between them a man could slip through. No rope, no lashing, no rails, no planks: separate free-standing stakes. Freshly cut pale wood at the points, muddy at the base, a few wood chips on the earth.
+
+NO text, NO labels, NO watermark, no people, no horses, no scenery beyond the earth patch.
+When done, print the file path.

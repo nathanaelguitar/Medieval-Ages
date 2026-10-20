@@ -122,7 +122,7 @@ BUILDINGS = {
     "med_mine": ("bld_mine", 2, "bld"),
     "med_market": ("bld_market", 2, "bld"),
     "med_farm": ("bld_farm", 2, "farm"),
-    "med_palisade": ("bld_palisade", 1, "wall"),
+    "med_palisade": ("bld_stakes", 1, "wall"),   # Archer Stakes (2026-10-19; bld_palisade.png was the old fence)
     "med_stonewall": ("bld_stonewall", 1, "wall"),
     "med_gate": ("bld_gate", 1, "wall"),
 }
