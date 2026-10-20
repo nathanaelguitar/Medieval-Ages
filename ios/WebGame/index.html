@@ -562,7 +562,7 @@ const BLD={tc:{w1:'#dcbd82',w2:'#c2a468',roof:'#a06a35',trim:'#7c4f24'},
 const DEFS={
  vill:{name:'Villager',hp:40,atk:3,rng:1.05,cdr:1.1,spd:2.4,cost:{f:50},t:12},
  swords:{name:'Man-at-Arms',hp:95,atk:9,rng:1.1,cdr:1.0,spd:2.1,cost:{f:60,g:20},t:9},   /* Feudal (II): a 12th-century man-at-arms (nasal helm, mail, kite shield, sword).
-    Castle (III): he becomes the Two-Handed Swordsman on his own (CIV._all swords* rows, uname/dirSet, set two_hander), as archers become
+    Castle (III): he becomes the Long Swordsman on his own (Imperial: the Two-Handed Swordsman) (CIV._all swords* rows, uname/dirSet, set two_hander), as archers become
     Crossbowmen or Longbowmen. TODO Imperial (IV), not yet (user: Castle Age first): the Doppelsoldner, then Elite upgrades (docs/CASTLE_AGE.md). */
  archer:{name:'Archer',hp:50,atk:6,rng:5.5,cdr:1.5,spd:2.25,ranged:true,cost:{w:40,g:30},t:9},
  pike:{name:'Pikeman',hp:80,atk:6,rng:1.6,cdr:1.3,spd:2.0,cost:{f:45,w:25},t:8,minAge:3},   /* Barracks, Castle Age (III); rng 1.6 = reach, the second rank strikes over the first; braces (braced()) */
@@ -649,7 +649,10 @@ CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],
     slower, still the pike counter (BONUS swords.pike x1.5 is keyed on the type) and still shot down by archers (x3): atk 9 -> 13,
     swing 1.0 -> 1.3 s (9 -> 10 dps, 15 vs pikes; 5 blows to kill an archer, as the man-at-arms needs 7), HP 95 -> 105 (still 4 crossbow bolts, 6 longbow arrows: archers x3), speed 2.1 -> 1.9. 5v5 duels (10 each): beats pikes 10/10, loses to longbows and crossbows 10/10 (atk 14 + speed 1.95 won 2/6 against crossbows). A third age value goes here for the Imperial
     Doppelsoldner (TODO, not yet). The campaign keeps its men-at-arms (swLine): 1297-1314, and its heroes carry their own stats. */
- swordsName:['Man-at-Arms','Two-Handed Swordsman'],swordsAtk:[0,4],swordsCdr:[0,0.3],swordsHp:[0,10],swordsSpd:[0,-0.2]};
+ /* Line by age (owner, 2026-10-20): Castle (III) = Long Swordsman, the man-at-arms with a longer sword and Castle Age armour (atk 9 -> 11,
+    HP 95 -> 100, same swing and speed); the Two-Handed Swordsman moves to the Imperial Age (IV, third column, not reachable yet).
+    Until the longsword art exists the Long Swordsman shows the man-at-arms sprite. */
+ swordsName:['Man-at-Arms','Long Swordsman','Two-Handed Swordsman'],swordsAtk:[0,2,4],swordsCdr:[0,0,0.3],swordsHp:[0,5,10],swordsSpd:[0,0,-0.2]};
 /* The Stable's mounted shooter (docs/CASTLE_AGE.md "Light cavalry"): England's Mounted Longbowman, everyone else's Mounted Crossbowman. The
    Franceis' knight bonus against archers covers both. */
 CIV.eng.mshoot=['mlong','mlong'];CIV._all.mshoot=['mxbow','mxbow'];
@@ -1804,7 +1807,7 @@ function advanceAge(team){
 let ageBannerT=0;
 function ageBanner(){
  const e=$('ageBanner');if(!e)return;
- e.innerHTML='Castle Age<small>'+(civ(0,'archerName')==='Longbowman'?'Your archers are now Longbowmen':civ(0,'archerName')==='Crossbowman'?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')==='Two-Handed Swordsman'?'<br>Your men-at-arms take up the two-handed sword':'')+'</small>';
+ e.innerHTML='Castle Age<small>'+(civ(0,'archerName')==='Longbowman'?'Your archers are now Longbowmen':civ(0,'archerName')==='Crossbowman'?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')==='Long Swordsman'?'<br>Your men-at-arms take up the longsword':swLine(0,'swordsName')==='Two-Handed Swordsman'?'<br>Your men-at-arms take up the two-handed sword':'')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('horn');setTimeout(()=>sfx('done'),380);setTimeout(()=>{sfx('horn');sfx('done')},900)}
 function tryQueue(b,type){const d=DEFS[type];
