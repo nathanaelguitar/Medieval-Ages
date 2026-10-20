@@ -1,8 +1,9 @@
 #!/bin/bash
 # Longbowman v1 (Castle Age: England's archers) on the Spark: TRELLIS.2 body (trellis_units_v1.sh longbow, run
 # first; Codex views in art/source/longbow: a team surcoat with England's three gold lions passant guardant on the
-# chest, over mail, the mail sleeves and coif showing, a kettle hat) on the archer v1 rig and clips (no new motion:
-# walk, shoot and death from the archer's Veo clips, the keyed idle), the procedural longbow in the left hand.
+# chest, over mail, the mail sleeves and coif showing, a kettle hat) on the archer v1 rig and clips (walk and death from
+# the archer's Veo clips, the keyed idle; the shot is the archer's, nocked from the hip and aimed up: v2, below), the
+# procedural longbow in the left hand.
 # The lions are gold in both team bakes, so make_team_masks.py leaves them out of the team mask: a red (England)
 # or a tinted army keeps gold lions on its own cloth.
 # Baked with the man-at-arms v4 camera / lighting / contrast / scale (14.34 px/unit).
@@ -16,13 +17,32 @@ V=art/models/longbow_v1; OUT=art/out/longbow_v1
 ARC=art/out/archer_v1/motion
 B="flock $HOME/fasth3_promo.lock docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $M:/work medieval-blender nice -n 10 blender --background"
 LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --world-strength 0.55 --world-color 0.6,0.72,0.95 --shadow-pass --shadow-samples 32 --shadow-opacity 0.4"
-STAGES=${STAGES:-skin,rig,bake,previews}
+STAGES=${STAGES:-extract,skin,rig,bake,previews}
+AIM=${AIM:-30}     # degrees the draw is raised above the archer's level aim (v2, user: "aim upwards to get better range")
 DRY=${DRY:-}
 HEIGHT=${HEIGHT:-4.2}
 has() { [[ ",$STAGES," == *",$1,"* ]]; }
 mkdir -p $V/_cache $OUT/previews $OUT/motion
 cp -n art/models/man_at_arms_v4/_cache/biped.glb $V/_cache/ 2>/dev/null || true
-cp $ARC/idle_clip.json $ARC/walk_clip.json $ARC/attack_clip.json $ARC/death_clip.json $OUT/motion/
+cp $ARC/idle_clip.json $ARC/walk_clip.json $ARC/death_clip.json $OUT/motion/
+
+if has extract; then
+# v2 attack (user, 2026-10-19: "the longbow motion could be better ... ideally he should aim upwards to get better range";
+# reference: art/source/longbow/video/gemini_longbow_shoot.mp4, the user's Gemini clip; a front/over-the-shoulder
+# multi-shot, so it is a timing and pose reference, not tracked). The archer v1 shot (1.5 s, release at phase 0.5)
+# with: the draw hand first reaching back to the arrow bag at the right hip to take and nock an arrow (0.04-0.13);
+# then the whole draw raised by AIM degrees (both arms' absolute angles + the same offset, so the T of bow arm and
+# draw arm turns up about the shoulders and the bow tilts back with the bow arm), rising as he draws, held through the
+# loose and the follow-through, lowered with the bow; and a lean back from the waist into the high aim.
+echo "== 1. attack clip (the archer's shot, nocked from the hip and aimed up $AIM deg)"
+A=$AIM
+python3 art/pipeline/derive_clip.py --base $ARC/attack_clip.json --out $OUT/motion/attack_clip.json \
+    --add "upperarm_R=0:0,0.04:0,0.08:-22,0.13:0,1:0" --add "elbow_R=0:0,0.04:0,0.08:40,0.13:0,1:0" \
+    --add "arm_yaw_R=0:0,0.04:0,0.08:-14,0.13:0,1:0" \
+    --add "upperarm_L=0:0,0.14:$((A/4)),0.3:$((A*3/4)),0.38:$A,0.56:$A,0.68:$((A*4/5)),0.78:$((A/3)),1:0" \
+    --add "upperarm_R=0:0,0.14:$((A/4)),0.3:$((A*3/4)),0.38:$A,0.56:$A,0.68:$((A*4/5)),0.78:$((A/3)),1:0" \
+    --add "torso=0:0,0.3:-6,0.38:-10,0.56:-10,0.78:-3,1:0"
+fi
 
 if has skin; then
 # TRELLIS paints bare skin a saturated orange (as on the archer); pull the skin hue band down. The band
