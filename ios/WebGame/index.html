@@ -2504,6 +2504,8 @@ function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cu
  if(D.ranged)parts.push(I(RNG,'Range')+pb(D.rng,urng(u))+'</span>');
  parts.push(I(RLD,'Reload')+r1(ucdr(u))+'s</span>',I(SPD,'Speed')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
  return `<span class="pstat">${parts.join('')}</span>`}
+/* a building's hit points in the panel, live like a unit's (#phpn) (user, 2026-10-19: "i want to see building hp as well") */
+function bldStats(b){return `<span class="pstat"><span class="pst" title="Hit points"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/></svg><b id="phpn">${Math.max(0,Math.ceil(b.hp))}</b>/${Math.ceil(b.maxhp)}</span></span>`}
 /* the selection is two or more of the player's buildings of one kind (a double-tap) */
 const sameBlds=()=>selection.length>=1&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.type===selection[0].type);
 function refreshPanel(force){
@@ -2521,7 +2523,7 @@ function refreshPanel(force){
  const first=selection[0];
  let title;
  if(selection.length===1)title=(first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name)+
-  (first.kind==='unit'&&!first.animal?unitStats(first):'')+
+  (first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'?bldStats(first):'')+
   (first.kind==='bld'&&!first.done?' (building…)':'')+
   (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?` · ${first.garrison.length}/${first.gcap} garrisoned`:'')+
   (first.type==='ram'&&first.garrison?` · ${first.garrison.length}/${first.gcap} inside`:'')+
