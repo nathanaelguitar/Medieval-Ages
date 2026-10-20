@@ -35,7 +35,7 @@ T = {
     tags={"gameplay": "GAMEPLAY  ·  SCOTLAND VS FRANCEIS", "greek": "GREECE  ·  4TH CENTURY BC", "rome": "ROME  ·  THE SCORPIO",
           "med": "13TH–14TH CENTURY  ·  THE SPRINGALD", "lapse": "GAMEPLAY  ·  TIME-LAPSE"},
     tagline=("Build a village. Raise an army.", "Hold the realm."),
-    cta=("PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "iPhone beta on TestFlight")),
+    cta=("PLAY FREE IN YOUR BROWSER", "medieval-ages.pages.dev", "Mobile beta open now")),
  "es": dict(
     caps={"hook": "20 springalds|contra 30 ballesteros",
           "greek": "Ingenieros griegos|armaron los primeros",
@@ -47,7 +47,7 @@ T = {
     tags={"gameplay": "GAMEPLAY  ·  ESCOCIA VS. FRANCEIS", "greek": "GRECIA  ·  SIGLO IV A. C.", "rome": "ROMA  ·  EL SCORPIO",
           "med": "SIGLOS XIII–XIV  ·  EL SPRINGALD", "lapse": "GAMEPLAY  ·  CÁMARA RÁPIDA"},
     tagline=("Construya una aldea. Levante un ejército.", "Defienda el reino."),
-    cta=("JUEGUE GRATIS EN SU NAVEGADOR", "medieval-ages.pages.dev", "Beta para iPhone en TestFlight")),
+    cta=("JUEGUE GRATIS EN SU NAVEGADOR", "medieval-ages.pages.dev", "Beta para celular abierta")),
 }[LANG]
 
 
