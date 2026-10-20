@@ -19,6 +19,8 @@ mean (the walk's relative arms subtract the mean anyway, so it is an exact ampli
 ``--hand-pitch S=phase:deg,...`` keys the hand's own pitch in the side plane (upperarm_S + elbow_S +
 wrist_S; 90 = levelled forward, 0 = straight down) and solves wrist_S from the arm curves, so a prop held
 in a tracked arm (the crossbow on a video-driven right arm) keeps the keyed attitude however the arm moves.
+``--add name=phase:deg,...`` adds a keyed offset to a base curve (the Longbowman's aim raised over the archer's
+tracked draw: both arms' absolute angles + the same offset turn the whole draw upward about the shoulders).
 ``--bridge name=p0:p1`` replaces a curve's samples strictly between phases p0 and p1 with a smoothstep from
 its value at p0 to its value at p1 (a tracking glitch, or a hand that lets go of a prop in the video).
 """
@@ -44,6 +46,8 @@ def main():
     ap.add_argument("--hold-phase", type=float)
     ap.add_argument("--curve", action="append", default=[])
     ap.add_argument("--scale", action="append", default=[], help="name=k: swing about the mean x k")
+    ap.add_argument("--add", action="append", default=[],
+                    help="name=phase:deg,...: added to the base curve (smoothstep between keys), e.g. aim both arms up")
     ap.add_argument("--set", action="append", default=[], help="dotted.key=json value")
     ap.add_argument("--bridge", action="append", default=[], help="name=p0:p1: smoothstep over a phase range")
     ap.add_argument("--hand-pitch", action="append", default=[],
@@ -66,6 +70,9 @@ def main():
     for spec in a.curve:
         name, pts = parse_phase_curve(spec)
         curves[name] = eval_phase_curve(pts, phs)
+    for spec in a.add:
+        name, pts = parse_phase_curve(spec)
+        curves[name] = curves.get(name, np.zeros(S)) + eval_phase_curve(pts, phs)
     for spec in a.bridge:
         name, rng = spec.split("=")
         p0, p1 = (float(x) for x in rng.split(":"))
@@ -99,7 +106,7 @@ def main():
             d[parts[-1]] = json.loads(val)
         except json.JSONDecodeError:
             d[parts[-1]] = val
-    clip["derived_from"] = {"base": os.path.relpath(a.base), "hold_phase": a.hold_phase, "curves": a.curve, "scale": a.scale,
+    clip["derived_from"] = {"base": os.path.relpath(a.base), "hold_phase": a.hold_phase, "curves": a.curve, "add": a.add, "scale": a.scale,
                            "set": a.set, "hand_pitch": a.hand_pitch, "bridge": a.bridge}
     clip["stats"] = {k: {"min": round(float(v.min()), 1), "max": round(float(v.max()), 1)} for k, v in curves.items()}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
