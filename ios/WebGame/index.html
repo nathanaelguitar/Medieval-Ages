@@ -278,12 +278,15 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
  #sideBox{margin-top:7px}#sideBox>.sideLbl{display:none}.sideBtn{gap:6px;padding:3px 9px 3px 5px}.sideBtn img{height:27px}.sideBtn small{display:none}
  #foeRow{margin-top:4px;gap:6px}.foeBtn{padding:1px 9px 1px 4px;font-size:11px}.foeBtn img{height:17px}
 }
-/* Desktop (a fine pointer, set as body.desk by the script): mouse and keys replace the stick and
-   the Select button, so those go, the command button shrinks, and the bar takes the freed width.
+/* Desktop (a fine pointer, set as body.desk by the script): mouse and keys replace the Select
+   button, so it goes (the stick stays: a mouse drags it), the command button shrinks, and the bar takes the freed width.
    Touch layouts never get this class. */
 .abtn kbd,#keyQ{display:none}
 body.desk .abtn{position:relative}
-body.desk #joyZone,body.desk #selBtn{display:none}
+body.desk #selBtn{display:none}
+/* the stick stays on desktop too (user, 2026-10-19: "add the joystick to the browser version"): drag it with the mouse to steer the
+   selected units or pan the camera, as on the phone; a little smaller, and the command bar stops short of it */
+body.desk #joyZone{width:132px;height:132px;cursor:grab}body.desk #joyZone:active{cursor:grabbing}
 /* desktop: what every building is making, as AoE shows it (updProd) -- the item in work, a count, its progress; a click selects the building */
 #prodBar{display:none;gap:5px;align-items:center;margin-left:4px;pointer-events:auto}body.desk #prodBar{display:flex}
 .prod{position:relative;width:32px;height:30px;display:flex;align-items:center;justify-content:center;background:rgba(10,14,9,.78);border:1px solid rgba(255,255,255,.15);border-radius:9px;cursor:pointer;overflow:hidden;backdrop-filter:blur(6px)}
@@ -294,7 +297,7 @@ body.desk #joyZone,body.desk #selBtn{display:none}
 #sword.queue::after{content:'+';position:absolute;right:-2px;top:-4px;width:22px;height:22px;border-radius:50%;background:#e6c35c;color:#1a1408;font:800 17px/22px system-ui,sans-serif;text-align:center}
 body.desk #sword{width:48px;height:48px;left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}
 body.desk #sword svg{width:24px;height:24px}
-body.desk #panel{left:calc(70px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));max-width:900px}
+body.desk #panel{left:calc(70px + env(safe-area-inset-left));right:calc(152px + env(safe-area-inset-right));max-width:900px}
 body.desk .abtn{min-width:50px;padding:4px 7px 3px;cursor:pointer}
 body.desk .abtn svg{width:19px;height:19px}
 body.desk .abtn .albl{font-size:9.5px}
