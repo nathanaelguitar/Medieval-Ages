@@ -71,6 +71,14 @@
     NSLog(@"OpenEmpire Mobile: provisional navigation failed: %@",error.localizedDescription);
 }
 
+/* iOS kills the web content process when it runs out of memory (a long Castle Age match decoded every unit frame it had
+   drawn, 2026-10-19). Without this the game froze on a dead page; now it reloads to the title screen and says why. */
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    NSLog(@"OpenEmpire Mobile: web content process terminated (memory?), reloading");
+    fprintf(stderr, "web content process terminated, reloading\n");
+    [webView reload];
+}
+
 - (void)startInView:(UIView *)host {
     if (self.running || !host) return;
 

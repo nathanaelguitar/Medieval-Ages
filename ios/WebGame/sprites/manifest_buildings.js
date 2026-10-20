@@ -115,21 +115,21 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  "med_palisade": {
   "axis": "x",
   "file": "med_palisade.png",
-  "fill": 0.4339,
-  "fp_cx": 97.87,
-  "fp_cy": 113.25,
+  "fill": 0.4106,
+  "fp_cx": 97.97,
+  "fp_cy": 97.14,
   "fp_w": 192.0,
-  "h": 164,
+  "h": 148,
   "w": 196
  },
  "med_palisade_b": {
   "axis": "y",
   "file": "med_palisade_b.png",
-  "fill": 0.4339,
-  "fp_cx": 98.13,
-  "fp_cy": 113.25,
+  "fill": 0.4106,
+  "fp_cx": 98.03,
+  "fp_cy": 97.14,
   "fp_w": 192.0,
-  "h": 164,
+  "h": 148,
   "w": 196
  },
  "med_siege": {

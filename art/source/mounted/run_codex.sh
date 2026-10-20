@@ -8,8 +8,9 @@ HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/gen; mkdir -p "$OUT"
 CODEX=${CODEX:-$(command -v codex || echo /home/linuxbrew/.linuxbrew/bin/codex)}
 name=$1; shift; imgs=(); for r in "$@"; do imgs+=(-i "$(cd "$(dirname "$r")" && pwd)/$(basename "$r")"); done
 rider=${name%%_*}; head=$HERE/prompts/_head_views.txt; [[ $name == *_apose_front ]] && head=$HERE/prompts/_head_front.txt
-cd "$OUT" && cat "$head" "$HERE/prompts/_$rider.txt" "$HERE/prompts/_tail.txt" "$HERE/prompts/$name.txt" \
-  | timeout ${CODEX_TIMEOUT:-900} "$CODEX" exec --skip-git-repo-check - "${imgs[@]}" > "log_$name.txt" 2>&1 || true
+# the prompt goes as the argument and stdin is /dev/null (codex exec otherwise also waits on stdin)
+prompt=$(cat "$head" "$HERE/prompts/_$rider.txt" "$HERE/prompts/_tail.txt" "$HERE/prompts/$name.txt")
+cd "$OUT" && timeout ${CODEX_TIMEOUT:-900} "$CODEX" exec --skip-git-repo-check "$prompt" "${imgs[@]}" < /dev/null > "log_$name.txt" 2>&1 || true
 # On the Spark the Codex shell sandbox fails (linux-sandbox: legacy landlock), so the image tool's PNG often stays in
 # ~/.codex/generated_images/<session id>/ and is never copied here: take the newest one from this run's session.
 if [ ! -s "$OUT/$name.png" ]; then
