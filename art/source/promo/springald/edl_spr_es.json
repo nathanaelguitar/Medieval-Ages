@@ -1,0 +1,293 @@
+{
+ "amb_db": -90,
+ "crf": 18,
+ "music": {
+  "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/es/work/bed.wav",
+  "start": 0,
+  "db": 0,
+  "fade_in": 0.02,
+  "fade_out": 0.05,
+  "tail": 0.0
+ },
+ "shots": [
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_blob.mp4",
+   "in": 0.6,
+   "dur": 3.3,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_bat.mp4",
+   "in": 2.0,
+   "dur": 2.6667,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_wide.mp4",
+   "in": 3.0,
+   "dur": 2.6667,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_blob.mp4",
+   "in": 4.6,
+   "dur": 2.6667,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_bat.mp4",
+   "in": 5.6,
+   "dur": 2.7,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_wide.mp4",
+   "in": 8.4,
+   "dur": 2.1333,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_tc.mp4",
+   "in": 0.3,
+   "dur": 2.1333,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_tc.mp4",
+   "in": 2.44,
+   "dur": 3.2,
+   "grade": "game",
+   "amb": -90,
+   "speed": 2.2791
+  },
+  {
+   "src": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/clips/spr_tc.mp4",
+   "in": 9.733,
+   "dur": 5.3333,
+   "grade": "game",
+   "amb": -90
+  },
+  {
+   "title": {
+    "bg": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/source/promo/springald/../text/title_bg.jpg",
+    "text": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/title_text.png",
+    "soon": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/title_soon.png",
+    "dur": 5.333,
+    "text_at": 0.5,
+    "soon_at": 1.3
+   },
+   "xf": 0.4,
+   "xfk": "fadeblack"
+  }
+ ],
+ "overlays": [
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_hook.png",
+   "at": 0.0,
+   "dur": 3.24,
+   "fade": 0
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_gameplay.png",
+   "at": 0.0,
+   "dur": 3.24,
+   "fade": 0
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_gameplay.png",
+   "at": 11.35,
+   "dur": 6.857,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_gameplay.png",
+   "at": 21.517,
+   "dur": 4.883,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_greek.png",
+   "at": 3.35,
+   "dur": 2.557,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_greek.png",
+   "at": 3.35,
+   "dur": 2.557,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_rome.png",
+   "at": 6.017,
+   "dur": 2.557,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_rome.png",
+   "at": 6.017,
+   "dur": 2.557,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_med.png",
+   "at": 8.683,
+   "dur": 2.557,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_med.png",
+   "at": 8.683,
+   "dur": 2.557,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_fear.png",
+   "at": 11.35,
+   "dur": 2.59,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_tc.png",
+   "at": 16.183,
+   "dur": 3.623,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/tag_lapse.png",
+   "at": 18.317,
+   "dur": 3.09,
+   "fade": 0.1
+  },
+  {
+   "png": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/springald/text_es/cap_fall.png",
+   "at": 23.65,
+   "dur": 2.75,
+   "fade": 0.1
+  }
+ ],
+ "sfx": [
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 0.0,
+   "db": -8
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 0.1,
+   "db": -10
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_1.wav",
+   "at": 0.35,
+   "db": -9
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_2.wav",
+   "at": 0.6,
+   "db": -9
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_3.wav",
+   "at": 0.9,
+   "db": -9
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_4.wav",
+   "at": 1.3,
+   "db": -9
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/death_grunt_1.wav",
+   "at": 0.9,
+   "db": -14
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/death_grunt_3.wav",
+   "at": 1.5,
+   "db": -15
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/bow_release_1.wav",
+   "at": 3.6,
+   "db": -9
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/bow_release_1.wav",
+   "at": 4.9,
+   "db": -10
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 6.167,
+   "db": -12
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/volley.wav",
+   "at": 8.733,
+   "db": -9
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_2.wav",
+   "at": 9.233,
+   "db": -10
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/death_grunt_2.wav",
+   "at": 9.533,
+   "db": -14
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/bow_release_1.wav",
+   "at": 11.7,
+   "db": -11
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_4.wav",
+   "at": 12.3,
+   "db": -12
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/building_collapse_1.wav",
+   "at": 13.1,
+   "db": -16
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/bow_release_1.wav",
+   "at": 16.633,
+   "db": -10
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/arrow_hit_5.wav",
+   "at": 17.133,
+   "db": -12
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/revenge/collapse_big.wav",
+   "at": 23.55,
+   "db": -4
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/boom.wav",
+   "at": 23.6,
+   "db": -6
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/sfx/game/building_collapse_2.wav",
+   "at": 23.7,
+   "db": -8
+  },
+  {
+   "path": "/Users/nathanaelguitar/Documents/Python/Medieval-Ages/art/out/promo/bannockburn/sfx/cheer.wav",
+   "at": 24.1,
+   "db": -16
+  }
+ ]
+}
