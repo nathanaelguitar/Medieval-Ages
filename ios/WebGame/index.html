@@ -2631,7 +2631,7 @@ function goTC(){const l=buildings.filter(b=>b.team===0&&b.type==='tc'&&!b.dead);
    otherwise Space looks at the selection as before. */
 let lastNote=null,noteToastT=-99;
 /* The under-attack trumpet (user, 2026-10-19: "a trumpet when getting attacked, like AoE does"): a short brass alarm
-   (sfx bank attack_horn, Stable Audio 3 via ~/sfx/sfx_alarm.py; the synth 'horn' if the bank lacks it) when an enemy
+   (sfx bank attack_horn: full orchestral brass from the Logic Pro / GarageBand library, a fortissimo stab on G4 then a held, swelling D5, the user's notes and pick; art/source/sfx/attack_horn/brass_horn.py; the synth 'horn' if the bank lacks it) when an enemy
    hits one of your units or buildings. Once per fight, as in AoE2: again after 25 s, or after 8 s for an attack more
    than 10 tiles from the last one. Never in the first 3 s of a match. */
 let hornT=-99,hornX=-99,hornY=-99;
