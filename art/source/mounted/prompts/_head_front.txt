@@ -1,0 +1,2 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+Attached images: the FIRST is the A-POSE and STYLE reference (another rider of the same game: match its pose, body proportions, framing, size in frame, background and render style exactly; ignore its clothing and colours). The SECOND is a LOOK reference for this man's kit (use it for the clothing and equipment only; ignore its pose, camera, horse, background and colours).

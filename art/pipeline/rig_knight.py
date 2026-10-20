@@ -52,6 +52,9 @@ def parse_args():
     ap.add_argument("--fall-yaw", type=float, default=35.0, help="death: his heading on the ground, degrees about Z")
     ap.add_argument("--drop", default="lance_down", help="death: the rider's prop he lets go of as he is thrown")
     ap.add_argument("--drop-at", type=float, default=0.14, help="death: phase at which it leaves his hand")
+    ap.add_argument("--impact", type=float, default=None,
+                    help="attack: the impact phase baked into the manifest (the rider's: the Mounted Crossbowman's loose is 0.125); "
+                         "default the horse clip's own (0.5, the knight's and hobelar's thrust)")
     ap.add_argument("--diag", default=None)
     return ap.parse_args(argv)
 
@@ -88,6 +91,8 @@ def main():
     hacts = {c: bpy.data.actions[f"clip_{c}"] for c in CLIPS}
     for act in hacts.values():
         act.use_fake_user = True
+    if a.impact is not None:
+        hacts["attack"]["impact_phase"] = a.impact
 
     # ---- append the rider's objects and actions
     with bpy.data.libraries.load(os.path.abspath(a.rider), link=False) as (src, dst):

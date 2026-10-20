@@ -1,0 +1,4 @@
+
+VIEW: FRONT, the man faces the camera directly.
+Save as exactly: xb_blue_apose_front.png
+When done, print the file path.
