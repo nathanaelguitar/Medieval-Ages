@@ -2956,10 +2956,26 @@ function dirIndex(a){const i=Math.round(a/(Math.PI/4));return(((1-i)%8)+8)%8}
 function dirFrame(set,team,clip,d,ph){
  const t=teamAnim(set,team,clip,d);if(!t)return null;
  const f=clipFrame(t.k,ph);return f&&t.mc?tintedFrame(f,t):f}
+/* Decoded-frame budget (2026-10-19: the app was killed mid-game on the iPhone). Every directional frame decodes to w*h*4
+   bytes and was kept for the rest of the match: all of today's unit sets add up to ~1.6 GB decoded (1.2 GB the day before),
+   enough for iOS to kill the web view in a long Castle Age game. Clips now sit in an LRU of decoded bytes (FRAME_CAP); the
+   least recently drawn clip past the cap lets go of its images (and its tinted patches), and reloads if it is drawn again. */
+const FRAME_CAP=500e6,FRAMES_LRU=new Map(),FRAME_STAT={bytes:0,drops:0,loads:0};
+function clipBytes(a){let b=0;for(const k of a.keys){const m=SPRM[k];b+=m?m[4]*m[5]*4:65536}return b}
+function dropClip(k){const a=ANIM[k];if(!a||!a.frames)return;
+ const ks=new Set(a.keys);for(const key of a.keys)delete SPR[key];
+ for(const[pk,v]of TPATCH)if(ks.has(pk.slice(0,pk.lastIndexOf('|')))){TPATCH.delete(pk);TSTAT.bytes-=v.bytes||0}
+ a.frames=null;FRAME_STAT.drops++}
+function touchClip(k,a){
+ const b=FRAMES_LRU.get(k);if(b!==undefined){FRAMES_LRU.delete(k);FRAMES_LRU.set(k,b);return}
+ const nb=clipBytes(a);FRAMES_LRU.set(k,nb);FRAME_STAT.bytes+=nb;FRAME_STAT.loads++;
+ for(const[ek,eb]of FRAMES_LRU){if(FRAME_STAT.bytes<=FRAME_CAP)break;if(ek===k)continue;
+  dropClip(ek);FRAMES_LRU.delete(ek);FRAME_STAT.bytes-=eb}}
 function clipFrame(k,ph){
  const a=ANIM[k];
  if(!a)return null;
  if(!a.frames)a.frames=a.keys.map(key=>{if(!SPR[key]){const im=new Image();im.src='sprites/'+(SPRM[key]?SPRM[key][0]:key+'.png');SPR[key]=im}return SPR[key]});
+ if(/_d\d$/.test(k))touchClip(k,a);
  if(!a.frames.length||!a.frames.every(f=>f.complete&&f.naturalWidth))return null;
  const n=a.frames.length,i=a.loop?((ph%n)+n)%n:Math.max(0,Math.min(n-1,ph));
  return{img:a.frames[i],key:a.keys[i],i}}
@@ -3049,9 +3065,11 @@ function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
    if(performance.now()-t0>=TINT_BUDGET){done=false;break}}
   if(done){TQ.shift();TQK.delete(t)}}
  setTimeout(tintTick,TQ.length?30:250)})();
-/* Pre-warm: idle and walk of every masked unit set in red, idle first, while the title is up. */
+/* Pre-warm: idle and walk of the everyday unit sets in red, idle first, while the title is up. Only these four now: warming
+   every masked set decoded hundreds of MB before the first move (see FRAME_CAP); the rest tint when they first appear. */
+const PREWARM=['villager_m','villager_f','man_at_arms','archer'];
 setTimeout(()=>{if(!TINT_ON)return;
- for(const c of ['idle','walk'])for(const set in TMASK){const m=TMASK[set];if(!m.clips)continue;
+ for(const c of ['idle','walk'])for(const set of PREWARM){const m=TMASK[set];if(!m||!m.clips)continue;
   for(let d=0;d<8;d++){const mc=m.clips[`${c}_d${d}`],k=`${set}_blue_${c}_d${d}`;
    if(mc&&ANIM[k])queueTint({k,a:ANIM[k],mc,rc:tintRecipe(m,'red')})}}},600);
 /* Buildings (the castle's flags): a whole tinted copy of the sprite, the patch laid on 'source-atop'
@@ -3065,6 +3083,7 @@ function bldTinted(key,team){
  g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.drawImage(makePatch(img,m.bb,mi,rc,false),m.bb[0],m.bb[1]);
  g.globalCompositeOperation='source-over';
  keepPatch(pk,{p:c},c.width*c.height*4);return c}
+window.PE_FRAMES=()=>({mb:+(FRAME_STAT.bytes/1e6).toFixed(1),clips:FRAMES_LRU.size,loads:FRAME_STAT.loads,drops:FRAME_STAT.drops,cap:FRAME_CAP/1e6});
 window.PE_TINT={stats:()=>({patches:TPATCH.size,mb:+(TSTAT.bytes/1e6).toFixed(2),tints:TSTAT.tints,
  avgMs:TSTAT.tints?+(TSTAT.ms/TSTAT.tints).toFixed(3):0,peakMs:+TSTAT.peak.toFixed(2),totalMs:+TSTAT.ms.toFixed(1),
  queued:TQ.length,evicted:TSTAT.evicted,on:TINT_ON})};
