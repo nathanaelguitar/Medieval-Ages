@@ -134,6 +134,7 @@ def parse_args():
     ap.add_argument("--sword-blade-w", type=float, default=0.17, help="blade width at the guard")
     ap.add_argument("--sword-guard-w", type=float, default=0.55, help="cross-guard span")
     ap.add_argument("--sword-blade-t", type=float, default=0.035, help="blade thickness")
+    ap.add_argument("--sword-grip", type=float, default=0.28, help="grip length (a hand-and-a-half longsword: ~0.5)")
     # nearest-bone fallback skinning (only used when bone heat fails)
     ap.add_argument("--weight-bones", type=int, default=2, help="bones per vertex")
     ap.add_argument("--weight-power", type=float, default=4.0, help="inverse-distance falloff power")
@@ -494,12 +495,12 @@ def pose_rotate_world(arm, pbone, axis, degrees):
     bpy.context.view_layer.update()
 
 
-def build_sword(length, name="sword", blade_w=0.17, guard_w=0.55, blade_t=0.035):
+def build_sword(length, name="sword", blade_w=0.17, guard_w=0.55, blade_t=0.035, grip_len=0.28):
     """Procedural arming sword along local +Y: pommel at the origin end, point at +length.
     v1 proportions are the defaults (blade 0.17 wide ~ 7.5 cm, guard 0.55 ~ 25 cm at 4.2 units per
     1.8 m); v2 passes a narrower blade and shorter guard so the sword reads as an arming sword."""
     import bmesh
-    grip_len, guard_y = 0.28, 0.06
+    guard_y = 0.06   # grip_len: 0.28 for the arming sword; the Long Swordsman's hand-and-a-half grip is longer
     blade_len = length - grip_len - guard_y - 0.08
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -1245,7 +1246,7 @@ def main():
     if a.sword != "none":
         if a.sword == "auto":
             sword = build_sword(a.sword_length, blade_w=a.sword_blade_w, guard_w=a.sword_guard_w,
-                                blade_t=a.sword_blade_t)
+                                blade_t=a.sword_blade_t, grip_len=a.sword_grip)
         else:
             sword, _ = import_textured(os.path.abspath(a.sword), "sword")
         sword.name = "Sword"

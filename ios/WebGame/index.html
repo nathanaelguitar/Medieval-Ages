@@ -514,6 +514,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 
 <script src="sprites/manifest_man_at_arms.js"></script>
 <script src="sprites/manifest_two_hander.js"></script>
+<script src="sprites/manifest_longsword.js"></script>
 <script src="sprites/manifest_archer.js"></script>
 <script src="sprites/manifest_crossbow.js"></script>
 <script src="sprites/manifest_longbow.js"></script>
@@ -651,7 +652,7 @@ CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],
     Doppelsoldner (TODO, not yet). The campaign keeps its men-at-arms (swLine): 1297-1314, and its heroes carry their own stats. */
  /* Line by age (owner, 2026-10-20): Castle (III) = Long Swordsman, the man-at-arms with a longer sword and Castle Age armour (atk 9 -> 11,
     HP 95 -> 100, same swing and speed); the Two-Handed Swordsman moves to the Imperial Age (IV, third column, not reachable yet).
-    Until the longsword art exists the Long Swordsman shows the man-at-arms sprite. */
+    His own set: longsword (run_longsword_v1.sh: great helm, mail over a gambeson, a hand-and-a-half sword, a small heater). */
  swordsName:['Man-at-Arms','Long Swordsman','Two-Handed Swordsman'],swordsAtk:[0,2,4],swordsCdr:[0,0,0.3],swordsHp:[0,5,10],swordsSpd:[0,0,-0.2]};
 /* The Stable's mounted shooter (docs/CASTLE_AGE.md "Light cavalry"): England's Mounted Longbowman, everyone else's Mounted Crossbowman. The
    Franceis' knight bonus against archers covers both. */
@@ -2900,10 +2901,10 @@ const HOB_ON=DIR_UNIT.hob!=='knight';
 const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
 /* England's Longbowmen have theirs too (a red surcoat with the three gold lions, over mail; the lions stay out of the team mask), and so
    do the Castle Age's Two-Handed Swordsmen (the men-at-arms' upgrade: a Zweihander, sallet, brigandine, team sleeves). */
-const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander;
+const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander,LSW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longsword;
 function dirSet(u){const s=DIR_UNIT[u.type];
  if(s==='archer'){const n=uname('archer',u.team);if(XBOW_SET&&n==='Crossbowman')return 'crossbow';if(LBOW_SET&&n==='Longbowman')return 'longbow'}
- if(s==='man_at_arms'&&TWOH_SET&&uname('swords',u.team)==='Two-Handed Swordsman')return 'two_hander';
+ if(s==='man_at_arms'){const n=uname('swords',u.team);if(TWOH_SET&&n==='Two-Handed Swordsman')return 'two_hander';if(LSW_SET&&n==='Long Swordsman')return 'longsword'}
  return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Siege engines (the Siege Workshop) switch from their canvas placeholders (drawEngine) to baked sets, engine and crew in one sprite
    (art/pipeline/rig_siege.py, run_siege_v1.sh), as soon as a set's manifest is loaded. */

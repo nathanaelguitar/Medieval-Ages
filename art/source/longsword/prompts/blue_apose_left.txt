@@ -1,0 +1,4 @@
+
+VIEW: a TRUE SIDE PROFILE (90 degrees, not three-quarter), the man faces toward the LEFT edge of the image, exactly like the pose reference: the man's nose and the front of the helm point to the LEFT edge. Because he faces left, we see HIS LEFT SIDE: the scabbard on his LEFT hip is NEAREST the camera, angled back. Surcoat colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_left.png
+When done, print the file path.

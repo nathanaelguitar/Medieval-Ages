@@ -1,0 +1,4 @@
+
+VIEW: a TRUE SIDE PROFILE (90 degrees, not three-quarter), the man faces toward the RIGHT edge of the image: the front of the helm points to the RIGHT edge. Because he faces right, we see HIS RIGHT SIDE: the scabbard on his LEFT hip is on the FAR side, mostly hidden. Surcoat colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_right.png
+When done, print the file path.
