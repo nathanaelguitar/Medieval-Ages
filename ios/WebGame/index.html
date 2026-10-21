@@ -80,6 +80,17 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .pclose::before{content:"";position:absolute;inset:-8px}
 .php{height:4px;background:rgba(255,255,255,.12);border-radius:3px;margin:5px 0 1px;overflow:hidden}
 .php>div{height:100%;background:#68c05a;border-radius:3px}
+/* Stance and formation: two taps' worth of control under the name, sized for a thumb */
+.pstrow{display:flex;align-items:center;gap:4px;margin:4px 0 1px}
+.pstbtn{display:flex;align-items:center;justify-content:center;gap:3px;min-width:36px;height:30px;padding:0 6px;
+ background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:7px;color:#e8e2d2}
+.pstbtn svg{width:18px;height:18px;display:block}
+.pstbtn.on{background:linear-gradient(#ecd29a,#c9a253);border-color:#8a6a2c;color:#241a08}
+.pstbtn.on svg path,.pstbtn.on svg circle,.pstbtn.on svg rect{stroke:#241a08}
+.pstbtn.on svg circle[fill],.pstbtn.on svg path[fill]{fill:#241a08}
+.pstbtn:active{transform:scale(.94)}
+.pstgap{flex:1}
+.pform b{font:700 9px -apple-system,system-ui,sans-serif;letter-spacing:.04em}
 .pq{position:relative;height:14px;background:rgba(255,255,255,.1);border-radius:5px;margin-top:5px;overflow:hidden}
 .pq>div{position:absolute;left:0;top:0;bottom:0;background:rgba(217,179,106,.45);width:0}
 .pq>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#f4ecd8}
@@ -775,6 +786,65 @@ const ICON={
 ICON.mxbow='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M1.5 4.5h7M3 1.8C5 2.6 5 6.4 3 7.2" stroke="#c89b52" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
 ICON.mlong='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M3 1.5c3.4 1.6 3.4 8.4 0 10M3 1.5v10" stroke="#c89b52" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
 const FORM=[[0,0]];for(let r=1;r<=4;r++){const n=r*6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;FORM.push([Math.cos(a)*r*0.9,Math.sin(a)*r*0.9])}}
+/* ---- formations and stances (owner, 2026-10-20) ----
+   FORM above is the loose spiral the game has always used, and it stays the default so nothing
+   that relied on it changes. A formation is a list of offsets around the destination, oriented
+   to the direction of the march: row 0 is the front, so melee take the front and archers the
+   rear. Mud breaks a formation up (wider spacing) rather than letting a tight block walk
+   through it at full speed. */
+const FORMS=['loose','line','box'],FORM_LABEL={loose:'Loose',line:'Line',box:'Square'};
+let formMode='loose';
+function formOffsets(n,mode,fx,fy,s){
+ if(mode==='loose'||n<2)return null;
+ const L=Math.hypot(fx,fy)||1;fx/=L;fy/=L;
+ const rx=-fy,ry=fx;                       /* right-hand perpendicular to the march */
+ let cols,rows;
+ if(mode==='line'){rows=Math.min(3,Math.max(1,Math.ceil(n/8)));cols=Math.ceil(n/rows)}
+ else{cols=Math.ceil(Math.sqrt(n));rows=Math.ceil(n/cols)}
+ const out=[];
+ for(let i=0;i<n;i++){
+  const r=Math.floor(i/cols),c=i%cols;
+  const back=((rows-1)/2-r)*s,side=(c-(cols-1)/2)*s;   /* r=0 is the front rank */
+  out.push([rx*side+fx*back,ry*side+fy*back])}
+ return out}
+/* Slots for a move order, or null to fall back to the loose spiral. Villagers never form up. */
+function formSlots(list,wx,wy){
+ if(formMode==='loose'||list.length<2||list.some(u=>u.type==='vill'))return null;
+ let cx=0,cy=0;for(const u of list){cx+=u.x;cy+=u.y}cx/=list.length;cy/=list.length;
+ let fx=wx-cx,fy=wy-cy;
+ if(Math.hypot(fx,fy)<0.5){fx=1;fy=0}      /* a click in place: keep the block axis-aligned */
+ /* mud breaks the formation: the ranks open up instead of marching shoulder to shoulder */
+ const i=Math.floor(wy),j=Math.floor(wx);
+ const mud=i>=0&&j>=0&&i<MAP&&j<MAP&&tiles[j*MAP+i]===6;
+ const off=formOffsets(list.length,formMode,fx,fy,mud?2.4:1.5);
+ if(!off)return null;
+ /* melee to the front, archers behind: sort a copy so the caller's list keeps its order */
+ const order=list.map((u,k)=>[u,k]).sort((a,b)=>rank(a[0])-rank(b[0]));
+ const out=new Array(list.length);
+ order.forEach(([u,k],i)=>{out[k]=off[i]});
+ return out}
+const rank=u=>DEFS[u.type]&&DEFS[u.type].ranged?1:0;
+/* ---- stances ----
+   Both are presets over primitives the engine already had: u.leash (how far a unit may stray
+   from its post) and u.hold. An explicit attack order still overrides either, because order.auto
+   is false for a player-issued attack. */
+const STANCES=['def','agg'],STANCE_LABEL={def:'Defensive',agg:'Aggressive'};
+const STANCE_ICON={
+ agg:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 3.5 8 12" stroke="#f2f2ee" stroke-width="2.2" stroke-linecap="round"/><path d="M15.4 2.6 17.4 4.6" stroke="#f2f2ee" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 10.4l3.4 3.4" stroke="#c8c8c2" stroke-width="2" stroke-linecap="round"/><path d="M7 13 4.6 15.4" stroke="#c98b4e" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ def:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 16.4 4.6v5.1c0 3.6-2.6 6.6-6.4 8.1-3.8-1.5-6.4-4.5-6.4-8.1V4.6z" fill="none" stroke="#e8e2d2" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 6.2v6.4M7.2 9.4h5.6" stroke="#c89b52" stroke-width="1.7" stroke-linecap="round"/></svg>'};
+const FORM_ICON={
+ loose:'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6" cy="6" r="1.5" fill="#e8e2d2"/><circle cx="13" cy="5" r="1.5" fill="#e8e2d2"/><circle cx="9" cy="11" r="1.5" fill="#e8e2d2"/><circle cx="15" cy="12" r="1.5" fill="#e8e2d2"/><circle cx="5" cy="14" r="1.5" fill="#e8e2d2"/></svg>',
+ line:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 11h14M3 15h14" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ box:'<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="1.4" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M3.5 10h13M10 3.5v13" stroke="#c89b52" stroke-width="1.2"/></svg>'};
+function stanceOf(list){const s=list.filter(u=>u.stance);
+ if(!s.length)return 'def';
+ return s.every(u=>u.stance==='agg')?'agg':s.every(u=>u.stance==='def')?'def':'mix'}
+function setStance(list,st){
+ for(const u of list){if(u.dead||u.garrisoned||u.type==='vill')continue;
+  u.stance=st;
+  if(st==='agg'){u.hold=false;u.leash=12}   /* chases: 12 tiles from its post, not the whole map */
+  else{u.hold=false;u.leash=null}}          /* null = the 4.5-tile default in leash() */
+ refreshPanel(true)}
 const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
 
 /* ============ state ============ */
@@ -2101,14 +2171,15 @@ function runOrd(u,o){
  if(!o.e||o.e.dead||o.e.hp<=0)return false;u.order={type:'attack',target:o.e};u.path=null;u.nT=0;return true}
 function nextOrd(u){while(u.oq&&u.oq.length)if(runOrd(u,u.oq.shift()))return;u.oq=null}
 const ordPt=o=>o.t==='move'?[o.x,o.y]:entPos(o.r||o.b||o.e);
-function queueOrders(e,wx,wy){const f=selUnits(0);
- f.forEach((u,i)=>{const v=u.type==='vill',fo=FORM[i%FORM.length];
+function queueOrders(e,wx,wy){const f=selUnits(0),off=formSlots(f,wx,wy);
+ f.forEach((u,i)=>{const v=u.type==='vill',fo=off?off[i]:FORM[i%FORM.length];
   const o=e&&e.team===1?{t:'attack',e}:e&&v&&(KCT[e.kind]||e.type==='farm'&&e.done)?{t:'gather',r:e}:e&&v&&e.kind==='bld'&&!e.done?{t:'build',b:e}:{t:'move',x:wx+fo[0],y:wy+fo[1]};
   /* a unit on a finite errand (or already queued) takes it after; an idle or gathering one starts now */
   if(u.oq||u.order.type==='move'||u.order.type==='amove'||u.order.type==='attack'||u.order.type==='build')(u.oq=u.oq||[]).push(o);
   else{rememberTask(u);u.oq=[];if(!runOrd(u,o))u.oq=null}});
  const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===1?TEAMPING[1]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
-function orderMove(list,wx,wy){list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
+function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
+ list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
  if((DEFS[type].minAge||2)>AGE[0]){toast('Needs the Castle Age');sfx('no');return}
@@ -2632,6 +2703,15 @@ function refreshPanel(force){
  for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${ICON[k]||''}${n>1?`<i>${n}</i>`:''}</div>`;
  html+=`<div class="pname">${title}</div><button class="pclose" id="pcx">✕</button></div>`;
  if(selection.length===1)html+=`<div class="php"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`;
+ /* Stance and formation sit under the name, beside the health bar: one tap each, no menu, and
+    they work on a whole selection as well as on one soldier (owner, 2026-10-20). */
+ const mil=selUnits(0).filter(u=>u.type!=='vill');
+ if(mil.length){
+  const st=stanceOf(mil);
+  html+=`<div class="pstrow"><button class="pstbtn${st==='agg'?' on':''}" data-st="agg" aria-label="Aggressive stance" title="Aggressive: chase the enemy">${STANCE_ICON.agg}</button>`+
+   `<button class="pstbtn${st==='def'?' on':''}" data-st="def" aria-label="Defensive stance" title="Defensive: hold your ground">${STANCE_ICON.def}</button>`+
+   `<span class="pstgap"></span>`+
+   `<button class="pstbtn pform" data-fm="1" aria-label="Formation: ${FORM_LABEL[formMode]}" title="Formation: ${FORM_LABEL[formMode]}">${FORM_ICON[formMode]}<b>${FORM_LABEL[formMode]}</b></button></div>`}
  const acts=[];
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
@@ -2666,6 +2746,15 @@ function refreshPanel(force){
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing
     the selection alone left the ghost armed, and the next tap laid a site with no builders. */
  $('pcx').onclick=()=>{if(placing)placing=null;else selection=[];refreshPanel(true)};
+ /* stance and formation: one tap each, applied to the whole selection */
+ el.querySelectorAll('.pstbtn').forEach(btn=>{
+  btn.onclick=e=>{
+   e.stopPropagation();
+   if(btn.dataset.fm){formMode=FORMS[(FORMS.indexOf(formMode)+1)%FORMS.length];
+    toast('Formation: '+FORM_LABEL[formMode]);sfx('sel');refreshPanel(true);return}
+   const st=btn.dataset.st;
+   setStance(selUnits(0).filter(u=>u.type!=='vill'),st);
+   toast('Stance: '+STANCE_LABEL[st]);sfx('sel')}});
  el.querySelectorAll('.abtn').forEach(btn=>{
   const a=acts[+btn.dataset.i];
   btn.onclick=()=>{
@@ -4832,8 +4921,11 @@ function campCongestion(){
  for(const u of units){if(u.dead||u.garrisoned||u.type==='vill')continue;
   const i=Math.floor(u.x),j=Math.floor(u.y);
   if(i<0||j<0||i>=MAP||j>=MAP||tiles[j*MAP+i]!==6){u.cong=0;continue}
-  let n=0;for(const o of units)if(o!==u&&!o.dead&&!o.garrisoned&&o.team===u.team&&dist2(o.x,o.y,u.x,u.y)<2.25)n++;
-  u.cong=n>=4?1:0}}
+  /* 2 tiles, not 1.5: a formed body at 1.5-tile spacing had no neighbour inside 1.5 tiles, so a
+     square formation walked through the mud with no congestion penalty at all. Mud is supposed to
+     punish a formed body, not reward it (owner, 2026-10-20). */
+  let n=0;for(const o of units)if(o!==u&&!o.dead&&!o.garrisoned&&o.team===u.team&&dist2(o.x,o.y,u.x,u.y)<4)n++;
+  u.cong=n>=2?1:0}}   /* 2, not 3: the corner of a 3x3 block has only two neighbours inside 2 tiles */
 function campOpt(){return CAMP.M.optional?CAMP.M.optional(CAMP.t):[]}
 /* Would the battle end in a WIN right now, and for the reason given? Objective rows that stand
    for a whole win route use this, so a row can never go green while an earlier defeat condition
@@ -4922,7 +5014,14 @@ function campStakes(){
  let placed=0;
  for(const u of archers){
   if(CAMP.stakes<=0)break;
-  const tx=Math.floor(u.x)+1,ty=Math.floor(u.y);
+  /* Plant them between the archer and the enemy. The old code always planted east, which was
+     right for an east-facing line and wrong for every other one: an archer facing west put his
+     stakes behind him. */
+  const foe=campNearestFoe(CAMP.side,[u.x,u.y]);
+  let dx=1,dy=0;
+  if(foe){const L=Math.hypot(foe[0]-u.x,foe[1]-u.y)||1;dx=(foe[0]-u.x)/L;dy=(foe[1]-u.y)/L}
+  else if(u.face){dx=u.face*0.7071;dy=-u.face*0.7071}   /* no enemy in sight: use his facing */
+  const tx=Math.floor(u.x+dx),ty=Math.floor(u.y+dy);
   if(!canPlace(tx,ty,1))continue;
   const b=mkBuilding(0,'palisade',tx,ty,true);b.name='Stakes';CAMP.stakes--;placed++}
  if(placed){toast(placed+' stakes planted · '+CAMP.stakes+' left');sfx('ok')}else{toast('No room for stakes here');sfx('no')}}

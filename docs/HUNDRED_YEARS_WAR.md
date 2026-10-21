@@ -13,7 +13,7 @@ the later ones.
 | `ios/WebGame/campaign_hyw.js` | The three mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
 | `ios/WebGame/index.html` | The shared campaign controller (`campSetup`, `campTick`, `campCheck`, `campEnd`), the campaign menu, briefing and debriefing, and the mechanics below. |
 | `art/source/campaign/sim_hyw.cjs` | Headless balance harness: runs each mission and side in Chromium, stepping `update()` directly. |
-| `art/source/campaign/test_hyw.cjs` | Acceptance checks (140 assertions): all six variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
+| `art/source/campaign/test_hyw.cjs` | Acceptance checks (156 assertions): all six variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
 
 Run them with:
 
@@ -248,6 +248,28 @@ limitations below.
 - **Line of sight follows weapon range.** A ranged unit sees at least as far as it can shoot
   (`sightOf`), so archers never loose arrows at men standing in the dark. The fixed `SIGHT` table
   is still the floor for melee troops and buildings.
+
+## Formations and stances
+
+Two Age of Empires mechanics, both driven from the panel under the selected unit's name — one tap
+each, no menu, and both apply to a whole selection as well as to a single soldier.
+
+- **Formation** cycles Loose → Line → Square. Loose is the spiral the game always used and stays
+  the default, so nothing that relied on it changes. Line and Square are oriented to the direction
+  of the march, with melee in the front rank and archers behind. Villagers never form up.
+- **Stance** is Aggressive or Defensive. Both are presets over primitives the engine already had:
+  `u.leash` (how far a unit may stray from its post) and `u.hold`. Defensive keeps the 4.5-tile
+  leash; Aggressive sets 12 tiles, so the unit chases. An explicit attack order overrides either,
+  because `order.auto` is false for a player-issued attack.
+
+**Mud breaks formations.** A formation ordered into mud is laid out at 2.4-tile spacing instead of
+1.5, and the congestion check now uses a 2-tile radius with a two-neighbour threshold, so a formed
+body in mud is slowed rather than walking through it at full speed. Before this, a square at
+1.5-tile spacing had no neighbour inside the old 1.5-tile radius and escaped the penalty entirely.
+
+**Stakes face the enemy.** `campStakes` plants between the archer and the nearest enemy (falling
+back to the archer's facing when the field is empty). It used to plant east always, which put the
+stakes behind a west-facing archer.
 - **No narration.** The Scottish campaign's voice banks are per-mission recordings; the Hundred
   Years' War missions ship without them, and the briefing hides the narration button.
 - **No mid-battle save.** Progress (unlocked missions) persists; a battle in progress does not.

@@ -584,6 +584,88 @@ async function run(browser) {
     }
   }
 
+  console.log('\nFormations and stances');
+  {
+    /* AoE-style formations: a square and a line, oriented to the march, melee to the front.
+       Mud breaks the formation up rather than letting a tight block walk through it. */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const gap=a=>Math.min(...a.flatMap((q,i)=>a.slice(i+1).map(c=>Math.hypot(q[0]-c[0],q[1]-c[1]))));
+      const box=formOffsets(12,'box',1,0,1.5), line=formOffsets(12,'line',1,0,1.5);
+      const mud=[];for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)if(tiles[y*MAP+x]===6)mud.push([x,y]);
+      const [mx,my]=mud[Math.floor(mud.length/2)];
+      formMode='box';
+      const body=units.filter(u=>u.team===0&&u.type==='swords').slice(0,9);
+      const firm=formSlots(body,10,10), wet=formSlots(body,mx+0.5,my+0.5);
+      body.forEach((u,i)=>{u.x=mx+0.5+(i%3)*1.5;u.y=my+0.5+Math.floor(i/3)*1.5});
+      campTick();
+      return {boxN:box.length,boxCols:new Set(box.map(o=>Math.round(o[1]/1.5))).size,
+        boxGap:+gap(box).toFixed(2),lineRows:new Set(line.map(o=>Math.round(o[0]/1.5))).size,
+        rankSwords:rank({type:'swords'}),rankArcher:rank({type:'archer'}),
+        firmGap:+gap(firm).toFixed(2),mudGap:+gap(wet).toFixed(2),
+        congested:body.filter(u=>u.cong).length,n:body.length}})()`);
+    ok('a square formation is a square', r.boxN === 12 && r.boxCols === 4 && r.boxGap === 1.5, r);
+    ok('a line formation is wider than it is deep', r.lineRows === 2, r);
+    ok('melee take the front rank, archers the rear', r.rankSwords < r.rankArcher, r);
+    ok('mud breaks the formation up', r.mudGap > r.firmGap, r);
+    ok('a formed body in mud is congested', r.congested === r.n, r);
+    await ctx.close();
+  }
+  {
+    /* Stances are presets over leash/hold: aggressive chases, defensive holds its post. */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const mk=st=>{
+        const u=units.find(x=>x.team===0&&x.type==='swords'&&!x.dead);
+        u.x=20;u.y=20;u.order={type:'idle'};u.path=null;
+        const e=units.find(x=>x.team===1&&!x.dead&&x.type!=='vill');
+        e.x=28;e.y=20;
+        setStance([u],st);
+        damage(u,1,1,e);
+        return {stance:u.stance,leash:u.leash,engaged:u.order.type==='attack'&&!!u.order.auto}};
+      return {def:mk('def'),agg:mk('agg')}})()`);
+    ok('defensive holds its post against a distant foe', r.def.stance === 'def' && r.def.engaged === false, r.def);
+    ok('aggressive chases a distant foe', r.agg.stance === 'agg' && r.agg.leash === 12 && r.agg.engaged === true, r.agg);
+    await ctx.close();
+  }
+  {
+    /* The panel carries both controls, and they work on a whole selection. */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const mil=units.filter(u=>u.team===0&&u.type==='swords').slice(0,10);
+      selection=mil;refreshPanel(true);
+      const btns=[...document.querySelectorAll('.pstbtn')].map(b=>b.dataset.st||'form');
+      document.querySelector('.pstbtn[data-st="agg"]').click();
+      const agg=stanceOf(mil);
+      document.querySelector('.pstbtn[data-fm]').click();
+      const fm=formMode;
+      return {btns,agg,fm,allAgg:mil.every(u=>u.stance==='agg')}})()`);
+    ok('the panel offers both stances and a formation', r.btns.includes('agg') && r.btns.includes('def') && r.btns.includes('form'), r.btns);
+    ok('a stance tap applies to the whole selection', r.agg === 'agg' && r.allAgg === true, r);
+    ok('the formation button cycles', r.fm !== 'loose', r.fm);
+    await ctx.close();
+  }
+  {
+    /* Stakes go between the archer and the enemy, not always east. */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const a=units.find(u=>u.team===0&&u.type==='archer');
+      const foe=units.find(u=>u.team===1&&!u.dead);
+      a.x=30;a.y=30;foe.x=24;foe.y=30;
+      const before=buildings.filter(x=>x.type==='palisade'&&x.team===0&&!x.dead).length;
+      selection=[a];campStakes();
+      const st=buildings.filter(x=>x.type==='palisade'&&x.team===0&&!x.dead);
+      const near=st.filter(x=>Math.hypot(x.cx-a.x,x.cy-a.y)<2.5);
+      return {planted:st.length-before,west:near.filter(x=>x.cx<a.x).length,east:near.filter(x=>x.cx>a.x).length}})()`);
+    ok('stakes are planted toward the enemy, not always east',
+      r.planted > 0 && r.west > 0 && r.east === 0, r);
+    await ctx.close();
+  }
+
   console.log('\nPhase ordering and scripted orders');
   {
     /* The missions do not call their phases in numeric order, and the old guard dropped any
