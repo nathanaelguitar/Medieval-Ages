@@ -57,3 +57,11 @@ x_calais keyframe, make_edl_hd.py, render_hd.py).
 - Castillon, 17 July 1453: Jean Bureau's fortified artillery park, "up to 300 guns" (not said); cited as the end of
   the war (Wikipedia, Battle of Castillon). Afterwards England kept only the Pale of Calais on the continent
   (Wikipedia, Hundred Years' War); the VO says "in France".
+
+## Results (2026-10-21)
+
+ES 65.87 s, EN 62.77 s, both -14.1 LUFS; upload copies 9.22 / 9.20 MB. The guns beat is in (GUNS=1); cinematic only,
+since in-game cannons were not on feature/zeroad-artwork at capture time.
+VO notes: ES l1's every take (10 tried) shows one [θ] at the line-final "Francia" in the phone recogniser although the
+TTS text is seseo-spelled ("Fransia"); judged a recogniser artifact at the line end, the best take kept. EN l4 pinned to
+the take Whisper hears as "Agincourt" (make_vo_hd.py PIN).

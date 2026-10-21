@@ -35,5 +35,37 @@ R.FINISH.update({"l0": 0.40, "l2": 0.30, "l4": 0.30, "l6": 0.35, "l8": 0.30, "l1
 R.GAP_AT = {"l0": 7 / 10, "l2": 4 / 10, "l4": 3 / 5, "l6": 3 / 7, "l8": 5 / 10, "l10": 4 / 7}
 R.TEMPO = 0.97
 
+# manual picks after reading the transcripts (l4: grave t2 is the take Whisper hears as "Agincourt" (the ranked seed t2 is "Agancore"))
+PIN = "l4=l4_grave_t2"
+
+
+def pin(out, spec):
+    """Finish the named takes exactly as R.finish does (phrasing pause + atempo) -> pick/, logged to pin.txt."""
+    import json, subprocess
+    import numpy as np, soundfile as sf
+    rep = []
+    for item in spec.split(","):
+        ln, stem = item.split("=")
+        w, sr = sf.read(out / "cand" / f"{stem}.wav", dtype="float32")
+        pause = R.FINISH.get(ln, 0.0)
+        if pause > 0 and ln in R.GAP_AT:
+            g = R.gaps(w, sr)
+            if g:
+                i, j = min(g, key=lambda ij: abs((ij[0] + ij[1]) / 2 - R.GAP_AT[ln] * len(w)))
+                if (j - i) / sr < pause:
+                    mid = (i + j) // 2; w = np.concatenate([w[:mid], np.zeros(int((pause - (j - i) / sr) * sr), np.float32), w[mid:]])
+        tmp = out / "pick" / f"_{ln}.wav"; sf.write(tmp, w, sr, subtype="PCM_16")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-af", f"atempo={R.TEMPO}", "-ar", str(sr),
+                        str(out / "pick" / f"{ln}.wav")], check=True)
+        tmp.unlink()
+        m = json.loads((out / "cand" / f"{stem}.json").read_text())
+        rep.append(f"{ln}: {stem} -> {sf.info(out / 'pick' / f'{ln}.wav').duration:.2f}s :: {m['asr']}")
+    (out / "pin.txt").write_text("\n".join(rep) + "\n"); print("\n".join(rep))
+
+
 if __name__ == "__main__":
-    R.main()
+    if "--pin" in sys.argv:     # after --finish: --out DIR --pin [line=stem,...]
+        i = sys.argv.index("--pin")
+        pin(Path(sys.argv[sys.argv.index("--out") + 1]), sys.argv[i + 1] if len(sys.argv) > i + 1 else PIN)
+    else:
+        R.main()

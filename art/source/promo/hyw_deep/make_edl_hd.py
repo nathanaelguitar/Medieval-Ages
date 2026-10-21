@@ -98,7 +98,7 @@ def build(lang, music_db=0.0):
         ]
     exit_k = math.ceil((V["l12"]["end"] + 0.6 - hit_t) / B)
     t_end = round(kt(exit_k) * 30) / 30
-    EDIT.append((gp("ag_wide", 0.5, speed=0.9), t_end))                     # GAME: the campaign, playable now
+    EDIT.append((gp("ag_wide", 0.5, speed=0.9, z0=1.3, z1=1.42, ax=0.3, ay=0.35), t_end))                     # GAME: the campaign, playable now
     shots, names, overlays, t = [], [], [], 0.0
     blk = os.path.join(WORK, "black.mp4")
     if not os.path.exists(blk):
