@@ -9,18 +9,22 @@ Outputs: `art/out/promo/wallace2/es/` (post first) and `.../en/` (days later). N
 
 | id | Spanish (lead) | English |
 |----|----------------|---------|
-| l0 | Todos conocen la leyenda de Wallace. Pero lo que vino después... casi nadie lo cuenta. | Everyone knows the legend of Wallace. What came after... almost nobody tells. |
-| l1 | William Wallace era de la pequeña nobleza escocesa. En 1297, se levantó contra Inglaterra. | William Wallace came from Scotland's lesser nobility. In 1297, he rose against England. |
+| l0 | Todos conocen la leyenda. ¿Y lo que vino después? | Everyone knows the legend. But what came after? |
+| l1 | En 1297, William Wallace, de la pequeña nobleza escocesa, se levantó contra Inglaterra. | In 1297, William Wallace, of Scotland's lesser nobility, rose against England. |
 | l2 | El puente de Stirling. Tan angosto, que solo cabían dos jinetes a la vez. | Stirling Bridge. So narrow, only two horsemen could cross side by side. |
 | l3 | Wallace y Andrew Moray esperaron... hasta que cruzó la vanguardia inglesa. | Wallace and Andrew Moray waited... until the English vanguard was across. |
 | l4 | Y ahí sí, se les fueron encima. Los que cruzaron quedaron atrapados contra el río. | Then they struck. The men who had crossed were trapped against the river. |
-| l5 | Falkirk, 1298. Eduardo Primero vino en persona. | Falkirk, 1298. Edward the First came in person. |
+| l5 | Falkirk, 1298. Eduardo Primero, en persona. | Falkirk, 1298. Edward the First, in person. |
 | l6 | Los schiltrons, muros de lanzas, aguantaron la carga de los caballeros ingleses. | The schiltrons, walls of spears, held against the English knights. |
 | l7 | Pero las flechas los fueron abriendo... hasta que los muros se rompieron. | But the arrows tore them open... until the walls broke. |
-| l8 | Wallace siguió peleando siete años más. En 1305, un caballero escocés lo entregó. | Wallace fought on for seven more years. In 1305, a Scottish knight handed him over. |
+| l8 | Siete años después, un caballero escocés lo entregó a los ingleses. | Seven years later, a Scottish knight handed him to the English. |
 | l9 | Lo juzgaron en Londres por traición... y lo ejecutaron ese mismo día. | He was tried in London for treason... and executed that same day. |
-| l10 | Pero lo que él empezó no murió con él. En 1314, Roberto Bruce lo terminó en Bannockburn. | But what he started didn't die with him. In 1314, Robert the Bruce finished it at Bannockburn. |
-| l11 | La campaña de Escocia ya se puede jugar. ¿Será que usted sí cambia la historia? | The Scottish campaign is playable now. Could you change history? |
+| l10 | Lo que él empezó, Roberto Bruce lo terminó: Bannockburn, 1314. | What he started, Robert the Bruce finished: Bannockburn, 1314. |
+| l11 | La campaña de Escocia ya se puede jugar. | The Scottish campaign is playable now. |
+
+The first pass ran 72 s of Spanish narration (over the 70 s cap); the lines above are the trimmed second pass, with
+TEMPO 1.08 in make_vo_w2_es.py. End-card tagline: "¿Será que usted sí cambia la historia?" / "Could you change history?".
+Results (2026-10-21): ES 67.70 s, EN 66.90 s, both -14 LUFS, upload copies 9.14 / 9.16 MB.
 
 ## Shots (every one new; same pictures for both cuts)
 

@@ -7,11 +7,12 @@ are shown in the game at the moment the narration tells them (Crécy's charge in
 into the new Archer Stakes, as the owner asked). 9:16, 45-70 s, burned-in captions. Music: the owner's "Siege of
 the Iron Gate" (make_edl_hd.py). Outputs: art/out/promo/hyw_deep/es (post first), .../en (days later).
 
-The guns beat (l9-l11, b_guns, g_muster's second half, x_castillon, x_calais) is self-contained: `GUNS=0
+The guns beat (l9-l11, b_guns, x_castillon, x_calais) is self-contained: `GUNS=0
 render_hd.py es` cuts it and the rest re-times itself. In-game cannons were not in feature/zeroad-artwork at capture
 time (97a1a981), so the guns are cinematic only; if they land, a fresh capture can replace b_guns' second half.
 
-## Voice-over: see make_vo_hd_es.py (Spanish) and make_vo_hd.py (English); captions in make_text_hd.py.
+## Voice-over: see make_vo_hd_es.py (Spanish) and make_vo_hd.py (English); captions in make_text_hd.py. The first
+Spanish pass ran 79 s; the lines were trimmed (TEMPO 1.08) to about 52 s of narration.
 
 ## Shots
 
@@ -26,10 +27,9 @@ time (97a1a981), so the guns are cinematic only; if they land, a fresh capture c
 | 7 | f_lost: the French banner trampled in the mud (the music's break) | FastH3 | l6 |
 | 8 | j_joan: Joan of Arc rides at Orléans under her white standard (the music's hit) | FastH3 | l7 |
 | 9 | g_muster: ranks of gendarmes in plate (the standing army) | FastH3 | l8 |
-| 10 | b_guns: the Bureau culverins fire at Formigny | FastH3 | l9, l10a |
-| 11 | g_muster (second half): the lances come down | FastH3 | l10b |
-| 12 | x_castillon: the gun line fires from the fortified camp | FastH3 | l11a |
-| 13 | x_calais: dusk over Calais, the last English banner | FastH3 | l11b |
+| 10 | b_guns: the Bureau culverins fire at Formigny | FastH3 | l9, l10 (Formigny) |
+| 11 | x_castillon: the gun line fires from the fortified camp | FastH3 | l10 (Castillon) |
+| 12 | x_calais: dusk over Calais, the last English banner | FastH3 | l11 |
 | 14 | ag_wide: GAME, the Agincourt field (the campaign, playable now) | capture | l12 |
 | 15 | end card | text | |
 
