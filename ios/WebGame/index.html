@@ -4682,7 +4682,7 @@ const deadline=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.clock:1)),holdFor=s=>Math.ro
 /* hobelars: each side's scouts. The player's are theirs; the AI's ride out ahead (campScouts) */
 function campHobs(nat,u,v,n){if(!HOB_ON)return[];return campGroup(nat,'hob',n||3,u,v,{tag:'hob_'+nat})}
 function campHero(nat,name,u,v,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...HERO[type],hero:true,name})}
-function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,...(extra||{})})}
+function campLeader(nat,name,u,v,extra,type='swords'){const[x,y]=P(u,v);return campUnit(nat,type,x,y,{...LEADER[type],name,leader:true,...(extra||{})})}
 /* Stirling Castle: a real 5x5 castle with a straight curtain wall all round, two tiles out, a 2x2 tower on each corner
    and a gate in the middle of the front (+x) face, which the castle's own side walks through. (The first version
    scattered a few towers and wall stubs, which looked like ruins.) Trees on the line are cleared; water is left open. */
@@ -5355,10 +5355,14 @@ function drawBridge(){const B=CAMP.bridge;if(!B)return;
  ctx.fillStyle='#5a3d22';ctx.fillRect(x0,y-h-3,x1-x0,3);ctx.fillRect(x0,y+h,x1-x0,3);
  for(let x=x0+2;x<x1;x+=14){ctx.fillRect(x,y-h-9,2.4,9);ctx.fillRect(x,y+h-6,2.4,9)}
  ctx.fillRect(x0,y-h-9,x1-x0,2)}
+/* Only commanders get a name drawn on the map. `u.name` is also set on ordinary troops when a
+   scenario wants a specific label in the panel or the rout toast (the Genoese at Crecy), and
+   labelling every one of them buried the field under eighteen copies of the same words. */
+const campLabeled=u=>!!(u&&u.name&&(u.hero||u.leader));
 function drawCampLabels(){
  const k=Math.max(1,0.95/zoom);ctx.textAlign='center';ctx.lineJoin='round';
  const L=camX-cw/(2*zoom)-60,R=camX+cw/(2*zoom)+60,T=camY-ch/(2*zoom)-60,Bt=camY+ch/(2*zoom)+60;
- for(const u of units){if(u.dead||u.garrisoned||!u.name)continue;if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;const[sx,sy]=w2s(u.x,u.y);if(sx<L||sx>R||sy<T||sy>Bt)continue;
+ for(const u of units){if(u.dead||u.garrisoned||!campLabeled(u))continue;if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;const[sx,sy]=w2s(u.x,u.y);if(sx<L||sx>R||sy<T||sy>Bt)continue;
   ctx.font=`${u.hero?'800':'700'} ${Math.round((u.hero?9:7.5)*k)}px Palatino,Georgia,serif`;
   ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3*k;ctx.strokeText(u.name,sx,sy+13*k);
   ctx.fillStyle=u.hero?'#ffd77a':'#efe3c4';ctx.fillText(u.name,sx,sy+13*k);

@@ -560,6 +560,29 @@ async function run(browser) {
       await ctx.close();
     }
   }
+  {
+    /* Only commanders get a name drawn on the map. Crecy names its eighteen Genoese crossbowmen
+       (for the panel and the rout toast), and labelling every one of them buried the field under
+       the same words. */
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng', '#camp=hyw3eng', '#camp=1sco']) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      const r = await p.evaluate(`(()=>{
+        const named=units.filter(u=>!u.dead&&u.name);
+        const labelled=named.filter(campLabeled);
+        const plain=named.filter(u=>!campLabeled(u));
+        return {named:named.length,labelled:labelled.length,plain:plain.length,
+          labelledNames:[...new Set(labelled.map(u=>u.name))].slice(0,8)}})()`);
+      ok(`${hash} labels only commanders, not ordinary troops`,
+        r.labelled > 0 && r.labelled === r.named - r.plain, r);
+      /* Crecy is the case that was wrong: 18 Genoese are named but must not be labelled */
+      if (hash === '#camp=hyw1eng') {
+        ok('Crecy does not label its Genoese crossbowmen',
+          r.plain === 18 && !r.labelledNames.some(n => /Genoese/i.test(n)), r);
+      }
+      await ctx.close();
+    }
+  }
 
   console.log('\nPhase ordering and scripted orders');
   {
