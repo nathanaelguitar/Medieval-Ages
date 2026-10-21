@@ -44,6 +44,26 @@ Instagram: the Spanish Wallace Reel is the breakout, 1.2k views and 37 likes. Th
 - **Don't post several Shorts the same day.** The cinematic "red army" Short went out with the two Hundred Years' War Shorts and got 48 views. Space language versions out by days.
 - **Not yet known:** whether views turn into game plays (no link-click or play analytics are wired up), what the best length is above 60 s, and how the new Spanish gameplay versions do. Measure these.
 
+## 2b. History we have covered (and what is still open)
+
+| Topic | Where it is covered | Status |
+|---|---|---|
+| **Wars of Scottish Independence** | Wallace legend vs history (2 Shorts, Oct 17); Bannockburn 1314 (Oct 16 EN, Oct 20 ES); "What happened after Wallace": Stirling Bridge 1297, Falkirk 1298 (schiltrons then longbows), capture and execution 1305, Bruce at Bannockburn (Oct 29 ES, Nov 3 EN) | Public and scheduled |
+| **Hundred Years' War** | Short "the longbow won the battles, France won the war" (Oct 19, EN and ES): Crécy, Poitiers, Agincourt, the 1445 standing army and gendarmes, the Bureau guns, Formigny 1450, Castillon 1453. Longbowmen Short (Oct 28 ES, Oct 30 EN): Crécy 1346 and the Genoese crossbowmen, Poitiers 1356, Agincourt 1415 and the stakes. Deeper video (Oct 31 ES, Nov 5 EN): Edward III's claim, Joan of Arc and Orléans 1429, the long war to Castillon | Public and scheduled |
+| **Longbow vs crossbow** | Crécy and the Genoese (in the longbow Shorts); gameplay "Longbows won medieval battles. So do my archers" | Public |
+| **The Reconquista / Spain** | El Cid: exile 1081, serving Zaragoza, Valencia 1094, the Babieca legend, Valencia lost in 1102 (Nov 2 ES, Nov 6 EN) | Scheduled |
+| **Siege engines and Rome** | Springald: Greek torsion bolt-throwers, the Roman scorpio, the medieval springald (Nov 1 ES, Nov 4 EN) | Scheduled |
+| **Everyday medieval life** | What a village ate (bread, mutton, boar for the lords); how medieval mills worked | Scheduled (Oct 21, Oct 27) |
+| **Game-concept pieces, not history** | Chess as battles; "Every king needs a plan"; the gate defence; village in 15 seconds; touch controls; the red-army cinematic; "They burned his village" (fiction) | Public and scheduled |
+
+**Not covered yet, ordered by how well they fit the game and the Spanish audience:**
+- **Iberia (Spanish audience, strongest lane):** Las Navas de Tolosa (1212), the fall of Granada (1492), the Reconquista overall, Castile vs Aragon, and the Almoravids at Valencia (the El Cid aftermath).
+- **Pikes against knights** (the game's counter loop): Courtrai 1302 (Battle of the Golden Spurs), Morgarten and the Swiss pikes. Bannockburn already covers the Scottish schiltron.
+- **Stirling Castle 1304 and the Warwolf trebuchet** (the game has a planned Warwolf tech and trebuchets).
+- **Joan of Arc** and **the Black Prince** in their own right (both only appear inside the Hundred Years' War video).
+- **Other big medieval stories, not in the game yet:** Hastings 1066, the Crusades (Hattin 1187, Saladin), Magna Carta and the Barons' War, the Black Death, the Wars of the Roses, Vikings and Anglo-Saxons, the Mongols, Teutonic Knights and the Battle on the Ice, Owain Glyndŵr. Cover these only if the owner wants to widen the lane or adds the civs.
+- **Medieval daily life and technology** (the lane that made the mills and village-food Shorts): castles, armour, how a siege worked, medieval farming. Low views so far, so test one before making more.
+
 ## 3. Direction from the owner
 
 - **No recycled gameplay on YouTube.** New videos tell a real story from history, with cinematic shots, and **fresh game captures woven into the narration** at the moment it describes. Not gameplay-only, not re-cuts.
