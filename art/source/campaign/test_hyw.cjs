@@ -716,17 +716,24 @@ async function run(browser) {
       const btns=[...document.querySelectorAll('.pseg button')].map(b=>b.dataset.st||'form');
       const panelH=Math.round(document.getElementById('panel').getBoundingClientRect().height);
       const cellH=Math.round(document.querySelector('.pseg button').getBoundingClientRect().height);
+      const name=document.querySelector('.pname');
+      const nameClipped=name.scrollWidth>name.clientWidth+1;
+      const rowH=Math.round(document.querySelector('.pcmdrow').getBoundingClientRect().height);
       document.querySelector('.pseg button[data-st="agg"]').click();
       const agg=stanceOf(mil);
       document.querySelector('.pseg button[data-fm]').click();
       const fm=formMode;
-      return {btns,agg,fm,panelH,cellH,allAgg:mil.every(u=>u.stance==='agg'),
+      return {btns,agg,fm,panelH,cellH,rowH,nameClipped,allAgg:mil.every(u=>u.stance==='agg'),
         oldRow:!!document.querySelector('.pstrow')}})()`);
     ok('the panel offers all three stances and a formation',
       r.btns.includes('agg') && r.btns.includes('def') && r.btns.includes('stand') && r.btns.includes('form'), r.btns);
     ok('a stance tap applies to the whole selection', r.agg === 'agg' && r.allAgg === true, r);
     ok('the formation button cycles', r.fm !== 'loose', r.fm);
-    ok('the stance row is gone and the panel is thin', r.oldRow === false && r.panelH <= 40, r);
+    /* the controls live in the command row now, so the unit's name and stats are not squeezed */
+    ok('the stance controls sit in the command row, not the name row',
+      r.oldRow === false && r.rowH <= 24, r);
+    ok('the unit name and stats are not clipped', r.nameClipped === false, r);
+    ok('the panel stays thin', r.panelH <= 60, r);
     await ctx.close();
   }
   {
