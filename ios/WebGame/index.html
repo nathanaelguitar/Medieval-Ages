@@ -4296,6 +4296,13 @@ function render(){
    only in sight; enemy buildings once seen stay as last seen. The AI keeps its scripted knowledge. */
 const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5,ram:4,mangonel:6,springald:6},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
 SIGHT.mxbow=7;SIGHT.mlong=7;
+/* A unit sees at least as far as it can shoot. The fixed table above is shorter than a Castle Age
+   longbow's reach (5.5 base +1 England +1 age = 7.5, and +1.75 more on the Crecy ridge), so archers
+   were loosing arrows at men standing in the dark. The +0.5 covers the fog's soft rim: fogSees()
+   needs visibility > 0.5, which the falloff only reaches about a quarter-tile inside the radius. */
+function sightOf(u){const base=SIGHT[u.type]||5,D=DEFS[u.type];
+ if(!D||!D.ranged||D.siege||D.engine||u.type==='treb')return base;
+ return Math.max(base,urng(u)+0.5)}
 let FOG=null;
 function fogInit(keys){const n=MAP*FOG_R;FOG={n,vis:new Float32Array(n*n),exp:new Uint8Array(n*n),t:0,cv:document.createElement('canvas')};
  FOG.cv.width=FOG.cv.height=n;FOG.cx=FOG.cv.getContext('2d');FOG.img=FOG.cx.createImageData(n,n);
@@ -4305,7 +4312,7 @@ function fogLight(x,y,r,exploreOnly){const F=FOG,n=F.n,R=FOG_R,x0=Math.max(0,Mat
  for(let j=y0;j<=y1;j++){const dy=(j+0.5)/R-y;for(let i=x0;i<=x1;i++){const dx=(i+0.5)/R-x,d=Math.sqrt(dx*dx+dy*dy);if(d>r+0.6)continue;
   const k=j*n+i,v=Math.min(1,Math.max(0,(r+0.6-d)/1.7));if(v>0.3)F.exp[k]=1;if(!exploreOnly&&v>F.vis[k])F.vis[k]=v}}}
 function fogUpdate(){const F=FOG;F.vis.fill(0);
- for(const u of units)if(!u.dead&&!u.garrisoned&&u.team===0)fogLight(u.x,u.y,SIGHT[u.type]||5);
+ for(const u of units)if(!u.dead&&!u.garrisoned&&u.team===0)fogLight(u.x,u.y,sightOf(u));
  for(const b of buildings)if(!b.dead&&b.team===0&&b.done)fogLight(b.cx,b.cy,(BSIGHT[b.type]||6)+(b.garrison&&b.garrison.length?1:0)+b.size/2);
  for(const b of buildings)if(!b.dead&&b.team!==0&&fogSees(b.cx,b.cy))b.seen=true;
  if(selection.some(e=>e.team!==0&&!fogShows(e))){selection=selection.filter(e=>e.team===0||fogShows(e));refreshPanel(true)}
@@ -4893,7 +4900,13 @@ function campNearestFoe(nat,from){let best=null,bd=1e9;
    battle is not over until they have arrived and been beaten too. */
 function campPending(nat){const M=CAMP.M;if(!M||!M.echelons)return 0;
  return M.echelons.filter(e=>e.nat===nat&&!CAMP.done['ech_'+e.key]).length}
+/* Nobody left on the field. This is checked BEFORE the pending-echelon rule: that rule exists so
+   that repulsing the vanguard does not end a battle the main body has not yet joined, but it must
+   not keep a battle alive after the player has killed every enemy who ever took the field. A
+   player who wipes the host has won, whatever is still marching up the road. */
+const campWiped=nat=>soldiersOf(nat).length===0;
 function campBroken(nat){const s=CAMP.startN&&CAMP.startN[nat];if(!s)return false;
+ if(campWiped(nat))return true;
  if(campPending(nat)>0)return false;
  const left=soldiersOf(nat).length;
  return left<=Math.max(2,Math.round(s*0.2))||(campAvgMor(nat)<0.35&&campLossPct(nat)>=0.5)}
@@ -5259,7 +5272,9 @@ function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
- const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
+ /* the scouting hint only when this side actually has light horse: it used to fire for every
+    mission, so an English player at Crecy was told to send out hobelars he had never been given */
+ const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON&&tagged('hob_'+S).length?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
  /* these two are the English side's tools, so they only coach a player who is England */
  if(CAMP.M.stakes&&CAMP.team.eng===0)hs.unshift({t:'Select your archers and use Stakes to plant a field in front of them. Stakes hurt horsemen and cancel their charge.',tg:()=>({grp:units.filter(u=>u.team===0&&u.type==='archer')})});
  if(CAMP.M.ammo&&CAMP.team.eng===0)hs.unshift({t:'Your archers carry a fixed number of arrows. When the quivers empty, send them back to the baggage train to refill.',tg:()=>({w:CAMP.M.baggage})});

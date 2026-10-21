@@ -505,6 +505,62 @@ async function run(browser) {
     await ctx.close();
   }
 
+  console.log('\nAnnihilation and line of sight');
+  {
+    /* Killing every enemy on the field must win at once, even with echelons still marching.
+       The pending-echelon rule exists so a repulsed vanguard does not end a battle the main body
+       has not joined; it must not keep a battle alive after the player has wiped the host. The
+       owner hit this on the phone: every Frenchman dead, and the battle ran on to the timer. */
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng', '#camp=hyw3eng']) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      const r = await p.evaluate(`(()=>{
+        units.filter(u=>u.team===1&&!u.dead).forEach(u=>{u.dead=true});
+        units=units.filter(u=>!u.dead);
+        const check=CAMP.M.check(CAMP.t);
+        const rows=CAMP.M.status(CAMP.t);
+        return {left:soldiersOf('fra').length,pending:campPending('fra'),broken:campBroken('fra'),
+          check,green:rows.filter(x=>x.ok).map(x=>x.s)}})()`);
+      ok(`${hash} annihilation wins with echelons still pending`,
+        r.left === 0 && r.pending > 0 && r.broken === true &&
+        Array.isArray(r.check) && r.check[0] === true && /destroyed to the last man/.test(r.check[1]), r);
+      ok(`${hash} a wipe turns a terminal row green`, r.green.length > 0, r.green);
+      await ctx.close();
+    }
+  }
+  {
+    /* A unit must see at least as far as it can shoot, or archers loose arrows into the dark.
+       The fixed SIGHT table (archer 6) was shorter than a Castle Age longbow's reach. */
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw3eng']) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      const r = await p.evaluate(`(()=>{
+        const out=[];
+        for(const u of units){if(u.dead||u.team!==0)continue;
+          const D=DEFS[u.type];if(!D.ranged||D.siege||D.engine||u.type==='treb')continue;
+          out.push({type:u.type,rng:+urng(u).toFixed(2),sight:+sightOf(u).toFixed(2)})}
+        return {n:out.length,bad:out.filter(x=>x.sight<x.rng)}})()`);
+      ok(`${hash} every ranged unit sees as far as it shoots`, r.n > 0 && r.bad.length === 0, r);
+      await ctx.close();
+    }
+  }
+  {
+    /* The scouting hint used to fire for every mission, so an English player at Crecy was told
+       to send out hobelars he had never been given. Missions 1 and 2 now field light horse on
+       both sides; the hint must appear only where the player actually has them. */
+    for (const [m, s] of [[1, 'eng'], [1, 'fra'], [2, 'eng'], [2, 'fra'], [3, 'eng'], [3, 'fra']]) {
+      const { ctx, p } = await open(browser, `#camp=hyw${m}${s}`);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+      const r = await p.evaluate(`(()=>{
+        const mine=units.filter(u=>u.team===0&&!u.dead&&u.type==='hob').length;
+        const hinted=H.list.some(h=>/hobelars/i.test(h.t));
+        return {mine,hinted}})()`);
+      ok(`M${m} ${s}: the hobelar hint appears only when the player has hobelars`,
+        r.hinted === (r.mine > 0), r);
+      await ctx.close();
+    }
+  }
+
   console.log('\nPhase ordering and scripted orders');
   {
     /* The missions do not call their phases in numeric order, and the old guard dropped any

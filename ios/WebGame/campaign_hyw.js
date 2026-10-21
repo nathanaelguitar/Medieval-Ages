@@ -75,6 +75,9 @@ const HYW_MISS=[null,
   campGroup('eng','swords',12,-32,70,{tag:'princeG'});
   campGroup('eng','swords',6,-28,55,{tag:'res'});
   campGroup('eng','archer',4,-30,55,{tag:'res'});
+  /* English light horse: the hobelar was an English and Irish troop type, and Edward's army
+     scouted and chased with them. They are also what the scouting hint points at. */
+  campHobs('eng',-36,48,2);
   /* France */
   CAMP.heroes.fra=campHero('fra','Philip VI',32,55,'knight');
   /* The host arrives in echelons, as it did: the Genoese and the northern battle are up, the
@@ -183,6 +186,7 @@ const HYW_MISS=[null,
    /* holding the ridge only loses the battle once the line has actually been broken: a raiding
       party standing on the crest while the army is intact is not a defeat */
    if(campZoneHold('ridge','fra',this.ridge,12,30)&&engLoss>=0.4)return[false,'The French have taken the ridge, and the English line breaks.'];
+   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army’s morale collapses. It withdraws.'];
    if(campHostBroken('fra'))return[true,'King Philip VI has fallen. The French host breaks.'];
    /* surviving until nightfall is the player's own clock, so it must LENGTHEN on Hard, not shorten */
@@ -190,6 +194,7 @@ const HYW_MISS=[null,
   else{
    if(heroDead('fra'))return[false,'King Philip VI has fallen.'];
    if(campBroken('fra'))return[false,'The French army routs.'];
+   if(campWiped('eng'))return[true,'The English line breaks. The host is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The English line breaks.'];
    /* killing the king only ends it once his army is shaken too: a lucky raid on the command
       post should not win the battle while the English line still stands */
@@ -295,6 +300,9 @@ const HYW_MISS=[null,
      so it stays small enough that the French can still win by containing the line */
   campGroup('eng','knight',10,-30,50,{tag:'res'});
   campGroup('eng','swords',6,-32,50,{tag:'res'});
+  /* the Prince's light horse: the reserve that rides the wood route is mounted, and these are
+     the eyes in front of it */
+  campHobs('eng',-34,44,2);
   /* France */
   CAMP.heroes.fra=campHero('fra','John II',42,50,'knight');
   CAMP.heroes.fra.capture=true;CAMP.heroes.fra.captureName='King John II';
@@ -371,6 +379,7 @@ const HYW_MISS=[null,
    if(heroDead('eng'))return[false,'The Black Prince has fallen or been taken.'];
    if(campBroken('eng'))return[false,'The Anglo-Gascon army breaks.'];
    if(king&&king.captured)return[true,'King John II is taken. The French host breaks.'];
+   if(campWiped('fra'))return[true,'The French army routs. It is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army routs.'];
    if(campHostBroken('fra'))return[true,'King John II has fallen.'];
    /* the English player's own survive-until clock: longer on Hard, not shorter */
@@ -390,6 +399,7 @@ const HYW_MISS=[null,
       end the battle. */
    if(campZoneHold('exitN','eng',this.exitN,8,10)||campZoneHold('exitS','eng',this.exitS,8,10))
     return[false,'The English break out through the withdrawal routes.'];
+   if(campWiped('eng'))return[true,'The Anglo-Gascon army breaks. It is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The Anglo-Gascon army breaks.'];
    if(campHostBroken('eng'))return[true,'The Black Prince has fallen.'];
    if(t>=deadline(1200))return[false,'The English slip away before the net closes.']}
@@ -560,12 +570,14 @@ const HYW_MISS=[null,
    if(campZoneHold('bag','fra',this.bag,5,25))return[false,'The French have taken the baggage train.'];
    /* "hold a defensible position" is a real objective: pushed off it, the English lose */
    if(campCount('eng',...this.engZone)<6&&engLoss>=0.3)return[false,'The English are driven off their position.'];
+   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army’s morale collapses. It breaks.'];
    if(campHostBroken('fra'))return[true,'Charles d’Albret has fallen. The French host breaks.'];
    if(t>=deadline(1200))return[false,'The English army is spent. It surrenders.']}
   else{
    if(heroDead('fra'))return[false,'Charles d’Albret has fallen.'];
    if(campBroken('fra'))return[false,'The French army routs.'];
+   if(campWiped('eng'))return[true,'The English army breaks. It is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The English army breaks.'];
    if(campHostBroken('eng'))return[true,'King Henry V has fallen.'];
    /* "disrupt the archers" gates the breakthrough rather than being a faster way to win */
