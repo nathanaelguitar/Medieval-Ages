@@ -197,23 +197,29 @@ def setup_render(a):
         print(f"   no OpenImageDenoise in this build; denoising off, {scene.cycles.samples} samples")
     # GPU if any backend has a device (Metal on the Mac, OptiX/CUDA on Linux); CPU otherwise.
     scene.cycles.device = "CPU"
-    try:
-        prefs = bpy.context.preferences.addons["cycles"].preferences
-        for backend in ("METAL", "OPTIX", "CUDA"):
-            try:
-                prefs.compute_device_type = backend
-            except TypeError:
-                continue
-            prefs.get_devices()
-            gpus = [d for d in prefs.devices if d.type != "CPU"]
-            if gpus:
-                for d in prefs.devices:
-                    d.use = True
-                scene.cycles.device = "GPU"
-                print(f"   Cycles on {backend}: {[d.name for d in gpus]}")
-                break
-    except Exception as e:
-        print("GPU probe failed:", e)
+    # OE_BAKE_CPU=1 forces CPU. The Spark's GPU is shared with the video jobs under the same
+    # flock, so a bake that is queued behind a two-hour generation can be run on CPU instead of
+    # waiting for the lock; it is slower but it does not contend for the device.
+    if os.environ.get("OE_BAKE_CPU"):
+        print("   OE_BAKE_CPU set: Cycles on CPU")
+    else:
+        try:
+            prefs = bpy.context.preferences.addons["cycles"].preferences
+            for backend in ("METAL", "OPTIX", "CUDA"):
+                try:
+                    prefs.compute_device_type = backend
+                except TypeError:
+                    continue
+                prefs.get_devices()
+                gpus = [d for d in prefs.devices if d.type != "CPU"]
+                if gpus:
+                    for d in prefs.devices:
+                        d.use = True
+                    scene.cycles.device = "GPU"
+                    print(f"   Cycles on {backend}: {[d.name for d in gpus]}")
+                    break
+        except Exception as e:
+            print("GPU probe failed:", e)
     if scene.cycles.device == "CPU":
         scene.render.threads_mode = "AUTO"
         print(f"   Cycles on CPU ({os.cpu_count()} threads)")

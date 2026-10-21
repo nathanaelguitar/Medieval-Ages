@@ -63,6 +63,13 @@ CREW = {
     "springald": [("crank", {"idle": (0.0, 1.3, 0), "walk": (0.0, 1.3, 0), "attack": (0.0, 1.25, 0)}),
                   ("load", {"idle": (1.7, 0.2, 80), "walk": (-0.45, -1.4, 0), "attack": (1.65, -0.25, 90)}),
                   ("crank", {"idle": (-1.6, 0.75, -60), "walk": (0.45, -1.4, 0), "attack": (-1.55, 0.65, -70)})],
+    # Bombard: a gunner at the breech with the linstock, a loader at the muzzle with the rammer,
+    # and two men on the trail beam hauling it. The gun is short and heavy, so the crew stands
+    # close: the trail is where the weight is.
+    "bombard": [("crank", {"idle": (-0.30, 1.05, 0), "walk": (-0.30, 1.10, 0), "attack": (-0.28, 1.00, 0)}),
+                ("load", {"idle": (0.55, -0.95, 0), "walk": (0.55, -1.00, 0), "attack": (0.50, -0.85, 0)}),
+                ("load", {"idle": (-0.95, 1.35, 0), "walk": (-0.90, 1.40, 0), "attack": (-0.90, 1.30, 0)}),
+                ("crank", {"idle": (0.95, 1.35, 0), "walk": (0.90, 1.40, 0), "attack": (0.90, 1.30, 0)})],
 }
 
 
@@ -238,6 +245,15 @@ def find_parts(engine, V):
         upper = z > zc
         lab[upper & ~np.array([s.startswith("wheel") for s in lab])] = "upper"
         info["pivot_upper"] = (xc, (lo[1] + hi[1]) / 2, zc)
+    elif engine == "bombard":
+        # the gun itself: the iron tube lying in the timber bed. It is the mass above the bed and
+        # forward of the trail, so take the upper band of the middle column and keep the wheels out.
+        # It recoils in the bed on firing, which is the whole animation.
+        tube = mid & (z > 0.42 * H) & ~np.array([s.startswith("wheel") for s in lab])
+        lab[tube & (lab == "body")] = "barrel"
+        if (lab == "barrel").sum() < 50:
+            sys.exit("bombard: no barrel found above the bed")
+        info["pivot_barrel"] = (xc, (lo[1] + hi[1]) / 2, 0.55 * H)
     return lab, info
 
 
@@ -363,7 +379,7 @@ def main():
               f"x {w['x'][0]:+.2f}..{w['x'][1]:+.2f}, {int((lab == 'wheel_' + k).sum())} verts")
     if "arm_tops" in info:
         print(f"   arm top edge by slice: {info['arm_tops']}")
-    for part in ("log", "top", "arm", "upper"):
+    for part in ("log", "top", "arm", "upper", "barrel"):
         n = int((lab == part).sum())
         if n:
             print(f"   {part}: {n} verts" + (f", pivot {tuple(round(v, 2) for v in info['pivot_' + part])}"
@@ -400,7 +416,7 @@ def main():
     for k, w in info["wheels"].items():
         cx, cy, r = w["c"]
         bone("wheel_" + k, (cx, cy, r), (cx + (0.4 if k[0] == "L" else -0.4), cy, r), "body")
-    for part in ("log", "top", "arm", "upper"):
+    for part in ("log", "top", "arm", "upper", "barrel"):
         if "pivot_" + part in info:
             p = info["pivot_" + part]
             bone(part, p, (p[0], p[1] - 0.6, p[2]), "body")
@@ -539,6 +555,14 @@ def main():
             pose["arm"] = (rot("arm", X, ang), None)
             pose["body"] = (rot("body", X, -1.2 if ph == 0 else 0), None)
             key(at("attack", ph), pose)
+    elif a.engine == "bombard":
+        # the gun runs back in its bed on firing, then is hauled up again by the crew
+        REC = 0.10 * L
+        for ph, back in ((0, REC), (0.1, 0.72 * REC), (0.25, 0.34 * REC), (0.45, 0.08 * REC), (0.7, 0.0), (1.0, 0.0)):
+            pose = hidden_planks()
+            pose["barrel"] = (None, loc("barrel", (0, back, 0)))
+            pose["body"] = (rot("body", X, -1.6 if ph == 0 else 0), None)
+            key(at("attack", ph), pose)
     else:
         for ph, back in ((0, 0.55), (0.12, 0.32), (0.3, 0.08), (0.5, 0.0), (1.0, 0.0)):
             pose = hidden_planks()
@@ -573,6 +597,8 @@ def main():
             pose["arm"] = (rot("arm", X, 20 * t) @ rot("arm", Y, 25 * t), None)
         if "pivot_upper" in info:
             pose["upper"] = (rot("upper", Y, -35 * t) @ rot("upper", Z, 20 * t), loc("upper", (0.3 * W * t, 0, -0.35 * H * t)))
+        if "pivot_barrel" in info:
+            pose["barrel"] = (rot("barrel", Y, 12 * t), loc("barrel", (0.2 * W * t, 0.1 * L * t, -0.3 * H * t)))
         for j, (ex, ey, spin, tilt) in enumerate(plank_end):
             pt = min(1, ph / 0.5)
             lift = 0.5 * H * math.sin(math.pi * pt) if pt < 1 else 0
@@ -618,7 +644,8 @@ def main():
             bind_clip("idle")
             scene.frame_set(1)
             pal = {"body": (0.55, 0.45, 0.35, 1), "log": (0.9, 0.2, 0.2, 1), "top": (0.2, 0.7, 0.9, 1),
-                   "arm": (0.9, 0.2, 0.2, 1), "upper": (0.9, 0.2, 0.2, 1)}
+                   "arm": (0.9, 0.2, 0.2, 1), "upper": (0.9, 0.2, 0.2, 1),
+                   "barrel": (0.2, 0.4, 0.9, 1)}
             me = body.data
             ca = me.color_attributes.new("parts", "BYTE_COLOR", "POINT")
             for i, l in enumerate(lab):

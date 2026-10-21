@@ -36,8 +36,8 @@ const seedArg = args.find(a => a.startsWith('--seed='));
 const seed = seedArg ? +seedArg.split('=')[1] : 20261020;
 const diffArg = args.find(a => a.startsWith('--diff='));
 const diff = diffArg ? +diffArg.split('=')[1] : 3;
-const only = args.filter(a => /^[1-3](eng|fra)$/.test(a));
-const cases = only.length ? only : ['1eng', '1fra', '2eng', '2fra', '3eng', '3fra'];
+const only = args.filter(a => /^[1-9](eng|fra)$/.test(a));
+const cases = only.length ? only : ['1eng', '1fra', '2eng', '2fra', '3eng', '3fra', '4eng', '4fra'];
 
 /* The scripted player. Runs inside the page every 2 s of game time. */
 const PLAYER = `(()=>{

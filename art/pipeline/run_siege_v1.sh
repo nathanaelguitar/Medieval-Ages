@@ -137,7 +137,7 @@ echo "   texture+merge: $(( $(date +%s) - T0 ))s"
 done
 fi
 
-LEN_OF() { case $1 in ram) echo 9.5;; mangonel) echo 9.0;; springald) echo 8.0;; esac; }
+LEN_OF() { case $1 in ram) echo 9.5;; mangonel) echo 9.0;; springald) echo 8.0;; bombard) echo 7.0;; esac; }
 CREW_OF() { case $1 in ram) echo "--crew ram=$V/crew_ram_rig.blend";; *) echo "--crew crank=$V/crew_crank_rig.blend --crew load=$V/crew_load_rig.blend";; esac; }
 LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --world-strength 0.55 --world-color 0.6,0.72,0.95 --shadow-pass --shadow-samples 32 --shadow-opacity 0.4"
 if has rig; then

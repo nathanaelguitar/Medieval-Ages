@@ -1,25 +1,25 @@
 # The Hundred Years' War campaign
 
-Three historical battles, each playable as England or France: **Crécy** (26 August 1346),
-**Poitiers** (19 September 1356) and **Agincourt** (25 October 1415). They are independent
-recreations in chronological order; a French victory at Crécy or Poitiers, or an English defeat at
-Agincourt, is a counterfactual outcome for that battle only and does not rewrite the background of
-the later ones.
+Four historical battles, each playable as England or France: **Crécy** (26 August 1346),
+**Poitiers** (19 September 1356), **Agincourt** (25 October 1415) and **Formigny** (15 April 1450).
+They are independent recreations in chronological order; a French victory at Crécy or Poitiers, or
+an English defeat at Agincourt, is a counterfactual outcome for that battle only and does not
+rewrite the background of the later ones.
 
 ## Where it lives
 
 | File | What it holds |
 | --- | --- |
-| `ios/WebGame/campaign_hyw.js` | The three mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
+| `ios/WebGame/campaign_hyw.js` | The four mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
 | `ios/WebGame/index.html` | The shared campaign controller (`campSetup`, `campTick`, `campCheck`, `campEnd`), the campaign menu, briefing and debriefing, and the mechanics below. |
 | `art/source/campaign/sim_hyw.cjs` | Headless balance harness: runs each mission and side in Chromium, stepping `update()` directly. |
-| `art/source/campaign/test_hyw.cjs` | Acceptance checks (156 assertions): all six variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
+| `art/source/campaign/test_hyw.cjs` | Acceptance checks (175 assertions): all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
 
 Run them with:
 
 ```sh
 node art/source/campaign/test_hyw.cjs
-node art/source/campaign/sim_hyw.cjs 1eng 1fra 2eng 2fra 3eng 3fra
+node art/source/campaign/sim_hyw.cjs 1eng 1fra 2eng 2fra 3eng 3fra 4eng 4fra
 ```
 
 Both need Playwright and the Chromium build in `~/Library/Caches/ms-playwright`; the scripts default

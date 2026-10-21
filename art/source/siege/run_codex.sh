@@ -9,7 +9,7 @@ common=/dev/null
 case $name in
   crew_blue_apose_front) common=$HERE/prompts/_crew_front.txt;;
   crew_*) common=$HERE/prompts/_crew_views.txt;;
-  ram_*|mangonel_*|springald_*) common=$HERE/prompts/_engine.txt;;
+  ram_*|mangonel_*|springald_*|bombard_*) common=$HERE/prompts/_engine.txt;;
 esac
 cd "$OUT" && cat "$common" "$HERE/prompts/$name.txt" \
   | codex exec --skip-git-repo-check --sandbox workspace-write - "${imgs[@]}" > "log_$name.txt" 2>&1

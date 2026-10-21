@@ -37,7 +37,7 @@ async function open(browser, hash, storage) {
 
 async function run(browser) {
   console.log('\nSix variants');
-  for (const m of [1, 2, 3]) for (const s of ['eng', 'fra']) {
+  for (const m of [1, 2, 3, 4]) for (const s of ['eng', 'fra']) {
     const { ctx, p, errs } = await open(browser, `#camp=hyw${m}${s}`);
     const b = await p.evaluate(`({name:bfName.textContent,date:bfDate.textContent,num:bfNum.textContent,
       obj:[...bfObj.children].map(l=>l.textContent),opt:[...bfOpt.children].map(l=>l.textContent),
@@ -65,7 +65,9 @@ async function run(browser) {
     ok('HYW offers England and France', /Play as England/.test(sides) && /Play as France/.test(sides));
     await p.tap('.cmSide[data-s="fra"]'); await p.waitForTimeout(250);
     const list = await p.evaluate("[...document.querySelectorAll('.cmRow')].map(r=>r.className+'|'+r.innerText.replace(/\\n/g,' '))");
-    ok('three missions with dates', list.length === 3 && /1346/.test(list[0]) && /1356/.test(list[1]) && /1415/.test(list[2]), list);
+    /* the list is the mission data's length: the HYW gained a fourth battle (Formigny, 1450) */
+    ok('every mission is listed with its date',
+      list.length === 4 && /1346/.test(list[0]) && /1356/.test(list[1]) && /1415/.test(list[2]) && /1450/.test(list[3]), list);
     ok('mission 2 locked on a fresh save', /lock/.test(list[1]), list[1]);
     await p.tap('.cmRow[data-m="2"]'); await p.waitForTimeout(300);
     ok('locked mission does not open', await p.evaluate("campOv.style.display") === 'flex');
@@ -582,6 +584,52 @@ async function run(browser) {
       }
       await ctx.close();
     }
+  }
+
+  console.log('\nFormigny and the bombard');
+  {
+    /* The fourth battle: both sides load, both bombards are on the field, and the guns are the
+       French win condition. The guns must be able to reach the English line, or the mission
+       quietly becomes a plain melee (they started 21 tiles off with range 8 and never fired). */
+    for (const s of ['eng', 'fra']) {
+      const { ctx, p, errs } = await open(browser, `#camp=hyw4${s}`);
+      const b = await p.evaluate(`({name:bfName.textContent,date:bfDate.textContent,
+        obj:[...bfObj.children].length,opt:[...bfOpt.children].length})`);
+      ok(`Formigny ${s} briefing`, b.name === 'Formigny' && /1450/.test(b.date) && b.obj >= 4 && b.opt >= 3, b);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+      const r = await p.evaluate(`(()=>{
+        const guns=CAMP.guns||[];
+        const line=units.filter(u=>u.nat==='eng'&&u.type==='swords');
+        const near=Math.min(...line.map(u=>Math.hypot(u.x-guns[0].x,u.y-guns[0].y)));
+        return {n:guns.length,type:guns[0]&&guns[0].type,rng:guns[0]&&urng(guns[0]),
+          nearest:+near.toFixed(1),started,mine:units.filter(u=>u.team===0&&!u.dead).length}})()`);
+      ok(`Formigny ${s} fields two bombards`, r.n === 2 && r.type === 'cannon', r);
+      ok(`Formigny ${s} starts`, r.started === true && r.mine > 40, r);
+      ok(`Formigny ${s} has no page errors`, errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+    /* the guns outrange a longbow, and can reach the ridge once they come up */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const g=CAMP.guns[0];
+      const line=units.filter(u=>u.nat==='eng'&&u.type==='swords');
+      const at=u=>Math.min(...line.map(x=>Math.hypot(x.x-P(u,39)[0],x.y-P(u,39)[1])));
+      return {rng:urng(g),bow:urng(units.find(u=>u.nat==='eng'&&u.type==='archer')),
+        atStart:+at(20).toFixed(1),atStop:+at(2).toFixed(1)}})()`);
+    ok('the bombard outranges the longbow', r.rng > r.bow, r);
+    ok('the bombard can reach the ridge from where it unlimbers', r.atStop <= r.rng, r);
+    await ctx.close();
+  }
+  {
+    /* a bombard is a siege engine: it is not a villager, it does not brace, and it dies with its crew */
+    const { ctx, p } = await open(browser, '#camp=hyw4fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const g=CAMP.guns[0];
+      return {engine:isEngine(g),ranged:!!DEFS.cannon.ranged,siege:!!DEFS.cannon.siege,
+        minRng:DEFS.cannon.minRng,spd:DEFS.cannon.spd}})()`);
+    ok('the bombard is a siege engine with a minimum range', r.engine && r.ranged && r.siege && r.minRng > 0, r);
+    await ctx.close();
   }
 
   console.log('\nFormations and stances');

@@ -584,6 +584,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <script src="sprites/manifest_ram.js"></script>
 <script src="sprites/manifest_mangonel.js"></script>
 <script src="sprites/manifest_springald.js"></script>
+<script src="sprites/manifest_bombard.js"></script>
 <script src="sprites/manifest_masks.js"></script>
 <script src="campaign_hyw.js"></script>
 <script>
@@ -674,6 +675,11 @@ const DEFS={
  ram:{name:'Ram',hp:220,atk:4,rng:1.2,cdr:3.0,spd:1.2,cost:{w:160,g:75},t:18,minAge:3,at:'siege',engine:true,gcap:4},
  mangonel:{name:'Mangonel',hp:70,atk:30,rng:7,minRng:3,cdr:6.0,spd:1.0,ranged:true,siege:true,splash:1.0,bld:2.5,stoneSp:4.6,stoneH:22,release:0.4,cost:{w:160,g:135},t:20,minAge:3,at:'siege',engine:true},
  springald:{name:'Springald',hp:50,atk:10,rng:7,cdr:3.6,spd:1.0,ranged:true,pierce:0.4,cost:{w:75,g:75},t:14,minAge:3,at:'siege',engine:true},
+ /* Bombard (the gun of Formigny, 1450): a short, very heavy iron gun on a timber bed and cart. It throws a
+    stone ball on the mangonel's lobbed path, but flatter and faster, with a bigger splash and a much longer
+    reload. It is slow to move and cannot defend itself at close quarters (minRng), which is what let the
+    English storm the French guns at Formigny once they had closed the range. */
+ cannon:{name:'Bombard',hp:90,atk:34,rng:11,minRng:2.5,cdr:7.5,spd:0.7,ranged:true,siege:true,splash:1.1,bld:2.0,stoneSp:7.5,stoneH:14,release:0.35,cost:{w:180,g:160},t:26,minAge:3,at:'siege',engine:true},
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8}};
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
@@ -731,7 +737,7 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||(type
    cost) and x2.5 (even); x3 flips it at equal numbers. archer->pike x1.5 already wins 5v5.
    Applied in damage() before the brace check. The key `bld` stands for any building (the siege engines' rows).
    Siege (docs/CASTLE_AGE.md): the ram x10 vs buildings, the springald's bolt x0.2 vs buildings. */
-const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2},mangonel:{ram:1.5}};   /* the mangonel is good against buildings (bld 2.5) and rams (user, 2026-10-19) */
+const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2},mangonel:{ram:1.5},cannon:{bld:2.0}};   /* the mangonel is good against buildings (bld 2.5) and rams (user, 2026-10-19) */
 /* Mounted shooters are archers on horses: the archer's bonus against infantry; hobelars run them down (x2). */
 Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2}});
 /* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
@@ -3079,6 +3085,8 @@ function dirSet(u){const s=DIR_UNIT[u.type];
 /* Siege engines (the Siege Workshop) switch from their canvas placeholders (drawEngine) to baked sets, engine and crew in one sprite
    (art/pipeline/rig_siege.py, run_siege_v1.sh), as soon as a set's manifest is loaded. */
 for(const t of ['ram','mangonel','springald'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
+/* the bombard's art set is named for the gun, the unit type for the class: map one to the other */
+if((window.POCKET_EMPIRES_SPRITES||{}).bombard)DIR_UNIT.cannon='bombard';
 /* The mounted shooters (run_mounted_v1.sh) are trainable only once their sets are loaded (MS_ON: the Stable button and the AI); the Mounted
    Longbowman also needs the riderless pony he leaves standing while he shoots. Dismounted he is drawn as his civ's foot archer (rideSet). */
 for(const t of ['mxbow','mlong'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
@@ -3803,6 +3811,29 @@ function drawEngine(u,sx,sy){
   engBeam(11,-6,11,-25,2.8);engBeam(8,-25.5,16,-25.5,3);ctx.fillStyle='#7a5a3a';ctx.beginPath();ctx.arc(12,-25.5,2.2,0,7);ctx.fill();ctx.stroke();
   engWheel(-13,-5.2,5.2,rot);engWheel(10,-5.2,5.2,rot);
   engPennon(16,-26,u,tc)}
+ else if(u.type==='cannon'){ctx.scale(F*S,S);
+  /* the bombard: a short, heavy iron tube in a timber bed on a two-wheeled cart, with its trail
+     on the ground. It runs back in the bed on firing. */
+  const rec=fighting&&T>=0&&T<0.45?-(1-T/0.45)*7:0,dx=3,dy=-2,st=Math.sin(ph*1.2);
+  engWheel(-10+dx,-5+dy,5,rot,1);engWheel(9+dx,-5+dy,5,rot,1);
+  engBeam(-16+dx,-6+dy,14+dx,-6+dy,3,C.W2);                 /* the bed */
+  engBeam(-16+dx,-6+dy,-24+dx,-1.5+dy,2.6,C.W2);            /* the trail on the ground */
+  if(mv){engMan(-27,-0.5,1,st,-22,-9,tc);engMan(-22.5,-1.6,1,-st,-18,-10,tc,1)}
+  else{const ck=fighting?Math.sin(time*9)*1.6:0;engMan(-19,-0.6,0.5,0.3,-15+ck,-11,tc);
+   engMan(15,-0.8,-0.3,-0.3,12,-10,tc,1)}
+  /* the gun: a thick staved tube with hoops, its muzzle to the right, recoiling in the bed */
+  ctx.save();ctx.translate(rec,0);
+  engBeam(-11,-11,13,-11,5.2,'#4a4f56');
+  ctx.strokeStyle='#2b2f34';ctx.lineWidth=1.1;
+  for(const x of[-8,-3,2,7,11]){ctx.beginPath();ctx.moveTo(x,-13.6);ctx.lineTo(x,-8.4);ctx.stroke()}
+  ctx.fillStyle='#3a3f45';ctx.strokeStyle=C.INK;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(13,-14.2);ctx.lineTo(16.5,-13.4);ctx.lineTo(16.5,-8.6);ctx.lineTo(13,-7.8);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#2b2f34';ctx.beginPath();ctx.arc(-11,-11,2.6,0,7);ctx.fill();ctx.stroke();
+  ctx.restore();
+  /* the trunnions and the stone ball in the bed */
+  ctx.fillStyle=C.IRON;ctx.beginPath();ctx.arc(-2,-6.4,1.5,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#8d9298';ctx.beginPath();ctx.arc(-14,-4.2,2.1,0,7);ctx.fill();ctx.stroke();
+  engPennon(-15,-16,u,tc)}
  else{ /* springald */
   const len=Math.hypot(fc.ax,fc.ay)||1,fs=0.6+0.4*Math.abs(fc.ax)/len;   /* the turntable: a shot toward or away from the camera foreshortens the bow */
   ctx.scale(F*S,S);
@@ -4383,7 +4414,7 @@ function render(){
    lays over the world through the tile transform, smoothed, so the edges are soft: unexplored is black, explored but out
    of sight is dimmed, in sight is clear. Enemy units are drawn, labelled, bannered, listed on the minimap and pickable
    only in sight; enemy buildings once seen stay as last seen. The AI keeps its scripted knowledge. */
-const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5,ram:4,mangonel:6,springald:6},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
+const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5,ram:4,mangonel:6,springald:6,cannon:7},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
 SIGHT.mxbow=7;SIGHT.mlong=7;
 /* A unit sees at least as far as it can shoot. The fixed table above is shorter than a Castle Age
    longbow's reach (5.5 base +1 England +1 age = 7.5, and +1.75 more on the Crecy ridge), so archers
@@ -4636,7 +4667,7 @@ function campGo(c,m,s){location.hash='camp='+(c==='scot'?'':c)+m+s;location.relo
 function campMenuGo(c,s){location.hash='campmenu='+(c==='scot'?(s||'scot'):c+(s?':'+s:''));location.reload()}
 function campBootRead(){
  const h=location.hash||'';let r=null,mt;
- if((mt=/^#camp=(hyw|scot)?([1-3])(sco|eng|fra)$/.exec(h)))r={camp:mt[1]||'scot',m:+mt[2],s:mt[3]};
+ if((mt=/^#camp=(hyw|scot)?([1-9])(sco|eng|fra)$/.exec(h)))r={camp:mt[1]||'scot',m:+mt[2],s:mt[3]};
  else if((mt=/^#campmenu=(hyw|scot):(sco|eng|fra)$/.exec(h)))r={camp:mt[1],menu:mt[2]};
  else if((mt=/^#campmenu=(sco|eng|fra)$/.exec(h)))r={camp:'scot',menu:mt[1]};
  else if((mt=/^#campmenu=(hyw|scot|card)$/.exec(h)))r={camp:mt[1]==='hyw'?'hyw':'scot',menu:mt[1]==='card'?'card':mt[1]};
@@ -5319,7 +5350,7 @@ function campEnd(win,why){
   (opt.length?`<div class="esOpt"><b>OPTIONAL OBJECTIVES</b>${opt.map(o=>`<div class="${o.ok?'ok':''}">${o.ok?'✓':'○'} ${o.s}</div>`).join('')}</div>`:'');
  setTimeout(()=>{
   $('endTitle').textContent=win?'Victory':'Defeat';
-  $('endSub').textContent=(why||'')+(win&&CAMP.m===3?' The campaign is won.':'');
+  $('endSub').textContent=(why||'')+(win&&CAMP.m===campMissions(camp).length-1?' The campaign is won.':'');
   $('endStats').innerHTML=stats;$('endStats').style.display='block';
   const ep=$('endEpi');ep.style.display='block';
   ep.innerHTML=asHistory?'<b>AFTERWARDS</b> · '+M.after:'<b>HISTORY RECORDS</b> · '+M.hist;
@@ -5474,9 +5505,12 @@ function campMenu(view,side,camp){
  const w=$('cmWrap'),lock='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
  const won=(c,s)=>campUnlocked(c,s)-1;
  if(view==='list'){
-  const un=campUnlocked(camp,side),M=campMissions(camp);
-  w.innerHTML=`<div class="cmHead"><img src="${CAMP_ARMS[camp][side]}" alt=""><div><b>Play as ${NAT_NAME[side]}</b><small>${CAMP_NAME[camp]}</small></div></div><div class="cmList">`+
-   [1,2,3].map(m=>{const X=M[m],lk=m>un,done=m<un;return `<button class="cmRow${lk?' lock':''}" data-m="${m}" aria-label="Mission ${m}: ${X.name}${lk?' (locked)':''}"><span class="n">${m}</span><span class="t"><b>${X.name}</b><small>${X.date} · ${X[side].goal}</small></span><span class="st">${lk?lock:done?'✓':''}</span></button>`}).join('')+
+ const un=campUnlocked(camp,side),M=campMissions(camp);
+ /* the mission list is the data's length, not a fixed three: the Hundred Years' War gained a
+    fourth battle (Formigny) and a hard-coded [1,2,3] would have hidden it */
+ const ms=[];for(let m=1;m<M.length;m++)if(M[m])ms.push(m);
+ w.innerHTML=`<div class="cmHead"><img src="${CAMP_ARMS[camp][side]}" alt=""><div><b>Play as ${NAT_NAME[side]}</b><small>${CAMP_NAME[camp]}</small></div></div><div class="cmList">`+
+   ms.map(m=>{const X=M[m],lk=m>un,done=m<un;return `<button class="cmRow${lk?' lock':''}" data-m="${m}" aria-label="Mission ${m}: ${X.name}${lk?' (locked)':''}"><span class="n">${m}</span><span class="t"><b>${X.name}</b><small>${X.date} · ${X[side].goal}</small></span><span class="st">${lk?lock:done?'✓':''}</span></button>`}).join('')+
    `</div><button class="cmBack" id="cmBack">‹ Back</button>`;
   w.querySelectorAll('.cmRow').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('lock')){sfx('no');return}sfx('sel');campGo(camp,+b.dataset.m,side)}));
   $('cmBack').onclick=()=>{sfx('sel');campMenu('sides',null,camp)}}

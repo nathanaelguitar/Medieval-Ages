@@ -618,7 +618,184 @@ const HYW_MISS=[null,
    {s:'Win before 10:00',ok:CAMP.t<600},
    {s:'Protect the Constable’s standard',ok:!!(alb&&!alb.dead)}]},
  hints:{eng:[{t:'The mud slows heavy foot. Keep your archers on the firm ground and let the French come to you.',tg:m=>({w:P(-14,50)})}],
-  fra:[{t:'Do not send the whole host into one muddy column. Attack the flanks in turn, and keep the Constable back.',tg:()=>({grp:tagged('center')})}]}}
+  fra:[{t:'Do not send the whole host into one muddy column. Attack the flanks in turn, and keep the Constable back.',tg:()=>({grp:tagged('center')})}]}},
+
+/* 4. Formigny, 15 April 1450 (French victory) */
+{name:'Formigny',date:'15 April 1450',place:'Near Formigny, Normandy',winner:'fra',morale:true,holdAcq:true,hpMul:2.2,sideBonus:{fra:1.15},defender:'eng',aiDefBonus:1.0,
+ hist:'On 15 April 1450 an English army under Thomas Kyriell, marching to relieve Normandy, was caught near Formigny by a larger French force under the Comte de Clermont. The English held a strong position and beat off the first attacks. Two French culverins were then brought up and broke the English line; the English stormed and captured the guns, but before they could turn them, Arthur de Richemont arrived with a fresh force and broke the disordered English. Kyriell was taken.',
+ after:'The defeat destroyed the last English field army in Normandy. Caen and the remaining strongholds fell within months, and by 1453 England held only Calais.',
+ eng:{goal:'Hold the field, then take the French guns',
+  brief:['You are Sir Thomas Kyriell. Your army is marching to relieve Normandy and has been caught near Formigny by a larger French force.',
+   'Your position is strong: a low ridge behind hedges, with the longbows on the crest. The French must come uphill at you.',
+   'They have brought two bombards. If the guns come into range they will break your line — the answer is to storm them, as your men did in the end.',
+   'Hold the ridge, take the guns, and survive until relief. Kyriell must live.'],
+  obj:['Hold the ridge: the French must not break through and hold the crest (12 soldiers for 30 seconds) once your army has lost 40% of its men.',
+   'Take or spike both French bombards.',
+   'Break the French army, or hold until nightfall (15 minutes).',
+   'Protect Sir Thomas Kyriell.'],
+  opt:['Keep 60% of your archers alive.','Spike both guns before the French relief arrives.','Keep your losses under 45%.']},
+ fra:{goal:'Break the English with your guns, then hold them',
+  brief:['You are the Comte de Clermont. Your army is larger, but the English hold a strong ridge behind hedges and their longbows sweep the approach.',
+   'Do not feed your men uphill into the bows. Bring the two bombards into range and let the guns do the work.',
+   'The English will come for the guns — they did. Keep a reserve ready to save them, and do not let the bombards be spiked.',
+   'Break the English line. Arthur de Richemont is marching to join you; his force will arrive in time.'],
+  obj:['Bring the bombards into range and bombard the English line.',
+   'Break the English position.',
+   'Keep both bombards from being spiked.',
+   'Protect the Comte de Clermont.'],
+  opt:['Preserve both bombards.','Keep half of the royal reserve alive.','Win before the English relief arrives.']},
+ build(){
+  campTerrain((u,v)=>{
+   if(u<-34)return{t:0};
+   if(u<-10)return{t:1};                       /* the English ridge */
+   if(u>-6&&u<8)return{t:1};                   /* the open slope below it */
+   return{t:0}});
+  /* hedges across the English front, with two gaps the French must choose between */
+  campWood(-12,38,7,0.7,10);campWood(-12,62,7,0.7,10);
+  campWood(-12,50,3,0.7,6);
+  /* the village of Formigny, scenery, on the French right */
+  const[vx,vy]=P(26,72);
+  const vil=mkBuilding(CAMP.team.fra,'house',Math.floor(vx)-1,Math.floor(vy)-1,true);
+  vil.name='Formigny';vil.scenery=true;
+  /* England */
+  CAMP.heroes.eng=campHero('eng','Sir Thomas Kyriell',-30,50,'swords');
+  campGroup('eng','swords',12,-32,50,{tag:'guard'});
+  campLeader('eng','Sir Matthew Gough',-16,40,{tag:'north'});
+  campLeader('eng','Sir Henry Norbury',-16,60,{tag:'south'});
+  campGroup('eng','swords',16,-14,40,{tag:'lineN',brace:true});
+  campGroup('eng','swords',16,-14,50,{tag:'lineC',brace:true});
+  campGroup('eng','swords',16,-14,60,{tag:'lineS',brace:true});
+  /* billmen in the front rank: the English answer to French men-at-arms, and what let them
+     hold the first attacks (pikes are x3 against knights) */
+  campGroup('eng','pike',10,-12,40,{tag:'lineN'});
+  campGroup('eng','pike',10,-12,50,{tag:'lineC'});
+  campGroup('eng','pike',10,-12,60,{tag:'lineS'});
+  campGroup('eng','archer',14,-17,40,{tag:'archN'});
+  campGroup('eng','archer',14,-17,50,{tag:'archC'});
+  campGroup('eng','archer',14,-17,60,{tag:'archS'});
+  campGroup('eng','knight',8,-26,50,{tag:'res'});
+  campGroup('eng','swords',8,-28,50,{tag:'res'});
+  campHobs('eng',-34,44,2);
+  /* France: the battle, the two bombards, and the reserve */
+  CAMP.heroes.fra=campHero('fra','Comte de Clermont',30,50,'knight');
+  campLeader('fra','Comte de Richemont',34,62,{tag:'royal'});
+  campGroup('fra','swords',18,22,40,{tag:'north'});
+  campGroup('fra','swords',18,22,60,{tag:'south'});
+  campGroup('fra','archer',10,18,40,{tag:'north'});
+  campGroup('fra','archer',10,18,60,{tag:'south'});
+  /* ten knights, not sixteen: sixteen outclassed the English line outright and the first
+     assault broke it before the guns could matter */
+  campGroup('fra','knight',5,28,40,{tag:'north'});
+  campGroup('fra','knight',5,28,60,{tag:'south'});
+  /* the two bombards, on the French left, where they can be brought to bear on the ridge */
+  const g1=campUnit('fra','cannon',...P(20,34),{tag:'gun1'});
+  const g2=campUnit('fra','cannon',...P(20,44),{tag:'gun2'});
+  g1.name='Bombard';g2.name='Bombard';
+  CAMP.guns=[g1,g2];
+  /* Richemont's relief force comes up late, as it did */
+  this.echelons=[
+   {key:'relief',nat:'fra',t:600,units:[['swords',20,40,50,'relief'],['knight',8,40,54,'relief']],
+    target:P(6,50),note:'Richemont’s relief force arrives!'}];
+  if(AI('eng'))campHold([...tagged('lineN'),...tagged('lineC'),...tagged('lineS'),...tagged('archN'),...tagged('archC'),...tagged('archS'),heroOf('eng')]);
+  if(AI('fra'))campHold([heroOf('fra'),...tagged('north'),...tagged('south'),g1,g2]);
+  this.safe={eng:P(-36,50),fra:P(36,50)};
+  this.rear={eng:P(-30,50),fra:P(38,50)};
+  this.ridge=hywZone(-24,50,4);
+  this.engZone=hywZone(-14,50,8);
+  this.gunZone=hywZone(20,39,7);
+  this.engArch=soldiersOf('eng').filter(u=>u.type==='archer').length;
+  this.gunN=2;
+  this.royalN=tagged('royal').length;
+  this.zones={ridge:{nat:'fra',zone:this.ridge,need:12},gun:{nat:'eng',zone:this.gunZone,need:6}}},
+ keys(){return[[P(20,39)[0],P(20,39)[1],9],[P(-14,50)[0],P(-14,50)[1],10]]},
+ ground(x,y,u){const su=x-y;
+  if(su<-10&&su>-34)return{rng:1.5,taken:0.65,dmg:0.25};   /* the ridge: cover and height for the bows */
+  if(su>6)return{taken:1.05};                             /* the open slope the French must cross */
+  return null},
+ tick(t){
+  const guns=CAMP.guns||[],alive=guns.filter(g=>g&&!g.dead);
+  /* The guns come up to within range of the ridge and open fire. They have to close to about
+     eight tiles: at their starting ground they were twenty-one tiles off and never fired a shot,
+     which quietly turned the mission into a plain melee the English lost. */
+  if(t>=aiT(150)&&campPhase(1,'The French bombards come up and open fire.')){
+   if(AI('fra')){campRelease(alive);campOrder(alive,...P(2,39),false)}}
+  /* the French battle advances behind the guns */
+  if(t>=aiT(300)&&campPhase(2,'The French battle advances on the ridge.')){
+   if(AI('fra')){const a=[...tagged('north'),...tagged('south')];campRelease(a);
+    campOrder(tagged('north'),...P(-8,40));campOrder(tagged('south'),...P(-8,60))}}
+  /* the English sally at the guns, as they did, once the bombardment has told */
+  if(AI('eng')&&t>=aiT(240)&&alive.length&&!CAMP.done.sally){
+   const g=alive[0];if(g&&campCount('fra',g.x,g.y,10)<=6){CAMP.done.sally=true;
+    campRelease([...tagged('res'),...tagged('lineC')]);
+    campOrder([...tagged('res'),...tagged('lineC')],g.x,g.y);
+    campNote('The English storm the guns!')}}
+  /* a gun the English hold for six seconds is spiked */
+  if(alive.length&&campZoneHold('gun','eng',this.gunZone,6,6)&&!CAMP.done.spiked){
+   CAMP.done.spiked=true;const g=alive[0];
+   if(g){g.hp=0;kill(g);campNote('The English have spiked a bombard!')}}
+  /* the French keep a company at the guns */
+  if(AI('fra')&&alive.length&&campCount('eng',alive[0].x,alive[0].y,8)>=3&&once('gunsave')){
+   campOrder([...tagged('royal'),...tagged('north')],alive[0].x,alive[0].y);
+   campNote('The French reserve moves to save the guns.')}
+  /* the English reserve goes where the line is thinnest */
+  if(AI('eng')&&!CAMP.done.resP&&t>=aiT(60)){
+   const sectors=[['lineN',P(-12,40)],['lineC',P(-12,50)],['lineS',P(-12,60)]];
+   let worst=null,bn=1e9;
+   for(const[tag,p]of sectors){const n=campCount('eng',p[0],p[1],7);if(n<bn){bn=n;worst=p}}
+   if(worst&&bn<8){CAMP.done.resP=true;campRelease(tagged('res'));campOrder(tagged('res'),worst[0],worst[1]);
+    campNote('The English reserve moves to the threatened sector.')}}
+  if(AI('fra')&&t>=aiT(420)&&!campBroken('fra')){
+   const c=centroid(soldiersOf('fra'))||P(20,50);
+   campDrive('fra',()=>campNearestFoe('fra',c),4,18)}},
+ check(t){
+  const S=CAMP.side,guns=CAMP.guns||[],alive=guns.filter(g=>g&&!g.dead);
+  const engLoss=campLossPct('eng'),fraLoss=campLossPct('fra');
+  const engMor=campAvgMor('eng'),fraMor=campAvgMor('fra');
+  if(S==='eng'){
+   if(heroDead('eng'))return[false,'Sir Thomas Kyriell has fallen.'];
+   if(campBroken('eng'))return[false,'The English army breaks.'];
+   if(campZoneHold('ridge','fra',this.ridge,12,30)&&engLoss>=0.4)return[false,'The French have taken the ridge, and the English line breaks.'];
+   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
+   if(campBroken('fra'))return[true,'The French army’s morale collapses. It withdraws.'];
+   if(campHostBroken('fra'))return[true,'The Comte de Clermont has fallen. The French host breaks.'];
+   if(t>=holdFor(900)&&soldiersOf('eng').length>=20)return[true,'Nightfall. The English still hold the ridge.']}
+  else{
+   if(heroDead('fra'))return[false,'The Comte de Clermont has fallen.'];
+   if(campBroken('fra'))return[false,'The French army routs.'];
+   if(campWiped('eng'))return[true,'The English army is destroyed to the last man.'];
+   if(campBroken('eng'))return[true,'The English line breaks.'];
+   if(campHostBroken('eng')&&engLoss>=0.35)return[true,'Sir Thomas Kyriell has fallen, and the English host breaks.'];
+   if(t>=deadline(900))return[false,'Nightfall. The French army withdraws.']}
+  return null},
+ status(t){
+  const S=CAMP.side,guns=CAMP.guns||[],alive=guns.filter(g=>g&&!g.dead);
+  const engLoss=campLossPct('eng'),fraLoss=campLossPct('fra');
+  const fraOnRidge=campCount('fra',...this.ridge);
+  if(S==='eng')return[
+   {s:`Hold the ridge (French on it: ${fraOnRidge}/12)`,bad:fraOnRidge>=7},
+   {s:`Take or spike the bombards (${this.gunN-alive.length}/${this.gunN})`,ok:alive.length===0},
+   {s:`Break the French army (${Math.round(fraLoss*100)}% lost, morale ${Math.round(campAvgMor('fra')*100)}%)`,ok:campWonRow(/French army|Clermont/)},
+   {s:`Or: hold until nightfall (${mmss(Math.max(0,holdFor(900)-t))} left)`,ok:campWinsBy(/nightfall/i)},
+   {s:'Sir Thomas Kyriell must survive',hero:'eng'},
+   {s:'Keep 60% of your archers',sub:1,ok:soldiersOf('eng').filter(u=>u.type==='archer').length>=Math.ceil(this.engArch*0.6)}];
+  return[
+   {s:`Bombard the line (${this.gunN-alive.length}/${this.gunN} guns lost)`,bad:alive.length<this.gunN},
+   {s:`Break the English position (${Math.round(engLoss*100)}% lost)`,ok:campWonRow(/English line breaks|English army is destroyed|Kyriell/)},
+   {s:`Keep both bombards (${alive.length}/${this.gunN})`,ok:alive.length===this.gunN},
+   {s:'The Comte de Clermont must survive',hero:'fra'},
+   {s:'Keep half the royal reserve',sub:1,ok:tagged('royal').length>=Math.ceil(this.royalN*0.5)}]},
+ optional(t){
+  const guns=CAMP.guns||[],alive=guns.filter(g=>g&&!g.dead);
+  if(CAMP.side==='eng')return[
+   {s:'Keep 60% of your archers alive',ok:soldiersOf('eng').filter(u=>u.type==='archer').length>=Math.ceil(this.engArch*0.6)},
+   {s:'Spike both guns before the relief arrives',ok:alive.length===0&&!CAMP.done.ech_relief},
+   {s:'Keep your losses under 45%',ok:campLossPct('eng')<0.45}];
+  return[
+   {s:'Preserve both bombards',ok:alive.length===this.gunN},
+   {s:'Keep half of the royal reserve alive',ok:tagged('royal').length>=Math.ceil(this.royalN*0.5)},
+   {s:'Win before the English relief arrives',ok:campWinsBy(/English line breaks|English army is destroyed|Kyriell/)&&!CAMP.done.ech_relief}]},
+ hints:{eng:[{t:'The guns will break your line. Storm them with your reserve before they do.',tg:()=>({w:P(20,39)})}],
+  fra:[{t:'Bring the bombards into range and let them work. Keep a company ready to save them.',tg:()=>({grp:tagged('gun1')})}]}}
 ];
 
 /* Small helpers used by the mission data above. They are called after the game has initialised. */
