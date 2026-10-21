@@ -534,7 +534,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
   <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
    <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
    <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
-   <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="Franceis, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>Franceis</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
+   <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
    <div id="foeRow"></div></div>
   <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button></div>
  </div>
@@ -687,19 +687,19 @@ const DEFS={
 const AGE=[2,2];
 /* Civ bonuses, one row per civ and one value per age: [Feudal II, Castle III]. Rows are keyed by the team's civ
    (TEAM_CIV: sco, eng, fra), not its colour: the colour only picks the baked blue or red sprite set, and the
-   Franceis wear whichever colour their foe leaves free (setCivs).
+   France wears whichever colour its foe leaves free (setCivs).
    England (eng, always red): archers +1 range in the Feudal Age, +2 once they are Longbowmen (the hp is a flat
    +5 on top of the archer's 50, and existing archers get it when the age arrives).
    Scotland (sco, always blue): infTypes lists the unit types that move infSpd times faster; voice names the Early Scots
    clips (voice_sco bank) its units answer with (England has no voice key and keeps the Middle English set).
-   The Franceis (fra, Old French for the French; "Franks" in earlier notes): knights x1.5 vs archers, the bonus row
+   France (fra; shown as "Franceis", the Old French spelling, until the owner renamed it France on 2026-10-20; "Franks" in earlier notes): knights x1.5 vs archers, the bonus row
    merged over BONUS in damage(); Crossbowmen at III come from CIV._all; Old French voices (voice_fr bank). No Feudal
    bonus yet: an open question (docs/CASTLE_AGE.md), deliberately left empty. */
 const CIV={
  eng:{archerRng:[1,1],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
  sco:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']},
  fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']}};
-const CIV_NAME={sco:'Scotland',eng:'England',fra:'Franceis'};
+const CIV_NAME={sco:'Scotland',eng:'England',fra:'France'};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range 5.5 -> 6.5 (the age's +1), HP 50 -> 55. Longbow = range
    and rate, crossbow = punch. England overrides all of it. */
@@ -713,7 +713,7 @@ CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],
     His own set: longsword (run_longsword_v1.sh: great helm, mail over a gambeson, a hand-and-a-half sword, a small heater). */
  swordsName:['Man-at-Arms','Long Swordsman','Two-Handed Swordsman'],swordsAtk:[0,2,4],swordsCdr:[0,0,0.3],swordsHp:[0,5,10],swordsSpd:[0,0,-0.2]};
 /* The Stable's mounted shooter (docs/CASTLE_AGE.md "Light cavalry"): England's Mounted Longbowman, everyone else's Mounted Crossbowman. The
-   Franceis' knight bonus against archers covers both. */
+   France's knight bonus against archers covers both. */
 CIV.eng.mshoot=['mlong','mlong'];CIV._all.mshoot=['mxbow','mxbow'];
 for(const r of CIV.fra.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5});
 function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
@@ -731,7 +731,7 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||(type
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
    archers beat infantry (England's Longbowmen are archers; villagers are not infantry), men-at-arms beat pikes
    (x1.5), pikes beat knights (x3, and braced pikes take x0.35 from horsemen), and knights beat archers on speed
-   and HP alone, with no bonus: knight x1.5 vs archers is the Franceis' civ bonus. A civ's bonus row in CIV
+   and HP alone, with no bonus: knight x1.5 vs archers is France's civ bonus. A civ's bonus row in CIV
    (fra: bonus:{knight:{archer:1.5}}, per age) is merged over BONUS in damage(), keyed on the attacker's civ.
    archer->swords is x3, not x1.5: in 5v5 tests men-at-arms still beat archers at x1.5, x2 (they win at equal
    cost) and x2.5 (even); x3 flips it at equal numbers. archer->pike x1.5 already wins 5v5.
@@ -1521,7 +1521,7 @@ function damage(t,amt,fromTeam,src){
  if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
  if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2;
  /* the AI's soldiers step out of a ram that men are hacking at, and fight them */
- if(t.type==='ram'&&t.team===1&&t.garrison&&t.garrison.length&&src&&src.kind==='unit'&&!DEFS[src.type].ranged)releaseGarrison(t);   /* the attacker's civ row (the Franceis' knights x1.5 vs archers) over the base table */
+ if(t.type==='ram'&&t.team===1&&t.garrison&&t.garrison.length&&src&&src.kind==='unit'&&!DEFS[src.type].ranged)releaseGarrison(t);   /* the attacker's civ row (France's knights x1.5 vs archers) over the base table */
  /* Knight charge: the first blow after riding 2 or more tiles (u.runD, kept in the unit update) adds the knight's attack once
     (+14, after the bonus table, so it is not multiplied by it), then the charge needs CHARGE_CD seconds to come back
     (user, 2026-10-19: it was x2 on every new target and too deadly). */
@@ -3569,20 +3569,20 @@ const TEAMR=[SIDE_R[0],SIDE_R[1]],TEAMSEL=[],TEAMFILL=[],TEAMPING=[];
 /* Standards, Total War style: soldiers of one side standing together form a company, and one of
    them (the lowest id, so the honour does not hop around) carries its banner on a tall pole -- a
    gold crossbar, a notched cloth in the side's colour and the side's arms: Scotland's lion rampant,
-   England's three lions or the Franceis' three fleurs-de-lis (two over one),
+   England's three lions or France's three fleurs-de-lis (two over one),
    whichever civ each side leads (setCivs).
    It reads from across the map where the tabards do not. Tapping your own banner selects the
    whole company. Drawn in world space but held at a readable on-screen size when zoomed out. */
 let standardHits=[];
 const armsImg=src=>{const im=new Image();im.src=src;return im};
-/* Arms by civ. The Franceis' standards draw a single gold lis (herald_france_lis.png) three times, two over
+/* Arms by civ. France's standards draw a single gold lis (herald_france_lis.png) three times, two over
    one, on the team-colour cloth (drawStandards); their full banner (herald_france.png) is the picker's. */
 const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png')};
 const ARMS=[CIV_ARMS.sco,CIV_ARMS.eng];
 /* Civ and banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that);
    setCivs(player, foe) sets each team's civ (TEAM_CIV) and its colour set / arms. Only blue and red
    sprite sets are baked, so the colours stay two: England is always red, Scotland always blue, and the
-   Franceis take whichever the foe leaves (blue against England, red against Scotland).
+   France takes whichever the foe leaves (blue against England, red against Scotland).
    setSide(c) is the old two-banner call the campaign uses: 0 = Scotland vs England, 1 = England vs Scotland. */
 let sideC=0,myCiv='sco',foeCiv='eng';
 /* The colour a civ wears against a given foe: the one place to change once any team colour can be tinted. */
@@ -5582,7 +5582,7 @@ function applyLevel(n){
  $('plv').style.display='none';$('pmLevel').textContent='Level '+n+' \u00b7 '+LV.name}
 if(!CAMP)applyLevel(level);
 /* Sandbox for local testing only (file://, never the website): index.html#sandbox[=fra|eng|sco] starts a skirmish as
-   that civ (default the Franceis) against England, already in the Castle Age, with unlimited resources and one of every
+   that civ (default France) against England, already in the Castle Age, with unlimited resources and one of every
    building standing round the Town Center. */
 if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener('load',()=>setTimeout(()=>{
  const civ0=(location.hash.split('=')[1]||'fra').slice(0,3),foe=civ0==='eng'?'fra':'eng';
