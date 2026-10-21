@@ -5431,7 +5431,13 @@ $('bfVoice').addEventListener('click',e=>{e.stopPropagation();campVoice=!campVoi
  if(!campVoice)campHush();else if(BF.open){BF.said=false;campSay(`camp_${CAMP.m}${CAMP.side[0]}_brief`)&&(BF.said=true)}bfVoiceBtn()});
 function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
- initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
+ initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');
+ /* The player's own civ speaks its own language. This was missing here, so a French campaign
+    player heard the Middle English set: voice() tries <base>_<civ>_<set> and falls back to the
+    English clip when the bank was never loaded. The bank is named for the civ's VOICE key, not
+    its civ key -- France is civ 'fra' but speaks 'fr' (CIV.fra.voice) -- so ask civ() for it.
+    England has no voice key and keeps the Middle English set. */
+ {const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}
  started=true;sfx('horn');if(DESK)keyHintOnce();
  /* the scouting hint only when this side actually has light horse: it used to fire for every
     mission, so an English player at Crecy was told to send out hobelars he had never been given */

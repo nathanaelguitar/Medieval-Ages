@@ -586,6 +586,32 @@ async function run(browser) {
     }
   }
 
+  console.log('\nUnit voices');
+  {
+    /* The player's own civ must speak its own language. campBegin() loaded only the English and
+       Scots banks, so a French campaign player heard Middle English: voice() tries
+       <base>_<voice>_<set> and falls back to the English clip when the bank was never loaded.
+       The bank is named for the civ's VOICE key (France is civ 'fra' but speaks 'fr'). */
+    for (const [hash, label, want] of [
+      ['#camp=hyw1fra', 'France', 'soldier_fr_select'],
+      ['#camp=hyw1eng', 'England', 'soldier_select'],
+      ['#camp=1sco', 'Scotland', 'soldier_sco_select'],
+    ]) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()');
+      await p.waitForTimeout(3000);   /* the bank is a script tag: it has to load and decode */
+      const r = await p.evaluate(`(()=>{
+        const played=[];const orig=window.playS;
+        window.playS=function(k,...a){played.push(k);return orig.call(this,k,...a)};
+        const u=units.find(x=>x.team===0&&x.type==='swords');
+        voiceT=0;voice('select',u);
+        window.playS=orig;
+        return {vk:civ(0,'voice'),played,loaded:!!BANK[played[0]]}})()`);
+      ok(`${label} speaks its own language`, r.played[0] === want && r.loaded === true, r);
+      await ctx.close();
+    }
+  }
+
   console.log('\nFormigny and the bombard');
   {
     /* The fourth battle: both sides load, both bombards are on the field, and the guns are the
