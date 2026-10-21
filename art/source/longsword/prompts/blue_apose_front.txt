@@ -1,0 +1,4 @@
+
+VIEW: FRONT, the man faces the camera directly. The scabbard hangs on HIS LEFT hip, which is on the RIGHT side of this image (we face him). Surcoat colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_front.png
+When done, print the file path.
