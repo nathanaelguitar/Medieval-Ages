@@ -80,6 +80,8 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .pclose::before{content:"";position:absolute;inset:-8px}
 .php{height:3px;background:rgba(255,255,255,.12);border-radius:3px;margin:4px 1px 0;overflow:hidden}
 .php>div{height:100%;background:#68c05a;border-radius:3px}
+/* inline: the bar is a flex item in the row, so the panel loses a whole line */
+.php.inline{flex:0 0 54px;height:6px;margin:0 2px 0 1px;border-radius:3px}
 /* Stance and formation live in the name row, not on a line of their own: a separate row cost 30px
    of board for two controls the player sets and forgets. A segmented pill is 22px, and the cells
    take taps over 34px vertically (the ::before slop), so a thumb still finds them. */
@@ -277,14 +279,14 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
  .pst svg{width:11px;height:11px}
  .picon{width:16px;height:16px}
 }
-/* The smallest phones (320pt) cannot hold the name and five stats at any readable size. Morale is
-   the one to drop: it is campaign-only, it changes slowly, and the objective panel already reports
-   when an army is breaking. */
+/* The smallest phones (320pt) cannot hold every stat at a readable size. Speed goes first: it is
+   the one a player can see for himself by watching the unit walk. */
 @media (max-width:360px){
- .pmor{display:none}
+ .pmor,.pst-spd{display:none}
  .pst{margin-left:3px}
  .pclose{width:24px;height:24px;font-size:12px}
  .picon{width:14px;height:14px}
+ .php.inline{flex:0 0 40px}
 }
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}#pmLevel{margin:-4px 0 8px;text-align:center;color:#d9cfb4;font:italic 600 14px Palatino,'Palatino Linotype',Georgia,serif}
 #pla{pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b{font-weight:800}#pla span{font-weight:700;margin-right:5px;font-size:.92em}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
@@ -2709,17 +2711,17 @@ function chargeReady(u){return time-(u.chargeT??-1e9)>=CHARGE_CD}
 /* the attack in the stats line: a knight with its charge ready shows the one-time bonus, +14 in gold, until it lands */
 function atkStat(u){const a=Math.round(uatk(u)*10)/10;return u.type==='knight'&&chargeReady(u)?`${a}<b class="pchg" title="Charge: the first blow after a 2-tile run">+${a}</b>`:`${a}`}
 function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cur)=>{const d=r1(cur-base);return d>0.05?`${r1(base)}+${d}`:`${r1(cur)}`};
- const I=(d,t)=>`<span class="pst" title="${t}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">${d}</svg>`;
+ const I=(d,t,cls)=>`<span class="pst${cls?' '+cls:''}" title="${t}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">${d}</svg>`;
  const HP='<path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/>',
   ATK='<path d="M12.8 2.2 6.4 8.6l1 1 6.4-6.4V2.2zM5.2 8.6l2.2 2.2-1 1-.8-.8-1.8 1.8-1-1 1.8-1.8-.8-.8z" fill="#e8dcc0"/>',
   RNG='<circle cx="8" cy="8" r="5.6" fill="none" stroke="#e8dcc0" stroke-width="1.4"/><circle cx="8" cy="8" r="2.6" fill="none" stroke="#e06a5a" stroke-width="1.4"/><circle cx="8" cy="8" r=".9" fill="#e8dcc0"/>',
   RLD='<path d="M12.6 8a4.6 4.6 0 1 1-1.4-3.3" fill="none" stroke="#e8dcc0" stroke-width="1.5" stroke-linecap="round"/><path d="M11.6 1.8v3.4H8.2" fill="none" stroke="#e8dcc0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   SPD='<path d="M2.5 3.5 7 8l-4.5 4.5M8 3.5 12.5 8 8 12.5" fill="none" stroke="#e6c35c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
- /* a commander out of the fight is slowly recovering: say so, or the mechanic is invisible */
- const regen=u.hero||u.leader?(u.hp<u.maxhp&&time-u.engaged>5):false;
- const parts=[I(HP,'Hit points')+`<b id="phpn">${Math.ceil(u.hp)}</b>/${Math.ceil(u.maxhp)}${regen?'<i class="preg" title="Recovering">+</i>':''}</span>`,I(ATK,'Attack')+`<span id="patk">${atkStat(u)}</span></span>`];
+ /* No hit-point number: the bar beside these stats already shows it, and the name is gone too
+    (owner, 2026-10-21: "we have eyes, we can see if it's a man at arms or crossbow"). */
+ const parts=[I(ATK,'Attack')+`<span id="patk">${atkStat(u)}</span></span>`];
  if(D.ranged)parts.push(I(RNG,'Range')+pb(D.rng,urng(u))+'</span>');
- parts.push(I(RLD,'Reload')+r1(ucdr(u))+'s</span>',I(SPD,'Speed')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
+ parts.push(I(RLD,'Reload')+r1(ucdr(u))+'s</span>',I(SPD,'Speed','pst-spd')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
  if(CAMP&&u.kind==='unit'){
   if(u.ammo!==undefined)parts.push(`<span class="pst" title="Arrows left">Arrows ${u.ammo}</span>`);
   if(CAMP.M.morale)parts.push(`<span class="pst pmor" title="Morale: a broken unit routs">Morale ${Math.round((u.mor??1)*100)}%</span>`);
@@ -2742,14 +2744,18 @@ function refreshPanel(force){
  const enemy=selection.some(s=>s.team!==0);
  const counts={};selection.forEach(s=>{counts[s.type]=(counts[s.type]||0)+1});
  const first=selection[0];
- let title;
- if(selection.length===1)title=(first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name)+
-  (first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'?bldStats(first):'')+
-  (first.kind==='bld'&&!first.done?' (building…)':'')+
-  (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?` · ${first.garrison.length}/${first.gcap} garrisoned`:'')+
-  (first.type==='ram'&&first.garrison?` · ${first.garrison.length}/${first.gcap} inside`:'')+
-  (first.type==='farm'&&first.done?` · ${Math.ceil(first.amt)} food`:'');
+ /* The name is only drawn where the icon cannot carry it: a building, a mixed group, or one of
+    the two prompts below. A soldier's icon already says what he is. */
+ let title='',stats='';
+ if(selection.length===1){
+  title=first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name;
+  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'?bldStats(first):'')+
+   (first.kind==='bld'&&!first.done?' (building…)':'')+
+   (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?` · ${first.garrison.length}/${first.gcap} garrisoned`:'')+
+   (first.type==='ram'&&first.garrison?` · ${first.garrison.length}/${first.gcap} inside`:'')+
+   (first.type==='farm'&&first.done?` · ${Math.ceil(first.amt)} food`:'')}
  else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:selection.length+' units';
+ const showName=first.kind==='bld'||selection.length>1;
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
  if(placing)title=(WALL_LINE[placing.type]?'Drawing ':'Placing ')+DEFS[placing.type].name+(WALL_LINE[placing.type]?': drag across the map':': '+tp+' the map');
@@ -2765,8 +2771,13 @@ function refreshPanel(force){
   ctl=`<div class="pseg" role="radiogroup" aria-label="Stance">`+
    STANCES.map(k=>`<button data-st="${k}" role="radio" aria-checked="${st===k}" class="${st===k?'on':''}" aria-label="${STANCE_LABEL[k]} stance" title="${STANCE_LABEL[k]}">${STANCE_ICON[k]}</button>`).join('')+
    `</div><div class="pseg pfm${formMode!=='loose'?' set':''}"><button data-fm="1" aria-label="Formation: ${FORM_LABEL[formMode]}" title="Formation: ${FORM_LABEL[formMode]}">${FORM_ICON[formMode]}</button></div>`}
- html+=`<div class="pname">${title}</div><button class="pclose" id="pcx">✕</button></div>`;
- if(selection.length===1)html+=`<div class="php"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`;
+ if(showName||placing||garrisonPick)html+=`<div class="pname">${title}</div>`;
+ /* the health bar sits in the row now, not on a line of its own */
+ if(selection.length===1){
+  const regen=(first.hero||first.leader)&&first.hp<first.maxhp&&time-first.engaged>5;
+  html+=`<div class="php inline"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`+
+   (regen?'<i class="preg" title="Recovering">+</i>':'')}
+ html+=stats+ctl+`<button class="pclose" id="pcx">✕</button></div>`;
  const acts=[];
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
@@ -2794,13 +2805,10 @@ function refreshPanel(force){
    if(bPage)acts.push(...bs.filter(a=>ECO.includes(a.t)===(bPage==='eco')),{l:'Back',s:'Back',c:'',t:'back',ic:'<svg viewBox="0 0 20 20"><path d="M8.5 4.5 3 10l5.5 5.5M3.5 10H17" fill="none" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'});
    else acts.push({l:'Build economic',s:'Economic',c:'',t:'bEco',ic:ICON.house},{l:'Build military',s:'Military',c:'',t:'bMil',ic:ICON.barracks},...rest)}
   acts.forEach(a=>a.hk=hkOf(a));const gi=a=>{const i=GRID.indexOf(a.hk);return i<0?99:i};acts.sort((p,q)=>gi(p)-gi(q))}
- /* Stance and formation sit at the head of the command row, beside Garrison, rather than in the
-    name row: in the name row they squeezed the unit's name and stats until they were cut off
-    (owner, 2026-10-21). They stay put while the commands scroll. */
- if(acts.length||ctl){
-  html+='<div class="pcmdrow">'+ctl;
-  if(acts.length)html+='<div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" aria-label="${a.l}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${a.s||a.l}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div>';
-  html+='</div>';
+ /* The commands get a row of their own, and only when there are any: a soldier with nothing to
+    build or train is one 22px row, not two. */
+ if(acts.length){
+  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" aria-label="${a.l}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${a.s||a.l}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
   if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">Idle</span></div>'}
  el.innerHTML=html;tipHide();
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing

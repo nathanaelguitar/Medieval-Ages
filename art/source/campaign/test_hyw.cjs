@@ -751,8 +751,8 @@ async function run(browser) {
     await ctx.close();
   }
   {
-    /* The panel carries all three stances and the formation, in the name row, and they work on a
-       whole selection. The row is deliberately thin: it used to be a 30px line of its own. */
+    /* The panel carries all three stances and the formation in its one row, and they work on a
+       whole selection. A soldier has no name and no command row, so the whole panel is one line. */
     const { ctx, p } = await open(browser, '#camp=hyw1eng');
     await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
     const r = await p.evaluate(`(()=>{
@@ -761,24 +761,33 @@ async function run(browser) {
       const btns=[...document.querySelectorAll('.pseg button')].map(b=>b.dataset.st||'form');
       const panelH=Math.round(document.getElementById('panel').getBoundingClientRect().height);
       const cellH=Math.round(document.querySelector('.pseg button').getBoundingClientRect().height);
-      const name=document.querySelector('.pname');
-      const nameClipped=name.scrollWidth>name.clientWidth+1;
-      const rowH=Math.round(document.querySelector('.pcmdrow').getBoundingClientRect().height);
+      const rowH=Math.round(document.querySelector('.prow').getBoundingClientRect().height);
+      const hasCmdRow=!!document.querySelector('.pcmdrow');
+      /* a group keeps a name ("10 units"); a single soldier does not */
+      const groupName=!!document.querySelector('.pname');
+      selection=[mil[0]];refreshPanel(true);
+      const oneName=!!document.querySelector('.pname');
+      const oneBar=!!document.querySelector('.php.inline');
+      const oneH=Math.round(document.getElementById('panel').getBoundingClientRect().height);
+      selection=mil;refreshPanel(true);
       document.querySelector('.pseg button[data-st="agg"]').click();
       const agg=stanceOf(mil);
       document.querySelector('.pseg button[data-fm]').click();
       const fm=formMode;
-      return {btns,agg,fm,panelH,cellH,rowH,nameClipped,allAgg:mil.every(u=>u.stance==='agg'),
+      return {btns,agg,fm,panelH,cellH,rowH,groupName,oneName,oneBar,oneH,hasCmdRow,
+        allAgg:mil.every(u=>u.stance==='agg'),
         oldRow:!!document.querySelector('.pstrow')}})()`);
     ok('the panel offers all three stances and a formation',
       r.btns.includes('agg') && r.btns.includes('def') && r.btns.includes('stand') && r.btns.includes('form'), r.btns);
     ok('a stance tap applies to the whole selection', r.agg === 'agg' && r.allAgg === true, r);
     ok('the formation button cycles', r.fm !== 'loose', r.fm);
-    /* the controls live in the command row now, so the unit's name and stats are not squeezed */
-    ok('the stance controls sit in the command row, not the name row',
-      r.oldRow === false && r.rowH <= 24, r);
-    ok('the unit name and stats are not clipped', r.nameClipped === false, r);
-    ok('the panel stays thin', r.panelH <= 60, r);
+    ok('the stance controls sit in the panel row', r.oldRow === false && r.rowH <= 24, r);
+    /* a soldier carries no name: the icon says what he is (owner, 2026-10-21) */
+    ok('a single soldier has no name in the panel', r.oneName === false, r);
+    ok('a group still says how many', r.groupName === true, r);
+    ok('the health bar is inline, not a row of its own', r.oneBar === true, r);
+    ok('a soldier with no commands is a single row', r.hasCmdRow === false && r.panelH <= 36, r);
+    ok('one soldier is a single 31px row', r.oneH <= 36, r);
     await ctx.close();
   }
   {

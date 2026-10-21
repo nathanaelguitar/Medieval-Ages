@@ -13,7 +13,7 @@ rewrite the background of the later ones.
 | `ios/WebGame/campaign_hyw.js` | The four mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
 | `ios/WebGame/index.html` | The shared campaign controller (`campSetup`, `campTick`, `campCheck`, `campEnd`), the campaign menu, briefing and debriefing, and the mechanics below. |
 | `art/source/campaign/sim_hyw.cjs` | Headless balance harness: runs each mission and side in Chromium, stepping `update()` directly. |
-| `art/source/campaign/test_hyw.cjs` | Acceptance checks (189 assertions): all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
+| `art/source/campaign/test_hyw.cjs` | Acceptance checks (192 assertions): all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
 
 Run them with:
 
@@ -251,10 +251,11 @@ limitations below.
 
 ## Formations and stances
 
-Two Age of Empires mechanics, both driven from the panel's name row — one tap each, no menu, and
-both apply to a whole selection as well as to a single soldier. They sit in the name row rather
-than on a line of their own: a separate row cost 30px of board for two controls the player sets and
-forgets, and the panel is now 31px for a group and 38px for one soldier.
+Two Age of Empires mechanics, both driven from the panel's single row — one tap each, no menu, and
+both apply to a whole selection as well as to a single soldier. The panel carries no unit name: the
+icon already says what the unit is, and the health bar sits inline beside the stats rather than on
+a line of its own. A soldier with no commands is one 31px row; a villager with a full build bar is
+66px. A building or a mixed group still shows its name, because the icon cannot carry that.
 
 - **Formation** cycles Loose → Line → Square. Loose is the spiral the game always used and stays
   the default, so nothing that relied on it changes. Line and Square are oriented to the direction
