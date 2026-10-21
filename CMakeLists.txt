@@ -110,7 +110,7 @@ target_include_directories(OpenEmpire PRIVATE "${ENGINE}" ios portable)
 target_link_libraries(OpenEmpire PRIVATE SDL2::SDL2-static SDL2_net::SDL2_net-static
     "-framework UIKit" "-framework Foundation" "-framework QuartzCore"
     "-framework Metal" "-framework SceneKit" "-framework CoreGraphics"
-    "-framework UniformTypeIdentifiers" "-framework WebKit")
+    "-framework UniformTypeIdentifiers" "-framework WebKit" "-framework StoreKit")
 target_compile_definitions(OpenEmpire PRIVATE SANITIZE_ADDRESS=0 SANITIZE_THREAD=0 SANITIZE_UNDEFINED=0)
 target_compile_options(OpenEmpire PRIVATE -Wall -Wextra -Wno-unused-function -UNDEBUG)
 set_source_files_properties(${NATIVE_SOURCES} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")

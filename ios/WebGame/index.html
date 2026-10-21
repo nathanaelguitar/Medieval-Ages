@@ -347,6 +347,13 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
 .cmSide small{display:block;font-size:11.5px;font-style:italic;color:#b9b29c;margin-top:2px}
 .cmSide[data-s="sco"] b{color:#8fb4f0}.cmSide[data-s="eng"] b{color:#f09a93}
 .cmSide:active,.cmRow:active{transform:scale(.97)}
+.cmCamps{display:flex;flex-direction:column;gap:9px;width:100%;max-width:520px}
+.cmCamp{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;text-align:left;font-family:Palatino,'Palatino Linotype',Georgia,serif;color:#e4dcc6;background:rgba(10,14,9,.82);border:1px solid rgba(255,255,255,.22);border-radius:14px;cursor:pointer}
+.cmCamp img{height:46px;width:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.cmCamp b{display:block;font-size:15px;letter-spacing:.02em;color:#e3c27a}
+.cmCamp small{display:block;font-size:11px;font-style:italic;color:#b9b29c;margin-top:1px}
+.cmCamp em{display:block;font-style:normal;font-size:10.5px;color:#c99c4f;margin-top:2px}
+.cmCamp:active{transform:scale(.97)}
 .cmList{display:flex;flex-direction:column;gap:7px;width:100%}
 .cmRow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;text-align:left;background:rgba(10,14,9,.82);border:1px solid rgba(255,255,255,.2);border-radius:12px;color:#efe8d6;font-family:inherit;cursor:pointer}
 .cmRow .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 16px Palatino,Georgia,serif;color:#241a08;background:linear-gradient(#ecd29a,#c9a253);border:1px solid #8a6a2c}
@@ -364,7 +371,7 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
 .cmHead b{display:block;font:800 18px Palatino,Georgia,serif;color:#e3c27a;letter-spacing:.03em}
 .cmHead small{display:block;font-size:11.5px;color:#b9b29c;font-style:italic}
 /* Briefing: the narrator reads it; the text is always there as the fallback */
-#briefOv{background:radial-gradient(ellipse at 50% 30%,rgba(30,36,22,.96),rgba(6,8,5,.98))}
+#briefOv{background:radial-gradient(ellipse at 50% 30%,rgba(30,36,22,.96),rgba(6,8,5,.98));overflow-y:auto;align-items:flex-start;padding:12px 0}
 .bfCard{width:min(760px,96vw);display:flex;gap:18px;align-items:flex-start;text-align:left}
 .bfMain{flex:1.5;min-width:0}
 .bfSide{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch}
@@ -384,12 +391,23 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
 .bfDiff b{min-width:16px;text-align:center;color:#f1dba6;font-size:14px}
 .bfDiff button{width:28px;height:28px;border-radius:50%;border:1px solid rgba(227,194,122,.55);background:rgba(255,255,255,.06);color:#e3c27a;font:700 16px/1 -apple-system,system-ui,sans-serif;padding:0}
 .bfDiff button:disabled{opacity:.3}
+#bfDiff3 button{width:auto;min-width:52px;height:26px;border-radius:9px;padding:0 8px;font-size:11px;font-weight:700}
+#bfDiff3 button.on{background:linear-gradient(#ecd29a,#c9a253);color:#241a08;border-color:#8a6a2c}
 #bfGo{margin-top:0}
 #bfVoice{padding:6px 10px}#bfSkip{display:inline-flex;align-items:center}
 #bfHint{font-size:11px;color:#8d8874;margin-top:6px;text-align:right;min-height:1em}
 /* Epilogue on the end card when the player has beaten history */
 #endEpi{max-width:min(560px,90vw);font:italic 13.5px/1.42 Palatino,'Palatino Linotype',Georgia,serif;color:#e4dcc6;margin:2px 0 4px;display:none}
 #endEpi b{font-style:normal;color:#e3c27a;letter-spacing:.06em}
+#endStats{display:none;max-width:min(560px,90vw);margin:4px 0 6px;font:600 12px/1.4 -apple-system,system-ui,sans-serif;color:#e4dcc6}
+.esGrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;margin-bottom:6px}
+.esGrid div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(227,194,122,.18);padding:2px 0}
+.esGrid span{color:#b9b29c;font-weight:500}
+.esGrid b{color:#e3c27a}
+.esOpt b{display:block;font:700 9px -apple-system,system-ui,sans-serif;letter-spacing:.14em;color:#b98f47;margin:4px 0 2px}
+.esOpt div{font-size:11.5px;color:#c9bfa6}
+.esOpt div.ok{color:#9fe08a}
+.bfOpt{margin-top:8px}.bfOpt h4{color:#9fb98a}
 #endOv .endBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 #endOv .endBtns .bigbtn{margin-top:14px}
 #campBackBtn{margin-top:14px}
@@ -414,7 +432,15 @@ body.camp #objBox{display:block}
  #objBox{top:calc(40px + env(safe-area-inset-top))}
  #startOv .campBtn{margin-top:11px;padding:8px 14px 8px 10px;font-size:14px}
 }
-@media (max-width:620px){.bfCard{flex-direction:column}.bfSide{width:100%}}
+@media (max-width:620px){.bfCard{flex-direction:column}.bfSide{width:100%}.esGrid{grid-template-columns:1fr}}
+/* A tall phone in portrait: the briefing is longer than the screen, so it scrolls and the text
+   tightens rather than pushing "To Battle" off the bottom. */
+@media (max-height:720px) and (max-width:620px){
+ .bfText{font-size:12px;line-height:1.34}.bfText p{margin:0 0 4px}
+ .bfObj li{font-size:11px;margin:2px 0}.bfObj{padding:7px 9px;margin-top:3px}
+ .bfKick img{height:34px}.bfDate{margin:2px 0 4px;font-size:11px}
+ .bfCard{gap:10px}
+}
 /* Campaign coach marks: the tutorial's ring and caption, driven by their own short list */
 #hint{position:absolute;inset:0;pointer-events:none;z-index:10}
 #hint[hidden]{display:none}
@@ -424,6 +450,17 @@ body.camp #objBox{display:block}
 #hintTxt{flex:1;font:600 13px/1.3 Palatino,'Palatino Linotype',Georgia,serif}
 #hintTxt small{display:block;font:700 9.5px -apple-system,system-ui,sans-serif;letter-spacing:.12em;color:#b98f47;margin-bottom:1px}
 #hintNext{flex:none;background:linear-gradient(#ecd29a,#c9a253);color:#241a08;border-color:#8a6a2c;font-weight:700}
+/* A tall phone in portrait: the objective box owns the left column and the status strip the
+   right, so the caption's left/right insets left it 32 px wide — unreadable, and its
+   pointer-events:auto strip swallowed map taps. Put it across the bottom instead, above the
+   joystick (150 px) and the command buttons. */
+@media (max-width:620px) and (orientation:portrait){
+ #hintCap{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));
+  top:auto;bottom:calc(180px + env(safe-area-inset-bottom));max-width:none}
+ /* On a short phone (320x568) the objective list is tall enough to reach the caption. Cap it and
+    let it scroll: the objectives are still all there, and neither panel covers the other. */
+ #objBox{max-height:calc(100vh - 340px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+}
 body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 </style>
 </head>
@@ -494,6 +531,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <div id="endOv" class="ov ui" style="display:none">
  <h1 id="endTitle">Victory</h1>
  <p class="sub" id="endSub"></p>
+ <div id="endStats"></div>
  <p id="endEpi"></p>
  <div class="endBtns">
  <button class="bigbtn" id="nextBtn" style="display:none">Next Level</button>
@@ -507,7 +545,9 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
   <div class="bfMain"><div class="bfKick"><img id="bfCrest" src="img/herald_scotland.png" alt=""><div><small id="bfNum"></small><b id="bfName"></b></div></div>
    <div class="bfDate" id="bfDate"></div><div class="bfText" id="bfText"></div></div>
   <div class="bfSide"><div class="bfObj"><h4>OBJECTIVES</h4><ul id="bfObj"></ul></div>
+   <div class="bfObj bfOpt" id="bfOptWrap"><h4>OPTIONAL</h4><ul id="bfOpt"></ul></div>
    <div class="bfDiff" id="bfDiff">Difficulty<button id="bfDm" aria-label="Easier">−</button><b id="bfDv">3</b><button id="bfDp" aria-label="Harder">+</button></div>
+   <div class="bfDiff" id="bfDiff3" style="display:none">Difficulty<button data-d="1">Easy</button><button data-d="3">Normal</button><button data-d="6">Hard</button></div>
    <div class="bfBtns"><button class="tutBtn" id="bfVoice" aria-label="Narration on or off"></button><button class="tutBtn" id="bfSkip">Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="bigbtn" id="bfGo">To Battle</button></div><div id="bfHint"></div></div>
  </div>
 </div>
@@ -534,6 +574,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <script src="sprites/manifest_mangonel.js"></script>
 <script src="sprites/manifest_springald.js"></script>
 <script src="sprites/manifest_masks.js"></script>
+<script src="campaign_hyw.js"></script>
 <script>
 "use strict";
 /* ============ constants & helpers ============ */
@@ -666,7 +707,8 @@ function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
    everyone else's Crossbowmen and Mounted Crossbowmen) */
 const ARCH={archer:1,mxbow:1,mlong:1};
 function uatk(u){return u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0)}
-function ucdr(u){return DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0)}
+function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0);
+ return u.cdrMul?c*u.cdrMul:c}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||DEFS[type].name}
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
@@ -1226,7 +1268,7 @@ function steerMove(u,ax,ay,step){
 function stepMove(u,tx,ty,dt){const dx=tx-u.x,dy=ty-u.y;const d=Math.hypot(dx,dy);
  if(d<1e-4)return true;
  if(u.dism&&!remount(u))return false;   /* a dismounted Mounted Longbowman gets back on his pony first */
- const sp=uspd(u)*slowAt(u.x,u.y);u.moving=true;u.anim+=dt*7;
+ const sp=uspd(u)*slowAt(u.x,u.y,u.type);u.moving=true;u.anim+=dt*7;
  if(Math.abs(dx-dy)>0.05)u.face=(dx-dy)>=0?1:-1;
  tryMove(u,u.x+dx/d*sp*dt,u.y+dy/d*sp*dt);
  return d<sp*dt}
@@ -1372,7 +1414,7 @@ function updArrow(a,dt){
 /* How far a unit fighting on its own initiative may stray from its post. */
 const leash=u=>u.leash||(u.type==='treb'?40:u.team===0?4.5:9);
 function damage(t,amt,fromTeam,src){
- if(t.dead||t.hp<=0)return;
+ if(t.dead||t.captured||t.hp<=0)return;
  if(t.animal){hurtGame(t,amt,src);return}
  /* Return fire. A soldier that is idle, or marching with no unit to fight, turns on whoever hit
     it -- arrows included. Without this, idle troops only noticed enemies within 4.2 tiles, so
@@ -1393,6 +1435,11 @@ function damage(t,amt,fromTeam,src){
     if(dist2(u.x,u.y,t.x,t.y)>16||!(u.order.type==='idle'||u.order.auto))continue;
     u.sallyT=time+12;u.order={type:'attack',target:src,auto:true,sally:true,ax:u.x,ay:u.y};u.path=null;u.nT=0}}}
  if(src&&src.kind==='unit'){const tk=t.kind==='bld'?'bld':t.type,bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[tk])||(bt&&bt[tk]);if(m)amt*=m}
+ /* Plate armour turns arrows. A mission can flag a unit `armor` (0-1): ranged blows are reduced
+    by that fraction, melee is not. It is what let men-at-arms close through a longbow storm. */
+ if(t.armor&&src&&src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)amt*=1-t.armor;
+ /* Height: a mission's ground can give a shooter a damage bonus (the ridge at Crécy). */
+ if(src&&src.kind==='unit'&&DEFS[src.type].ranged){const gs=campGround(src);if(gs&&gs.dmg)amt*=1+gs.dmg}
  /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
     x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
  if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
@@ -1409,6 +1456,13 @@ function damage(t,amt,fromTeam,src){
     against mounted units only (knights, and anything flagged mounted), never against foot or arrows, so
     men-at-arms really do beat a schiltron (user, 2026-10-17). */
  if((t.brace||t.type==='pike')&&src&&src.kind==='unit'&&(DEFS[src.type].mounted||src.mounted)&&!src.dism&&braced(t))amt*=0.35;   /* a dismounted Mounted Longbowman shoots on foot */
+ /* Terrain and fatigue: the ridge at Crécy and the firm ground at Agincourt blunt blows; a tired
+    arm swings weaker. Both are mission data (campGround) and both are shown in the unit panel. */
+ const g=campGround(t);if(g&&g.taken)amt*=g.taken;
+ if(src&&src.kind==='unit'&&src.fat)amt*=1-0.25*src.fat;
+ /* A capturable commander is taken, not killed, when the net is already closed: this runs before
+    the lethal blow so a capture can never lose a race with the death that same frame. */
+ if(t.kind==='unit'&&t.capture&&!t.captured&&t.hp-amt<=0&&campCapture(t)){campDoCapture(t);return}
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
@@ -1435,6 +1489,7 @@ function damage(t,amt,fromTeam,src){
    deliberately brief and only fires on a death, never on a plain hit. */
 function hitStop(seconds){hitStopT=Math.max(hitStopT,seconds)}
 function kill(t){
+ if(t.captured)return;   /* a taken commander is a prisoner, not a corpse */
  t.dead=true;t.hp=0;
  if(CAMP&&t.kind==='unit')campKill(t);
  hitStop(t.kind==='unit'?0.12:0.2);
@@ -1489,26 +1544,31 @@ function acquire(u,r){
  if(DEFS[u.type].siege)return trebTarget(u);   /* the trebuchet and the mangonel pick the best clump in range */
  if(u.type==='ram')return ramTarget(u,r);
  let best=null,bd=r*r;
- for(const t of units){if(t.dead||t.garrisoned||t.team===u.team)continue;const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
+ for(const t of units){if(t.dead||t.captured||t.garrisoned||t.team===u.team)continue;const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
  if(best)return best;
  bd=r*r+4;
- for(const b of buildings){if(b.dead||b.team===u.team||b.type==='palisade')continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}   /* stakes are walked through, not hacked down, unless ordered */
+ for(const b of buildings){if(b.dead||b.team===u.team||b.type==='palisade'||b.scenery)continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}   /* stakes are walked through, not hacked down, unless ordered */
  return best}
 /* A ram looks for buildings only: the nearest enemy building within r of it (to its nearest edge), fields excepted (open ground). */
 function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /* the AI's rams look further: they are sent at a base */
- for(const b of buildings){if(b.dead||b.team===u.team||b.type==='farm')continue;const c=closestPoint(b,u.x,u.y),d=dist2(u.x,u.y,c[0],c[1]);if(d<bd){bd=d;best=b}}
+ for(const b of buildings){if(b.dead||b.team===u.team||b.type==='farm'||b.scenery)continue;const c=closestPoint(b,u.x,u.y),d=dist2(u.x,u.y,c[0],c[1]);if(d<bd){bd=d;best=b}}
  return best}
 /* Attack range with civ bonuses. England (the red Three Lions side) draws the longbow: its archers reach
    +1 tile in the Feudal Age (+2 as Longbowmen once the Castle Age exists). */
 /* Move speed with civ bonuses. Scotland (the blue Lion Rampant side) answers the longbow with quick,
    lightly burdened foot: its men-at-arms move 10% faster. */
 function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.team,'swordsSpd',0):0),m=civ(u.team,'infSpd',1);
- if(u.type==='ram')return s*(1+0.08*(u.garrison?u.garrison.length:0));   /* each soldier inside pushes: +8% (1.2/1.30/1.39/1.49/1.58) */return m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s}
+ let v=u.type==='ram'?s*(1+0.08*(u.garrison?u.garrison.length:0)):(m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s);   /* each soldier in a ram pushes: +8% */
+ const g=campGround(u);if(g&&g.spd)v*=g.spd;
+ if(u.fat)v*=1-0.15*u.fat;   /* fatigue: up to -15% speed */
+ if(u.cong)v*=0.85;          /* a dense formation in mud is slower still (campTick sets cong) */
+ return v}
 /* Range. Every age adds +1 to every ranged unit (user, 2026-10-19), siege engines excepted; England's archers add their own
    civ bonus on top (+1). Castle Age: Crossbowman 6.5, Longbowman 7.5. Imperial will add another +1 for all, and England's
    Castle tech "Yeomen" (the crown) a further +1. */
 function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return r;
- return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)}
+ const g=campGround(u);
+ return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)+(g&&g.rng||0)}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
    and the stone leaves the sling 0.65 s after the arm starts to swing (u.tp, released in updUnit). The AI's
    trebuchets never chase a target out of range: they drop it and pick another. Auto-targeting ones re-pick
@@ -1531,6 +1591,7 @@ function siegeCombat(u,t,c,d,def,dt){
  else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
 function combat(u,t,dt){
+ if(!t||t.dead||t.captured)return;   /* a taken commander is a prisoner, not a target */
  /* a ram fights buildings only: an ordered attack on a unit is dropped (an attack-move keeps marching) */
  if(u.type==='ram'&&t.kind!=='bld'){if(u.order.type==='amove')u.order.tgt=null;else{u.order={type:'idle'};if(u.team===0)notice('Rams attack buildings only')}return}
  const c=closestPoint(t,u.x,u.y);
@@ -1549,8 +1610,14 @@ function combat(u,t,dt){
   u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   /* the swing's whoosh builds for ~150ms, so it starts just before the blade lands on the hit */
   if(!def.ranged&&u.type!=='vill'&&u.cd>0&&u.cd<=0.15&&!u.swung){u.swung=true;playAt('sword_swing',u.x,u.y,0.6)}
-  if(u.cd<=0){u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}}
+  if(u.cd<=0){
+   /* Agincourt's archers carry a finite quiver (CAMP.M.ammo). Empty, they hold their ground and
+      cannot shoot until they refill at the baggage train. */
+   if(u.ammo!==undefined&&u.ammo<=0){u.cd=1;
+    if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:'Out of arrows',plain:true,t:0,col:'#ffb070'})}
+    return}
+   u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
@@ -1867,6 +1934,8 @@ function updUnit(u,dt){
  if(u.oq&&u.order.type==='idle')nextOrd(u);   /* Shift-queued orders (desktop) */
  else if(u.oq&&!u.oq.length&&u.order.type==='gather')u.oq=null;   /* gathering never ends: the queue is spent */
  const o=u.order;
+ /* A routing unit runs for its own rear and will not fight until it rallies (campMorale). */
+ if(u.rout>time&&o.type!=='move'){const r=CAMP&&CAMP.M.rear&&CAMP.M.rear[u.nat];if(r){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,r[0],r[1])}}
  switch(o.type){
   case 'idle':if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||seek(u,u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
   case 'drive':{const b=u.type==='vill'?nearbyBuild(u):null;if(b)assignBuild(u,b);break}
@@ -1913,6 +1982,12 @@ function updUnit(u,dt){
  if(u.moving&&u.sax!==undefined&&dist2(u.x,u.y,u.sax,u.say)<0.1)u.stuck+=dt;else{u.stuck=0;u.retries=0;u.sax=u.x;u.say=u.y}
  /* a knight's charge builds over the ground it rides and is lost after 1.5 s standing (see damage()) */
  if(u.type==='knight'){const dd=Math.hypot(u.x-u.lx,u.y-u.ly);if(u.moving&&dd>1e-3){u.runD=(u.runD||0)+dd;u.stillT=0}else if((u.stillT=(u.stillT||0)+dt)>1.5)u.runD=0}
+ /* Fatigue (Agincourt): marching and fighting tire a soldier, mud tires him faster, and standing
+    out of contact restores him. It costs up to a quarter of his blow and a sixth of his speed. */
+ if(CAMP&&CAMP.M.fatigue&&u.type!=='vill'&&!isEngine(u)){
+  const mud=tiles[Math.floor(u.y)*MAP+Math.floor(u.x)]===6;
+  if(u.moving||time-u.engaged<2)u.fat=Math.min(1,(u.fat||0)+dt*(mud?0.022:0.010));
+  else u.fat=Math.max(0,(u.fat||0)-dt*0.012)}
  /* an enemy's Archer Stakes: a horseman riding through is hurt and loses his charge (DEFS.palisade) */
  if(stakeAt.size&&u.moving&&(DEFS[u.type].mounted||u.mounted)&&!u.dism){const sb=stakeAt.get(Math.floor(u.y)*MAP+Math.floor(u.x));
   if(sb&&!sb.dead&&sb.done&&sb.team!==u.team){u.runD=0;
@@ -2519,6 +2594,10 @@ function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cu
  const parts=[I(HP,'Hit points')+`<b id="phpn">${Math.ceil(u.hp)}</b>/${Math.ceil(u.maxhp)}</span>`,I(ATK,'Attack')+`<span id="patk">${atkStat(u)}</span></span>`];
  if(D.ranged)parts.push(I(RNG,'Range')+pb(D.rng,urng(u))+'</span>');
  parts.push(I(RLD,'Reload')+r1(ucdr(u))+'s</span>',I(SPD,'Speed')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
+ if(CAMP&&u.kind==='unit'){
+  if(u.ammo!==undefined)parts.push(`<span class="pst" title="Arrows left">Arrows ${u.ammo}</span>`);
+  if(CAMP.M.morale)parts.push(`<span class="pst" title="Morale: a broken unit routs">Morale ${Math.round((u.mor??1)*100)}%</span>`);
+  if(CAMP.M.fatigue)parts.push(`<span class="pst" title="Fatigue: tired men hit and move slower">Fatigue ${Math.round((u.fat||0)*100)}%</span>`)}
  return `<span class="pstat">${parts.join('')}</span>`}
 /* a building's hit points in the panel, live like a unit's (#phpn) (user, 2026-10-19: "i want to see building hp as well") */
 function bldStats(b){return `<span class="pstat"><span class="pst" title="Hit points"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/></svg><b id="phpn">${Math.max(0,Math.ceil(b.hp))}</b>/${Math.ceil(b.maxhp)}</span></span>`}
@@ -2557,8 +2636,9 @@ function refreshPanel(force){
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
      building with villagers selected used to shelter them, and a misclick emptied the fields. */
-  if(selUnits(0).some(canGarrison)||(selUnits(0).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
-  if(selUnits(0).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
+ if(selUnits(0).some(canGarrison)||(selUnits(0).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
+ if(selUnits(0).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
+  if(CAMP&&CAMP.M.stakes&&CAMP.stakes>0&&selUnits(0).some(u=>u.type==='archer'))acts.push({l:'Deploy Stakes',s:'Stakes',c:CAMP.stakes+' left',t:'stakes'});
   if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Archer Stakes',s:'Stakes',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
   if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
@@ -2592,6 +2672,7 @@ function refreshPanel(force){
    if(DEFS[a.t]&&DEFS[a.t].size&&a.t!=='tc')startPlace(a.t);
    else if(a.t==='ungarrison')ungarrison(selection[0]);
    else if(a.t==='ground')armGround();
+   else if(a.t==='stakes')campStakes();
    else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?'Tap your Town Center, a tower or a castle'+(selUnits(0).some(canRam)&&myRam()?', or a ram':''):'Tap one of your rams')}}
    else if(a.t==='trade')tradeMarket(selection[0],a);
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
@@ -3255,7 +3336,7 @@ function drawTile(x,y,sx,sy){
   /* grass mixes the lush and the drier lawn in broad meadow patches: each tile draws one of the
      two, and only tiles on a patch edge blend the second on top */
   const gn=t===0?vnoise(x*0.13,y*0.13,7):0;
-  const pat=groundPattern(t===1||t===5?'dirt':t===3?'sand':gn>0.56?'grass_b':'grass_a');
+  const pat=groundPattern(t===1||t===5||t===6?'dirt':t===3?'sand':gn>0.56?'grass_b':'grass_a');
   if(pat){ctx.fillStyle=pat;ctx.fill();
    if(t===0&&gn>0.46&&gn<=0.56){const gb=groundPattern('grass_b');
     if(gb){ctx.globalAlpha=(gn-0.46)*10;ctx.fillStyle=gb;ctx.fill()}}
@@ -3263,6 +3344,7 @@ function drawTile(x,y,sx,sy){
    ctx.globalAlpha=0.16;ctx.fillStyle=tileCol[k];ctx.fill();ctx.globalAlpha=1}
   else{ctx.fillStyle=tileCol[k];ctx.fill()}
   if(t===5)drawBog(k,x,y,sx,sy);
+  if(t===6)drawMud(k,x,y,sx,sy);
   /* the vector tufts, pebbles and flowers were drawn for flat-colour tiles; on the photo ground
      they read as stickers, so they only appear when the textures are absent */
   const d=pat?0:decor[k];
@@ -4258,7 +4340,7 @@ function applyJoy(dt){
     if(u.order.type!=='drive')rememberTask(u);
     u.order={type:'drive'};
     if(u.dism&&!remount(u))continue;
-    const sp=uspd(u)*Math.min(1,m*1.4)*slowAt(u.x,u.y);
+    const sp=uspd(u)*Math.min(1,m*1.4)*slowAt(u.x,u.y,u.type);
     /* Steering handles single obstacles; a pocket (a clump of trees, the inside corner of two
        buildings) needs a real path. If steering makes no headway for a quarter second, plan a
        route to a point a few tiles ahead along the stick and follow it for as long as the stick
@@ -4440,19 +4522,38 @@ function setPaused(on,bare){
    highest unlocked mission (4 = all won). Narration is one small AAC bank per mission and side
    (audio/camp_<m><s>_bank.js, art/source/campaign/make_vo_campaign.py), loaded only when that mission
    opens. Terrain: 2 = water (now impassable: grid 0), 4 = river under the bridge (passable, drawn as
-   water with a deck over it), 5 = bog (passable at 55% speed). */
-const CAMP_KEY={sco:'pe_camp_sco',eng:'pe_camp_eng'};
-const NAT_NAME={sco:'Scotland',eng:'England'},NAT_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png'};
-function campUnlocked(s){try{const n=parseInt(localStorage.getItem(CAMP_KEY[s]),10);return n>=1?Math.min(4,n):1}catch(_){return 1}}
-function campGo(m,s){location.hash='camp='+m+s;location.reload()}
-function campMenuGo(s){location.hash='campmenu='+(s||'card');location.reload()}
+   water with a deck over it), 5 = bog (passable at 55% speed), 6 = mud (heavy foot 55%, light foot 72%).
+   Two campaigns share this controller: `scot` (the Wars of Scottish Independence, MISS) and `hyw`
+   (the Hundred Years' War, HYW_MISS in campaign_hyw.js). CAMP.camp selects the table, CAMP_NAT its
+   two nations, and CAMP_KEY its per-side progress. */
+const CAMP_KEY={scot:{sco:'pe_camp_sco',eng:'pe_camp_eng'},hyw:{eng:'pe_camp_hyw_eng',fra:'pe_camp_hyw_fra'}};
+const CAMP_NAT={scot:['sco','eng'],hyw:['eng','fra']};
+const CAMP_NAME={scot:'The Wars of Scottish Independence',hyw:'The Hundred Years’ War'};
+const CAMP_YEARS={scot:'1297 – 1314',hyw:'1346 – 1415'};
+const CAMP_ARMS={scot:{sco:'img/herald_scotland.png',eng:'img/herald_lions3.png'},
+ hyw:{eng:'img/herald_lions3.png',fra:'img/herald_france.png'}};
+const NAT_NAME={sco:'Scotland',eng:'England',fra:'France'};
+const NAT_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'};
+function campMissions(c){return c==='hyw'&&typeof HYW_MISS!=='undefined'?HYW_MISS:MISS}
+function campUnlocked(c,s){try{const n=parseInt(localStorage.getItem(CAMP_KEY[c][s]),10);return n>=1?Math.min(4,n):1}catch(_){return 1}}
+function campGo(c,m,s){location.hash='camp='+(c==='scot'?'':c)+m+s;location.reload()}
+function campMenuGo(c,s){location.hash='campmenu='+(c==='scot'?(s||'scot'):c+(s?':'+s:''));location.reload()}
 function campBootRead(){
  const h=location.hash||'';let r=null,mt;
- if((mt=/^#camp=([1-3])(sco|eng)$/.exec(h)))r={m:+mt[1],s:mt[2]};
- else if((mt=/^#campmenu=(sco|eng|card)$/.exec(h)))r={menu:mt[1]};
+ if((mt=/^#camp=(hyw|scot)?([1-3])(sco|eng|fra)$/.exec(h)))r={camp:mt[1]||'scot',m:+mt[2],s:mt[3]};
+ else if((mt=/^#campmenu=(hyw|scot):(sco|eng|fra)$/.exec(h)))r={camp:mt[1],menu:mt[2]};
+ else if((mt=/^#campmenu=(sco|eng|fra)$/.exec(h)))r={camp:'scot',menu:mt[1]};
+ else if((mt=/^#campmenu=(hyw|scot|card)$/.exec(h)))r={camp:mt[1]==='hyw'?'hyw':'scot',menu:mt[1]==='card'?'card':mt[1]};
  if(r){window.PE_SKIP_INTRO=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}
  return r}
-const slowAt=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);return i>=0&&j>=0&&i<MAP&&j<MAP&&tiles[j*MAP+i]===5?0.55:1};
+const slowAt=(x,y,type)=>{const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=MAP||j>=MAP)return 1;
+ const t=tiles[j*MAP+i];
+ if(t===5)return 0.55;
+ if(t===6){const heavy=type==='swords'||type==='pike'||type==='knight'||type==='ram';return heavy?0.55:0.72}
+ return 1};
+/* Mission terrain effects (elevation, hedges, mud congestion) are data on the mission, not a new
+   simulation: ground() returns {rng, taken, spd} for a unit's tile. */
+function campGround(u){const M=CAMP&&CAMP.M;if(!M||!M.ground||!u||u.x===undefined)return null;return M.ground(u.x,u.y,u)}
 /* screen axes: u = x - y runs left to right, v = x + y top to bottom; P(u,v) is the world point */
 const P=(u,v)=>[(v+u)/2,(v-u)/2];
 function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='attack'&&o.auto)))return false;let n=0;   /* only men holding their ground: not on an ordered charge */
@@ -4465,7 +4566,7 @@ function campTerrain(f){
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x,r=f(x-y,x+y+1,x+0.5,y+0.5);
   tiles[k]=r.t;waterD[k]=r.t===2||r.t===4?clamp(Math.round(255*(r.d||0.5)),0,255):(Math.random()*255)|0;
   grid[k]=r.t===2?0:1;
-  tileCol[k]=r.t===2||r.t===4?'#3c6ea0':r.t===1?dirtPick(x,y):r.t===5?'#4d5236':grassPick(x,y)}
+  tileCol[k]=r.t===2||r.t===4?'#3c6ea0':r.t===1?dirtPick(x,y):r.t===5?'#4d5236':r.t===6?'#5a4a33':grassPick(x,y)}
  /* banks: earth and a little shingle where land meets the river */
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(tiles[k]!==0)continue;
   if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const i=x+a,j=y+b;return i>=0&&j>=0&&i<MAP&&j<MAP&&tiles[j*MAP+i]===2})){
@@ -4479,12 +4580,12 @@ function campTerrain(f){
  const c=document.createElement('canvas');c.width=mm.width;c.height=mm.height;const g=c.getContext('2d'),kk=150/(MAP*TW);
  g.fillStyle='#0d150c';g.fillRect(0,0,c.width,c.height);
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const t=tiles[y*MAP+x];
-  g.fillStyle=t===2||t===4?'#3a6a9a':t===5?'#3b3f27':t===1||t===3?'#3d4a26':'#26421f';
+  g.fillStyle=t===2||t===4?'#3a6a9a':t===5?'#3b3f27':t===6?'#4a3a26':t===1||t===3?'#3d4a26':'#26421f';
   g.fillRect(((x-y)*TW2+MAP*TW2)*kk-1.4,(x+y+1)*TH2*kk+4-0.8,2.8,1.6)}
  if(CAMP.bridge){g.fillStyle='#b08a58';const B=CAMP.bridge;g.fillRect((B.x0+MAP*TW2)*kk,B.y*kk+3,(B.x1-B.x0)*kk,2)}
  campMM=c}
 function campTree(x,y){x=Math.round(x);y=Math.round(y);if(x<1||y<1||x>MAP-2||y>MAP-2)return;const k=y*MAP+x;
- if(tiles[k]===2||tiles[k]===4||tiles[k]===5||grid[k]!==1||resMap.has(k)||nearBldRaw(x,y))return;
+ if(tiles[k]===2||tiles[k]===4||tiles[k]===5||tiles[k]===6||grid[k]!==1||resMap.has(k)||nearBldRaw(x,y))return;
  const r={kind:'tree',tx:x,ty:y,gx:x+0.5,gy:y+0.5,amt:100,dead:false};resources.push(r);resMap.set(k,r);grid[k]=0}
 function campWood(u,v,ru,rv,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random());const[x,y]=P(u+Math.cos(a)*ru*r,v+Math.sin(a)*rv*r);campTree(x,y)}}
 function campFree(x,y){
@@ -4495,10 +4596,19 @@ function campFree(x,y){
  return[x,y]}
 function campUnit(nat,type,x,y,o){const p=campFree(x,y),u=mkUnit(CAMP.team[nat],type,p[0],p[1]);u.nat=nat;
  if(o){Object.assign(u,o);if(o.hp)u.maxhp=o.hp}
+ /* a mission's battle pace: more hit points on both sides makes an assault a fight rather than
+    a single exchange, without changing the relative strength of the arms */
+ const hm=CAMP.M&&CAMP.M.hpMul;if(hm&&hm!==1){u.maxhp=Math.round(u.maxhp*hm);u.hp=u.maxhp}
  const D=CAMP.D;if(D&&u.team===1&&type!=='treb'){u.hp=u.maxhp=Math.round(u.maxhp*D.hp);u.atk=Math.round(uatk(u)*D.atk*10)/10}   /* difficulty: the AI only */
  return u}
 /* a block of n units centred on screen point (u,v), rows across the screen */
-function campGroup(nat,type,n,u,v,o){if(CAMP.D&&AI(nat))n=Math.max(1,Math.round(n*CAMP.D.size));const out=[],cols=Math.ceil(Math.sqrt(n*1.6));
+function campGroup(nat,type,n,u,v,o){
+ /* a mission can weight one side's order of battle (the defender on good ground) */
+ const sb=CAMP.M&&CAMP.M.sideBonus&&CAMP.M.sideBonus[nat];if(sb)n=Math.max(1,Math.round(n*sb));
+ /* and the AI holding a defensive position gets a little more, because it cannot use the ground
+    as well as a player does: it does not shift companies between sectors on its own */
+ if(CAMP.M&&CAMP.M.defender===nat&&AI(nat))n=Math.max(1,Math.round(n*(CAMP.M.aiDefBonus||1.25)));
+ if(CAMP.D&&AI(nat))n=Math.max(1,Math.round(n*CAMP.D.size));const out=[],cols=Math.ceil(Math.sqrt(n*1.6));
  for(let i=0;i<n;i++){const cu=(i%cols-(cols-1)/2)*1.6,cv=(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*1.6;const[x,y]=P(u+cu,v+cv);out.push(campUnit(nat,type,x,y,o))}
  return out}
 /* a schiltron: a ring of pikemen facing out (they brace by trade: see damage()) */
@@ -4522,22 +4632,44 @@ function campTreb(u,v){const[x,y]=P(u,v),t=campUnit('eng','treb',x,y,{tag:'treb'
    its army size (campGroup and campRing, waves included), unit HP and attack (campUnit), commander HP (campSetup), how soon
    it commits (aiT: its scripted timers), and the clock on the player's timed objectives (deadline / hold). The campaign
    before difficulty existed is difficulty 3: every factor is 1 there. Calibrated on the headless sims (docs/CASTLE_AGE.md). */
-function campDiffGet(){let d=unlocked;try{const v=(localStorage.getItem('pe_camp_diff')||'').split('/').map(Number);
+function campDiffGet(camp){
+ if(camp==='hyw'){let d=3;try{const v=parseInt((localStorage.getItem('pe_camp_diff_hyw')||'').split('/')[0],10);if(v>=1)d=v}catch(_){}return clamp(d,1,10)}
+ let d=unlocked;try{const v=(localStorage.getItem('pe_camp_diff')||'').split('/').map(Number);
  if(v[0]>=1)d=v[0]>=v[1]?unlocked:Math.min(v[0],unlocked)}catch(_){}return clamp(d,1,10)}
-function campDiffSet(d){try{localStorage.setItem('pe_camp_diff',d+'/'+unlocked)}catch(_){}}
-function campDiffK(d){const x=d-3;return{d,
- size:x<0?1+0.13*x:1+0.1*x,        /* AI army: x0.74 at 1, x1.2 at 5, x1.7 at 10 */
- hp:1+(x<0?0.1:0.065)*x,           /* AI unit HP: x0.8 at 1, x1.46 at 10 */
- atk:1+(x<0?0.08:0.05)*x,          /* AI attack: x0.84 at 1, x1.35 at 10 */
+function campDiffSet(camp,d){
+ if(camp==='hyw'){try{localStorage.setItem('pe_camp_diff_hyw',d+'/10')}catch(_){};return}
+ try{localStorage.setItem('pe_camp_diff',d+'/'+unlocked)}catch(_){}}
+/* `soft` is the Hundred Years' War profile. Its battles are already lopsided by design (the
+   English are outnumbered at all three), so size, HP and attack all climbing together compounded
+   to about 1.8x at Hard and five of the six variants became unwinnable. The brief asks for
+   difficulty through reinforcement availability, positioning, aggression and morale rather than
+   raw health, so the HYW profile keeps the army-size and timing levers and nearly flattens the
+   per-unit ones.
+   `aiDefends` matters for the size lever: more men is pressure when the AI is attacking, but a
+   wall when it is holding a prepared position. A defending AI gets its difficulty from holding
+   better (morale, timing) rather than from a bigger garrison, which is what made the three
+   "player attacks" variants unwinnable at Hard. */
+function campDiffK(d,soft,aiDefends){const x=d-3;return{d,
+ size:x<0?1+0.13*x:(soft?(aiDefends?1:1+0.06*x):1+0.1*x),   /* AI army: x0.74 at 1, x1.2 at 5, x1.7 at 10 (x1.18 soft attacker) */
+ hp:1+(x<0?0.1:(soft?0.02:0.065))*x,   /* AI unit HP: x0.8 at 1, x1.46 at 10 (x1.06 soft) */
+ atk:1+(x<0?0.08:(soft?0.02:0.05))*x,  /* AI attack: x0.84 at 1, x1.35 at 10 (x1.06 soft) */
  react:Math.max(0.5,1-0.06*x),     /* AI scripted timers: x1.12 at 1, x0.58 at 10 (it commits sooner) */
+ mor:1-0.05*x,                     /* morale resilience: x1.1 at 1, x0.85 at 10 (it breaks sooner) */
  clock:1-0.035*x}}                 /* the player's deadlines: x1.07 at 1, x0.76 at 10; hold times are divided by it */
 /* how steeply each mission and side climbs above 3 (from the sims): Stirling Bridge as England is fought across one narrow
    bridge and tips early, Falkirk's held schiltrons barely threaten a careful player, so they climb slower or faster */
-const DIFF_W={1:{sco:1,eng:0.55},2:{sco:0.9,eng:0.9},3:{sco:0.85,eng:1.3}};   /* re-fitted 2026-10-18 with the fog, hobelars and AI sallies */
+const DIFF_W={scot:{1:{sco:1,eng:0.55},2:{sco:0.9,eng:0.9},3:{sco:0.85,eng:1.3}},   /* re-fitted 2026-10-18 with the fog, hobelars and AI sallies */
+ hyw:{1:{eng:1,fra:1},2:{eng:1,fra:1},3:{eng:1,fra:1}}};
 /* the fog of war (2026-10-18) makes every mission harder for a human, which the headless sims cannot show (their player sees
    everything), and the hobelars and AI sallies shifted them too: the AI side is eased by this much difficulty everywhere */
 const FOG_EASE=0.6;
 const aiT=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.react:1));
+/* Reinforcements arrive on their historical timetable at every difficulty. Their SIZE already
+   scales (campGroup/campDiffK.size), which is the brief's "reinforcement availability" lever.
+   Compressing their arrival too collapsed the gap between waves: on Hard the Poitiers royal
+   battle landed on top of the first assault and broke the English line at 4:12, before the
+   player could answer either. Aggression (aiT) still scales; the schedule does not. */
+const aiEch=s=>s;
 const killGoal=(n,nat)=>Math.round(n*(CAMP&&CAMP.D&&AI(nat)?CAMP.D.size:1));   /* "30 must fall" grows with the AI army */
 const deadline=s=>Math.round(s*(CAMP&&CAMP.D?CAMP.D.clock:1)),holdFor=s=>Math.round(s/(CAMP&&CAMP.D?CAMP.D.clock:1));
 /* hobelars: each side's scouts. The player's are theirs; the AI's ride out ahead (campScouts) */
@@ -4578,12 +4710,20 @@ function campRoutes(){for(const u of units){if(u.dead||!u.route||u.order.type!==
  const p=u.route.shift();if(!p){u.route=null;continue}const f=FORM[(u.fi||0)%FORM.length];
  u.order={type:'amove',x:p[0]+f[0]*0.7,y:p[1]+f[1]*0.7,tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)}}
 /* AI defenders: hold their ground (short leash, short sight) until released */
-function campHold(list){alive(list).forEach(u=>{if(u.team!==1)return;u.hold=true;u.leash=u.brace||u.type==='pike'?1.8:3;u.acq=u.type==='archer'?5.8:3.6})}
+/* A held archer still watches as far as it can shoot: the old flat 5.8 made a longbowman on a
+   ridge wait until the enemy was almost on him before loosing. That is a Hundred Years' War
+   behaviour, so it is opt-in (M.holdAcq): the Scottish campaign keeps the flat 5.8 it was
+   balanced with, and its held archers do not silently gain a tile of reach. */
+function campHold(list){alive(list).forEach(u=>{if(u.team!==1)return;u.hold=true;u.leash=u.brace||u.type==='pike'?1.8:3;
+ u.acq=DEFS[u.type].ranged?(CAMP.M&&CAMP.M.holdAcq?Math.max(5.8,urng(u)):5.8):3.6})}
 function campRelease(list){alive(list).forEach(u=>{if(u.type==='treb')return;u.hold=false;u.leash=u.hero?6:null;u.acq=u.type==='vill'?4.5:null})}
 const tagged=g=>units.filter(u=>!u.dead&&u.tag===g);
-const soldiersOf=nat=>units.filter(u=>!u.dead&&u.nat===nat&&u.type!=='vill'&&u.type!=='treb');   /* the trebuchet is not one of the line */
+const soldiersOf=nat=>units.filter(u=>!u.dead&&!u.captured&&u.nat===nat&&u.type!=='vill'&&u.type!=='treb');   /* the trebuchet is not one of the line */
 const heroOf=nat=>CAMP.heroes[nat];
-const heroDead=nat=>!heroOf(nat)||heroOf(nat).dead;
+/* Coerced to a real boolean: `u.captured` is only set once a commander is taken, so the bare
+   `||` chain returned undefined for a living commander. That is truthy-safe in an if(), but it
+   made objective rows render with no state at all. */
+const heroDead=nat=>{const h=heroOf(nat);return !h||!!h.dead||!!h.captured};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const centroid=l=>{l=alive(l);if(!l.length)return null;let x=0,y=0;l.forEach(u=>{x+=u.x;y+=u.y});return[x/l.length,y/l.length]};
 const AI=nat=>CAMP.team[nat]===1;
@@ -4591,6 +4731,188 @@ function once(k){if(CAMP.done[k])return false;CAMP.done[k]=true;return true}
 function campNote(msg){notice(msg);sfx('horn')}
 function campSpawnWave(nat,list){/* [type,n,u,v,tag] */const out=[];for(const[type,n,u,v,tag]of list)out.push(...campGroup(nat,type,n,u,v,{tag}));
  out.forEach(u=>{u.flash=0.4});return out}
+
+/* ---- shared Hundred Years' War mechanics ----
+   These are opt-in per mission (M.morale, M.fatigue, M.ammo, M.mud, M.stakes, M.capture), so the
+   Scottish campaign keeps exactly the behaviour it had. Everything is evaluated once a second from
+   campTick, except the capture check, which also runs inside damage() before a lethal blow. */
+function campZoneCount(nat,zone){const[x,y,r]=zone;return soldiersOf(nat).filter(u=>dist2(u.x,u.y,x,y)<r*r).length}
+function campCount(nat,x,y,r){return soldiersOf(nat).filter(u=>dist2(u.x,u.y,x,y)<r*r).length}
+function campLossPct(nat){const s=CAMP.startN&&CAMP.startN[nat];return s?clamp(1-soldiersOf(nat).length/s,0,1):0}
+function campAvgMor(nat){const s=soldiersOf(nat);return s.length?s.reduce((a,u)=>a+(u.mor??1),0)/s.length:0}
+/* Each phase fires exactly once, and CAMP.phase only ever moves forward. The old rule was
+   "n must be greater than the current phase", which silently dropped any block whose number was
+   lower than one that had already fired — and the missions do not call their phases in numeric
+   order (Crécy's main assault is phase 2 at 600 s, after phase 3 at 330 s). The result was that
+   the scripted order never ran. A per-phase key cannot re-open a phase, so the waves still fire
+   once, and the order of the calls no longer matters. */
+function campPhase(n,msg){const k='ph'+n;if(CAMP.done[k])return false;CAMP.done[k]=true;
+ CAMP.phase=Math.max(CAMP.phase,n);if(msg)campNote(msg);return true}
+/* Hold timers are advanced once a second in campTick (campHoldTick) and only READ here. They used
+   to be advanced by every caller, and check(), status() and optional() all call this, so a
+   "25 second" hold could complete in half the time. */
+function campZoneHold(key,nat,zone,need,secs){const h=CAMP.hold||{};return (h[key]||0)>=secs}
+function campHoldTick(){
+ const M=CAMP.M;if(!M||!M.zones)return;
+ const h=CAMP.hold||(CAMP.hold={});
+ for(const[key,z]of Object.entries(M.zones)){
+  if(campZoneCount(z.nat,z.zone)>=z.need)h[key]=(h[key]||0)+1;else h[key]=0}}
+/* Capture is deterministic and visible in the objectives. Three conditions, all shown in the
+   briefing and the objective row:
+     1. three of your soldiers within 3 tiles of him;
+     2. he is below half strength;
+     3. his contingent has lost the will to fight — either his own guard is down to one man, or
+        his army's morale has broken.
+   The earlier rules were unreachable: "at most one friend within 3 tiles" can never be met by a
+   commander standing in a formed line, and "outnumber his guard" fails the same way, because a
+   tight formation always has a dozen friends inside 3 tiles. Condition 3 is the brief's
+   "reduce its ability or willingness to fight", and it is what actually happened: John II was
+   taken after his army broke, not by a raid on an intact household. */
+function campCapture(t){
+ if(!t||t.dead||t.captured||!t.capture)return false;
+ let foes=0,friends=0;
+ for(const u of units){if(u.dead||u.garrisoned||u.type==='vill'||u===t)continue;
+  if(dist2(u.x,u.y,t.x,t.y)>9)continue;
+  if(u.team===t.team)friends++;else foes++}
+ if(foes<3||t.hp>t.maxhp*0.5)return false;
+ return friends<=1||campAvgMor(t.nat)<0.5}
+function campDoCapture(t){
+ if(!t||t.captured)return;
+ t.captured=true;t.hp=Math.max(1,t.hp);t.order={type:'idle'};t.hold=true;t.path=null;t.route=null;t.rout=0;
+ t.name=(t.name||'Commander')+' (captured)';
+ campNote((t.team===0?'Your ':'The enemy ')+(t.captureName||'commander')+' is taken!');
+ campCheck()}
+function campMorale(){
+ if(!CAMP.M.morale)return;
+ const rear=CAMP.M.rear||{};
+ for(const u of units){
+  /* commanders do not rout: the player must keep control of them, and an AI commander running
+     off on his own would abandon the position the mission is built around */
+  if(u.dead||u.garrisoned||u.type==='vill'||isEngine(u)||u.hero||u.rout>time)continue;
+  const h=heroOf(u.nat),near=h&&!h.dead&&!h.captured&&dist2(u.x,u.y,h.x,h.y)<100;
+  /* an army that has lost half its men does not get its confidence back by standing still */
+  const cap=1-0.8*campLossPct(u.nat);
+  let d=0;
+  if(time-u.engaged<3&&u.hp<u.maxhp*0.5)d-=0.012;
+  if(near&&time-u.engaged>2)d+=0.03;else if(time-u.engaged>4)d+=0.01;
+  /* difficulty's morale pressure: the AI's men break sooner on Hard and hold longer on Easy */
+  if(d<0&&u.team===1&&CAMP.D&&CAMP.D.mor)d/=CAMP.D.mor;
+  u.mor=clamp((u.mor??1)+d,0,Math.max(0.15,cap));
+  if(u.mor<0.15){u.rout=time+5;u.hold=false;u.order={type:'move'};u.path=null;u.nT=0;
+   const r=rear[u.nat];if(r)setPath(u,r[0],r[1]);
+   if(u.team===0)toast((u.name||uname(u.type,u.team))+' is routing!')}}
+ for(const n of CAMP_NAT[CAMP.camp]){
+  const s=soldiersOf(n);CAMP.mor[n]=s.length?s.reduce((a,u)=>a+(u.mor??1),0)/s.length:0;
+  /* a rallied company rejoins the battle: it must not come back holding, or campDrive, campRegroup
+     and the alert cascade would all skip it for the rest of the mission */
+  for(const u of s)if(u.rout&&u.rout<=time){u.rout=0;u.mor=0.45;u.hold=false;u.order={type:'idle'}}}}
+function campAmmo(){
+ if(!CAMP.M.ammo)return;
+ /* Each side refills at its own rear: the English at the baggage train, anyone else at their
+    rally point. Without this the AI's archers ran dry and then stood still for the rest of the
+    battle, which quietly decided Agincourt. */
+ for(const u of units){
+  if(u.dead||u.garrisoned||u.type!=='archer'||u.ammo===undefined)continue;
+  const bag=u.nat==='eng'?CAMP.M.baggage:(CAMP.M.rear&&CAMP.M.rear[u.nat]);
+  if(!bag)continue;
+  if(dist2(u.x,u.y,bag[0],bag[1])<25){if(time-u.engaged>2)u.ammo=Math.min(CAMP.M.ammo,u.ammo+1)}
+  /* an empty archer with no orders walks back for more, on either side: otherwise a quiver that
+     runs dry leaves him standing in the line doing nothing for the rest of the battle */
+  else if(u.ammo<=0&&u.order.type==='idle'&&!u.hold){
+   u.order={type:'move'};u.path=null;u.nT=0;setPath(u,bag[0],bag[1])}}}
+function campCongestion(){
+ if(!CAMP.M.mud)return;
+ for(const u of units){if(u.dead||u.garrisoned||u.type==='vill')continue;
+  const i=Math.floor(u.x),j=Math.floor(u.y);
+  if(i<0||j<0||i>=MAP||j>=MAP||tiles[j*MAP+i]!==6){u.cong=0;continue}
+  let n=0;for(const o of units)if(o!==u&&!o.dead&&!o.garrisoned&&o.team===u.team&&dist2(o.x,o.y,u.x,u.y)<2.25)n++;
+  u.cong=n>=4?1:0}}
+function campOpt(){return CAMP.M.optional?CAMP.M.optional(CAMP.t):[]}
+/* Would the battle end in a WIN right now, and for the reason given? Objective rows that stand
+   for a whole win route use this, so a row can never go green while an earlier defeat condition
+   is the one that actually fires. */
+function campWinsBy(re){const r=CAMP.M.check(CAMP.t);return !!(Array.isArray(r)&&r[0]===true&&(!re||re.test(r[1]||'')))}
+/* A terminal objective row may only be green when the battle is actually WON. Every mission
+   checks its defeat conditions before its win conditions, so a row that reads a win condition
+   directly could go green on the same frame the army broke — Poitiers as England showed
+   "King John II is captured" in green while check() returned "The Anglo-Gascon army breaks."
+   `re` names the win route the row stands for, so the nightfall row does not light up on a rout. */
+const campWonRow=re=>campWinsBy(re);
+/* ---- staged order of battle ----
+   A mission can hold part of an army off the field and march it in later. This is what keeps an
+   attacker from throwing its whole host in at t=0, and it is how the French actually fought all
+   three of these battles: in echelons, arriving one after another. Their SIZE scales with
+   difficulty, but their arrival times do not (aiEch): compressing the schedule as well collapsed
+   the gap between waves and made the battles unwinnable at Hard. The player's timetable is fixed.
+   Each arrival also grows that side's starting strength, so "losses" stay a fraction of everyone
+   who ever took the field rather than of the vanguard alone. */
+function campEchelons(){
+ const M=CAMP.M;if(!M||!M.echelons)return;
+ for(const e of M.echelons){
+  if(CAMP.done['ech_'+e.key])continue;
+  const at=AI(e.nat)?aiEch(e.t):e.t;
+  if(CAMP.t<at)continue;
+  CAMP.done['ech_'+e.key]=true;
+  const w=campSpawnWave(e.nat,e.units);
+  if(!w.length)continue;
+  CAMP.startN[e.nat]=(CAMP.startN[e.nat]||0)+w.length;
+  if(AI(e.nat)){
+   if(e.route)campRoute(w,e.route);
+   else if(e.target)campOrder(w,e.target[0],e.target[1]);
+   else if(e.hold)campHold(w)}
+  if(e.note)campNote(e.note)}}
+/* ---- reusable mission AI behaviours ----
+   Each is a small, named rule the mission scripts call from tick(). They only touch the AI side
+   (team 1) and only units that are idle, so a scripted order always wins. */
+function campDrive(nat,target,every,radius){
+ if(!AI(nat))return;
+ if(every&&CAMP.t%every!==0)return;
+ const tgt=typeof target==='function'?target():target;
+ if(!tgt)return;
+ for(const u of soldiersOf(nat)){
+  if(u.hold||u.order.type!=='idle'||u.rout>time)continue;
+  if(radius&&dist2(u.x,u.y,tgt[0],tgt[1])>radius*radius)continue;   /* only the committed companies press on */
+  u.order={type:'amove',x:tgt[0],y:tgt[1],tgt:null};u.path=null;u.nT=0;setPath(u,tgt[0],tgt[1])}}
+function campRegroup(nat,point){
+ if(!AI(nat))return;
+ for(const u of soldiersOf(nat)){
+  if(u.hold||u.order.type!=='idle')continue;
+  u.order={type:'move'};u.path=null;u.nT=0;setPath(u,point[0]+rnd(-2,2),point[1]+rnd(-2,2))}}
+function campProtect(nat,who,radius){
+ if(!AI(nat)||!who||who.dead)return;
+ for(const u of soldiersOf(nat)){
+  if(u.hold||u.order.type!=='idle'||u===who)continue;
+  if(dist2(u.x,u.y,who.x,who.y)>radius*radius){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,who.x+rnd(-2,2),who.y+rnd(-2,2))}}}
+function campNearestFoe(nat,from){let best=null,bd=1e9;
+ for(const u of units){if(u.dead||u.garrisoned||u.team===CAMP.team[nat]||u.type==='vill')continue;
+  const d=dist2(u.x,u.y,from[0],from[1]);if(d<bd){bd=d;best=u}}
+ return best?[best.x,best.y]:null}
+/* An army is broken when it has lost most of its men or its morale has gone. This is the
+   "rout before every soldier is killed" rule, and it is what ends most of these battles. */
+/* An army with echelons still marching is not broken: it has reinforcements coming, and the
+   battle is not over until they have arrived and been beaten too. */
+function campPending(nat){const M=CAMP.M;if(!M||!M.echelons)return 0;
+ return M.echelons.filter(e=>e.nat===nat&&!CAMP.done['ech_'+e.key]).length}
+function campBroken(nat){const s=CAMP.startN&&CAMP.startN[nat];if(!s)return false;
+ if(campPending(nat)>0)return false;
+ const left=soldiersOf(nat).length;
+ return left<=Math.max(2,Math.round(s*0.2))||(campAvgMor(nat)<0.35&&campLossPct(nat)>=0.5)}
+/* Killing the enemy commander ends the battle only once his host is actually beaten. While
+   echelons are still marching, the army has a successor and a main body coming: a lucky raid on
+   the command post must not end a battle that has not been fought. */
+function campHostBroken(nat){return campPending(nat)===0&&(campBroken(nat)||heroDead(nat))}
+/* Agincourt's stakes: a limited number of palisade fields, planted in front of the selected archers. */
+function campStakes(){
+ if(!CAMP||!CAMP.M.stakes||CAMP.stakes<=0)return;
+ const archers=selUnits(0).filter(u=>u.type==='archer');
+ if(!archers.length){toast('Select an archer to plant stakes');sfx('no');return}
+ let placed=0;
+ for(const u of archers){
+  if(CAMP.stakes<=0)break;
+  const tx=Math.floor(u.x)+1,ty=Math.floor(u.y);
+  if(!canPlace(tx,ty,1))continue;
+  const b=mkBuilding(0,'palisade',tx,ty,true);b.name='Stakes';CAMP.stakes--;placed++}
+ if(placed){toast(placed+' stakes planted · '+CAMP.stakes+' left');sfx('ok')}else{toast('No room for stakes here');sfx('no')}}
 
 /* ---- the three missions ---- */
 const MISS=[null,
@@ -4802,38 +5124,60 @@ const MISS=[null,
 if(HOB_ON)MISS[3].hints.sco.push({t:'Your hobelars are Sir Robert Keith’s light horse. At Bannockburn they rode down the English archers: send them at the bowmen, never at the knights.',tg:()=>({grp:tagged('hob_sco')})});
 
 /* ---- setup, tick, end ---- */
-function campSetup(m,side){
- const M=MISS[m];
- CAMP={m,side,M,t:0,done:{},heroes:{},fallen:[0,0],team:{sco:side==='sco'?0:1,eng:side==='eng'?0:1}};
- CAMP.diff=campDiffGet();{const w=DIFF_W[m][side],x=CAMP.diff-3-FOG_EASE;CAMP.D=campDiffK(3+(x>0?x*w:x))}
- setSide(side==='sco'?0:1);
+function campSetup(m,side,camp){
+ camp=camp||'scot';
+ const M=campMissions(camp)[m];
+ CAMP={camp,m,side,M,t:0,phase:0,done:{},heroes:{},fallen:[0,0],team:{},mor:{},hold:{},voice:camp==='scot'};
+ for(const n of CAMP_NAT[camp])CAMP.team[n]=n===side?0:1;
+ CAMP.diff=campDiffGet(camp);
+ /* the Scottish missions were fitted with the fog's ease folded in; the Hundred Years' War
+    missions are fitted at the difficulty itself, so Normal is the battle as designed */
+ if(camp==='hyw')CAMP.D=campDiffK(CAMP.diff,true,CAMP.team[M.defender]===1);
+ else{const w=DIFF_W[camp][m][side],x=CAMP.diff-3-FOG_EASE;CAMP.D=campDiffK(3+(x>0?x*w:x))}
+ setCivs(side,CAMP_NAT[camp].find(n=>n!==side));
  document.body.classList.add('camp');
  res=[{w:0,f:0,g:0,s:0},{w:0,f:0,g:0,s:0}];
  LV=LEVELS[5];
  AGE[0]=AGE[1]=3;   /* every mission is fought in the Castle Age: set before the armies exist, so England's archers are Longbowmen from the start */
  M.build();recalcPop();
+ if(M.tune)M.tune();
+ /* Starting strength is what has actually taken the field; campEchelons adds each arrival. An
+    army with reinforcements still marching is not "broken" (see campBroken), which is what keeps
+    an early repulse of the vanguard from ending the battle before the main body arrives. */
+ CAMP.startN={};for(const n of CAMP_NAT[camp])CAMP.startN[n]=soldiersOf(n).length;
+ /* Limited arrows are the English longbowmen's problem (the baggage train is theirs); the French
+    crossbowmen are not given a quiver, so they never run dry and never need a refill point. */
+ if(M.ammo)for(const u of units)if(u.type==='archer'&&u.nat===(M.ammoNation||'eng'))u.ammo=M.ammo;
+ /* Stakes belong to the English side, whichever side the player is on. */
+ CAMP.stakes=(M.stakes&&CAMP.team.eng===0)?M.stakes:0;
  fogInit(M.keys?M.keys():[]);   /* fog of war: the player's start and the mission's key places */
- for(const n of['sco','eng']){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=Math.round(h.maxhp*600/420)}}
+ for(const n of CAMP_NAT[camp]){const h=heroOf(n);if(h&&h.team===1){h.hp=h.maxhp=Math.round(h.maxhp*600/420)}}
  $('plv').textContent=M.name;$('pmLevel').textContent=M.name;   /* the age pill (III) sits beside the mission name in the pill row; there is no age-up button in a mission */
  /* the camera opens on the player's commander */
  const h=heroOf(side);if(h){const c=w2s(h.x,h.y);camX=c[0];camY=c[1];clampCam()}
  campStatus(true)}
-function campKill(t){if(t.type!=='vill'&&t.type!=='treb')CAMP.fallen[t.team]++;if(t.hero&&!over)setTimeout(campCheck,0)}
+function campKill(t){if(t.type!=='vill'&&t.type!=='treb')CAMP.fallen[t.team]++;
+ if(CAMP.M.morale&&t.kind==='unit')for(const u of units){if(u.dead||u.team!==t.team||u===t)continue;
+  if(dist2(u.x,u.y,t.x,t.y)<36)u.mor=Math.max(0,(u.mor??1)-(t.hero?0.1:0.02))}
+ if(t.hero&&!over)setTimeout(campCheck,0)}
 function campCheck(){if(!CAMP||over||!started)return;const r=CAMP.M.check(CAMP.t);if(r)campEnd(r[0],r[1])}
 function campTick(){
  if(!CAMP||!started||over)return;
  if(!H.on)CAMP.t++;
  const t=CAMP.t;
  campRoutes();campScouts();
+ campMorale();campAmmo();campCongestion();campHoldTick();campEchelons();
+ /* a commander can be taken without a lethal blow landing that second (the net closes first) */
+ for(const n of CAMP_NAT[CAMP.camp]){const h=heroOf(n);if(h&&!h.dead&&!h.captured&&h.capture&&campCapture(h))campDoCapture(h)}
  /* an AI commander falls back to his rear when enemies close in on him and his guard is thin */
- for(const n of['sco','eng']){const h=heroOf(n);if(!h||h.dead||h.team!==1||!CAMP.M.safe)continue;
+ for(const n of CAMP_NAT[CAMP.camp]){const h=heroOf(n);if(!h||h.dead||h.captured||h.team!==1||!CAMP.M.safe)continue;
   let foes=0,friends=0;for(const u of units){if(u.dead||u.garrisoned||u.type==='vill'||u===h)continue;const d=dist2(u.x,u.y,h.x,h.y);if(u.team!==h.team&&d<49)foes++;else if(u.team===h.team&&d<16)friends++}
   const sp=CAMP.M.safe[n];
   if(foes>=3&&foes>friends+1&&!(h.flee>time)&&dist2(h.x,h.y,sp[0],sp[1])>9){h.flee=time+7;h.route=null;h.order={type:'move'};h.path=null;h.nT=0;setPath(h,sp[0],sp[1]);
    if(once('flee'+n))toast((h.name||'Their commander')+' falls back to safety.')}
   else if(h.flee&&h.flee<time&&h.order.type==='idle'){h.flee=0}}
  /* commanders recover between fights */
- for(const n of['sco','eng']){const h=heroOf(n);if(h&&!h.dead&&time-h.engaged>5&&h.hp<h.maxhp)h.hp=Math.min(h.maxhp,h.hp+2)}
+ for(const n of CAMP_NAT[CAMP.camp]){const h=heroOf(n);if(h&&!h.dead&&!h.captured&&time-h.engaged>5&&h.hp<h.maxhp)h.hp=Math.min(h.maxhp,h.hp+2)}
  if(!H.on)CAMP.M.tick(t);
  if(!objTouched&&!objMin&&t>10&&!H.on)setObjMin(true);   /* fold the objectives once the player has had a look */
  campStatus();campCheck()}
@@ -4851,18 +5195,26 @@ $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('
  const h=heroOf(d.dataset.h);if(!h||h.dead||(FOG&&!fogShows(h)))return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
 function campEnd(win,why){
  if(over||!CAMP)return;over=true;sfx(win?'done':'crash');hintEnd();campHush();
- const M=CAMP.M,s=CAMP.side;
- if(win&&CAMP.m+1>campUnlocked(s))try{localStorage.setItem(CAMP_KEY[s],String(CAMP.m+1))}catch(_){}
+ const M=CAMP.M,s=CAMP.side,camp=CAMP.camp;
+ if(win&&CAMP.m+1>campUnlocked(camp,s))try{localStorage.setItem(CAMP_KEY[camp][s],String(CAMP.m+1))}catch(_){}
  const asHistory=(M.winner===s)===!!win;
+ const opt=campOpt();CAMP.opt=opt;
+ const foeN=CAMP_NAT[camp].find(n=>n!==s);
+ const stats=`<div class="esGrid"><div><span>Your casualties</span><b>${CAMP.fallen[CAMP.team[s]]}</b></div>
+  <div><span>Your soldiers left</span><b>${soldiersOf(s).length}</b></div>
+  <div><span>Enemy soldiers left</span><b>${soldiersOf(foeN).length}</b></div>
+  <div><span>Time</span><b>${mmss(CAMP.t)}</b></div></div>`+
+  (opt.length?`<div class="esOpt"><b>OPTIONAL OBJECTIVES</b>${opt.map(o=>`<div class="${o.ok?'ok':''}">${o.ok?'✓':'○'} ${o.s}</div>`).join('')}</div>`:'');
  setTimeout(()=>{
   $('endTitle').textContent=win?'Victory':'Defeat';
   $('endSub').textContent=(why||'')+(win&&CAMP.m===3?' The campaign is won.':'');
+  $('endStats').innerHTML=stats;$('endStats').style.display='block';
   const ep=$('endEpi');ep.style.display='block';
   ep.innerHTML=asHistory?'<b>AFTERWARDS</b> · '+M.after:'<b>HISTORY RECORDS</b> · '+M.hist;
   $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<3?'':'none';
   $('againBtn').textContent=win?'Play Again':'Try Again';$('campBackBtn').style.display='';
   $('endOv').style.display='flex';
-  campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
+  if(CAMP.voice)campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
 /* ---- narration ---- */
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
 let campSrc=null;
@@ -4873,8 +5225,8 @@ function campSay(key){const e=BANK[key];if(!campVoice||!AC||!sfxG||!e||!e.bufs.l
 /* ---- briefing ---- */
 const BF={open:false,said:false};
 function campBrief(){
- const M=CAMP.M,S=M[CAMP.side],k=`camp_${CAMP.m}${CAMP.side[0]}_brief`;
- $('bfCrest').src=NAT_ARMS[CAMP.side];
+ const M=CAMP.M,S=M[CAMP.side],camp=CAMP.camp,k=`camp_${CAMP.m}${CAMP.side[0]}_brief`;
+ $('bfCrest').src=CAMP_ARMS[camp][CAMP.side];
  $('bfNum').textContent='Mission '+CAMP.m+' of 3 · '+NAT_NAME[CAMP.side];
  $('bfName').textContent=M.name;$('bfDate').textContent=M.date+' · '+M.place;
  $('bfText').innerHTML=S.brief.map(p=>'<p>'+p+'</p>').join('');
@@ -4885,9 +5237,12 @@ function campBrief(){
   .replace('nightfall: 15 minutes','nightfall: '+span(deadline(900))).replace('30 Scots must fall','~G~ Scots must fall'.replace('~G~',killGoal(30,'sco')))
   .replace('30 English soldiers must fall',killGoal(30,'eng')+' English soldiers must fall');
  $('bfObj').innerHTML=S.obj.map(o=>'<li>'+timed(o)+'</li>').join('');
+ $('bfOpt').innerHTML=(S.opt||[]).map(o=>'<li>'+timed(o)+'</li>').join('');
+ $('bfOptWrap').style.display=(S.opt&&S.opt.length)?'':'none';
  bfDiffShow();
  $('briefOv').style.display='flex';BF.open=true;BF.said=false;bfVoiceBtn();
- initAudio();loadBank('camp_'+CAMP.m+CAMP.side[0]);
+ if(!CAMP.voice){$('bfVoice').style.display='none';$('bfHint').textContent='';return}
+ $('bfVoice').style.display='';initAudio();loadBank('camp_'+CAMP.m+CAMP.side[0]);
  const t0=performance.now();
  const tryPlay=()=>{if(!BF.open||BF.said)return;
   if(AC&&AC.state==='running'&&campSay(k)){BF.said=true;$('bfHint').textContent='';return}
@@ -4905,17 +5260,31 @@ function campBegin(){
  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');
  started=true;sfx('horn');if(DESK)keyHintOnce();
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
+ /* these two are the English side's tools, so they only coach a player who is England */
+ if(CAMP.M.stakes&&CAMP.team.eng===0)hs.unshift({t:'Select your archers and use Stakes to plant a field in front of them. Stakes hurt horsemen and cancel their charge.',tg:()=>({grp:units.filter(u=>u.team===0&&u.type==='archer')})});
+ if(CAMP.M.ammo&&CAMP.team.eng===0)hs.unshift({t:'Your archers carry a fixed number of arrows. When the quivers empty, send them back to the baggage train to refill.',tg:()=>({w:CAMP.M.baggage})});
  hintStart(hs)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 /* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
 let bfDiffPick=0,bfDiffT=0;
-function bfDiffShow(){const d=bfDiffPick||CAMP.diff;$('bfDv').textContent=d;$('bfDm').disabled=d<=1;$('bfDp').disabled=d>=Math.min(10,unlocked);
+function bfDiffShow(){
+ if(CAMP.camp==='hyw'){
+  $('bfDiff').style.display='none';$('bfDiff3').style.display='';
+  const d=bfDiffPick||CAMP.diff;
+  $('bfDiff3').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.d===d));
+  return}
+ $('bfDiff').style.display='';$('bfDiff3').style.display='none';
+ const d=bfDiffPick||CAMP.diff;$('bfDv').textContent=d;$('bfDm').disabled=d<=1;$('bfDp').disabled=d>=Math.min(10,unlocked);
  $('bfDiff').title=unlocked<10?'Win more skirmish levels to unlock higher difficulties':''}
 function bfDiffStep(k){const d=clamp((bfDiffPick||CAMP.diff)+k,1,Math.min(10,unlocked));if(d===(bfDiffPick||CAMP.diff))return;
- bfDiffPick=d;campDiffSet(d);bfDiffShow();sfx('sel');clearTimeout(bfDiffT);
+ bfDiffPick=d;campDiffSet('scot',d);bfDiffShow();sfx('sel');clearTimeout(bfDiffT);
  bfDiffT=setTimeout(()=>{if(d===CAMP.diff)return;campHush();location.hash='#camp='+CAMP.m+CAMP.side;location.reload()},650)}
 $('bfDm').addEventListener('click',e=>{e.stopPropagation();bfDiffStep(-1)});
 $('bfDp').addEventListener('click',e=>{e.stopPropagation();bfDiffStep(1)});
+$('bfDiff3').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
+ const d=+b.dataset.d;if(d===(bfDiffPick||CAMP.diff))return;
+ bfDiffPick=d;campDiffSet('hyw',d);bfDiffShow();sfx('sel');clearTimeout(bfDiffT);
+ bfDiffT=setTimeout(()=>{if(d===CAMP.diff)return;campHush();location.hash='#camp=hyw'+CAMP.m+CAMP.side;location.reload()},650)});
 $('bfSkip').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 /* ---- coach marks ---- */
 const H={on:false,i:0,list:[],t0:0};
@@ -4952,6 +5321,15 @@ function drawBog(k,x,y,sx,sy){
   ctx.strokeStyle=`rgba(220,235,230,${(0.10+0.08*Math.sin(time*1.6+x*5+y*3)).toFixed(3)})`;ctx.lineWidth=1;ctx.stroke()}
  if(r%5===0){ctx.strokeStyle='rgba(140,150,80,.8)';ctx.lineWidth=1.1;ctx.beginPath();
   ctx.moveTo(sx-6,sy+19);ctx.lineTo(sx-7,sy+12);ctx.moveTo(sx-3,sy+20);ctx.lineTo(sx-2.5,sy+11);ctx.moveTo(sx+1,sy+19);ctx.lineTo(sx+2.5,sy+13);ctx.stroke()}}
+/* Agincourt's ploughed mud: a dark wash, standing puddles, and the ruts of a trampled field. */
+function drawMud(k,x,y,sx,sy){
+ ctx.globalAlpha=0.30;ctx.fillStyle='#3a2a18';ctx.fill();ctx.globalAlpha=1;
+ const r=waterD[k];
+ if(r>120){const ox=(r*5)%11-5,oy=(r*3)%7-3;
+  ctx.fillStyle='rgba(70,58,40,.55)';ctx.beginPath();ctx.ellipse(sx+ox,sy+16+oy,5+r%4,2+(r%2)*0.6,0,0,7);ctx.fill();
+  ctx.strokeStyle=`rgba(190,200,190,${(0.08+0.06*Math.sin(time*1.2+x*4+y*2)).toFixed(3)})`;ctx.lineWidth=1;ctx.stroke()}
+ if(r%7===0){ctx.strokeStyle='rgba(40,30,18,.5)';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(sx-7,sy+18);ctx.lineTo(sx+6,sy+14);ctx.moveTo(sx-4,sy+20);ctx.lineTo(sx+8,sy+17);ctx.stroke()}}
 function drawBridge(){const B=CAMP.bridge;if(!B)return;
  const{x0,x1,y}=B,h=17;
  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x0+4,y-h+8,x1-x0,2*h);
@@ -4974,29 +5352,48 @@ function drawCampLabels(){
   ctx.font=`800 ${Math.round(10*k)}px Palatino,Georgia,serif`;const yy=sy-b.hh-26;
   ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3.2*k;ctx.strokeText(b.name,sx,yy);ctx.fillStyle='#f2e4c6';ctx.fillText(b.name,sx,yy)}}
 /* ---- menu ---- */
-function campMenu(view,side){
+function campMenu(view,side,camp){
  const w=$('cmWrap'),lock='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
- if(view==='list'){const un=campUnlocked(side);
-  w.innerHTML=`<div class="cmHead"><img src="${NAT_ARMS[side]}" alt=""><div><b>Play as ${NAT_NAME[side]}</b><small>The Wars of Scottish Independence</small></div></div><div class="cmList">`+
-   [1,2,3].map(m=>{const M=MISS[m],lk=m>un,done=m<un;return `<button class="cmRow${lk?' lock':''}" data-m="${m}" aria-label="Mission ${m}: ${M.name}${lk?' (locked)':''}"><span class="n">${m}</span><span class="t"><b>${M.name}</b><small>${M.date} · ${M[side].goal}</small></span><span class="st">${lk?lock:done?'✓':''}</span></button>`}).join('')+
+ const won=(c,s)=>campUnlocked(c,s)-1;
+ if(view==='list'){
+  const un=campUnlocked(camp,side),M=campMissions(camp);
+  w.innerHTML=`<div class="cmHead"><img src="${CAMP_ARMS[camp][side]}" alt=""><div><b>Play as ${NAT_NAME[side]}</b><small>${CAMP_NAME[camp]}</small></div></div><div class="cmList">`+
+   [1,2,3].map(m=>{const X=M[m],lk=m>un,done=m<un;return `<button class="cmRow${lk?' lock':''}" data-m="${m}" aria-label="Mission ${m}: ${X.name}${lk?' (locked)':''}"><span class="n">${m}</span><span class="t"><b>${X.name}</b><small>${X.date} · ${X[side].goal}</small></span><span class="st">${lk?lock:done?'✓':''}</span></button>`}).join('')+
    `</div><button class="cmBack" id="cmBack">‹ Back</button>`;
-  w.querySelectorAll('.cmRow').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('lock')){sfx('no');return}sfx('sel');campGo(+b.dataset.m,side)}));
+  w.querySelectorAll('.cmRow').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('lock')){sfx('no');return}sfx('sel');campGo(camp,+b.dataset.m,side)}));
+  $('cmBack').onclick=()=>{sfx('sel');campMenu('sides',null,camp)}}
+ else if(view==='sides'){
+  const A=CAMP_NAT[camp],intro=camp==='hyw'
+   ?'Three battles that decided a kingdom: Crécy, Poitiers and Agincourt. Lead England or France, and see whether you can change history.'
+   :'Three battles that decided a kingdom: Stirling Bridge, Falkirk and Bannockburn. Lead either side, and see whether you can change history.';
+  const sub=camp==='hyw'?{eng:'Edward III, the Black Prince, Henry V',fra:'Philip VI, John II, d’Albret'}
+   :{sco:'Wallace and the Bruce',eng:'Surrey and the Edwards'};
+  w.innerHTML=`<div class="cmCrests"><img src="${CAMP_ARMS[camp][A[0]]}" alt=""><span>against</span><img src="${CAMP_ARMS[camp][A[1]]}" alt=""></div>
+   <div class="cmTitle">${CAMP_NAME[camp]}</div><div class="cmYears">${CAMP_YEARS[camp]}</div>
+   <p class="cmIntro">${intro}</p>
+   <div class="cmSides">${A.map(s=>`<button class="cmSide" data-s="${s}"><img src="${CAMP_ARMS[camp][s]}" alt=""><span><b>Play as ${NAT_NAME[s]}</b><small>${sub[s]} · ${won(camp,s)}/3 won</small></span></button>`).join('')}</div>
+   <button class="cmBack" id="cmBack">‹ Campaigns</button>`;
+  w.querySelectorAll('.cmSide').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('list',b.dataset.s,camp)}));
   $('cmBack').onclick=()=>{sfx('sel');campMenu('card')}}
- else{w.innerHTML=`<div class="cmCrests"><img src="${NAT_ARMS.sco}" alt=""><span>against</span><img src="${NAT_ARMS.eng}" alt=""></div>
-  <div class="cmTitle">The Wars of Scottish Independence</div><div class="cmYears">1297 – 1314</div>
-  <p class="cmIntro">Three battles that decided a kingdom: Stirling Bridge, Falkirk and Bannockburn. Lead either side, and see whether you can change history.</p>
-  <div class="cmSides"><button class="cmSide" data-s="sco"><img src="${NAT_ARMS.sco}" alt=""><span><b>Play as Scotland</b><small>Wallace and the Bruce · ${campUnlocked('sco')-1}/3 won</small></span></button>
-  <button class="cmSide" data-s="eng"><img src="${NAT_ARMS.eng}" alt=""><span><b>Play as England</b><small>Surrey and the Edwards · ${campUnlocked('eng')-1}/3 won</small></span></button></div>
-  <button class="cmBack" id="cmBack">‹ Back to the title</button>`;
-  w.querySelectorAll('.cmSide').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('list',b.dataset.s)}));
+ else{
+  w.innerHTML=`<div class="cmCrests"><img src="img/herald_scotland.png" alt=""><span>·</span><img src="img/herald_france.png" alt=""></div>
+   <div class="cmTitle">Historical Campaigns</div><div class="cmYears">1297 – 1415</div>
+   <p class="cmIntro">Two wars, six battles. Lead either side and see whether you can change history.</p>
+   <div class="cmCamps">
+    <button class="cmCamp" data-c="scot"><img src="img/herald_scotland.png" alt=""><span><b>The Wars of Scottish Independence</b><small>Stirling Bridge · Falkirk · Bannockburn</small><em>Scotland or England · ${won('scot','sco')+won('scot','eng')}/6 won</em></span></button>
+    <button class="cmCamp" data-c="hyw"><img src="img/herald_france.png" alt=""><span><b>The Hundred Years’ War</b><small>Crécy · Poitiers · Agincourt</small><em>England or France · ${won('hyw','eng')+won('hyw','fra')}/6 won</em></span></button>
+   </div>
+   <button class="cmBack" id="cmBack">‹ Back to the title</button>`;
+  w.querySelectorAll('.cmCamp').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('sides',null,b.dataset.c)}));
   $('cmBack').onclick=()=>{sfx('sel');$('campOv').style.display='none';$('startOv').style.display=''}}
  $('campOv').style.display='flex';$('startOv').style.display='none'}
 /* debug hooks for the test harness: force the result, read the state */
 window.PE_CAMP={win:()=>campEnd(true,'(debug) forced win'),lose:()=>campEnd(false,'(debug) forced loss'),
- state:()=>CAMP&&{m:CAMP.m,side:CAMP.side,t:CAMP.t,started,over,units:units.length,mine:units.filter(u=>u.team===0).length,theirs:units.filter(u=>u.team===1).length,
-  heroes:Object.fromEntries(Object.entries(CAMP.heroes).map(([k,h])=>[k,h&&{name:h.name,team:h.team,hp:h.hp,dead:!!h.dead}])),fallen:CAMP.fallen.slice(),
-  treb:{...TREB},obj:$('objBox').innerText,unlocked:{sco:campUnlocked('sco'),eng:campUnlocked('eng')}},
- skip:s=>{if(CAMP)CAMP.t+=s},begin:()=>campBegin()};
+ state:()=>CAMP&&{camp:CAMP.camp,m:CAMP.m,side:CAMP.side,t:CAMP.t,phase:CAMP.phase,started,over,units:units.length,mine:units.filter(u=>u.team===0).length,theirs:units.filter(u=>u.team===1).length,
+  heroes:Object.fromEntries(Object.entries(CAMP.heroes).map(([k,h])=>[k,h&&{name:h.name,team:h.team,hp:h.hp,dead:!!h.dead,captured:!!h.captured}])),fallen:CAMP.fallen.slice(),
+  mor:CAMP.mor,opt:campOpt(),stakes:CAMP.stakes,startN:CAMP.startN,
+  treb:{...TREB},obj:$('objBox').innerText,unlocked:{scot:{sco:campUnlocked('scot','sco'),eng:campUnlocked('scot','eng')},hyw:{eng:campUnlocked('hyw','eng'),fra:campUnlocked('hyw','fra')}}},
+ skip:s=>{if(CAMP)CAMP.t+=s},begin:()=>campBegin(),capture:n=>{const h=heroOf(n);if(h)campDoCapture(h)},opt:()=>campOpt()};
 
 /* ============ init ============ */
 function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;
@@ -5005,7 +5402,7 @@ addEventListener('resize',resize);resize();
 loadArt();   /* started before the first frame; sprite sites fall back until each image decodes */
 const CAMP_BOOT=campBootRead();   /* #camp=<m><side> boots a campaign mission; #campmenu=<side> opens its menu */
 let ptc=null,etc=null;
-if(CAMP_BOOT&&CAMP_BOOT.m)campSetup(CAMP_BOOT.m,CAMP_BOOT.s);
+if(CAMP_BOOT&&CAMP_BOOT.m)campSetup(CAMP_BOOT.m,CAMP_BOOT.s,CAMP_BOOT.camp);
 else{
 genTerrain();
 mkBuilding(0,'tc',9,41,true);
@@ -5114,9 +5511,9 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   $('lvName').textContent='Level '+picked+' · '+LEVELS[picked-1].name}
  drawLevels();
  const again=n=>{try{localStorage.setItem('pe_level_next',n)}catch(_){}location.reload()};
- $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.m,CAMP.side):again(level));
- $('nextBtn').addEventListener('click',()=>CAMP?campGo(Math.min(3,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
- $('campBackBtn').addEventListener('click',()=>campMenuGo(CAMP?CAMP.side:'card'));
+ $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,CAMP.m,CAMP.side):again(level));
+ $('nextBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,Math.min(3,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
+ $('campBackBtn').addEventListener('click',()=>campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
  $('campBtn').addEventListener('click',e=>{e.stopPropagation();sfx('sel');campMenu('card')});
 /* ============ first-play tutorial ============
    Runs once, the first time Begin is pressed (pe_tutorial_done), or again from the gear menu. Each
@@ -5316,7 +5713,7 @@ $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.as
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0});
 requestAnimationFrame(frame);
 if(CAMP)campBrief();
-else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':'list',CAMP_BOOT.menu);
+else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
 <script>
 /* Intro film. Watching it through once is required; every later launch offers Skip. If the web

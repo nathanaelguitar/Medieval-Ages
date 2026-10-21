@@ -1,0 +1,711 @@
+#!/usr/bin/env node
+/* Acceptance checks for the Hundred Years' War campaign, run against the real page in Chromium
+   (file://, the way the app loads it).
+
+     node art/source/campaign/test_hyw.cjs
+
+   Covers: all six variants load and start; briefings carry objectives and optional objectives;
+   the campaign menu, unlocking and persistence; commander capture (and that a captured commander
+   cannot be killed or targeted); the terrain, morale, fatigue, ammunition and stakes mechanics;
+   mission restart; and that the Scottish campaign and the skirmish still work. */
+const path = require('path');
+const { chromium } = require(process.env.PW || '/Users/nathanaelguitar/repos/qwen-code/node_modules/playwright');
+
+const ROOT = path.resolve(__dirname, '../../..');
+const URL = 'file://' + ROOT + '/ios/WebGame/index.html';
+const EXE = process.env.CHROME || '/Users/nathanaelguitar/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const STUB = `window.OE_NATIVE_INTRO=true;window.webkit={messageHandlers:{oelog:{postMessage(){}},openURL:{postMessage(){}},requestReview:{postMessage(){}}}};`;
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra) => {
+  if (cond) { pass++; console.log('  ok   ' + name); }
+  else { fail++; console.log('  FAIL ' + name + (extra !== undefined ? ' — ' + JSON.stringify(extra) : '')); }
+};
+
+async function open(browser, hash, storage) {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.addInitScript(STUB);
+  if (storage) await p.addInitScript('try{' + Object.entries(storage).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)},${JSON.stringify(v)})`).join(';') + '}catch(e){}');
+  await p.goto(URL + (hash || ''));
+  await p.waitForTimeout(1200);
+  return { ctx, p, errs };
+}
+
+async function run(browser) {
+  console.log('\nSix variants');
+  for (const m of [1, 2, 3]) for (const s of ['eng', 'fra']) {
+    const { ctx, p, errs } = await open(browser, `#camp=hyw${m}${s}`);
+    const b = await p.evaluate(`({name:bfName.textContent,date:bfDate.textContent,num:bfNum.textContent,
+      obj:[...bfObj.children].map(l=>l.textContent),opt:[...bfOpt.children].map(l=>l.textContent),
+      camp:CAMP.camp,side:CAMP.side,startN:CAMP.startN,heroes:Object.keys(CAMP.heroes)})`);
+    ok(`M${m} ${s} briefing`, b.name.length > 2 && b.obj.length >= 3 && b.opt.length >= 3 && b.camp === 'hyw' && b.side === s, b);
+    ok(`M${m} ${s} date`, /13\d\d|14\d\d/.test(b.date), b.date);
+    await p.evaluate('PE_CAMP.begin()');
+    await p.waitForTimeout(300);
+    const st = await p.evaluate('PE_CAMP.state()');
+    ok(`M${m} ${s} starts`, st.started && st.mine > 20 && st.theirs > 20, { mine: st.mine, theirs: st.theirs });
+    ok(`M${m} ${s} no page errors`, errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+
+  console.log('\nMenu and progress');
+  {
+    const { ctx, p, errs } = await open(browser, '');
+    await p.evaluate("window.dispatchEvent(new Event('oe-intro-done'))");
+    await p.waitForTimeout(200);
+    await p.tap('#campBtn'); await p.waitForTimeout(300);
+    const card = await p.evaluate('cmWrap.innerText');
+    ok('campaign card lists both wars', /Scottish Independence/.test(card) && /Hundred Years/.test(card), card.slice(0, 80));
+    await p.tap('.cmCamp[data-c="hyw"]'); await p.waitForTimeout(250);
+    const sides = await p.evaluate('cmWrap.innerText');
+    ok('HYW offers England and France', /Play as England/.test(sides) && /Play as France/.test(sides));
+    await p.tap('.cmSide[data-s="fra"]'); await p.waitForTimeout(250);
+    const list = await p.evaluate("[...document.querySelectorAll('.cmRow')].map(r=>r.className+'|'+r.innerText.replace(/\\n/g,' '))");
+    ok('three missions with dates', list.length === 3 && /1346/.test(list[0]) && /1356/.test(list[1]) && /1415/.test(list[2]), list);
+    ok('mission 2 locked on a fresh save', /lock/.test(list[1]), list[1]);
+    await p.tap('.cmRow[data-m="2"]'); await p.waitForTimeout(300);
+    ok('locked mission does not open', await p.evaluate("campOv.style.display") === 'flex');
+    ok('menu has no page errors', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#campmenu=hyw:eng', { pe_camp_hyw_eng: '2' });
+    const rows = await p.evaluate("[...document.querySelectorAll('.cmRow')].map(r=>r.className)");
+    ok('England progress 2: mission 1 done, 2 open, 3 locked', !/lock/.test(rows[0]) && !/lock/.test(rows[1]) && /lock/.test(rows[2]), rows);
+    const fra = await p.evaluate("campUnlocked('hyw','fra')");
+    ok('France progress is independent', fra === 1, fra);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    await p.evaluate('PE_CAMP.win()'); await p.waitForTimeout(1200);
+    const un = await p.evaluate("PE_CAMP.state().unlocked.hyw.eng");
+    ok('win unlocks the next mission', un === 2, un);
+    const stats = await p.evaluate('endStats.innerText');
+    ok('debrief shows casualties, survivors and time', /casualties/i.test(stats) && /soldiers left/i.test(stats) && /Time/i.test(stats), stats);
+    const epi = await p.evaluate('endEpi.innerText');
+    ok('debrief distinguishes history from the player outcome', /AFTERWARDS|HISTORY RECORDS/.test(epi), epi.slice(0, 60));
+    await p.tap('#nextBtn'); await p.waitForTimeout(1800);
+    const nx = await p.evaluate('CAMP&&CAMP.camp+CAMP.m+CAMP.side');
+    ok('Next Mission opens mission 2 as England', nx === 'hyw2eng', nx);
+    await ctx.close();
+  }
+
+  console.log('\nCommander capture');
+  {
+    const { ctx, p, errs } = await open(browser, '#camp=hyw2eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const king=heroOf('fra');
+      /* take the King away from his household, then close the net with three Englishmen */
+      king.x=20;king.y=20;king.path=null;king.order={type:'idle'};
+      for(const u of units)if(u!==king&&u.team===king.team&&dist2(u.x,u.y,20,20)<36){u.x+=8;u.y+=8}
+      const mine=units.filter(u=>u.team===0&&!u.dead&&u.type!=='vill').slice(0,3);
+      mine.forEach((u,i)=>{u.x=20+0.6*(i-1);u.y=20.4;u.path=null;u.order={type:'idle'}});
+      king.hp=king.maxhp*0.4;
+      const can=campCapture(king);
+      campDoCapture(king);
+      const after={captured:!!king.captured,hp:king.hp,dead:!!king.dead,name:king.name};
+      damage(king,9999,0,mine[0]);
+      const stillAlive=!king.dead&&king.hp>0;
+      const targeted=units.some(u=>u.team===0&&u.order.target===king);
+      return {can,after,stillAlive,targeted,over,sub:endSub.textContent}})()`);
+    ok('capture condition is met by 3 soldiers and half strength', r.can === true, r);
+    ok('capture marks the commander, not a corpse', r.after.captured && !r.after.dead && r.after.hp > 0, r.after);
+    ok('a captured commander cannot be killed', r.stillAlive, r);
+    ok('a captured commander is not targeted', !r.targeted, r);
+    ok('capturing John II wins the battle', r.over === true, r.sub);
+    ok('capture run has no page errors', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw2eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const k=heroOf('fra');
+      const strong=campCapture(k);
+      k.hp=k.maxhp*0.3;
+      const unguarded=campCapture(k);
+      return {strong,unguarded}})()`);
+    ok('no capture at full strength', r.strong === false, r);
+    ok('no capture without a net round him', r.unguarded === false, r);
+    await ctx.close();
+  }
+  {
+    /* The capture must fire from a real lethal blow in combat, not only from a direct call:
+       damage() checks the net before it applies the killing damage. */
+    const { ctx, p, errs } = await open(browser, '#camp=hyw2eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const king=heroOf('fra');
+      king.x=20;king.y=20;king.path=null;king.order={type:'idle'};
+      for(const u of units)if(u!==king&&u.team===king.team&&dist2(u.x,u.y,20,20)<36){u.x+=8;u.y+=8}
+      const mine=units.filter(u=>u.team===0&&!u.dead&&u.type!=='vill').slice(0,3);
+      mine.forEach((u,i)=>{u.x=20+0.6*(i-1);u.y=20.4;u.path=null;u.order={type:'idle'}});
+      king.hp=king.maxhp*0.4;
+      /* a blow that would otherwise be fatal */
+      damage(king,9999,0,mine[0]);
+      return {captured:!!king.captured,dead:!!king.dead,hp:king.hp,over,title:endTitle.textContent}})()`);
+    ok('a lethal blow takes the commander instead of killing him',
+      r.captured === true && r.dead === false && r.hp > 0, r);
+    ok('the capture-by-combat path wins the battle', r.over === true && r.title === 'Victory', r);
+    ok('capture-by-combat has no page errors', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    /* The second branch of the capture rule: his guard is still around him, but the army has
+       lost the will to fight. Both branches must be reachable, and neither alone is enough. */
+    const { ctx, p } = await open(browser, '#camp=hyw2eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const king=heroOf('fra');
+      const mine=units.filter(u=>u.team===0&&!u.dead&&u.type!=='vill').slice(0,3);
+      mine.forEach((u,i)=>{u.x=king.x+0.6*(i-1);u.y=king.y+0.4;u.path=null;u.order={type:'idle'}});
+      king.hp=king.maxhp*0.4;
+      const friends=units.filter(u=>u!==king&&u.team===king.team&&!u.dead&&dist2(u.x,u.y,king.x,king.y)<=9).length;
+      const steady=campCapture(king);
+      for(const u of units)if(u.team===king.team&&!u.dead)u.mor=0.3;
+      const shaken=campCapture(king);
+      return {friends,steady,shaken}})()`);
+    ok('a commander with a guard and a steady army is not taken', r.friends > 1 && r.steady === false, r);
+    ok('a broken army lets the net close even with a guard', r.shaken === true, r);
+    await ctx.close();
+  }
+
+  console.log('\nTerrain, morale, fatigue, ammunition, stakes');
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const mud=[];for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)if(tiles[y*MAP+x]===6)mud.push([x,y]);
+      const [mx,my]=mud[Math.floor(mud.length/2)];
+      const mudSlow=slowAt(mx+0.5,my+0.5,'swords'), mudLight=slowAt(mx+0.5,my+0.5,'archer');
+      const firmSlow=slowAt(2.5,2.5,'swords');
+      const g=campGround({x:mx+0.5,y:my+0.5,type:'swords'});
+      const arch=units.filter(u=>u.team===0&&u.type==='archer');
+      const ammo0=arch[0].ammo;
+      const stakes0=CAMP.stakes;
+      selection=arch.slice(0,2);campStakes();
+      const stakes1=CAMP.stakes;
+      const stakeB=buildings.filter(b=>b.type==='palisade'&&b.team===0).length;
+      return {mudTiles:mud.length,mudSlow,mudLight,firmSlow,g,ammo0,stakes0,stakes1,stakeB,
+        fatigue:!!CAMP.M.fatigue,morale:!!CAMP.M.morale,ammo:!!CAMP.M.ammo}})()`);
+    ok('the field has mud', r.mudTiles > 100, r.mudTiles);
+    ok('mud slows heavy foot more than light', r.mudSlow < r.mudLight && r.mudSlow < 0.6, r);
+    ok('firm ground is not slowed', r.firmSlow === 1, r.firmSlow);
+    ok('mud disorders the men in it', r.g && r.g.taken > 1, r.g);
+    ok('archers carry limited arrows', r.ammo0 > 0 && r.ammo === true, r.ammo0);
+    ok('stakes can be planted and are spent', r.stakes1 < r.stakes0 && r.stakeB > 0, r);
+    ok('fatigue and morale are on for Agincourt', r.fatigue && r.morale, r);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const u=units.find(x=>x.team===0&&x.type==='swords');
+      const f0=u.fat||0;
+      /* fighting tires a man: keep him engaged for ten seconds of game time */
+      for(let i=0;i<200;i++){u.engaged=time;time+=0.05;update(0.05)}
+      const f1=u.fat||0;
+      u.engaged=-99;
+      for(let i=0;i<200;i++){time+=0.05;update(0.05)}
+      const f2=u.fat||0;
+      const m0=u.mor??1;
+      const mate=units.find(x=>x.team===0&&x!==u&&x.type==='swords');
+      mate.x=u.x+1;mate.y=u.y+1;kill(mate);
+      const m1=u.mor??1;
+      return {f0,f1,f2,m0,m1}})()`);
+    ok('fatigue builds while marching', r.f1 > r.f0, r);
+    ok('fatigue recovers at rest', r.f2 < r.f1, r);
+    ok('a nearby death lowers morale', r.m1 < r.m0, r);
+    await ctx.close();
+  }
+
+  console.log('\nRestart and defeat');
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw1fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    await p.evaluate('PE_CAMP.lose()'); await p.waitForTimeout(1200);
+    ok('defeat card shows', await p.evaluate("endTitle.textContent") === 'Defeat');
+    ok('defeat does not unlock', await p.evaluate("PE_CAMP.state().unlocked.hyw.fra") === 1);
+    await p.tap('#againBtn'); await p.waitForTimeout(1800);
+    const st = await p.evaluate('PE_CAMP.state()');
+    ok('Try Again restarts the same mission', st.m === 1 && st.side === 'fra' && !st.over, { m: st.m, side: st.side, over: st.over });
+    await ctx.close();
+  }
+
+  console.log('\nSide-specific tools and state-machine fixes');
+  {
+    /* Agincourt as France must not inherit England's stakes, quiver or baggage */
+    const { ctx, p } = await open(browser, '#camp=hyw3fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const st=buildings.filter(b=>b.type==='palisade');
+      const fra=units.filter(u=>u.nat==='fra'&&u.type==='archer');
+      const eng=units.filter(u=>u.nat==='eng'&&u.type==='archer');
+      return {stakeTeams:[...new Set(st.map(b=>b.team))],stakes:CAMP.stakes,
+        fraAmmo:fra[0]&&fra[0].ammo,engAmmo:eng[0]&&eng[0].ammo,
+        bagTeam:buildings.find(b=>b.name==='Baggage Train').team}})()`);
+    ok('stakes belong to England, not the player', r.stakeTeams.length === 1 && r.stakeTeams[0] === 1, r.stakeTeams);
+    ok('France cannot deploy stakes', r.stakes === 0, r.stakes);
+    ok('only the English archers carry a quiver', r.engAmmo > 0 && r.fraAmmo === undefined, r);
+    ok('the baggage train is English', r.bagTeam === 1, r.bagTeam);
+    await ctx.close();
+  }
+  {
+    /* hold timers advance once a second, not once per caller */
+    const { ctx, p } = await open(browser, '#camp=hyw1fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const z=CAMP.M.wind;CAMP.hold={};
+      const fr=units.filter(u=>u.team===0&&u.type==='swords').slice(0,8);
+      fr.forEach((u,i)=>{u.x=z[0]+(i%3)*0.4;u.y=z[1]+Math.floor(i/3)*0.4});
+      for(let i=0;i<10;i++){campHoldTick();campStatus(true);campCheck()}
+      return {after10:CAMP.hold.wind}})()`);
+    ok('a 10-second hold counts 10, not 20+', r.after10 === 10, r);
+    await ctx.close();
+  }
+  {
+    /* the Prince's contingent must not share his tag, or his death never registers */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const pr=tagged('prince'),g=tagged('princeG');
+      return {princeN:pr.length,princeIsHero:!!(pr[0]&&pr[0].hero),guardN:g.length}})()`);
+    ok('the Prince is the only unit tagged prince', r.princeN === 1 && r.princeIsHero, r);
+    ok('his contingent has its own tag', r.guardN >= 6, r.guardN);
+    await ctx.close();
+  }
+  {
+    /* a rallied company rejoins the battle; commanders never rout */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const u=units.find(x=>x.team===1&&x.type==='swords'&&!x.hero);
+      u.rout=time-1;u.mor=0.5;campMorale();
+      const hero=heroOf('eng');hero.mor=0.01;hero.rout=0;campMorale();
+      return {ralliedHold:u.hold,ralliedRout:u.rout,heroRout:hero.rout||0}})()`);
+    ok('a rallied company is not left holding', r.ralliedHold === false, r);
+    ok('a commander never routs', r.heroRout === 0, r);
+    await ctx.close();
+  }
+  {
+    /* difficulty must change timing and morale, not only health */
+    const seen = [];
+    for (const d of [1, 3, 6]) {
+      const { ctx, p } = await open(browser, '#camp=hyw1eng', { pe_camp_diff_hyw: d + '/10' });
+      seen.push(await p.evaluate(`({d:CAMP.diff,react:+CAMP.D.react.toFixed(2),mor:+CAMP.D.mor.toFixed(2),aiT90:aiT(90)})`));
+      await ctx.close();
+    }
+    ok('difficulty scales the AI attack timing', seen[0].aiT90 > seen[1].aiT90 && seen[1].aiT90 > seen[2].aiT90, seen);
+    ok('difficulty scales morale resilience', seen[0].mor > seen[1].mor && seen[1].mor > seen[2].mor, seen);
+  }
+  {
+    /* The HYW profile must not lean on raw health: its battles are already lopsided, and size +
+       HP + attack all climbing together made five of six variants unwinnable at Hard. */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng', { pe_camp_diff_hyw: '6/10' });
+    const hyw = await p.evaluate(`({hp:+CAMP.D.hp.toFixed(3),atk:+CAMP.D.atk.toFixed(3),
+      size:+CAMP.D.size.toFixed(3),react:+CAMP.D.react.toFixed(3)})`);
+    await ctx.close();
+    ok('the HYW Hard profile barely touches HP and attack',
+      hyw.hp <= 1.1 && hyw.atk <= 1.1, hyw);
+    ok('the HYW Hard profile still scales aggression', hyw.react < 0.9, hyw);
+    /* a defending AI does not get a bigger garrison: more men is pressure, not defence */
+    const atk = await open(browser, '#camp=hyw1eng', { pe_camp_diff_hyw: '6/10' });
+    const a = await atk.p.evaluate('+CAMP.D.size.toFixed(3)');
+    await atk.ctx.close();
+    const def = await open(browser, '#camp=hyw1fra', { pe_camp_diff_hyw: '6/10' });
+    const d = await def.p.evaluate('+CAMP.D.size.toFixed(3)');
+    await def.ctx.close();
+    ok('an attacking AI gets more men than a defending one', a > d && d === 1, { attacker: a, defender: d });
+    /* Scotland keeps the original curve: no soft profile, no role split */
+    /* the Scottish difficulty is capped by the skirmish level the player has unlocked */
+    const scot = await open(browser, '#camp=1sco', { pe_camp_diff: '6/6', pe_level_unlocked: '6' });
+    const s = await scot.p.evaluate(`({hp:+CAMP.D.hp.toFixed(3),size:+CAMP.D.size.toFixed(3)})`);
+    await scot.ctx.close();
+    ok('the Scottish campaign keeps its original difficulty curve', s.hp > 1.1, s);
+  }
+  {
+    /* the withdrawal routes must not overlap the English start */
+    const { ctx, p } = await open(browser, '#camp=hyw2fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const M=CAMP.M;
+      return {n:campCount('eng',...M.exitN),s:campCount('eng',...M.exitS),over:over}})()`);
+    ok('the English do not start inside the withdrawal routes', r.n < 8 && r.s < 8 && !r.over, r);
+    await ctx.close();
+  }
+
+  console.log('\nObjective rows must agree with the battle-end rules');
+  {
+    /* losing your OWN commander is a defeat at once, whatever the army's losses */
+    const { ctx, p } = await open(browser, '#camp=hyw2fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const k=heroOf('fra');k.hp=1;
+      const lossBefore=+campLossPct('fra').toFixed(3);
+      damage(k,9999,1,null);campCheck();
+      return {lossBefore,dead:!!k.dead,over,sub:endSub.textContent}})()`);
+    ok('losing King John II ends the battle even at low losses', r.over === true && r.lossBefore < 0.35, r);
+    await ctx.close();
+  }
+  {
+    /* Crécy as France: the briefing offers "kill King Edward III once his host is shaken" as a
+       real route. It must win, and it must NOT win while the English line is still intact. */
+    const { ctx, p } = await open(browser, '#camp=hyw1fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      /* past the last echelon (570 s) but before nightfall (900 s) */
+      CAMP.t=600;campEchelons();
+      const ed=heroOf('eng');
+      /* a lucky raid on an intact army must not end the battle */
+      ed.hp=1;damage(ed,9999,0,null);
+      const early=CAMP.M.check(CAMP.t);
+      const ed2=heroOf('eng');
+      if(ed2&&!ed2.dead){ed2.hp=1;damage(ed2,9999,0,null)}
+      /* now shake the host: 40% of the English are down, but the army is not broken */
+      /* team 0 is the player (France here), so select the English by nation */
+      const eng=units.filter(u=>u.nat==='eng'&&!u.dead&&u.type!=='vill'&&!u.hero);
+      eng.slice(0,Math.round(eng.length*0.4)).forEach(u=>{u.dead=true});
+      units=units.filter(u=>!u.dead);
+      const loss=+campLossPct('eng').toFixed(3), broken=campBroken('eng');
+      const late=CAMP.M.check(CAMP.t);
+      const row=CAMP.M.status(CAMP.t).find(x=>/kill King Edward III/i.test(x.s));
+      return {early,loss,broken,late,row:row&&{s:row.s,ok:row.ok}}})()`);
+    ok('killing Edward III alone does not win while his host stands', r.early === null, r);
+    ok('a shaken English host plus the King’s death wins Crécy for France',
+      r.loss >= 0.35 && r.broken === false && Array.isArray(r.late) && r.late[0] === true, r);
+    ok('the commander-death objective row agrees with the win', !!r.row && r.row.ok === true, r.row);
+    await ctx.close();
+  }
+  {
+    /* A green objective row must mean the battle is actually won. Drive each case to a REAL win
+       state (every echelon arrived, the enemy host destroyed) and assert the row and check() agree.
+       The earlier version only reached 40% losses, where both the row and check() were false, so
+       it never verified a win at all. */
+    const cases = [
+      ['#camp=hyw1eng', /Break the French army/],
+      ['#camp=hyw2eng', /Repulse the French/],
+      ['#camp=hyw3eng', /Rout the French/],
+      ['#camp=hyw3fra', /surrender or withdraw/],
+    ];
+    for (const [hash, re] of cases) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      const r = await p.evaluate(`(()=>{
+        CAMP.t=2000;campEchelons();
+        const foe=units.filter(u=>u.team===1&&!u.dead&&u.type!=='vill');
+        foe.forEach(u=>{u.dead=true});
+        units=units.filter(u=>!u.dead);
+        const rows=CAMP.M.status(CAMP.t);
+        return {rows:rows.map(r=>({s:r.s,ok:r.ok})),check:CAMP.M.check(CAMP.t),
+          pending:campPending('fra')}})()`);
+      const row = r.rows.find(x => re.test(x.s));
+      const won = Array.isArray(r.check) && r.check[0] === true;
+      ok(`${hash} reaches a real win and its row agrees`, won && !!row && row.ok === true, { row, check: r.check });
+      await ctx.close();
+    }
+  }
+  {
+    /* a commander's death must NOT end the battle while his echelons are still marching */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const alb=heroOf('fra');
+      const pendingBefore=campPending('fra');
+      alb.hp=1;damage(alb,9999,0,null);
+      const early=CAMP.M.check(CAMP.t);
+      CAMP.t=2000;campEchelons();
+      const pendingAfter=campPending('fra');
+      const alb2=heroOf('fra');
+      if(alb2&&!alb2.dead){alb2.hp=1;damage(alb2,9999,0,null)}
+      const late=CAMP.M.check(CAMP.t);
+      return {pendingBefore,pendingAfter,early,late}})()`);
+    ok('a commander death does not end the battle while echelons are pending',
+      r.pendingBefore > 0 && r.early === null, r);
+    ok('once the echelons have arrived, his death does end it',
+      r.pendingAfter === 0 && Array.isArray(r.late) && r.late[0] === true, r);
+    await ctx.close();
+  }
+  {
+    /* echelons: they arrive, add to startN, never spawn on impassable ground, and spawn once */
+    const { ctx, p } = await open(browser, '#camp=hyw1fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const before={n:units.filter(u=>u.team===0&&!u.dead).length,startN:CAMP.startN.fra,pending:campPending('fra')};
+      CAMP.t=2000;campEchelons();
+      const after={n:units.filter(u=>u.team===0&&!u.dead).length,startN:CAMP.startN.fra,pending:campPending('fra')};
+      const bad=units.filter(u=>!u.dead&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)).length;
+      const n2=units.filter(u=>u.team===0&&!u.dead).length;campEchelons();
+      const n3=units.filter(u=>u.team===0&&!u.dead).length;
+      return {before,after,bad,n2,n3}})()`);
+    ok('echelons arrive and add to the starting strength',
+      r.after.n > r.before.n && r.after.startN > r.before.startN && r.after.pending === 0, r);
+    ok('no echelon spawns on impassable ground', r.bad === 0, r.bad);
+    ok('echelons spawn only once', r.n2 === r.n3, r);
+    await ctx.close();
+  }
+  {
+    /* Poitiers as France: the designed win is the CAPTURE, not the attrition grind. Verify the
+       French player can take the Black Prince and that doing so wins the battle. */
+    const { ctx, p } = await open(browser, '#camp=hyw2fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const pr=heroOf('eng');
+      pr.x=20;pr.y=20;pr.path=null;pr.order={type:'idle'};
+      for(const u of units)if(u!==pr&&u.team===pr.team&&dist2(u.x,u.y,20,20)<36){u.x+=10;u.y+=10}
+      const mine=units.filter(u=>u.team===0&&!u.dead&&u.type!=='vill').slice(0,3);
+      mine.forEach((u,i)=>{u.x=20+0.6*(i-1);u.y=20.4;u.path=null;u.order={type:'idle'}});
+      pr.hp=pr.maxhp*0.4;
+      const can=campCapture(pr);
+      campDoCapture(pr);
+      campCheck();
+      return {can,captured:!!pr.captured,dead:!!pr.dead,over,title:endTitle.textContent}})()`);
+    ok('France can capture the Black Prince at Poitiers', r.can === true && r.captured === true && !r.dead, r);
+    ok('capturing the Black Prince wins Poitiers for France', r.over === true && r.title === 'Victory', r);
+    await ctx.close();
+  }
+  {
+    /* the nightfall row must follow the actual outcome, not just the clock: green on a nightfall
+       win, and NOT green when an earlier defeat condition is the one that fires */
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng']) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      const win = await p.evaluate(`(()=>{CAMP.t=holdFor(900);
+        const row=CAMP.M.status(CAMP.t).find(x=>/nightfall/i.test(x.s));
+        return {ok:row&&row.ok,check:CAMP.M.check(CAMP.t)}})()`);
+      ok(`${hash} nightfall row is green on a nightfall win`, win.ok === true && win.check[0] === true, win);
+      const lose = await p.evaluate(`(()=>{
+        const eng=units.filter(u=>u.team===0&&!u.dead&&u.type!=='vill'&&!u.hero);
+        eng.slice(0,Math.round(eng.length*0.9)).forEach(u=>{u.dead=true});
+        units=units.filter(u=>!u.dead);
+        for(const u of units)if(u.team===0&&!u.hero)u.mor=0.05;
+        const row=CAMP.M.status(CAMP.t).find(x=>/nightfall/i.test(x.s));
+        return {ok:row&&row.ok,check:CAMP.M.check(CAMP.t)}})()`);
+      ok(`${hash} nightfall row is NOT green when the army is broken`, lose.ok === false, lose);
+      await ctx.close();
+    }
+  }
+  {
+    /* the Crécy ridge trigger must match what the briefing promises */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    const r = await p.evaluate(`({brief:CAMP.M.eng.obj[0],need:CAMP.M.zones.ridge.need,
+      zone:CAMP.M.ridge})`);
+    ok('the Crécy briefing states the real ridge trigger',
+      /12 soldiers/.test(r.brief) && /30 seconds/.test(r.brief) && r.need === 12, r);
+    await ctx.close();
+  }
+  {
+    /* heroDead must be a real boolean, not undefined, or rows render with no state */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`({alive:heroDead('eng'),aliveType:typeof heroDead('eng'),
+      foeAlive:heroDead('fra'),foeType:typeof heroDead('fra')})`);
+    ok('heroDead returns a boolean for a living commander', r.alive === false && r.aliveType === 'boolean', r);
+    ok('heroDead returns a boolean for the enemy commander', r.foeAlive === false && r.foeType === 'boolean', r);
+    await ctx.close();
+  }
+
+  console.log('\nPhase ordering and scripted orders');
+  {
+    /* The missions do not call their phases in numeric order, and the old guard dropped any
+       block whose number was lower than one that had already fired. Each phase must fire once,
+       and its scripted order must actually reach the units. */
+    /* France must be the AI (team 1) for its scripted orders to run */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      CAMP.t=600;CAMP.M.tick(600);
+      const tgt=P(-12,40),a=tagged('frN');
+      const ordered=a.filter(u=>u.order.type==='amove'&&Math.hypot(u.order.x-tgt[0],u.order.y-tgt[1])<3).length;
+      return {ph4:!!CAMP.done.ph4,phase:CAMP.phase,ordered,n:a.length}})()`);
+    ok('Crécy phase 4 fires at 600 s', r.ph4 === true && r.phase >= 4, r);
+    ok('the men-at-arms get their scripted attack order', r.ordered > 0, r);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      /* the centre arrives as an echelon at 240 s, so it must be on the field first */
+      CAMP.t=420;campEchelons();CAMP.M.tick(420);
+      const t1=P(-4,38),t2=P(-4,62),a=tagged('center');
+      const ordered=a.filter(u=>u.order.type==='amove'&&
+        (Math.hypot(u.order.x-t1[0],u.order.y-t1[1])<3||Math.hypot(u.order.x-t2[0],u.order.y-t2[1])<3)).length;
+      return {ph4:!!CAMP.done.ph4,ordered,n:a.length}})()`);
+    ok('Agincourt phase 4 fires at 420 s', r.ph4 === true, r);
+    ok('the centre is ordered into the mud', r.ordered > 0, r);
+    await ctx.close();
+  }
+  {
+    /* a phase must not re-fire: the waves would spawn forever */
+    const { ctx, p } = await open(browser, '#camp=hyw1fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{const a=campPhase(1,'x'),b=campPhase(1,'x');
+      return {first:a,second:b}})()`);
+    ok('a phase fires exactly once', r.first === true && r.second === false, r);
+    await ctx.close();
+  }
+  {
+    /* Poitiers: a rout is a legitimate win, so the capture row must not stay red on one */
+    const { ctx, p } = await open(browser, '#camp=hyw2eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      CAMP.t=600;campEchelons();
+      const fra=units.filter(u=>u.nat==='fra'&&!u.dead&&u.type!=='vill'&&!u.hero);
+      fra.slice(0,Math.round(fra.length*0.85)).forEach(u=>{u.dead=true});
+      units=units.filter(u=>!u.dead);
+      const check=CAMP.M.check(CAMP.t);
+      const row=CAMP.M.status(CAMP.t).find(x=>/King John II/i.test(x.s));
+      return {check,row:row&&{s:row.s,ok:row.ok},broken:campBroken('fra')}})()`);
+    ok('a rout win turns the Poitiers capture row green',
+      Array.isArray(r.check) && r.check[0] === true && r.broken === true && r.row.ok === true, r);
+    await ctx.close();
+  }
+  {
+    /* Defeat checks take priority over win checks, so a terminal row must not go green on the
+       same frame the player's own army breaks. This is the case the previous pass missed. */
+    const { ctx, p } = await open(browser, '#camp=hyw2eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      CAMP.t=600;campEchelons();
+      const king=heroOf('fra'),prince=heroOf('eng');
+      /* the King is capturable, but the English army is destroyed in the same instant */
+      const eng=soldiersOf('eng'),keep=[prince,...eng.filter(u=>!u.hero).slice(0,4)];
+      for(const u of eng)if(!keep.includes(u))u.dead=true;
+      units=units.filter(u=>!u.dead);
+      const attackers=keep.filter(u=>!u.hero).slice(0,3);
+      king.hp=king.maxhp*0.4;
+      attackers.forEach((u,i)=>{u.x=king.x+(i-1)*0.5;u.y=king.y+0.4});
+      for(const u of soldiersOf('fra'))u.mor=0.1;
+      const capturable=campCapture(king);
+      if(capturable)campDoCapture(king);
+      const check=CAMP.M.check(CAMP.t);
+      const rows=CAMP.M.status(CAMP.t);
+      return {capturable,check,green:rows.filter(x=>x.ok).map(x=>x.s)}})()`);
+    ok('a capturable King does not turn a row green when the army breaks',
+      r.capturable === true && Array.isArray(r.check) && r.check[0] === false && r.green.length === 0, r);
+    await ctx.close();
+  }
+  {
+    /* the same rule for the other two missions' terminal rows */
+    for (const [hash, re] of [['#camp=hyw1eng', /Break the French army/], ['#camp=hyw3eng', /Rout the French/]]) {
+      /* a win: every echelon has arrived and the enemy host is gone */
+      {
+        const { ctx, p } = await open(browser, hash);
+        await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+        const r = await p.evaluate(`(()=>{
+          CAMP.t=2000;campEchelons();
+          const foe=units.filter(u=>u.team===1&&!u.dead&&u.type!=='vill');
+          foe.forEach(u=>{u.dead=true});
+          units=units.filter(u=>!u.dead);
+          const won=CAMP.M.check(CAMP.t);
+          const row=CAMP.M.status(CAMP.t).find(x=>${re}.test(x.s));
+          return {won,row:row&&row.ok}})()`);
+        ok(`${hash} terminal row is green on a win`, Array.isArray(r.won) && r.won[0] === true && r.row === true, r);
+        await ctx.close();
+      }
+      /* a defeat: the player's own army breaks while the enemy is still on the field */
+      {
+        const { ctx, p } = await open(browser, hash);
+        await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+        const r = await p.evaluate(`(()=>{
+          CAMP.t=2000;campEchelons();
+          const mine=soldiersOf('eng').filter(u=>!u.hero);
+          mine.slice(0,Math.round(mine.length*0.9)).forEach(u=>{u.dead=true});
+          units=units.filter(u=>!u.dead);
+          const lost=CAMP.M.check(CAMP.t);
+          const row=CAMP.M.status(CAMP.t).find(x=>${re}.test(x.s));
+          return {lost,row:row&&row.ok}})()`);
+        ok(`${hash} terminal row is NOT green on a defeat`, Array.isArray(r.lost) && r.lost[0] === false && r.row === false, r);
+        await ctx.close();
+      }
+    }
+  }
+  {
+    /* Crécy as England was the only English side without the campBroken defeat rule, so an army
+       cut down to a fifth of its men could keep "fighting" while its morale had not ticked down.
+       Keep the King and the Prince alive and destroy the army: it must be a defeat. */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      CAMP.t=600;campEchelons();
+      const keep=[heroOf('eng'),tagged('prince')[0]].filter(Boolean);
+      const mine=soldiersOf('eng').filter(u=>!keep.includes(u));
+      mine.slice(0,Math.round(mine.length*0.95)).forEach(u=>{u.dead=true});
+      units=units.filter(u=>!u.dead);
+      const check=CAMP.M.check(CAMP.t);
+      const row=CAMP.M.status(CAMP.t).find(x=>/Break the French army/.test(x.s));
+      return {left:soldiersOf('eng').length,heroAlive:!heroDead('eng'),princeAlive:!!(tagged('prince')[0]),
+        broken:campBroken('eng'),check,row:row&&row.ok}})()`);
+    ok('a destroyed English army is a defeat at Crécy even with both commanders alive',
+      r.heroAlive === true && r.princeAlive === true && r.broken === true &&
+      Array.isArray(r.check) && r.check[0] === false && r.row === false, r);
+    await ctx.close();
+  }
+  {
+    /* the longer held-archer sight is a HYW behaviour; Scotland keeps the range it was tuned with */
+    /* Falkirk: the player is England, so the held Scottish archers are the AI's */
+    const scot = await open(browser, '#camp=2eng');
+    await scot.p.evaluate('PE_CAMP.begin()'); await scot.p.waitForTimeout(200);
+    const s = await scot.p.evaluate(`(()=>{const a=units.filter(u=>u.team===1&&u.type==='archer'&&u.hold);
+      return {n:a.length,acq:a[0]&&a[0].acq,holdAcq:!!(CAMP.M&&CAMP.M.holdAcq)}})()`);
+    ok('the Scottish campaign keeps the flat 5.8 acquisition range',
+      s.n > 0 && s.acq === 5.8 && s.holdAcq === false, s);
+    await scot.ctx.close();
+    const hyw = await open(browser, '#camp=hyw1eng');
+    await hyw.p.evaluate('PE_CAMP.begin()'); await hyw.p.waitForTimeout(200);
+    const h = await hyw.p.evaluate(`(()=>{const a=units.filter(u=>u.team===1&&u.type==='archer'&&u.hold);
+      return {n:a.length,acq:a[0]&&a[0].acq,holdAcq:!!CAMP.M.holdAcq}})()`);
+    ok('the HYW missions opt in to the longer held-archer range',
+      h.holdAcq === true && h.n > 0 && h.acq > 5.8, h);
+    await hyw.ctx.close();
+  }
+  {
+    /* portrait: the coach caption used to collapse to 32 px and swallow map taps */
+    /* 390x844 is the common phone; 320x568 is the smallest one still supported, where the
+       objective list is tall enough to reach the caption if it is not capped */
+    for (const [w, h] of [[390, 844], [320, 568]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+      const p = await ctx.newPage();
+      await p.addInitScript(STUB);
+      await p.goto(URL + '#camp=hyw1eng');
+      await p.waitForTimeout(1200);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+      const r = await p.evaluate(`(()=>{const b=hintCap.getBoundingClientRect(),o=objBox.getBoundingClientRect();
+        return {w:Math.round(b.width),h:Math.round(b.height),shown:getComputedStyle(hint).display!=='none',
+          capTop:Math.round(b.top),objBottom:Math.round(o.bottom),overlap:b.top<o.bottom}})()`);
+      ok(`the coach caption is readable at ${w}x${h}`, r.shown && r.w > 200, r);
+      ok(`the coach caption clears the objectives at ${w}x${h}`, r.overlap === false, r);
+      await ctx.close();
+    }
+  }
+
+  console.log('\nRegressions');
+  for (const [m, s] of [[1, 'sco'], [2, 'eng'], [3, 'sco']]) {
+    const { ctx, p, errs } = await open(browser, `#camp=${m}${s}`);
+    const b = await p.evaluate("({name:bfName.textContent,opt:getComputedStyle(bfOptWrap).display})");
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    await p.evaluate('try{hintEnd()}catch(e){}');
+    const r = await p.evaluate(`(()=>{for(let k=0;k<600&&!over;k++){time+=0.05;update(0.05)}
+      return {t:CAMP.t,mine:units.filter(u=>u.team===0&&!u.dead).length,theirs:units.filter(u=>u.team===1&&!u.dead).length}})()`);
+    ok(`Scottish M${m}${s} still runs`, b.name.length > 2 && r.mine > 0 && errs.length === 0, { b, r, errs: errs.slice(0, 2) });
+    ok(`Scottish M${m}${s} has no optional block`, b.opt === 'none', b.opt);
+    await ctx.close();
+  }
+  {
+    const { ctx, p, errs } = await open(browser, '');
+    await p.evaluate("window.dispatchEvent(new Event('oe-intro-done'))");
+    await p.tap('#startBtn'); await p.waitForTimeout(1200);
+    const r = await p.evaluate("({started,CAMP,units:units.length,bld:buildings.length,level})");
+    ok('skirmish still starts', r.started === true && r.CAMP === null && r.units > 0 && r.bld > 0, r);
+    ok('skirmish has no page errors', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: EXE });
+  try { await run(browser); } finally { await browser.close(); }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (fail) process.exitCode = 1;
+})();

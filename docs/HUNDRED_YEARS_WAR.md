@@ -1,0 +1,266 @@
+# The Hundred Years' War campaign
+
+Three historical battles, each playable as England or France: **Crécy** (26 August 1346),
+**Poitiers** (19 September 1356) and **Agincourt** (25 October 1415). They are independent
+recreations in chronological order; a French victory at Crécy or Poitiers, or an English defeat at
+Agincourt, is a counterfactual outcome for that battle only and does not rewrite the background of
+the later ones.
+
+## Where it lives
+
+| File | What it holds |
+| --- | --- |
+| `ios/WebGame/campaign_hyw.js` | The three mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
+| `ios/WebGame/index.html` | The shared campaign controller (`campSetup`, `campTick`, `campCheck`, `campEnd`), the campaign menu, briefing and debriefing, and the mechanics below. |
+| `art/source/campaign/sim_hyw.cjs` | Headless balance harness: runs each mission and side in Chromium, stepping `update()` directly. |
+| `art/source/campaign/test_hyw.cjs` | Acceptance checks (126 assertions): all six variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
+
+Run them with:
+
+```sh
+node art/source/campaign/test_hyw.cjs
+node art/source/campaign/sim_hyw.cjs 1eng 1fra 2eng 2fra 3eng 3fra
+```
+
+Both need Playwright and the Chromium build in `~/Library/Caches/ms-playwright`; the scripts default
+to the copy in `~/repos/qwen-code/node_modules/playwright` and can be pointed elsewhere with `PW=`
+and `CHROME=`.
+
+## Architecture
+
+The campaign is data-driven. A mission is an object with:
+
+- `name`, `date`, `place`, `winner`, `hist`, `after` — the historical metadata and the two epilogues.
+- `eng` / `fra` — `goal`, `brief` (paragraphs), `obj` (primary objectives), `opt` (optional objectives).
+- `build()` — terrain, scenery, both orders of battle, commander markers, zones.
+- `tick(t)` — the phase script and the enemy AI, called once a second.
+- `check(t)` — victory and defeat, returning `[win, reason]` or `null`.
+- `status(t)` — the live objective rows.
+- `optional(t)` — the optional objectives, evaluated at the debriefing.
+- `ground(x,y,u)` — terrain effects for a unit's position.
+- `tune()` — per-mission unit adjustments after the armies exist.
+- `hints` — the coach marks shown when the battle opens.
+
+The controller is shared with the Scottish campaign. `CAMP.camp` selects the mission table
+(`MISS` for `scot`, `HYW_MISS` for `hyw`), `CAMP_NAT` its two nations, and `CAMP_KEY` its per-side
+progress keys. Team 0 is always the player; `CAMP.team` maps the nations onto teams.
+
+Progress: `pe_camp_hyw_eng` and `pe_camp_hyw_fra` hold the highest unlocked mission (4 = all won),
+independent of each other and of the Scottish campaign's `pe_camp_sco` / `pe_camp_eng`. Difficulty
+is `pe_camp_diff_hyw` (1–10, default 3 = Normal); the briefing offers Easy (1), Normal (3) and Hard (6).
+
+## Mechanics
+
+All of these are opt-in per mission, so the Scottish campaign keeps its previous behaviour.
+
+- **Morale** (`M.morale`). A unit's morale falls when friends die nearby and when it is hurt, and
+  recovers when it is out of contact near its commander. Below 0.15 it routs for five seconds and
+  runs for its rear. An army is *broken* when it has lost 80% of its men, or when its average morale
+  is under 0.35 with half its men gone; that ends most battles before the last soldier falls.
+  Recovery is capped by the army's losses, so a beaten army cannot talk itself back into the fight.
+- **Fatigue** (`M.fatigue`). Marching and fighting build fatigue (faster in mud); standing out of
+  contact restores it. It costs up to 25% of a blow and 15% of speed. Shown in the unit panel.
+- **Ammunition** (`M.ammo`). Archers carry a fixed number of arrows. Empty, they hold their ground
+  and cannot shoot; they refill by standing at the baggage train. Shown in the unit panel.
+- **Mud** (terrain 6). Heavy foot (men-at-arms, pikes, knights, rams) move at 55%, light foot at 72%.
+  A dense formation in mud is slower still (`u.cong`). Mud does no damage.
+- **Stakes** (`M.stakes`). A limited number of palisade fields, planted in front of the selected
+  archers with the **Stakes** button. They use the existing Archer Stakes: horsemen riding through
+  are hurt and lose their charge.
+- **Capture** (`M.capture`). A commander flagged `capture` is taken, not killed, when three enemy
+  soldiers are within 3 tiles, he is below half strength, and his contingent has lost the will to
+  fight — either his own guard is down to one man, or his army's morale has broken. The check runs
+  inside `damage()` before a lethal blow, so a capture can never lose a race with the death that
+  same frame. A captured commander is not a corpse: he cannot be killed or targeted, and he counts
+  as lost for his own side's objectives.
+  - The earlier rules were unreachable. "At most one friend within 3 tiles" can never be met by a
+    commander standing in a formed line, and "outnumber his guard" fails the same way: a tight
+    formation always has a dozen friends inside 3 tiles. The morale/guard clause is the brief's
+    "reduce its ability or willingness to fight", and it matches what happened — John II was taken
+    after his army broke, not by a raid on an intact household.
+- **Terrain effects** (`M.ground`). Returns `{rng, taken, dmg, spd}` for a position: extra range,
+  reduced damage taken, extra damage dealt by shooters, or a speed multiplier. Crécy's ridge gives
+  +1.75 range, 40% less damage taken and +28% bow damage; Agincourt's firm ground gives +1.5 range,
+  30% less damage and +20% bow damage, while the mud disorders the men in it.
+- **Armour** (`u.armor`). Men-at-arms and knights in plate take 30% less from arrows, which is what
+  lets them close through a longbow storm.
+
+## The three battles
+
+### Crécy, 1346 — the defensive position
+
+A ridge on the English left, open fields below, woods and hedgerows channelling three approaches,
+and the windmill as the English command post. The English line stands in front of its archers; the
+ridge gives the bows range, cover and height. The French attack in waves — Genoese crossbowmen first,
+then the northern battle, the southern, the centre, the royal reserve and a final contingent — and
+regroup for another assault if they are not broken. The Genoese have a longer reload (wet strings,
+and the longbow's volume of fire).
+
+- **England**: hold the ridge, protect the Prince of Wales, break the French army or hold until
+  nightfall. Optional: keep 60% of the archers, keep the French out of the windmill, hold the centre.
+- **France**: neutralize the longbowmen, break the line, take and hold the windmill, protect Philip VI.
+  Optional: preserve the royal banner, keep half the reserve, keep losses under 45%.
+
+### Poitiers, 1356 — the trap and the counterattack
+
+An English hill behind hedgerows and vineyards, three approach lanes, and a concealed corridor
+through the woods north of the field. Both commanders are capturable: John II and the Black Prince.
+
+- **England**: survive the first assaults, repulse the French, capture John II, protect the Prince.
+  Optional: keep the Prince alive, execute the reserve maneuver, capture the King before the French
+  army is routed.
+- **France**: contain the Anglo-Gascon army, block its withdrawal routes, capture the Black Prince or
+  break the army, protect the King. Optional: keep the King above half strength, preserve half the
+  royal household, win with under 40% losses.
+
+### Agincourt, 1415 — against overwhelming odds
+
+A narrow field between woods, ploughed mud in the centre, firm ground for the English, stakes already
+planted, and a baggage train behind the line. The French must cross the mud under fire; the English
+have limited arrows and accumulate fatigue.
+
+- **England**: protect Henry V, hold the position, rout the French, protect the baggage. Optional:
+  keep Henry above 60%, preserve a majority of the archers, keep the French out of the baggage,
+  finish with arrows remaining.
+- **France**: break the position, disrupt the archers, force Henry V to surrender or withdraw, protect
+  d'Albret. Optional: preserve half the knights, keep losses under 45%, win before 10:00, protect the
+  Constable's standard.
+
+## AI behaviours
+
+Reusable rules in `index.html`, called from each mission's `tick`:
+
+- `campHold` / `campRelease` — hold a line (short leash, short sight) or release it.
+- `campOrder` / `campRoute` — attack-move a body, or march it through waypoints.
+- `campDrive(nat, target, every, radius)` — idle companies advance on a target; the radius keeps the
+  rear from trickling in before its phase.
+- `campRegroup(nat, point)` — pull idle companies back to a rally point.
+- `campProtect(nat, who, radius)` — keep idle companies near a commander.
+- `campNearestFoe(nat, from)` — the nearest enemy to a point, for sector selection.
+- `campPhase(n, msg)` — fire a phase exactly once. `CAMP.phase` stays monotonic for display, but
+  the guard is a per-phase key, not "n must exceed the current phase": the missions do not call
+  their phases in numeric order (Crécy's main assault is phase 4 at 600 s, after phase 2 at 330 s),
+  and the old rule silently dropped the scripted order.
+- `campZoneHold(key, nat, zone, need, secs)` — hold a zone with N soldiers for a time.
+- `campBroken(nat)` — the rout rule.
+
+Mission-specific behaviour: the French attack in waves and regroup at Crécy; the English line holds
+the ridge and its reserve goes to the thinnest sector; at Poitiers the English reserve rides the
+wood route at the King; at Agincourt the French choose the weaker flank and avoid feeding the whole
+host into one muddy column.
+
+## Balance
+
+Tuned on the headless harness at Normal. The harness's "player" is crude (it holds, shifts archers
+and commits its reserve), so treat its numbers as a floor, not a verdict:
+
+Seeded run (`--seed=20261020`, the default), Normal difficulty:
+
+| Mission | England (defends) | France (attacks) |
+| --- | --- | --- |
+| Crécy | win, 9:56 | win, 11:03 |
+| Poitiers | win, 10:17 | win, 10:41 |
+| Agincourt | win, 11:00 | win, 11:08 |
+
+All six variants win. Five land inside the 10–20 minute target; Crécy as England finishes at 9:56,
+four seconds under the floor, which is inside the noise of a single seeded run. The capture route
+at Poitiers is a second way for France to win, not the only one.
+
+The harness seeds `Math.random()`, so a run is reproducible. Without a seed the same mission can
+go either way — the battles are close, and that variance is real.
+
+**Staged echelons are the mechanism.** Each mission's attacker arrives in echelons over time
+(`M.echelons`, driven by `campEchelons`), which is also how the French actually fought all three
+battles. This is what stops an attacker from throwing its whole host in at t=0 and ending the
+battle in two minutes. Echelon *size* scales with difficulty; their *arrival times* do not
+(`aiEch`). Compressing the schedule as well collapsed the gap between waves — on Hard the
+Poitiers royal battle landed on top of the first assault and broke the English line at 4:12,
+before the player could answer either.
+
+Two consequences worth knowing:
+
+- **An army with echelons still marching is not "broken"** (`campPending`). Otherwise an early
+  repulse of the vanguard would end the battle before the main body arrived.
+- **`CAMP.startN` counts only what has taken the field**, and each arrival adds to it. Counting
+  unarrived echelons up front made an early repulse look like 70% casualties.
+
+The harness's "player" is crude. England defends: it repositions archers, commits its reserve and
+pulls its commander back, but never charges. France waits for its echelons and then attack-moves
+everything. Neither is a good player, so treat these numbers as a floor, not a verdict.
+
+The harness pauses the page's animation loop and drives `update()` itself, so a seeded run is
+single-clocked. It also reseeds `Math.random()` before the map is built and at the top of every
+chunk: the render loop keeps drawing while the world is paused, and its particles were consuming
+random numbers, so a full six-mission run and a single-mission run used to disagree. With the
+reseed, two full runs are byte-identical (`cmp` on the whole log). The per-chunk update-time
+measurement is no longer printed in the battle log, because it measures the machine rather than
+the battle and was the only thing that differed between runs.
+
+## Difficulty
+
+Difficulty is `pe_camp_diff_hyw` (1–10; the briefing offers Easy 1, Normal 3, Hard 6). It changes:
+
+- **AI order of battle** (`campDiffK.size`) — but only when the AI is the *attacker*. More men is
+  pressure in an attack and a wall in a defence, and scaling a defending AI's garrison made the
+  three "player attacks" variants unwinnable at Hard.
+- **When the AI attacks** — every scripted phase threshold runs through `aiT()`, so the French
+  commit at 101 s on Easy, 90 s on Normal and 74 s on Hard (Crécy's first assault).
+- **Morale resilience** (`CAMP.D.mor`): the AI's men break sooner on Hard and hold longer on Easy.
+- **The player's clocks**: `deadline()` shortens the player's *defeat* timers on Hard, while
+  `holdFor()` lengthens the player's *survive-until* timers. (These were the same function before
+  2026-10-20, which made "hold until nightfall" easier on Hard.)
+
+The HYW missions use a **soft** difficulty profile (`campDiffK(d, soft, aiDefends)`): unit HP and
+attack barely move (×1.06 at Hard instead of ×1.20 and ×1.15). The brief asks for difficulty
+through reinforcement availability, positioning, aggression and morale rather than raw health, and
+the three multipliers compounding to about ×1.8 was what made Hard unwinnable. The Scottish
+campaign keeps the original curve unchanged.
+
+Measured on the harness (crude bot, so a floor rather than a verdict):
+
+| Difficulty | Wins |
+| --- | --- |
+| Easy (1) | 6 / 6, comfortable (12–33 casualties) |
+| Normal (3) | 6 / 6, 9:56–11:08 |
+| Hard (6) | 3 / 6 |
+
+The three Hard losses are the bot's, not the missions': at Crécy as England it leaves the Prince of
+Wales undefended and he is killed by a French remnant while the English are winning; at Poitiers as
+England it never executes the reserve manoeuvre; and at Agincourt as France it attacks a prepared
+position frontally, which is the historical mistake the mission is built to punish. All three are
+objectives a human player can meet, but **Hard has not been beaten by a human** — see the
+limitations below.
+
+## Known limitations
+
+- **No new art.** England's archers use the game's Longbowman set (`longbow`) and France's use its
+  Crossbowman set (`crossbow`), so the two missile arms are visually distinct. The Genoese at Crécy
+  are those crossbowmen with a longer reload. The windmill, vineyards and baggage train reuse the
+  mill, farm and house sprites as scenery. Mounted troops use the existing knight and hobelar sets.
+- **No springalds.** The springald is a Siege Workshop engine in this game (a piercing bolt, ×0.2
+  against buildings), and springalds were defensive/siege engines, not a field army's missile
+  troops. The French missile arm at all three battles was crossbowmen, which is what the missions
+  field. A future siege scenario is the right place for the springald.
+- **No elevation mesh.** The ridge and the firm ground are terrain zones with range, damage and
+  speed effects, not a height map.
+- **No narration.** The Scottish campaign's voice banks are per-mission recordings; the Hundred
+  Years' War missions ship without them, and the briefing hides the narration button.
+- **No mid-battle save.** Progress (unlocked missions) persists; a battle in progress does not.
+- **Objectives are a mix of victory, defeat and phase conditions.** The briefing lists them together.
+  Every primary objective is now evaluated by something (a win, a loss, or a gate on a win), and
+  every objective row reads the same rule the battle ends on, but the UI does not say which kind
+  each one is.
+- **Balance is tuned against a crude bot, not a human.** The harness England repositions archers and
+  commits its reserve but never charges; the harness France waits for its echelons and attack-moves
+  everything. Neither is a good player. The numbers above are a floor, and human playtesting is
+  still the missing step.
+- **Hard is unproven.** The bot wins 3 of 6 on Hard, and its three losses are all failures of
+  doctrine rather than of the mission, but no human has beaten Hard. Treat it as "very hard,
+  believed winnable" rather than "verified winnable".
+- **No real device testing.** Layout was checked in headless Chromium at 844×390, 390×844 and
+  320×568. Nothing has run on a physical iPhone, so touch feel, frame pacing and safe-area insets
+  on a real device are unverified.
+- **The battles are close.** With the RNG unseeded, the same mission can go either way. That is
+  real variance, not a measurement error, but it means a single run proves little.
+- **Pre-existing test failure.** `ctest`'s `zeroad_art_sources` fails on `manifest_archer.js` because
+  the manifest now starts with a comment; that predates this work and is unrelated to it.
