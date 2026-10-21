@@ -15,26 +15,24 @@ sys.path.insert(0, str(Path.home() / "voice"))
 import make_vo_revenge as R
 
 R.LINES = {
-    "l0": "A hundred and sixteen years of war... and it all began with a crown.",
-    "l1": "Edward the Third of England was the grandson of a French king. He wanted the French crown.",
-    "l2": "Cressy, thirteen forty-six. Three English arrows for every crossbow bolt.",
-    "l3": "Charge after charge, the French cavalry fell under the arrows.",
-    "l4": "Agincourt, fourteen fifteen. It rained all night. The field was pure mud.",
-    "l5": "The archers drove sharpened stakes into the ground... and the French knights crashed into them.",
-    "l6": "France seemed lost... until a peasant girl of about seventeen appeared.",
-    "l7": "Joan of Arc. In nine days, she lifted the siege of Orleans.",
-    "l8": "Then France modernised: a standing army, paid all year round. Its heavy cavalry: the Zhahn darms.",
-    "l9": "And the Bureau brothers' artillery.",
-    "l10": "For-meen-yee, fourteen fifty. The guns drew the archers out... and the cavalry rode them down.",
-    "l11": "Castillon, fourteen fifty-three. The war was over. In France, England kept only Calais.",
-    "l12": "The Hundred Years' War campaign is playable now, on either side. Which side do you fight for?",
+    "l0": "A hundred and sixteen years of war... over a crown.",
+    "l1": "Edward the Third of England, grandson of a French king, claimed France.",
+    "l2": "Cressy, thirteen forty-six. Three arrows for every crossbow bolt.",
+    "l3": "Charge after charge, the French cavalry fell.",
+    "l4": "Agincourt, fourteen fifteen. Pure mud.",
+    "l5": "And the knights crashed into the archers' stakes.",
+    "l6": "France seemed lost... until Joan of Arc.",
+    "l7": "At about seventeen, she lifted the siege of Orleans in nine days.",
+    "l8": "Then France modernised: a standing army, and its Zhahn darms.",
+    "l9": "And the Bureau brothers' guns.",
+    "l10": "For-meen-yee, fourteen fifty. Castillon, fourteen fifty-three.",
+    "l11": "In France, England kept only Calais.",
+    "l12": "The Hundred Years' War campaign is playable now.",
 }
 R.SLOW = {}
 R.FINISH = {k: 0.0 for k in R.LINES}
-R.FINISH.update({"l0": 0.40, "l1": 0.30, "l2": 0.30, "l4": 0.30, "l5": 0.30, "l6": 0.30, "l7": 0.25, "l8": 0.30, "l10": 0.30,
-                 "l11": 0.30, "l12": 0.30})
-R.GAP_AT = {"l0": 7 / 15, "l1": 12 / 17, "l2": 3 / 11, "l4": 3 / 13, "l5": 8 / 15, "l6": 3 / 12, "l7": 3 / 11, "l8": 10 / 16,
-            "l10": 9 / 16, "l11": 4 / 14, "l12": 10 / 17}
+R.FINISH.update({"l0": 0.40, "l2": 0.30, "l4": 0.30, "l6": 0.35, "l8": 0.30, "l10": 0.35})
+R.GAP_AT = {"l0": 7 / 10, "l2": 4 / 10, "l4": 3 / 5, "l6": 3 / 7, "l8": 5 / 10, "l10": 4 / 7}
 R.TEMPO = 0.97
 
 if __name__ == "__main__":

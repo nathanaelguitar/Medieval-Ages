@@ -17,18 +17,18 @@ from pathlib import Path
 HOME = Path.home()
 # id: the line as written (what a transcript should read; numbers as words). The TTS text is derived by tts().
 LINES_ES = {
-    "l0": "Ganó su última batalla... después de muerto. O eso cuenta la leyenda.",
-    "l1": "Rodrigo Díaz de Vivar. Un caballero castellano, nacido hacia el año mil cuarenta y tres.",
-    "l2": "Peleando para el rey Sancho Segundo, se ganó un nombre: el Campeador.",
-    "l3": "Pero el nuevo rey, Alfonso Sexto, lo desterró en mil ochenta y uno.",
-    "l4": "Sin rey y sin tierra, se volvió soldado de fortuna... y sirvió al rey moro de Zaragoza, incluso contra cristianos.",
-    "l5": "Con los años lo llamarían el Cid: del árabe, señor.",
-    "l6": "En mil noventa y cuatro, tras casi dos años de sitio, tomó Valencia... y la gobernó como suya.",
-    "l7": "Murió allí, en mil noventa y nueve.",
-    "l8": "Y aquí empieza la leyenda: Jimena lo armó, lo amarró a su caballo, Babieca... y lo mandó al frente.",
-    "l9": "Al verlo, los sitiadores salieron corriendo.",
-    "l10": "Eso cuenta la leyenda. Lo cierto es que Valencia cayó tres años después.",
-    "l11": "En nuestro juego, usted arma su propio reino. ¿Hasta dónde llegaría?",
+    "l0": "Ganó su última batalla... después de muerto. Eso dice la leyenda.",
+    "l1": "Rodrigo Díaz de Vivar, caballero castellano, nacido hacia mil cuarenta y tres.",
+    "l2": "Peleando para el rey Sancho Segundo, se ganó el nombre de Campeador.",
+    "l3": "Pero Alfonso Sexto lo desterró en mil ochenta y uno.",
+    "l4": "Sin rey y sin tierra, sirvió al rey moro de Zaragoza... incluso contra cristianos.",
+    "l5": "Lo llamarían el Cid: del árabe, señor.",
+    "l6": "En mil noventa y cuatro tomó Valencia... y la gobernó como suya.",
+    "l7": "Murió allí en mil noventa y nueve.",
+    "l8": "Cuenta la leyenda que Jimena lo amarró a Babieca... y lo mandó al frente.",
+    "l9": "Y los sitiadores salieron corriendo.",
+    "l10": "Lo cierto: Valencia cayó tres años después.",
+    "l11": "En nuestro juego, usted arma su propio reino.",
 }
 NAMES = [("Vivar", "Bivár")]
 DIGITS = [("mil cuarenta y tres", "1043"), ("mil ochenta y uno", "1081"), ("mil noventa y cuatro", "1094"),
@@ -50,10 +50,10 @@ def gloss(text):
 LINES = {k: (tts(v), gloss(v)) for k, v in LINES_ES.items()}
 REFS = os.environ.get("ES_REFS", "grave").split(",")
 GRID = [(0.6, 0.3, 0.7), (0.5, 0.3, 0.7)]
-FINISH = {"l0": 0.35, "l1": 0.3, "l2": 0.3, "l4": 0.35, "l5": 0.3, "l6": 0.35, "l8": 0.3, "l10": 0.35, "l11": 0.3}
-GAP_AT = {"l0": 5 / 12, "l1": 4 / 15, "l2": 7 / 12, "l4": 10 / 20, "l5": 7 / 10, "l6": 10 / 17, "l8": 4 / 19, "l10": 3 / 12, "l11": 8 / 12}
+FINISH = {"l0": 0.35, "l1": 0.25, "l2": 0.25, "l4": 0.35, "l5": 0.3, "l6": 0.35, "l8": 0.35, "l10": 0.3}
+GAP_AT = {"l0": 6 / 11, "l1": 5 / 12, "l2": 8 / 13, "l4": 9 / 13, "l5": 4 / 7, "l6": 6 / 12, "l8": 9 / 13, "l10": 2 / 7}
 PIN = {}
-TEMPO = 1.05      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
+TEMPO = 1.08      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
 
 
 def norm(s):

@@ -21,18 +21,18 @@ from pathlib import Path
 HOME = Path.home()
 # id: the line as written (what a transcript should read; numbers as words). The TTS text is derived by tts().
 LINES_ES = {
-    "l0": "Todos conocen la leyenda de Wallace. Pero lo que vino después... casi nadie lo cuenta.",
-    "l1": "William Wallace era de la pequeña nobleza escocesa. En mil doscientos noventa y siete, se levantó contra Inglaterra.",
+    "l0": "Todos conocen la leyenda. ¿Y lo que vino después?",
+    "l1": "En mil doscientos noventa y siete, William Wallace, de la pequeña nobleza escocesa, se levantó contra Inglaterra.",
     "l2": "El puente de Stirling. Tan angosto, que solo cabían dos jinetes a la vez.",
     "l3": "Wallace y Andrew Moray esperaron... hasta que cruzó la vanguardia inglesa.",
     "l4": "Y ahí sí, se les fueron encima. Los que cruzaron quedaron atrapados contra el río.",
-    "l5": "Falkirk, mil doscientos noventa y ocho. Eduardo Primero vino en persona.",
+    "l5": "Falkirk, mil doscientos noventa y ocho. Eduardo Primero, en persona.",
     "l6": "Los schiltrons, muros de lanzas, aguantaron la carga de los caballeros ingleses.",
     "l7": "Pero las flechas los fueron abriendo... hasta que los muros se rompieron.",
-    "l8": "Wallace siguió peleando siete años más. En mil trescientos cinco, un caballero escocés lo entregó.",
+    "l8": "Siete años después, un caballero escocés lo entregó a los ingleses.",
     "l9": "Lo juzgaron en Londres por traición... y lo ejecutaron ese mismo día.",
-    "l10": "Pero lo que él empezó no murió con él. En mil trescientos catorce, Roberto Bruce lo terminó en Bannockburn.",
-    "l11": "La campaña de Escocia ya se puede jugar. ¿Será que usted sí cambia la historia?",
+    "l10": "Lo que él empezó, Roberto Bruce lo terminó: Bannockburn, mil trescientos catorce.",
+    "l11": "La campaña de Escocia ya se puede jugar.",
 }
 NAMES = [("William Wallace", "Uíliam Uálas"), ("Wallace", "Uálas"), ("Andrew Moray", "Ándru Múrei"), ("Stirling", "Stírling"),
          ("Falkirk", "Fálkirk"), ("Bannockburn", "Bánokbern"), ("Bruce", "Brus"), ("schiltrons", "chíltrons")]
@@ -55,10 +55,10 @@ def gloss(text):
 LINES = {k: (tts(v), gloss(v)) for k, v in LINES_ES.items()}
 REFS = os.environ.get("ES_REFS", "grave").split(",")
 GRID = [(0.6, 0.3, 0.7), (0.5, 0.3, 0.7)]
-FINISH = {"l0": 0.3, "l1": 0.3, "l2": 0.3, "l3": 0.35, "l4": 0.3, "l5": 0.3, "l7": 0.35, "l8": 0.3, "l9": 0.35, "l10": 0.3, "l11": 0.3}
-GAP_AT = {"l0": 6 / 15, "l1": 8 / 18, "l2": 4 / 14, "l3": 5 / 11, "l4": 6 / 15, "l5": 6 / 11, "l7": 6 / 12, "l8": 6 / 15, "l9": 6 / 12, "l10": 9 / 19, "l11": 8 / 15}
+FINISH = {"l0": 0.35, "l1": 0.25, "l2": 0.3, "l3": 0.35, "l4": 0.3, "l5": 0.3, "l7": 0.35, "l9": 0.35, "l10": 0.3}
+GAP_AT = {"l0": 4 / 9, "l1": 6 / 18, "l2": 4 / 14, "l3": 5 / 11, "l4": 6 / 15, "l5": 6 / 10, "l7": 6 / 12, "l9": 6 / 12, "l10": 7 / 13}
 PIN = {}
-TEMPO = 1.05      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
+TEMPO = 1.08      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
 
 
 def norm(s):

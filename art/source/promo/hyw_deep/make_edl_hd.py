@@ -32,15 +32,13 @@ MUTE = -90
 GUNS = os.environ.get("GUNS", "1") != "0"
 LINES = ["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"] + (["l9", "l10", "l11"] if GUNS else []) + ["l12"]
 BREATH = {"l0": 0.3, "l2": 0.45, "l4": 0.5, "l6": 0.5, "l7": 0.55, "l8": 0.45, "l10": 0.45, "l11": 0.4, "l12": 0.5}
-SUBS = {"l1": (["l1a", "l1b"], {"es": [0.62], "en": [0.68]}), "l2": (["l2"], []), "l3": (["l3"], []), "l4": (["l4"], []),
-        "l5": (["l5a", "l5b"], {"es": [0.4], "en": [0.5]}), "l6": (["l6a", "l6b"], {"es": [0.3], "en": [0.3]}),
-        "l7": (["l7a", "l7b"], {"es": [0.3], "en": [0.3]}), "l8": (["l8a", "l8b"], {"es": [0.68], "en": [0.65]}),
-        "l9": (["l9"], []), "l10": (["l10a", "l10b"], {"es": [0.72], "en": [0.68]}), "l11": (["l11a", "l11b"], {"es": [0.6], "en": [0.55]}),
-        "l12": (["l12a", "l12b"], {"es": [0.62], "en": [0.55]})}
+SUBS = {"l1": (["l1"], []), "l2": (["l2"], []), "l3": (["l3"], []), "l4": (["l4"], []), "l5": (["l5"], []),
+        "l6": (["l6a", "l6b"], {"es": [0.55], "en": [0.5]}), "l7": (["l7"], []), "l8": (["l8a", "l8b"], {"es": [0.72], "en": [0.68]}),
+        "l9": (["l9"], []), "l11": (["l11"], []), "l12": (["l12"], [])}
 if not GUNS:
-    for k in ("l9", "l10", "l11"): SUBS.pop(k)
-HOOK_AT = {"es": 0.45, "en": 0.45}
-PLACE_AT = {"l2": {"es": 0.42, "en": 0.3}, "l4": {"es": 0.4, "en": 0.3}, "l10": {"es": 0.3, "en": 0.25}, "l11": {"es": 0.3, "en": 0.28}}
+    for k in ("l9", "l11"): SUBS.pop(k)
+HOOK_AT = {"es": 0.6, "en": 0.6}
+PLACE_AT = {"l2": {"es": 0.42, "en": 0.4}, "l4": {"es": 0.62, "en": 0.6}, "l10": {"es": 0.48, "en": 0.5}}   # place title | the rest
 
 
 def dur_of(p):
@@ -74,7 +72,7 @@ def build(lang, music_db=0.0):
     sp = {ln: [V[ln]["at"] + split(ln, h) for h in hint(ln)] for ln in SUBS}
     hook2 = V["l0"]["at"] + split("l0", HOOK_AT[lang])
     pl = {ln: V[ln]["at"] + split(ln, PLACE_AT[ln][lang]) for ln in PLACE_AT if ln in V}
-    hit_t = V["l7"]["at"] - 0.1                                     # Joan of Arc: the hit after the break
+    hit_t = sp["l6"][0] - 0.05                                      # "...hasta Juana de Arco": the hit after the break
     M0 = hit_t - HIT                                                 # timeline time of track 0
     def kt(k): return hit_t + k * B
     def snap(x): return kt(round((x - hit_t) / B)) if x > hit_t + 0.2 else x
@@ -85,18 +83,17 @@ def build(lang, music_db=0.0):
         (g("c_ridge2", 0.0, speed=0.85),    V["l1"]["at"] - 0.1),          # the hook: the longbows loose
         (g("h_claim", 0.0, speed=0.85),     V["l2"]["at"] - 0.1),          # Edward III and the second crown
         (g("c_fall", 0.0, speed=0.85),      V["l3"]["at"] - 0.1),          # Crécy: the charge under the arrows
-        (gp("cr_volley", 0.5, speed=0.9),   V["l4"]["at"] - 0.1),          # GAME: the charges fall under the longbows
-        (g("a_mud2", 0.0, speed=0.85),      V["l5"]["at"] + 0.45 * V["l5"]["dur"]),   # Agincourt: rain and mud
-        (gp("ag_stakes", 0.4, speed=0.9),   V["l6"]["at"] - 0.1),          # GAME: the knights into the Archer Stakes
+        (gp("cr_volley", 0.8, speed=0.9, z0=1.3, z1=1.42, ax=0.75, ay=0.5),   V["l4"]["at"] - 0.1),          # GAME: the charges fall under the longbows
+        (g("a_mud2", 0.0, speed=0.85),      V["l5"]["at"] - 0.1),          # Agincourt: rain and mud
+        (gp("ag_stakes", 0.4, speed=0.9, z0=1.22, z1=1.32, ax=0.55, ay=0.42),   V["l6"]["at"] - 0.1),          # GAME: the knights into the Archer Stakes
         (g("f_lost", 0.0, speed=0.85),      hit_t),                         # "France seemed lost..." (the music's break)
-        (g("j_joan", 0.0, speed=0.85),      snap(V["l8"]["at"] - 0.1)),    # Joan of Arc, Orléans (the hit)
-        (g("g_muster", 0.0, speed=0.85),    snap(V[LINES[LINES.index("l8") + 1]]["at"] - 0.1)),   # the standing army
+        (g("j_joan", 0.0, speed=0.8),       snap(V["l8"]["at"] - 0.1)),    # "...until Joan of Arc" (the hit); Orléans
+        (g("g_muster", 0.0, speed=0.85),    snap(V[LINES[LINES.index("l8") + 1]]["at"] - 0.1)),   # the standing army, the gendarmes
     ]
     if GUNS:
         EDIT += [
-            (g("b_guns", 0.0, speed=0.85),      snap(sp["l10"][0])),         # the Bureau guns; Formigny
-            (g("g_muster", 3.2, speed=0.8),     snap(V["l11"]["at"] - 0.1)), # "...and the cavalry rode them down": the lances fall
-            (g("x_castillon", 0.0, speed=0.85), snap(sp["l11"][0])),         # Castillon; the end of the war
+            (g("b_guns", 0.0, speed=0.8),       snap(pl["l10"] - 0.05)),     # the Bureau guns; Formigny, 1450
+            (g("x_castillon", 0.0, speed=0.85), snap(V["l11"]["at"] - 0.1)), # Castillon, 1453
             (g("x_calais", 0.0, speed=0.85),    snap(V["l12"]["at"] - 0.1)), # only Calais left
         ]
     exit_k = math.ceil((V["l12"]["end"] + 0.6 - hit_t) / B)
@@ -138,17 +135,16 @@ def build(lang, music_db=0.0):
     ov("place_orleans.png", cut["j_joan"][0] + 0.1, cut["j_joan"][0] + 1.8, 0.12)
     ov("tag_orleans.png", cut["j_joan"][0] + 0.1, cut["j_joan"][1] - 0.05, 0.1)
     if GUNS:
-        ov("place_formigny.png", V["l10"]["at"] - 0.1, pl["l10"] - 0.05, 0.1)
-        ov("tag_formigny.png", V["l10"]["at"] - 0.1, cut["g_muster_b"][1] - 0.05, 0.1)
-        ov("place_castillon.png", V["l11"]["at"] - 0.1, pl["l11"] - 0.05, 0.1)
-        ov("tag_castillon.png", V["l11"]["at"] - 0.1, cut["x_castillon"][1] - 0.05, 0.1)
+        ov("place_formigny.png", V["l10"]["at"] - 0.1, pl["l10"] - 0.1, 0.1)
+        ov("tag_formigny.png", cut["b_guns"][0] + 0.1, cut["b_guns"][1] - 0.05, 0.1)
+        ov("place_castillon.png", pl["l10"] - 0.05, V["l10"]["end"] + 0.3, 0.1)
+        ov("tag_castillon.png", cut["x_castillon"][0] + 0.1, cut["x_castillon"][1] - 0.05, 0.1)
     for gname in ("cr_volley", "ag_stakes", "ag_wide"):
         ov("tag_gameplay.png", cut[gname][0], cut[gname][1], 0.06)
     subs = []
     for ln, (keys, _) in SUBS.items():
         a0 = (pl[ln] - 0.05) if ln in pl else V[ln]["at"] - 0.1
         bnd = [a0] + [x - 0.05 for x in sp[ln]] + [V[ln]["end"] + 0.3]
-        if ln in ("l10", "l11"): bnd = [pl[ln] - 0.05] + [x - 0.05 for x in sp[ln]] + [V[ln]["end"] + 0.3]
         for i, k in enumerate(keys): subs.append([k, bnd[i], bnd[i + 1]])
     subs.sort(key=lambda x: x[1])
     for i in range(len(subs) - 1): subs[i][2] = min(subs[i][2], subs[i + 1][1] - 0.06)
@@ -176,7 +172,6 @@ def build(lang, music_db=0.0):
     add(R + "hooves_walk.wav", cut["g_muster"][0], -14); add(R + "army_march.wav", cut["g_muster"][0], -18)
     if GUNS:
         add(SFX + "boom.wav", cut["b_guns"][0] + 0.25, -4); add(SFX + "boom.wav", cut["b_guns"][0] + 2.6, -8)
-        add(R + "hooves_gallop.wav", cut["g_muster_b"][0], -10)
         for k in range(4): add(SFX + "boom.wav", cut["x_castillon"][0] + 0.2 + 0.7 * k, -6 - 2 * k)
         add(R + "wind_cold.wav", cut["x_calais"][0], -18)
     add(R + "hooves_gallop.wav", cut["ag_wide"][0], -15); add(SFX + "volley.wav", cut["ag_wide"][0] + 0.4, -13)

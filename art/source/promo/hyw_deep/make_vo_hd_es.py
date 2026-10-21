@@ -19,19 +19,19 @@ from pathlib import Path
 HOME = Path.home()
 # id: the line as written (what a transcript should read; numbers as words). The TTS text is derived by tts().
 LINES_ES = {
-    "l0": "Ciento dieciséis años de guerra... y todo empezó por una corona.",
-    "l1": "Eduardo Tercero de Inglaterra era nieto de un rey de Francia. Y quiso la corona francesa.",
-    "l2": "Crécy, mil trescientos cuarenta y seis. Tres flechas inglesas por cada tiro de ballesta.",
-    "l3": "Carga tras carga, la caballería francesa cayó bajo las flechas.",
-    "l4": "Azincourt, mil cuatrocientos quince. Llovió toda la noche: el campo era puro barro.",
-    "l5": "Los arqueros clavaron estacas afiladas... y los caballeros franceses se estrellaron contra ellas.",
-    "l6": "Francia parecía perdida... hasta que apareció una campesina de unos diecisiete años.",
-    "l7": "Juana de Arco. En nueve días, levantó el sitio de Orléans.",
-    "l8": "Entonces Francia se modernizó: un ejército permanente, pagado todo el año. Su caballería pesada: los gendarmes.",
-    "l9": "Y la artillería de los hermanos Bureau.",
-    "l10": "Formigny, mil cuatrocientos cincuenta: los cañones sacaron a los arqueros de sus puestos... y la caballería los arrolló.",
-    "l11": "Castillon, mil cuatrocientos cincuenta y tres. Fin de la guerra. En Francia, a Inglaterra solo le quedó Calais.",
-    "l12": "La campaña de la Guerra de los Cien Años ya se puede jugar, con los dos bandos. ¿Usted de qué lado pelea?",
+    "l0": "Ciento dieciséis años de guerra... por una corona.",
+    "l1": "Eduardo Tercero de Inglaterra, nieto de un rey francés, reclamó Francia.",
+    "l2": "Crécy, mil trescientos cuarenta y seis. Tres flechas por cada tiro de ballesta.",
+    "l3": "Carga tras carga, la caballería francesa cayó.",
+    "l4": "Azincourt, mil cuatrocientos quince. Puro barro.",
+    "l5": "Y los caballeros se estrellaron contra las estacas de los arqueros.",
+    "l6": "Francia parecía perdida... hasta Juana de Arco.",
+    "l7": "Con unos diecisiete años, levantó el sitio de Orléans en nueve días.",
+    "l8": "Después, Francia se modernizó: un ejército permanente, y sus gendarmes.",
+    "l9": "Y los cañones de los hermanos Bureau.",
+    "l10": "Formigny, mil cuatrocientos cincuenta. Castillon, mil cuatrocientos cincuenta y tres.",
+    "l11": "En Francia, a Inglaterra solo le quedó Calais.",
+    "l12": "La campaña de la Guerra de los Cien Años ya se puede jugar.",
 }
 NAMES = [("Crécy", "Kresí"), ("Azincourt", "Asincúr"), ("Orléans", "Orleán"), ("Formigny", "Formiñí"), ("Castillon", "Castiyón"),
          ("Bureau", "Buró"), ("Calais", "Calé"), ("gendarmes", "jendarmes")]
@@ -55,10 +55,10 @@ def gloss(text):
 LINES = {k: (tts(v), gloss(v)) for k, v in LINES_ES.items()}
 REFS = os.environ.get("ES_REFS", "grave").split(",")
 GRID = [(0.6, 0.3, 0.7), (0.5, 0.3, 0.7)]
-FINISH = {"l0": 0.35, "l1": 0.3, "l2": 0.3, "l4": 0.3, "l5": 0.35, "l6": 0.35, "l7": 0.3, "l8": 0.3, "l10": 0.3, "l11": 0.3, "l12": 0.3}
-GAP_AT = {"l0": 5 / 12, "l1": 10 / 16, "l2": 6 / 15, "l4": 5 / 14, "l5": 5 / 13, "l6": 3 / 13, "l7": 3 / 10, "l8": 11 / 17, "l10": 5 / 19, "l11": 6 / 19, "l12": 15 / 20}
+FINISH = {"l0": 0.35, "l2": 0.3, "l4": 0.3, "l6": 0.35, "l8": 0.3, "l10": 0.35}
+GAP_AT = {"l0": 5 / 8, "l2": 6 / 13, "l4": 5 / 7, "l6": 3 / 7, "l8": 5 / 11, "l10": 5 / 10}
 PIN = {}
-TEMPO = 1.05      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
+TEMPO = 1.08      # Spanish runs ~15% longer than the English; a gentle speed-up keeps the cut close to the EN one
 
 
 def norm(s):

@@ -31,14 +31,14 @@ MUTE = -90
 LINES = ["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11"]
 BREATH = {"l0": 0.3, "l2": 0.45, "l5": 0.5, "l8": 0.5, "l10": 0.5, "l11": 0.5}     # default 0.32
 # subtitles: line -> (keys, split hints per language); l0 is the hook (hook_1/hook_2), l2 and l5 carry place titles
-SUBS = {"l1": (["l1a", "l1b"], {"es": [0.45], "en": [0.5]}), "l2": (["l2"], []), "l3": (["l3a", "l3b"], {"es": [0.45], "en": [0.45]}),
+SUBS = {"l1": (["l1a", "l1b"], {"es": [0.72], "en": [0.75]}), "l2": (["l2"], []), "l3": (["l3a", "l3b"], {"es": [0.45], "en": [0.45]}),
         "l4": (["l4a", "l4b"], {"es": [0.4], "en": [0.25]}), "l5": (["l5"], []), "l6": (["l6"], []),
-        "l7": (["l7a", "l7b"], {"es": [0.5], "en": [0.5]}), "l8": (["l8a", "l8b"], {"es": [0.42], "en": [0.45]}),
-        "l9": (["l9a", "l9b"], {"es": [0.5], "en": [0.55]}), "l10": (["l10a", "l10b"], {"es": [0.45], "en": [0.45]}),
-        "l11": (["l11a", "l11b"], {"es": [0.5], "en": [0.65]})}
+        "l7": (["l7a", "l7b"], {"es": [0.5], "en": [0.5]}), "l8": (["l8a", "l8b"], {"es": [0.3], "en": [0.3]}),
+        "l9": (["l9a", "l9b"], {"es": [0.5], "en": [0.55]}), "l10": (["l10a", "l10b"], {"es": [0.6], "en": [0.6]}),
+        "l11": (["l11"], [])}
 HOOK_AT = {"es": 0.4, "en": 0.45}
 L2_AT = {"es": 0.3, "en": 0.2}          # "El puente de Stirling. | Tan angosto..."  (the place title, then the sub)
-L5_AT = {"es": 0.55, "en": 0.4}         # "Falkirk, 1298. | Eduardo I vino en persona."
+L5_AT = {"es": 0.6, "en": 0.45}         # "Falkirk, 1298. | Eduardo I vino en persona."
 
 
 def dur_of(p):
@@ -85,11 +85,11 @@ def build(lang, music_db=0.0):
         (g("w2_rise", 0.0, speed=0.9),    hit_t),                           # who he was; he rises against England
         (g("s_bridge", 0.0, speed=0.85),  snap(V["l3"]["at"] - 0.1)),       # Stirling Bridge (the march's hit)
         (g("s_wait", 0.0, speed=0.85),    snap(V["l4"]["at"] - 0.05)),      # Wallace and Moray wait
-        (gp("st_trap", 0.4, speed=1.0),   snap(V["l5"]["at"] - 0.1)),       # GAME: the vanguard trapped against the river
+        (gp("st_trap", 0.3, speed=0.95, z0=1.32, z1=1.45, ax=0.08, ay=0.85),   snap(V["l5"]["at"] - 0.1)),       # GAME: the vanguard trapped against the river
         (g("f_horse", 0.0, speed=0.85),   snap(V["l6"]["at"] + 0.35 * V["l6"]["dur"])),   # Falkirk: the knights on the spears
-        (gp("fk_ring", 0.3, speed=0.9),   snap(V["l7"]["at"] - 0.1)),       # GAME: the schiltron holds
+        (gp("fk_ring", 1.6, speed=0.9, z0=1.3, z1=1.4, ax=0.55, ay=0.75),   snap(V["l7"]["at"] - 0.1)),       # GAME: the schiltron holds
         (g("f_bows", 0.0, speed=0.85),    snap(sp["l7"][0])),               # the longbows
-        (gp("fk_bows", 0.5, speed=0.9),   snap(V["l8"]["at"] - 0.1)),       # GAME: the arrows break the rings
+        (gp("fk_bows", 0.8, speed=0.9, z0=1.3, z1=1.42, ax=0.5, ay=0.68),   snap(V["l8"]["at"] - 0.1)),       # GAME: the arrows break the rings
         (g("w2_taken", 0.0, speed=0.85),  snap(V["l9"]["at"] - 0.1)),       # Robroyston: betrayed and seized
         (g("w2_hall", 0.0, speed=0.85),   BLACK),                           # Westminster Hall
         ({"black": True},                  V["l10"]["at"] - 0.25),           # the execution is never shown
@@ -97,7 +97,7 @@ def build(lang, music_db=0.0):
     ]
     exit_k = math.ceil((V["l11"]["end"] + 0.6 - hit_t) / B)
     t_end = round(kt(exit_k) * 30) / 30
-    EDIT.append((gp("bk_adv", 0.5, speed=0.9), t_end))                    # GAME: the campaign, playable now
+    EDIT.append((gp("bk_adv", 1.0, speed=0.9, z0=1.15, z1=1.3, ax=0.6, ay=0.45), t_end))                    # GAME: the campaign, playable now
     shots, names, overlays, t = [], [], [], 0.0
     blk = os.path.join(WORK, "black.mp4")
     if not os.path.exists(blk):
@@ -134,7 +134,6 @@ def build(lang, music_db=0.0):
     ov("tag_falkirk.png", cut["f_horse"][0] + 0.1, cut["fk_bows"][1] - 0.05, 0.1)
     ov("tag_taken.png", cut["w2_taken"][0] + 0.1, cut["w2_taken"][1] - 0.05, 0.1)
     ov("tag_london.png", cut["w2_hall"][0] + 0.1, cut["w2_hall"][1] - 0.05, 0.1)
-    ov("place_bannockburn.png", cut["b_dawn"][0] + 0.15, cut["b_dawn"][0] + 1.9, 0.12)
     ov("tag_bannockburn.png", cut["b_dawn"][0] + 0.15, cut["b_dawn"][1] - 0.05, 0.1)
     for gname in ("st_trap", "fk_ring", "fk_bows", "bk_adv"):
         ov("tag_gameplay.png", cut[gname][0], cut[gname][1], 0.06)

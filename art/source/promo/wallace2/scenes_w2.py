@@ -33,6 +33,8 @@ SCENES = {
           window.__A = campGroup('eng','archer',14,-6.5,66.0,{tag:'pb'}); campRelease(__A);
           const r = __T('sch').filter(u => u.ring === 3); const c = centroid(r); campOrder(__A, c[0], c[1], true);""",
         cam="__lookUV(__lerp(-9.0, -11.0, __ease(f/7)), __lerp(67.5, 68.5, __ease(f/7)), __lerp(1.75, 2.1, __ease(f/7)))"),
-    "bk_adv": dict(hash="3sco", warm=6, dur=6, probe="(() => `sco ${__cuv(__N('sco'))} eng ${__cuv(__N('eng'))}`)()",
-        cam="const a = __N('sco'); if (a.length) __track(f, a, __lerp(1.5, 1.7, f/6), 1.0, 1.0, 0.06)"),
+    "bk_adv": dict(hash="3sco", warm=4, dur=7, probe="(() => `sco ${__cuv(__N('sco'))} eng ${__cuv(__N('eng'))}`)()",
+        # staged: the whole Scottish army advances on the English (the mission waits for the player)
+        after_warm="const S = __N('sco'), e = centroid(__N('eng')); campRelease(S); __amove(S, e[0], e[1]);",
+        cam="if (f === 0) { const a = centroid(__N('sco')), b = centroid(__N('eng')); window.__m = [a[0] * 0.55 + b[0] * 0.45, a[1] * 0.55 + b[1] * 0.45]; } __look(__m[0], __m[1], __lerp(1.25, 1.4, __ease(f/7)))"),
 }

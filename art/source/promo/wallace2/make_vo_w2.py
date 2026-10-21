@@ -14,25 +14,25 @@ sys.path.insert(0, str(Path.home() / "voice"))
 import make_vo_revenge as R
 
 R.LINES = {
-    "l0": "Everyone knows the legend of Wallace. What came after... almost nobody tells.",
-    "l1": "William Wallace came from Scotland's lesser nobility. In twelve ninety-seven, he rose against England.",
+    "l0": "Everyone knows the legend. But what came after?",
+    "l1": "In twelve ninety-seven, William Wallace, of Scotland's lesser nobility, rose against England.",
     "l2": "Stirling Bridge. So narrow, only two horsemen could cross side by side.",
     "l3": "Wallace and Andrew Moray waited... until the English vanguard was across.",
     "l4": "Then they struck. The men who had crossed were trapped against the river.",
-    "l5": "Falkirk, twelve ninety-eight. Edward the First came in person.",
+    "l5": "Falkirk, twelve ninety-eight. Edward the First, in person.",
     "l6": "The schiltrons, walls of spears, held against the English knights.",
     "l7": "But the arrows tore them open... until the walls broke.",
-    "l8": "Wallace fought on for seven more years. In thirteen-oh-five, a Scottish knight handed him over.",
+    "l8": "Seven years later, a Scottish knight handed him to the English.",
     "l9": "He was tried in London for treason... and executed that same day.",
-    "l10": "But what he started didn't die with him. In thirteen fourteen, Robert the Bruce finished it at Bannockburn.",
-    "l11": "The Scottish campaign is playable now. Could you change history?",
+    "l10": "What he started, Robert the Bruce finished: Bannockburn, thirteen fourteen.",
+    "l11": "The Scottish campaign is playable now.",
 }
 R.SLOW = {}
 R.FINISH = {k: 0.0 for k in R.LINES}
 R.FINISH.update({"l0": 0.40, "l1": 0.30, "l2": 0.25, "l3": 0.30, "l4": 0.30, "l5": 0.25, "l7": 0.30, "l8": 0.30, "l9": 0.30,
-                 "l10": 0.30, "l11": 0.30})
-R.GAP_AT = {"l0": 6 / 13, "l1": 7 / 15, "l2": 2 / 12, "l3": 5 / 11, "l4": 3 / 13, "l5": 3 / 10, "l7": 5 / 10, "l8": 7 / 16,
-            "l9": 7 / 12, "l10": 8 / 18, "l11": 6 / 9}
+                 "l10": 0.30})
+R.GAP_AT = {"l0": 4 / 8, "l1": 4 / 14, "l2": 2 / 12, "l3": 5 / 11, "l4": 3 / 13, "l5": 3 / 10, "l7": 5 / 10, "l8": 3 / 11,
+            "l9": 7 / 12, "l10": 7 / 12}
 R.TEMPO = 0.97
 
 if __name__ == "__main__":
