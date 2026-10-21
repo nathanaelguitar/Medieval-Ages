@@ -267,6 +267,7 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 .sideBtn.on{border-color:#ffd77a;background:rgba(232,190,100,.30);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #lvName{margin-top:6px;font-size:12px;color:#b9b29c;font-style:italic;min-height:1.2em}
 .pstat{font-weight:600;opacity:.9;font-size:.92em;white-space:nowrap;margin-left:6px}.pst{display:inline-flex;align-items:center;gap:3px;margin-left:9px}.pst svg{flex:none}.pchg{color:#ffd27a;margin-left:2px}
+.preg{font-style:normal;color:#9fe08a;font-weight:800;margin-left:1px}
 /* A phone cannot fit the name and five stats at the desktop spacing: "Man-at-Arms" plus HP,
    attack, reload, speed and morale needs 353px in a 298px slot, so the tail was cut off. Tighten
    the gaps and the glyphs rather than dropping a stat. */
@@ -2714,7 +2715,9 @@ function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cu
   RNG='<circle cx="8" cy="8" r="5.6" fill="none" stroke="#e8dcc0" stroke-width="1.4"/><circle cx="8" cy="8" r="2.6" fill="none" stroke="#e06a5a" stroke-width="1.4"/><circle cx="8" cy="8" r=".9" fill="#e8dcc0"/>',
   RLD='<path d="M12.6 8a4.6 4.6 0 1 1-1.4-3.3" fill="none" stroke="#e8dcc0" stroke-width="1.5" stroke-linecap="round"/><path d="M11.6 1.8v3.4H8.2" fill="none" stroke="#e8dcc0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   SPD='<path d="M2.5 3.5 7 8l-4.5 4.5M8 3.5 12.5 8 8 12.5" fill="none" stroke="#e6c35c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
- const parts=[I(HP,'Hit points')+`<b id="phpn">${Math.ceil(u.hp)}</b>/${Math.ceil(u.maxhp)}</span>`,I(ATK,'Attack')+`<span id="patk">${atkStat(u)}</span></span>`];
+ /* a commander out of the fight is slowly recovering: say so, or the mechanic is invisible */
+ const regen=u.hero||u.leader?(u.hp<u.maxhp&&time-u.engaged>5):false;
+ const parts=[I(HP,'Hit points')+`<b id="phpn">${Math.ceil(u.hp)}</b>/${Math.ceil(u.maxhp)}${regen?'<i class="preg" title="Recovering">+</i>':''}</span>`,I(ATK,'Attack')+`<span id="patk">${atkStat(u)}</span></span>`];
  if(D.ranged)parts.push(I(RNG,'Range')+pb(D.rng,urng(u))+'</span>');
  parts.push(I(RLD,'Reload')+r1(ucdr(u))+'s</span>',I(SPD,'Speed')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
  if(CAMP&&u.kind==='unit'){
@@ -5017,6 +5020,16 @@ function campCongestion(){
   let n=0;for(const o of units)if(o!==u&&!o.dead&&!o.garrisoned&&o.team===u.team&&dist2(o.x,o.y,u.x,u.y)<4)n++;
   u.cong=n>=2?1:0}}   /* 2, not 3: the corner of a 3x3 block has only two neighbours inside 2 tiles */
 function campOpt(){return CAMP.M.optional?CAMP.M.optional(CAMP.t):[]}
+/* Commanders recover slowly between fights (owner, 2026-10-21). A hero is a defeat condition, so
+   a player who pulls him out of the line can bring him back; the rate is deliberately slow -- a
+   quarter of a percent of maximum health a second, at least 1 -- so it rewards disengaging
+   without undoing a battle that has already been lost. It covers every named commander, the
+   kings and the sub-commanders alike, and both sides. Ordinary soldiers never heal. */
+function campRegen(){
+ for(const u of units){
+  if(u.dead||u.garrisoned||u.captured||!(u.hero||u.leader))continue;
+  if(u.hp>=u.maxhp||time-u.engaged<=5)continue;   /* full, or still fighting / just out of it */
+  u.hp=Math.min(u.maxhp,u.hp+Math.max(1,u.maxhp*0.0025))}}
 /* Would the battle end in a WIN right now, and for the reason given? Objective rows that stand
    for a whole win route use this, so a row can never go green while an earlier defeat condition
    is the one that actually fires. */
@@ -5378,8 +5391,7 @@ function campTick(){
   if(foes>=3&&foes>friends+1&&!(h.flee>time)&&dist2(h.x,h.y,sp[0],sp[1])>9){h.flee=time+7;h.route=null;h.order={type:'move'};h.path=null;h.nT=0;setPath(h,sp[0],sp[1]);
    if(once('flee'+n))toast((h.name||'Their commander')+' falls back to safety.')}
   else if(h.flee&&h.flee<time&&h.order.type==='idle'){h.flee=0}}
- /* commanders recover between fights */
- for(const n of CAMP_NAT[CAMP.camp]){const h=heroOf(n);if(h&&!h.dead&&!h.captured&&time-h.engaged>5&&h.hp<h.maxhp)h.hp=Math.min(h.maxhp,h.hp+2)}
+ campRegen();
  if(!H.on)CAMP.M.tick(t);
  if(!objTouched&&!objMin&&t>10&&!H.on)setObjMin(true);   /* fold the objectives once the player has had a look */
  campStatus();campCheck()}

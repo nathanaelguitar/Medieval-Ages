@@ -586,6 +586,51 @@ async function run(browser) {
     }
   }
 
+  console.log('\nCommander recovery');
+  {
+    /* Named commanders recover slowly between fights; ordinary soldiers never do. A hero is a
+       defeat condition, so this is what lets a player pull him out of the line and bring him
+       back. It must stop while he is fighting, and it must not run past his maximum. */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const out={};
+      const hero=heroOf('eng'), foeHero=heroOf('fra');
+      const leader=units.find(u=>u.leader&&u.team===0);
+      const plain=units.find(u=>u.team===0&&u.type==='swords'&&!u.hero&&!u.leader);
+      const run=n=>{for(let k=0;k<n;k++){time+=0.05;update(0.05)}};
+      hero.hp=hero.maxhp*0.5; hero.engaged=time;
+      const a0=hero.hp; for(let k=0;k<200;k++){time+=0.05;hero.engaged=time;update(0.05)}
+      out.inCombat=hero.hp>a0;
+      hero.hp=hero.maxhp*0.5; hero.engaged=time-30;
+      const b0=hero.hp; run(200);
+      out.hero=hero.hp>b0;
+      leader.hp=leader.maxhp*0.5; leader.engaged=time-30;
+      const c0=leader.hp; run(200);
+      out.leader=leader.hp>c0;
+      foeHero.hp=foeHero.maxhp*0.5; foeHero.engaged=time-30;
+      const d0=foeHero.hp; run(200);
+      out.aiHero=foeHero.hp>d0;
+      plain.hp=plain.maxhp*0.5; plain.engaged=time-30;
+      const e0=plain.hp; run(200);
+      out.plain=plain.hp>e0;
+      hero.hp=hero.maxhp-1; hero.engaged=time-30; run(200);
+      out.capped=hero.hp<=hero.maxhp;
+      hero.hp=hero.maxhp*0.5; hero.engaged=time-30; selection=[hero]; refreshPanel(true);
+      out.marked=!!document.querySelector('.preg');
+      hero.engaged=time; refreshPanel(true);
+      out.markedInCombat=!!document.querySelector('.preg');
+      return out})()`);
+    ok('a commander recovers out of combat', r.hero === true, r);
+    ok('a sub-commander recovers too', r.leader === true, r);
+    ok('the enemy commander recovers too', r.aiHero === true, r);
+    ok('recovery stops while fighting', r.inCombat === false, r);
+    ok('ordinary soldiers never recover', r.plain === false, r);
+    ok('recovery never passes the maximum', r.capped === true, r);
+    ok('the panel marks a recovering commander', r.marked === true && r.markedInCombat === false, r);
+    await ctx.close();
+  }
+
   console.log('\nUnit voices');
   {
     /* The player's own civ must speak its own language. campBegin() loaded only the English and
