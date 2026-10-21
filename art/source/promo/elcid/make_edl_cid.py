@@ -5,7 +5,7 @@
 and crossbowmen are staged in skirmish), each cut in at the moment the narration tells it.
 
 Music: the game's own "Survivors' Vow" (art/source/music/survivors_vow.m4a, 239.7 s, ~108 BPM): its quiet passage
-(168-184 s) runs under Rodrigo's death and the start of the legend, and its rise (HIT, ~186.9 s) lands on the
+(168-184 s) runs under Rodrigo's death and the start of the legend, and its rise (HIT, 187.02 s, the crescendo's peak onset) lands on the
 besiegers' flight (c_flee); the track then plays on and is faded to silence over the end card. Ducked -9 dB under the VO.
 
 Usage: make_edl_cid.py es|en   -> edl_cid_<lang>.json, art/out/promo/elcid/<lang>/work/...    Render: render_cid.py
@@ -20,7 +20,7 @@ GEN = os.path.join(OUTH, "gen") + "/"
 CAP = os.path.join(OUTH, "clips") + "/"
 SFX = os.path.join(ROOT, "art/out/promo/bannockburn/sfx") + "/"
 B = 60 / 107.67
-HIT = float(os.environ.get("CID_HIT", "186.9"))
+HIT = float(os.environ.get("CID_HIT", "187.02"))
 MUTE = -90
 LINES = ["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11"]
 BREATH = {"l0": 0.3, "l3": 0.45, "l5": 0.4, "l6": 0.45, "l7": 0.5, "l8": 0.55, "l9": 0.35, "l10": 0.55, "l11": 0.5}
@@ -79,7 +79,7 @@ def build(lang, music_db=0.0):
         (g("c_death", 0.0, speed=0.85),    V["l8"]["at"] - 0.1),           # his death, 1099
         (g("c_legend", 1.2, speed=0.8),    hit_t),                          # the legend: Jimena sends him out
         (g("c_flee", 0.0, speed=0.85),     snap(V["l9"]["end"] + 0.15)),    # the besiegers run (the music's rise)
-        (gp("cid_rout", 0.3, speed=0.9),   snap(V["l10"]["at"] + 0.3 * V["l10"]["dur"])),   # GAME: the rout
+        (gp("cid_rout", 0.5, speed=0.9),   snap(V["l10"]["at"] + 0.3 * V["l10"]["dur"])),   # GAME: the rout
         (g("c_valencia", 3.0, speed=0.7),  snap(V["l11"]["at"] - 0.1)),    # "Valencia fell three years later"
     ]
     exit_k = math.ceil((V["l11"]["end"] + 0.6 - hit_t) / B)
@@ -179,7 +179,7 @@ def bed(WORK, total, M0, t_end, spans):
     gain = "*".join(f"(1-{1 - 10 ** (-9.0 / 20):.4f}*{w(a - 0.1, b + 0.15, 0.18, 0.35)})" for a, b in spans)
     fc = (f"[0:a]atrim=start={s0:.4f}:end={s0 + total + 0.5:.4f},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
           f"afade=t=in:st=0:d=1.0" + (f"[mx];anullsrc=r=48000:cl=stereo,atrim=duration={lead:.4f}[sil];[sil][mx]concat=n=2:v=0:a=1," if lead > 0 else ",")
-          + f"volume=eval=frame:volume='{gain}',afade=t=out:st={t_end + 1.0:.3f}:d={total - t_end - 1.1:.3f}:curve=qsin,apad,atrim=duration={total:.3f}[out]")
+          + f"volume=eval=frame:volume='{gain}',afade=t=out:st={t_end + 0.8:.3f}:d={total - t_end - 1.5:.3f}:curve=qsin,apad,atrim=duration={total:.3f}[out]")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", MUSIC, "-filter_complex", fc, "-map", "[out]", "-c:a", "pcm_s24le", out], check=True)
     return out
 
