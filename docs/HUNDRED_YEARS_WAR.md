@@ -13,7 +13,7 @@ rewrite the background of the later ones.
 | `ios/WebGame/campaign_hyw.js` | The four mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
 | `ios/WebGame/index.html` | The shared campaign controller (`campSetup`, `campTick`, `campCheck`, `campEnd`), the campaign menu, briefing and debriefing, and the mechanics below. |
 | `art/source/campaign/sim_hyw.cjs` | Headless balance harness: runs each mission and side in Chromium, stepping `update()` directly. |
-| `art/source/campaign/test_hyw.cjs` | Acceptance checks (175 assertions): all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
+| `art/source/campaign/test_hyw.cjs` | Acceptance checks (177 assertions): all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
 
 Run them with:
 
@@ -251,16 +251,33 @@ limitations below.
 
 ## Formations and stances
 
-Two Age of Empires mechanics, both driven from the panel under the selected unit's name — one tap
-each, no menu, and both apply to a whole selection as well as to a single soldier.
+Two Age of Empires mechanics, both driven from the panel's name row — one tap each, no menu, and
+both apply to a whole selection as well as to a single soldier. They sit in the name row rather
+than on a line of their own: a separate row cost 30px of board for two controls the player sets and
+forgets, and the panel is now 31px for a group and 38px for one soldier.
 
 - **Formation** cycles Loose → Line → Square. Loose is the spiral the game always used and stays
   the default, so nothing that relied on it changes. Line and Square are oriented to the direction
   of the march, with melee in the front rank and archers behind. Villagers never form up.
-- **Stance** is Aggressive or Defensive. Both are presets over primitives the engine already had:
-  `u.leash` (how far a unit may stray from its post) and `u.hold`. Defensive keeps the 4.5-tile
-  leash; Aggressive sets 12 tiles, so the unit chases. An explicit attack order overrides either,
-  because `order.auto` is false for a player-issued attack.
+- **Stance** is Aggressive, Defensive or Stand Ground, a segmented control with the active cell
+  lit. All three are presets over primitives the engine already had — `u.leash` (how far a unit may
+  stray from its post) and `u.hold` — applied in one place, `applyStance()`:
+
+  | Stance | hold | leash | Behaviour |
+  | --- | --- | --- | --- |
+  | Aggressive | false | 12 | chases a foe up to 12 tiles from its post |
+  | Defensive | false | 4.5 (heroes 6) | meets a foe that comes close, then walks back |
+  | Stand Ground | true | 1.2 | never takes a step; strikes only what comes within weapon reach |
+
+  An explicit attack order overrides all three, because `order.auto` is false for a player-issued
+  attack. Stand Ground is enforced in `combat()` (a self-started fight ends where the unit stands),
+  in the idle acquisition radius (`urng+0.15`), in `damage()` retaliation, and in `siegeCombat`.
+  `leash` is 1.2 rather than 0 because `leash()` reads `u.leash||default` and 0 is falsy.
+
+  Two consequences worth knowing: a Stand Ground archer whose quiver empties does **not** make the
+  trip to the baggage train (the panel shows `Arrows 0`), and `campRelease()` re-applies a unit's
+  stance rather than resetting `hold`/`leash`, so a scripted release cannot silently turn a
+  player's Stand Ground back into Defensive.
 
 **Mud breaks formations.** A formation ordered into mud is laid out at 2.4-tile spacing instead of
 1.5, and the congestion check now uses a 2-tile radius with a two-neighbour threshold, so a formed

@@ -68,7 +68,7 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 #panel .abtn{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.20);text-shadow:0 1px 2px rgba(0,0,0,.7)}
 #panel .pname,#panel .albl{text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #panel.show{display:block}
-.prow{display:flex;align-items:center;gap:5px;min-height:20px}
+.prow{display:flex;align-items:center;gap:4px;min-height:22px}
 .picon{position:relative;width:22px;height:22px;background:rgba(255,255,255,.08);border-radius:6px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .picon svg{width:15px;height:15px}
 .picon i{position:absolute;right:-4px;bottom:-4px;font-style:normal;background:#d9b36a;color:#1c1608;font-size:9px;font-weight:800;border-radius:7px;padding:0 3px}
@@ -78,19 +78,25 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .pclose{position:relative;flex:none;width:34px;height:34px;margin:-6px -3px -6px 4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e5534b,#a61b1b 75%);border:2px solid rgba(255,255,255,.85);color:#fff;font-size:17px;font-weight:800;line-height:1;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.5);cursor:pointer;touch-action:manipulation}
 .pclose:active{transform:scale(.92);filter:brightness(.9)}
 .pclose::before{content:"";position:absolute;inset:-8px}
-.php{height:4px;background:rgba(255,255,255,.12);border-radius:3px;margin:5px 0 1px;overflow:hidden}
+.php{height:3px;background:rgba(255,255,255,.12);border-radius:3px;margin:4px 1px 0;overflow:hidden}
 .php>div{height:100%;background:#68c05a;border-radius:3px}
-/* Stance and formation: two taps' worth of control under the name, sized for a thumb */
-.pstrow{display:flex;align-items:center;gap:4px;margin:4px 0 1px}
-.pstbtn{display:flex;align-items:center;justify-content:center;gap:3px;min-width:36px;height:30px;padding:0 6px;
- background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:7px;color:#e8e2d2}
-.pstbtn svg{width:18px;height:18px;display:block}
-.pstbtn.on{background:linear-gradient(#ecd29a,#c9a253);border-color:#8a6a2c;color:#241a08}
-.pstbtn.on svg path,.pstbtn.on svg circle,.pstbtn.on svg rect{stroke:#241a08}
-.pstbtn.on svg circle[fill],.pstbtn.on svg path[fill]{fill:#241a08}
-.pstbtn:active{transform:scale(.94)}
-.pstgap{flex:1}
-.pform b{font:700 9px -apple-system,system-ui,sans-serif;letter-spacing:.04em}
+/* Stance and formation live in the name row, not on a line of their own: a separate row cost 30px
+   of board for two controls the player sets and forgets. A segmented pill is 22px, and the cells
+   take taps over 34px vertically (the ::before slop), so a thumb still finds them. */
+.pseg{display:flex;flex:none;height:22px;padding:1px;border-radius:11px;background:rgba(0,0,0,.24);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.pseg button{position:relative;width:26px;height:20px;padding:0;border:0;border-radius:10px;background:none;
+ display:grid;place-items:center;opacity:.6;touch-action:manipulation;color:#e8e2d2}
+.pseg button::before{content:"";position:absolute;inset:-7px 0}   /* hit area 26x34, vertical only */
+.pseg svg{width:15px;height:15px;display:block}
+.pseg button:active{transform:scale(.9)}
+.pseg .on{opacity:1;background:linear-gradient(#ecd29a,#c9a253);box-shadow:0 0 0 1px #8a6a2c}
+.pseg .on svg path,.pseg .on svg circle,.pseg .on svg rect{stroke:#241a08}
+.pseg .on svg circle[fill],.pseg .on svg path[fill]:not([fill=none]){fill:#241a08}
+.pfm{margin-left:2px}
+.pfm button{opacity:1}
+.pfm.set{box-shadow:inset 0 0 0 1.5px #d9b36a}   /* Line or Square is on: a gold ring */
+body.desk .pseg button{width:28px}
 .pq{position:relative;height:14px;background:rgba(255,255,255,.1);border-radius:5px;margin-top:5px;overflow:hidden}
 .pq>div{position:absolute;left:0;top:0;bottom:0;background:rgba(217,179,106,.45);width:0}
 .pq>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#f4ecd8}
@@ -123,7 +129,7 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
    of the board as possible. Narrower buttons let all eleven buildings fit on a landscape phone,
    whose side insets leave only ~470pt between the sword and the stick. */
 #panel{padding:3px 6px 4px}
-.prow{min-height:16px}
+.prow{min-height:22px}
 .picon{width:18px;height:18px}.picon svg{width:12px;height:12px}
 .pname{font-size:10.5px}
 .pclose{width:28px;height:28px;margin:-5px -3px -5px 4px;font-size:14px}
@@ -834,22 +840,29 @@ const rank=u=>DEFS[u.type]&&DEFS[u.type].ranged?1:0;
    Both are presets over primitives the engine already had: u.leash (how far a unit may stray
    from its post) and u.hold. An explicit attack order still overrides either, because order.auto
    is false for a player-issued attack. */
-const STANCES=['def','agg'],STANCE_LABEL={def:'Defensive',agg:'Aggressive'};
+const STANCES=['agg','def','stand'],STANCE_LABEL={agg:'Aggressive',def:'Defensive',stand:'Stand Ground'};
 const STANCE_ICON={
  agg:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 3.5 8 12" stroke="#f2f2ee" stroke-width="2.2" stroke-linecap="round"/><path d="M15.4 2.6 17.4 4.6" stroke="#f2f2ee" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 10.4l3.4 3.4" stroke="#c8c8c2" stroke-width="2" stroke-linecap="round"/><path d="M7 13 4.6 15.4" stroke="#c98b4e" stroke-width="2.4" stroke-linecap="round"/></svg>',
- def:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 16.4 4.6v5.1c0 3.6-2.6 6.6-6.4 8.1-3.8-1.5-6.4-4.5-6.4-8.1V4.6z" fill="none" stroke="#e8e2d2" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 6.2v6.4M7.2 9.4h5.6" stroke="#c89b52" stroke-width="1.7" stroke-linecap="round"/></svg>'};
+ def:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 16.4 4.6v5.1c0 3.6-2.6 6.6-6.4 8.1-3.8-1.5-6.4-4.5-6.4-8.1V4.6z" fill="none" stroke="#e8e2d2" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 6.2v6.4M7.2 9.4h5.6" stroke="#c89b52" stroke-width="1.7" stroke-linecap="round"/></svg>',
+ stand:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11.5" stroke="#e8e2d2" stroke-width="2" stroke-linecap="round"/><path d="M8 5.2 10 2.4l2 2.8" fill="none" stroke="#e8e2d2" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.5 15.5h13" stroke="#c89b52" stroke-width="2" stroke-linecap="round"/></svg>'};
 const FORM_ICON={
  loose:'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6" cy="6" r="1.5" fill="#e8e2d2"/><circle cx="13" cy="5" r="1.5" fill="#e8e2d2"/><circle cx="9" cy="11" r="1.5" fill="#e8e2d2"/><circle cx="15" cy="12" r="1.5" fill="#e8e2d2"/><circle cx="5" cy="14" r="1.5" fill="#e8e2d2"/></svg>',
  line:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 11h14M3 15h14" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/></svg>',
  box:'<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="1.4" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M3.5 10h13M10 3.5v13" stroke="#c89b52" stroke-width="1.2"/></svg>'};
-function stanceOf(list){const s=list.filter(u=>u.stance);
- if(!s.length)return 'def';
- return s.every(u=>u.stance==='agg')?'agg':s.every(u=>u.stance==='def')?'def':'mix'}
+/* A unit with no stance is Defensive, so a fresh unit mixed with a stand-ground one must not read
+   as "stand" just because the fresh one has no field yet. */
+function stanceOf(list){const k=new Set(list.map(u=>u.stance||'def'));return k.size===1?[...k][0]:'mix'}
+/* The one place a stance becomes engine state. campRelease() calls it too, so a scripted release
+   cannot silently turn a player's Stand Ground back into Defensive while the icon still says
+   Stand Ground. */
+function applyStance(u,st){
+ u.stance=st;
+ if(st==='agg'){u.hold=false;u.leash=12}          /* chases: 12 tiles from its post */
+ else if(st==='stand'){u.hold=true;u.leash=1.2}   /* never leaves its ground; 1.2 not 0, because
+                                                     leash() reads u.leash||default and 0 is falsy */
+ else{u.hold=false;u.leash=u.hero?6:null}}        /* null = the 4.5-tile default in leash() */
 function setStance(list,st){
- for(const u of list){if(u.dead||u.garrisoned||u.type==='vill')continue;
-  u.stance=st;
-  if(st==='agg'){u.hold=false;u.leash=12}   /* chases: 12 tiles from its post, not the whole map */
-  else{u.hold=false;u.leash=null}}          /* null = the 4.5-tile default in leash() */
+ for(const u of list){if(u.dead||u.garrisoned||u.type==='vill')continue;applyStance(u,st)}
  refreshPanel(true)}
 const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
 
@@ -1500,7 +1513,9 @@ function damage(t,amt,fromTeam,src){
   const o=t.order;
   /* defensive stance: the player's units only answer a foe they can reach without leaving their
      post; the AI's troops answer from much further (a long leash) */
-  const reach=leash(t)+urng(t);
+  /* Stand Ground answers only a foe it can already hit, so it does not turn, step out and then
+     drop the target the moment the leash check runs. */
+  const reach=t.stance==='stand'?urng(t)+0.12:leash(t)+urng(t);
   if(o.type==='idle'&&dist2(t.x,t.y,src.x,src.y)<=reach*reach){t.order={type:'attack',target:src,auto:true,ax:t.x,ay:t.y};t.path=null;t.nT=0}
   else if(o.type==='amove'&&(!o.tgt||o.tgt.dead||o.tgt.kind==='bld'))o.tgt=src
   /* Sally. An AI company shot at from beyond its reach -- a schiltron holding the road while longbows pick it off
@@ -1663,7 +1678,9 @@ function siegeCombat(u,t,c,d,def,dt){
     ax=n?sx/n:aim.x;ay=n?sy/n:aim.y}
    ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
    u.cd=def.cdr;u.fire=time;u.tp={t:time+(def.release||0.65),x:ax,y:ay};playAt('sword_swing',u.x,u.y,0.9)}}
- else if(u.team===1&&u.hold){u.order={type:'idle'};u.path=null}
+ /* a held unit does not walk into range. The AI's held companies always behaved this way; a
+    player's Stand Ground unit must too, or the stance only stops it chasing, not advancing. */
+ else if(u.hold&&(u.team===1||u.order.auto)){u.order={type:'idle'};u.path=null}
  else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
 function combat(u,t,dt){
@@ -2038,13 +2055,19 @@ function updUnit(u,dt){
       back to where it stood. An attack the player ordered has no leash. */
    if(o.auto){
     const L=o.sally?14:leash(u),far=dist2(u.x,u.y,o.ax,o.ay)>L*L;
-    if(!t||t.dead||t.hp<=0){const e=acquire(u,seek(u,4.2));
+    /* Stand Ground: a self-started fight never takes a step. If the foe is out of weapon reach
+       the fight is over where it stands -- this runs before the walk-back, so a shove does not
+       send the unit home. */
+    if(u.stance==='stand'&&t&&!t.dead&&t.hp>0&&dist2(u.x,u.y,t.x,t.y)>(urng(u)+0.12)**2){
+     u.order={type:'idle'};u.path=null;break}
+    if(!t||t.dead||t.hp<=0){const e=acquire(u,u.stance==='stand'?urng(u)+0.15:seek(u,4.2));
      if(e&&dist2(e.x,e.y,o.ax,o.ay)<(L+urng(u))**2)o.target=e;
+     else if(u.stance==='stand'){u.order={type:'idle'};u.path=null}
      else{u.order={type:'move'};u.path=null;u.nT=0;setPath(u,o.ax,o.ay)}break}
     /* past the leash the fight is over, even if the foe stays just in reach while backing off --
        otherwise a retreating enemy drags the defender along at matching speed */
     if(far){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,o.ax,o.ay);break}}
-   if(!t||t.dead||t.hp<=0){const e=acquire(u,seek(u,6.5));if(e)o.target=e;else u.order={type:'idle'};break}
+   if(!t||t.dead||t.hp<=0){const e=acquire(u,u.stance==='stand'?urng(u)+0.15:seek(u,6.5));if(e)o.target=e;else u.order={type:'idle'};break}
    combat(u,t,dt);break}
   case 'gather':gatherStep(u,dt);break;
   case 'build':buildStep(u,dt);break;
@@ -2707,17 +2730,17 @@ function refreshPanel(force){
  else if(garrisonPick)title='Garrison: '+tp+(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?' a ram, the Town Center, a tower or a castle':' one of your rams'):' the Town Center, a tower or a castle');
  let html='<div class="prow">';
  for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${ICON[k]||''}${n>1?`<i>${n}</i>`:''}</div>`;
- html+=`<div class="pname">${title}</div><button class="pclose" id="pcx">✕</button></div>`;
- if(selection.length===1)html+=`<div class="php"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`;
- /* Stance and formation sit under the name, beside the health bar: one tap each, no menu, and
-    they work on a whole selection as well as on one soldier (owner, 2026-10-20). */
+ /* Stance and formation sit in the name row, not on a line of their own: a separate row cost 30px
+    of board for two controls the player sets and forgets (owner, 2026-10-21). */
  const mil=selUnits(0).filter(u=>u.type!=='vill');
+ let ctl='';
  if(mil.length){
   const st=stanceOf(mil);
-  html+=`<div class="pstrow"><button class="pstbtn${st==='agg'?' on':''}" data-st="agg" aria-label="Aggressive stance" title="Aggressive: chase the enemy">${STANCE_ICON.agg}</button>`+
-   `<button class="pstbtn${st==='def'?' on':''}" data-st="def" aria-label="Defensive stance" title="Defensive: hold your ground">${STANCE_ICON.def}</button>`+
-   `<span class="pstgap"></span>`+
-   `<button class="pstbtn pform" data-fm="1" aria-label="Formation: ${FORM_LABEL[formMode]}" title="Formation: ${FORM_LABEL[formMode]}">${FORM_ICON[formMode]}<b>${FORM_LABEL[formMode]}</b></button></div>`}
+  ctl=`<div class="pseg" role="radiogroup" aria-label="Stance">`+
+   STANCES.map(k=>`<button data-st="${k}" role="radio" aria-checked="${st===k}" class="${st===k?'on':''}" aria-label="${STANCE_LABEL[k]} stance" title="${STANCE_LABEL[k]}">${STANCE_ICON[k]}</button>`).join('')+
+   `</div><div class="pseg pfm${formMode!=='loose'?' set':''}"><button data-fm="1" aria-label="Formation: ${FORM_LABEL[formMode]}" title="Formation: ${FORM_LABEL[formMode]}">${FORM_ICON[formMode]}</button></div>`}
+ html+=`<div class="pname">${title}</div>${ctl}<button class="pclose" id="pcx">✕</button></div>`;
+ if(selection.length===1)html+=`<div class="php"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`;
  const acts=[];
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
@@ -2753,7 +2776,7 @@ function refreshPanel(force){
     the selection alone left the ghost armed, and the next tap laid a site with no builders. */
  $('pcx').onclick=()=>{if(placing)placing=null;else selection=[];refreshPanel(true)};
  /* stance and formation: one tap each, applied to the whole selection */
- el.querySelectorAll('.pstbtn').forEach(btn=>{
+ el.querySelectorAll('.pseg button').forEach(btn=>{
   btn.onclick=e=>{
    e.stopPropagation();
    if(btn.dataset.fm){formMode=FORMS[(FORMS.indexOf(formMode)+1)%FORMS.length];
@@ -2775,7 +2798,10 @@ function refreshPanel(force){
    else{const bs=selection.filter(s=>s.kind==='bld'&&s.team===0&&s.done&&s.type===selection[0].type).sort((p,q)=>p.queue.length-q.queue.length),b=bs[0]||selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}   /* several selected: the least busy one trains */
    refreshPanel(true)}});
  pActs=acts;
- {const row=el.querySelector('.pacts');if(row){const edge=()=>{el.classList.toggle('more-l',row.scrollLeft>2);el.classList.toggle('more-r',row.scrollLeft+row.clientWidth<row.scrollWidth-2)};row.addEventListener('scroll',edge,{passive:true});requestAnimationFrame(edge)}}
+ /* the fades belong to the command row: clear them when there is no row, or a stale 46px fade
+    from a villager's build bar covers a soldier's much shorter panel */
+ {const row=el.querySelector('.pacts');if(!row)el.classList.remove('more-l','more-r');
+  else{const edge=()=>{el.classList.toggle('more-l',row.scrollLeft>2);el.classList.toggle('more-r',row.scrollLeft+row.clientWidth<row.scrollWidth-2)};row.addEventListener('scroll',edge,{passive:true});requestAnimationFrame(edge)}}
  if($('phpf'))pHP=$('phpf');
  if($('pqf')){pQF=$('pqf');pQT=$('pqt')}}
 
@@ -4843,7 +4869,12 @@ function campRoutes(){for(const u of units){if(u.dead||!u.route||u.order.type!==
    balanced with, and its held archers do not silently gain a tile of reach. */
 function campHold(list){alive(list).forEach(u=>{if(u.team!==1)return;u.hold=true;u.leash=u.brace||u.type==='pike'?1.8:3;
  u.acq=DEFS[u.type].ranged?(CAMP.M&&CAMP.M.holdAcq?Math.max(5.8,urng(u)):5.8):3.6})}
-function campRelease(list){alive(list).forEach(u=>{if(u.type==='treb')return;u.hold=false;u.leash=u.hero?6:null;u.acq=u.type==='vill'?4.5:null})}
+/* A scripted release must not overwrite a player's stance: it used to reset hold/leash/acq on any
+   unit it was handed, so a Stand Ground company would quietly become Defensive while the panel
+   still showed Stand Ground. Re-apply the stance instead. */
+function campRelease(list){alive(list).forEach(u=>{if(u.type==='treb')return;
+ if(u.stance){applyStance(u,u.stance);u.acq=u.type==='vill'?4.5:null;return}
+ u.hold=false;u.leash=u.hero?6:null;u.acq=u.type==='vill'?4.5:null})}
 const tagged=g=>units.filter(u=>!u.dead&&u.tag===g);
 const soldiersOf=nat=>units.filter(u=>!u.dead&&!u.captured&&u.nat===nat&&u.type!=='vill'&&u.type!=='treb');   /* the trebuchet is not one of the line */
 const heroOf=nat=>CAMP.heroes[nat];

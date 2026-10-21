@@ -673,27 +673,34 @@ async function run(browser) {
         setStance([u],st);
         damage(u,1,1,e);
         return {stance:u.stance,leash:u.leash,engaged:u.order.type==='attack'&&!!u.order.auto}};
-      return {def:mk('def'),agg:mk('agg')}})()`);
+      return {def:mk('def'),agg:mk('agg'),stand:mk('stand')}})()`);
     ok('defensive holds its post against a distant foe', r.def.stance === 'def' && r.def.engaged === false, r.def);
     ok('aggressive chases a distant foe', r.agg.stance === 'agg' && r.agg.leash === 12 && r.agg.engaged === true, r.agg);
+    ok('stand ground never engages a distant foe', r.stand.stance === 'stand' && r.stand.engaged === false, r.stand);
     await ctx.close();
   }
   {
-    /* The panel carries both controls, and they work on a whole selection. */
+    /* The panel carries all three stances and the formation, in the name row, and they work on a
+       whole selection. The row is deliberately thin: it used to be a 30px line of its own. */
     const { ctx, p } = await open(browser, '#camp=hyw1eng');
     await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
     const r = await p.evaluate(`(()=>{
       const mil=units.filter(u=>u.team===0&&u.type==='swords').slice(0,10);
       selection=mil;refreshPanel(true);
-      const btns=[...document.querySelectorAll('.pstbtn')].map(b=>b.dataset.st||'form');
-      document.querySelector('.pstbtn[data-st="agg"]').click();
+      const btns=[...document.querySelectorAll('.pseg button')].map(b=>b.dataset.st||'form');
+      const panelH=Math.round(document.getElementById('panel').getBoundingClientRect().height);
+      const cellH=Math.round(document.querySelector('.pseg button').getBoundingClientRect().height);
+      document.querySelector('.pseg button[data-st="agg"]').click();
       const agg=stanceOf(mil);
-      document.querySelector('.pstbtn[data-fm]').click();
+      document.querySelector('.pseg button[data-fm]').click();
       const fm=formMode;
-      return {btns,agg,fm,allAgg:mil.every(u=>u.stance==='agg')}})()`);
-    ok('the panel offers both stances and a formation', r.btns.includes('agg') && r.btns.includes('def') && r.btns.includes('form'), r.btns);
+      return {btns,agg,fm,panelH,cellH,allAgg:mil.every(u=>u.stance==='agg'),
+        oldRow:!!document.querySelector('.pstrow')}})()`);
+    ok('the panel offers all three stances and a formation',
+      r.btns.includes('agg') && r.btns.includes('def') && r.btns.includes('stand') && r.btns.includes('form'), r.btns);
     ok('a stance tap applies to the whole selection', r.agg === 'agg' && r.allAgg === true, r);
     ok('the formation button cycles', r.fm !== 'loose', r.fm);
+    ok('the stance row is gone and the panel is thin', r.oldRow === false && r.panelH <= 40, r);
     await ctx.close();
   }
   {
