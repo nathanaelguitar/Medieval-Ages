@@ -83,6 +83,22 @@ async function run(browser) {
     await ctx.close();
   }
   {
+    /* the menu totals are derived from the mission table too: a finished HYW campaign used to
+       read "4/3 won" and "8/6 won" because only the unlock cap had been widened */
+    const { ctx, p } = await open(browser, '#campmenu=hyw', { pe_camp_hyw_eng: '5' });
+    const sides = await p.evaluate('cmWrap.innerText');
+    ok('the HYW side card counts four missions', /\/4 won/.test(sides), sides.slice(0, 160));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#campmenu=card');
+    const card = await p.evaluate('cmWrap.innerText');
+    ok('the campaign card counts eight HYW battles', /\/8 won/.test(card), card.slice(0, 200));
+    ok('the campaign card lists Formigny', /Formigny/.test(card), card.slice(0, 200));
+    ok('the campaign card counts six Scottish battles', /\/6 won/.test(card), card.slice(0, 200));
+    await ctx.close();
+  }
+  {
     const { ctx, p } = await open(browser, '#camp=hyw1eng');
     await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
     await p.evaluate('PE_CAMP.win()'); await p.waitForTimeout(1200);
@@ -95,6 +111,46 @@ async function run(browser) {
     await p.tap('#nextBtn'); await p.waitForTimeout(1800);
     const nx = await p.evaluate('CAMP&&CAMP.camp+CAMP.m+CAMP.side');
     ok('Next Mission opens mission 2 as England', nx === 'hyw2eng', nx);
+    await ctx.close();
+  }
+
+  console.log('\nMission count and the last mission');
+  {
+    /* the briefing counts the missions in the data, not a hard-coded three */
+    const { ctx, p } = await open(browser, '#camp=hyw1eng');
+    const num = await p.evaluate('bfNum.textContent');
+    ok('the HYW briefing says "of 4"', /of 4\b/.test(num), num);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#camp=1sco');
+    const num = await p.evaluate('bfNum.textContent');
+    ok('the Scottish briefing still says "of 3"', /of 3\b/.test(num), num);
+    await ctx.close();
+  }
+  {
+    /* Agincourt is mission 3 of 4, so Next must be offered and must open Formigny */
+    const { ctx, p } = await open(browser, '#camp=hyw3eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    await p.evaluate('PE_CAMP.win()'); await p.waitForTimeout(1200);
+    const shown = await p.evaluate("getComputedStyle(nextBtn).display!=='none'");
+    ok('Next Mission is offered after Agincourt', shown);
+    await p.tap('#nextBtn'); await p.waitForTimeout(1800);
+    const nx = await p.evaluate('CAMP&&CAMP.camp+CAMP.m+CAMP.side');
+    ok('Next Mission opens Formigny', nx === 'hyw4eng', nx);
+    await ctx.close();
+  }
+  {
+    /* winning the last mission must read as "campaign complete", not "mission 4 unlocked" */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    await p.evaluate('PE_CAMP.win()'); await p.waitForTimeout(1200);
+    const un = await p.evaluate('PE_CAMP.state().unlocked.hyw.eng');
+    ok('winning Formigny marks the campaign complete', un === 5, un);
+    const shown = await p.evaluate("getComputedStyle(nextBtn).display!=='none'");
+    ok('Next Mission is hidden after the last mission', !shown);
+    const sub = await p.evaluate('endSub.textContent');
+    ok('the debrief says the campaign is won', /campaign is won/i.test(sub), sub);
     await ctx.close();
   }
 
@@ -700,6 +756,120 @@ async function run(browser) {
       return {engine:isEngine(g),ranged:!!DEFS.cannon.ranged,siege:!!DEFS.cannon.siege,
         minRng:DEFS.cannon.minRng,spd:DEFS.cannon.spd}})()`);
     ok('the bombard is a siege engine with a minimum range', r.engine && r.ranged && r.siege && r.minRng > 0, r);
+    await ctx.close();
+  }
+
+  console.log('\nFormigny: the brook meadow and the missing stakes');
+  {
+    /* The English were taken on the march and had no time to plant stakes, so the mission must
+       not offer them. The mud is the brook meadow at their back, not the French approach. */
+    for (const s of ['eng', 'fra']) {
+      const { ctx, p } = await open(browser, `#camp=hyw4${s}`);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+      const r = await p.evaluate(`(()=>{
+        const mud=[];for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)if(tiles[y*MAP+x]===6)mud.push([x,y]);
+        const inMud=units.filter(u=>!u.dead&&tiles[Math.floor(u.y)*MAP+Math.floor(u.x)]===6).length;
+        const palisades=buildings.filter(b=>b.type==='palisade').length;
+        return {mud:mud.length,allRear:mud.every(([x,y])=>x-y<-37),inMud,palisades,
+          flagMud:!!CAMP.M.mud,flagFatigue:!!CAMP.M.fatigue,flagStakes:!!CAMP.M.stakes,
+          stakes:CAMP.stakes,safeMud:tiles[Math.floor(CAMP.M.safe.eng[1])*MAP+Math.floor(CAMP.M.safe.eng[0])]===6,
+          rearMud:tiles[Math.floor(CAMP.M.rear.eng[1])*MAP+Math.floor(CAMP.M.rear.eng[0])]===6}})()`);
+      ok(`Formigny ${s} has mud in the brook meadow`, r.mud > 50 && r.allRear, r);
+      ok(`Formigny ${s} starts nobody in the mud`, r.inMud === 0, r);
+      ok(`Formigny ${s} turns on the mud mechanic but not fatigue`, r.flagMud && !r.flagFatigue, r);
+      ok(`Formigny ${s} offers no stakes`, !r.flagStakes && r.stakes === 0 && r.palisades === 0, r);
+      ok(`Formigny ${s} keeps the AI's safe and rear points on firm ground`, !r.safeMud && !r.rearMud, r);
+      await ctx.close();
+    }
+    /* the mud costs speed and order, and the ridge is unchanged */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const mud=[];for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)if(tiles[y*MAP+x]===6)mud.push([x,y]);
+      const [mx,my]=mud[Math.floor(mud.length/2)];
+      const g=CAMP.M.ground(mx+0.5,my+0.5);
+      const ridge=CAMP.M.ground(...P(-14,50));
+      const body=units.filter(u=>u.team===0&&u.type==='swords').slice(0,3);
+      body.forEach((u,i)=>{u.x=mx+0.5+(i%2)*0.4;u.y=my+0.5+Math.floor(i/2)*0.4});
+      campCongestion();
+      const cong=body.map(u=>u.cong);
+      /* the lone man is measured on his own: the three above are moved well clear first, or he
+         would have them inside the two-tile congestion radius and the check would prove nothing */
+      body.forEach(u=>{u.x=1.5;u.y=1.5});
+      const lone=units.filter(u=>u.team===0&&u.type==='swords')[3];
+      lone.x=mx+0.5;lone.y=my+0.5;campCongestion();
+      return {taken:g&&g.taken,heavy:slowAt(mx+0.5,my+0.5,'swords'),light:slowAt(mx+0.5,my+0.5,'archer'),
+        ridgeRng:ridge&&ridge.rng,ridgeTaken:ridge&&ridge.taken,cong,loneCong:lone.cong}})()`);
+    ok('mud costs heavy foot 45% of its speed', Math.abs(r.heavy - 0.55) < 1e-9, r.heavy);
+    ok('mud costs light foot 28% of its speed', Math.abs(r.light - 0.72) < 1e-9, r.light);
+    ok('mud disorders the men standing in it', r.taken === 1.1, r.taken);
+    ok('a formed body in the mud is congested', r.cong.every(c => c === 1), r.cong);
+    ok('a lone man in the mud is not congested', r.loneCong === 0, r.loneCong);
+    ok('the ridge still gives the bows their range and cover', r.ridgeRng === 1.5 && r.ridgeTaken === 0.65, r);
+    await ctx.close();
+  }
+  {
+    /* formSlots read tiles[j*MAP+i] with i=floor(wy), j=floor(wx) — the axes swapped, so it tested
+       the mirrored tile. Agincourt's mud is nearly symmetric about the diagonal and hid it; the
+       brook meadow is not, so a block ordered into it must widen here. */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const gap=a=>Math.min(...a.flatMap((q,i)=>a.slice(i+1).map(c=>Math.hypot(q[0]-c[0],q[1]-c[1]))));
+      const mud=[];for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)if(tiles[y*MAP+x]===6)mud.push([x,y]);
+      const [mx,my]=mud[Math.floor(mud.length/2)];
+      formMode='box';
+      const body=units.filter(u=>u.team===0&&u.type==='swords').slice(0,9);
+      const wet=formSlots(body,mx+0.5,my+0.5), firm=formSlots(body,10,10);
+      return {mirrorIsMud:tiles[mx*MAP+my]===6,hereIsMud:onMud(mx+0.5,my+0.5),
+        wetGap:+gap(wet).toFixed(2),firmGap:+gap(firm).toFixed(2)}})()`);
+    ok('the brook meadow is not symmetric about the diagonal', r.hereIsMud && !r.mirrorIsMud, r);
+    ok('a block ordered into the brook mud widens', r.wetGap > r.firmGap, r);
+    await ctx.close();
+  }
+  {
+    /* the brief must say the stakes were never planted, and no hint may offer them */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    const brief = await p.evaluate('bfText.innerText');
+    ok('the English brief says there was no time to plant stakes', /no time to plant/i.test(brief), brief.slice(0, 120));
+    const hints = await p.evaluate(`JSON.stringify((CAMP.M.hints.eng||[]).map(h=>h.t))`);
+    ok('no Formigny hint offers stakes', !/stake/i.test(hints), hints);
+    await ctx.close();
+  }
+  {
+    /* the spike zone must follow the guns: it used to stay on their starting ground, twelve
+       tiles behind where they unlimber, so the English could stand on the guns and never spike */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const g=CAMP.guns[0];
+      const before=Math.hypot(CAMP.M.gunZone[0]-g.x,CAMP.M.gunZone[1]-g.y);
+      g.x=P(2,39)[0];g.y=P(2,39)[1];
+      /* the coach marks pause campTick(), so drive the mission's own tick */
+      CAMP.M.tick(200);
+      const after=Math.hypot(CAMP.M.gunZone[0]-g.x,CAMP.M.gunZone[1]-g.y);
+      return {before:+before.toFixed(1),after:+after.toFixed(1)}})()`);
+    ok('the spike zone tracks the guns once they move', r.after < 1, r);
+    await ctx.close();
+  }
+  {
+    /* Both guns must be spikeable. CAMP.done.spiked was a single battle-wide flag, so the second
+       bombard could only ever be destroyed in combat and "spike both guns" was unreachable. */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const guns=CAMP.guns.slice();
+      const eng=units.filter(u=>u.team===0&&!u.dead&&u.type==='swords').slice(0,6);
+      const put=g=>eng.forEach((u,i)=>{u.x=g.x+(i%3)*0.3;u.y=g.y+Math.floor(i/3)*0.3});
+      put(guns[0]);CAMP.hold.gun=6;CAMP.M.tick(200);
+      const first={dead:!!guns[0].dead,spiked:!!guns[0].spiked,hold:CAMP.hold.gun};
+      put(guns[1]);CAMP.hold.gun=6;CAMP.M.tick(201);
+      const second={dead:!!guns[1].dead,spiked:!!guns[1].spiked};
+      return {first,second,alive:guns.filter(g=>!g.dead).length}})()`);
+    ok('the first bombard can be spiked', r.first.dead && r.first.spiked, r.first);
+    ok('spiking one gun resets the hold for the next', r.first.hold === 0, r.first);
+    ok('the second bombard can be spiked too', r.second.dead && r.second.spiked, r.second);
+    ok('spiking both guns clears the objective', r.alive === 0, r.alive);
     await ctx.close();
   }
 

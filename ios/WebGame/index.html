@@ -852,8 +852,7 @@ function formSlots(list,wx,wy){
  let fx=wx-cx,fy=wy-cy;
  if(Math.hypot(fx,fy)<0.5){fx=1;fy=0}      /* a click in place: keep the block axis-aligned */
  /* mud breaks the formation: the ranks open up instead of marching shoulder to shoulder */
- const i=Math.floor(wy),j=Math.floor(wx);
- const mud=i>=0&&j>=0&&i<MAP&&j<MAP&&tiles[j*MAP+i]===6;
+ const mud=onMud(wx,wy);
  const off=formOffsets(list.length,formMode,fx,fy,mud?2.4:1.5);
  if(!off)return null;
  /* melee to the front, archers behind: sort a copy so the caller's list keeps its order */
@@ -1014,7 +1013,7 @@ const trackB64=k=>k==='march'?window.PE_MUSIC_B64:(window.PE_TRACKS||{})[k];
 function dropB64(k){if(k==='march')window.PE_MUSIC_B64=null;else if(window.PE_TRACKS)delete window.PE_TRACKS[k]}
 function loadTrack(k,cb){
  const go=()=>{const b=trackB64(k);if(!b){cb(null);return}
-  try{AC.decodeAudioData(b64ToBuf(b),buf=>{dropB64(k);cb(buf)},()=>cb(null))}catch(_){cb(null)}};
+  try{const pr=AC.decodeAudioData(b64ToBuf(b),buf=>{dropB64(k);cb(buf)},()=>cb(null));if(pr&&pr.catch)pr.catch(()=>{})}catch(_){cb(null)}};
  if(trackB64(k)){go();return}
  const sc=document.createElement('script');sc.src='audio/'+(k==='march'?'music_march.js':'music_'+k+'.js');
  sc.onload=()=>{sc.remove();go()};sc.onerror=()=>{sc.remove();cb(null)};document.head.appendChild(sc)}
@@ -1064,7 +1063,7 @@ function loadBank(name){
  const sc=document.createElement('script');sc.src='audio/'+name+'_bank.js';
  sc.onload=()=>{const b=(window.PE_AUDIO||{})[name];if(!b)return;
   for(const[k,v]of Object.entries(b)){const e={vol:v.vol||1,bufs:[],rr:0};BANK[k]=e;
-   v.clips.forEach(c=>{try{AC.decodeAudioData(b64ToBuf(c),buf=>e.bufs.push(buf),()=>{})}catch(_){}})}
+   v.clips.forEach(c=>{try{const pr=AC.decodeAudioData(b64ToBuf(c),buf=>e.bufs.push(buf),()=>{});if(pr&&pr.catch)pr.catch(()=>{})}catch(_){}})}
   delete window.PE_AUDIO[name]};
  sc.onerror=()=>{};document.head.appendChild(sc)}
 function playS(k,vol=1,semis=1.8){
@@ -4711,7 +4710,7 @@ function setPaused(on,bare){
    and a once-a-second script (campTick) that drives the enemy and checks the objectives.
    A mission starts from a reload carrying #camp=<m><sco|eng> (the skirmish's Again/Next pattern), so
    the world is built once from a clean page. Progress per side: pe_camp_sco / pe_camp_eng = the
-   highest unlocked mission (4 = all won). Narration is one small AAC bank per mission and side
+   highest unlocked mission (campMissions(camp).length = all won). Narration is one small AAC bank per mission and side
    (audio/camp_<m><s>_bank.js, art/source/campaign/make_vo_campaign.py), loaded only when that mission
    opens. Terrain: 2 = water (now impassable: grid 0), 4 = river under the bridge (passable, drawn as
    water with a deck over it), 5 = bog (passable at 55% speed), 6 = mud (heavy foot 55%, light foot 72%).
@@ -4721,13 +4720,13 @@ function setPaused(on,bare){
 const CAMP_KEY={scot:{sco:'pe_camp_sco',eng:'pe_camp_eng'},hyw:{eng:'pe_camp_hyw_eng',fra:'pe_camp_hyw_fra'}};
 const CAMP_NAT={scot:['sco','eng'],hyw:['eng','fra']};
 const CAMP_NAME={scot:'The Wars of Scottish Independence',hyw:'The Hundred Years’ War'};
-const CAMP_YEARS={scot:'1297 – 1314',hyw:'1346 – 1415'};
+const CAMP_YEARS={scot:'1297 – 1314',hyw:'1346 – 1450'};
 const CAMP_ARMS={scot:{sco:'img/herald_scotland.png',eng:'img/herald_lions3.png'},
  hyw:{eng:'img/herald_lions3.png',fra:'img/herald_france.png'}};
 const NAT_NAME={sco:'Scotland',eng:'England',fra:'France'};
 const NAT_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'};
 function campMissions(c){return c==='hyw'&&typeof HYW_MISS!=='undefined'?HYW_MISS:MISS}
-function campUnlocked(c,s){try{const n=parseInt(localStorage.getItem(CAMP_KEY[c][s]),10);return n>=1?Math.min(4,n):1}catch(_){return 1}}
+function campUnlocked(c,s){try{const n=parseInt(localStorage.getItem(CAMP_KEY[c][s]),10);return n>=1?Math.min(campMissions(c).length,n):1}catch(_){return 1}}
 function campGo(c,m,s){location.hash='camp='+(c==='scot'?'':c)+m+s;location.reload()}
 function campMenuGo(c,s){location.hash='campmenu='+(c==='scot'?(s||'scot'):c+(s?':'+s:''));location.reload()}
 function campBootRead(){
@@ -4738,8 +4737,13 @@ function campBootRead(){
  else if((mt=/^#campmenu=(hyw|scot|card)$/.exec(h)))r={camp:mt[1]==='hyw'?'hyw':'scot',menu:mt[1]==='card'?'card':mt[1]};
  if(r){window.PE_SKIP_INTRO=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}
  return r}
-const slowAt=(x,y,type)=>{const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=MAP||j>=MAP)return 1;
- const t=tiles[j*MAP+i];
+/* tiles are indexed tiles[y*MAP+x]; every caller must use the same axis order or the mud test
+   silently reads a mirrored tile (formSlots did, so Formigny's brook mud never widened a block) */
+const tileAt=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);
+ return i<0||j<0||i>=MAP||j>=MAP?0:tiles[j*MAP+i]};
+const onMud=(x,y)=>tileAt(x,y)===6;
+const slowAt=(x,y,type)=>{
+ const t=tileAt(x,y);
  if(t===5)return 0.55;
  if(t===6){const heavy=type==='swords'||type==='pike'||type==='knight'||type==='ram';return heavy?0.55:0.72}
  return 1};
@@ -5020,8 +5024,7 @@ function campAmmo(){
 function campCongestion(){
  if(!CAMP.M.mud)return;
  for(const u of units){if(u.dead||u.garrisoned||u.type==='vill')continue;
-  const i=Math.floor(u.x),j=Math.floor(u.y);
-  if(i<0||j<0||i>=MAP||j>=MAP||tiles[j*MAP+i]!==6){u.cong=0;continue}
+  if(!onMud(u.x,u.y)){u.cong=0;continue}
   /* 2 tiles, not 1.5: a formed body at 1.5-tile spacing had no neighbour inside 1.5 tiles, so a
      square formation walked through the mud with no congestion penalty at all. Mud is supposed to
      punish a formed body, not reward it (owner, 2026-10-20). */
@@ -5433,7 +5436,7 @@ function campEnd(win,why){
   $('endStats').innerHTML=stats;$('endStats').style.display='block';
   const ep=$('endEpi');ep.style.display='block';
   ep.innerHTML=asHistory?'<b>AFTERWARDS</b> · '+M.after:'<b>HISTORY RECORDS</b> · '+M.hist;
-  $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<3?'':'none';
+  $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<campMissions(camp).length-1?'':'none';
   $('againBtn').textContent=win?'Play Again':'Try Again';$('campBackBtn').style.display='';
   $('endOv').style.display='flex';
   if(CAMP.voice)campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
@@ -5449,7 +5452,7 @@ const BF={open:false,said:false};
 function campBrief(){
  const M=CAMP.M,S=M[CAMP.side],camp=CAMP.camp,k=`camp_${CAMP.m}${CAMP.side[0]}_brief`;
  $('bfCrest').src=CAMP_ARMS[camp][CAMP.side];
- $('bfNum').textContent='Mission '+CAMP.m+' of 3 · '+NAT_NAME[CAMP.side];
+ $('bfNum').textContent='Mission '+CAMP.m+' of '+(campMissions(camp).length-1)+' · '+NAT_NAME[CAMP.side];
  $('bfName').textContent=M.name;$('bfDate').textContent=M.date+' · '+M.place;
  $('bfText').innerHTML=S.brief.map(p=>'<p>'+p+'</p>').join('');
  /* timed objectives follow the difficulty's clock */
@@ -5551,7 +5554,8 @@ function drawBog(k,x,y,sx,sy){
   ctx.strokeStyle=`rgba(220,235,230,${(0.10+0.08*Math.sin(time*1.6+x*5+y*3)).toFixed(3)})`;ctx.lineWidth=1;ctx.stroke()}
  if(r%5===0){ctx.strokeStyle='rgba(140,150,80,.8)';ctx.lineWidth=1.1;ctx.beginPath();
   ctx.moveTo(sx-6,sy+19);ctx.lineTo(sx-7,sy+12);ctx.moveTo(sx-3,sy+20);ctx.lineTo(sx-2.5,sy+11);ctx.moveTo(sx+1,sy+19);ctx.lineTo(sx+2.5,sy+13);ctx.stroke()}}
-/* Agincourt's ploughed mud: a dark wash, standing puddles, and the ruts of a trampled field. */
+/* Ploughed mud (tile 6): a dark wash, standing puddles, and the ruts of a trampled field. Agincourt
+   and the brook meadow at Formigny both use it. */
 function drawMud(k,x,y,sx,sy){
  ctx.globalAlpha=0.30;ctx.fillStyle='#3a2a18';ctx.fill();ctx.globalAlpha=1;
  const r=waterD[k];
@@ -5601,24 +5605,24 @@ function campMenu(view,side,camp){
   $('cmBack').onclick=()=>{sfx('sel');campMenu('sides',null,camp)}}
  else if(view==='sides'){
   const A=CAMP_NAT[camp],intro=camp==='hyw'
-   ?'Three battles that decided a kingdom: Crécy, Poitiers and Agincourt. Lead England or France, and see whether you can change history.'
+   ?'Four battles that decided a kingdom: Crécy, Poitiers, Agincourt and Formigny. Lead England or France, and see whether you can change history.'
    :'Three battles that decided a kingdom: Stirling Bridge, Falkirk and Bannockburn. Lead either side, and see whether you can change history.';
-  const sub=camp==='hyw'?{eng:'Edward III, the Black Prince, Henry V',fra:'Philip VI, John II, d’Albret'}
+  const sub=camp==='hyw'?{eng:'Edward III, the Black Prince, Henry V, Kyriell',fra:'Philip VI, John II, d’Albret, Clermont'}
    :{sco:'Wallace and the Bruce',eng:'Surrey and the Edwards'};
   w.innerHTML=`<div class="cmCrests"><img src="${CAMP_ARMS[camp][A[0]]}" alt=""><span>against</span><img src="${CAMP_ARMS[camp][A[1]]}" alt=""></div>
    <div class="cmTitle">${CAMP_NAME[camp]}</div><div class="cmYears">${CAMP_YEARS[camp]}</div>
    <p class="cmIntro">${intro}</p>
-   <div class="cmSides">${A.map(s=>`<button class="cmSide" data-s="${s}"><img src="${CAMP_ARMS[camp][s]}" alt=""><span><b>Play as ${NAT_NAME[s]}</b><small>${sub[s]} · ${won(camp,s)}/3 won</small></span></button>`).join('')}</div>
+   <div class="cmSides">${A.map(s=>`<button class="cmSide" data-s="${s}"><img src="${CAMP_ARMS[camp][s]}" alt=""><span><b>Play as ${NAT_NAME[s]}</b><small>${sub[s]} · ${won(camp,s)}/${campMissions(camp).length-1} won</small></span></button>`).join('')}</div>
    <button class="cmBack" id="cmBack">‹ Campaigns</button>`;
   w.querySelectorAll('.cmSide').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('list',b.dataset.s,camp)}));
   $('cmBack').onclick=()=>{sfx('sel');campMenu('card')}}
  else{
   w.innerHTML=`<div class="cmCrests"><img src="img/herald_scotland.png" alt=""><span>·</span><img src="img/herald_france.png" alt=""></div>
-   <div class="cmTitle">Historical Campaigns</div><div class="cmYears">1297 – 1415</div>
-   <p class="cmIntro">Two wars, six battles. Lead either side and see whether you can change history.</p>
+   <div class="cmTitle">Historical Campaigns</div><div class="cmYears">1297 – 1450</div>
+   <p class="cmIntro">Two wars, seven battles. Lead either side and see whether you can change history.</p>
    <div class="cmCamps">
-    <button class="cmCamp" data-c="scot"><img src="img/herald_scotland.png" alt=""><span><b>The Wars of Scottish Independence</b><small>Stirling Bridge · Falkirk · Bannockburn</small><em>Scotland or England · ${won('scot','sco')+won('scot','eng')}/6 won</em></span></button>
-    <button class="cmCamp" data-c="hyw"><img src="img/herald_france.png" alt=""><span><b>The Hundred Years’ War</b><small>Crécy · Poitiers · Agincourt</small><em>England or France · ${won('hyw','eng')+won('hyw','fra')}/6 won</em></span></button>
+    <button class="cmCamp" data-c="scot"><img src="img/herald_scotland.png" alt=""><span><b>The Wars of Scottish Independence</b><small>Stirling Bridge · Falkirk · Bannockburn</small><em>Scotland or England · ${won('scot','sco')+won('scot','eng')}/${(campMissions('scot').length-1)*2} won</em></span></button>
+    <button class="cmCamp" data-c="hyw"><img src="img/herald_france.png" alt=""><span><b>The Hundred Years’ War</b><small>Crécy · Poitiers · Agincourt · Formigny</small><em>England or France · ${won('hyw','eng')+won('hyw','fra')}/${(campMissions('hyw').length-1)*2} won</em></span></button>
    </div>
    <button class="cmBack" id="cmBack">‹ Back to the title</button>`;
   w.querySelectorAll('.cmCamp').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('sides',null,b.dataset.c)}));
@@ -5749,7 +5753,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  drawLevels();
  const again=n=>{try{localStorage.setItem('pe_level_next',n)}catch(_){}location.reload()};
  $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,CAMP.m,CAMP.side):again(level));
- $('nextBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,Math.min(3,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
+ $('nextBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,Math.min(campMissions(CAMP.camp).length-1,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
  $('campBackBtn').addEventListener('click',()=>campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
  $('campBtn').addEventListener('click',e=>{e.stopPropagation();sfx('sel');campMenu('card')});
 /* ============ first-play tutorial ============

@@ -1,9 +1,9 @@
-/* ============ The Hundred Years' War: three historical battles ============
+/* ============ The Hundred Years' War: four historical battles ============
    Data for the shared campaign controller in index.html. This file is loaded before the game
    script, so it only defines data and functions; every engine call (CAMP, P, campGroup, ...)
    happens later, when campSetup() builds a mission.
 
-   The three battles are independent recreations in chronological order. A French victory at
+   The four battles are independent recreations in chronological order. A French victory at
    Crécy or Poitiers, or an English defeat at Agincourt, is a counterfactual outcome for that
    battle only; the historical background of the later battles is unchanged.
 
@@ -523,8 +523,7 @@ const HYW_MISS=[null,
   this.zones={bag:{nat:'fra',zone:this.bag,need:5},line:{nat:'eng',zone:this.engZone,need:12}}},
  keys(){return[[CAMP.baggage[0],CAMP.baggage[1],8],[P(-14,50)[0],P(-14,50)[1],10]]},
  ground(x,y,u){
-  const i=Math.floor(x),j=Math.floor(y);
-  if(i>=0&&j>=0&&i<MAP&&j<MAP&&tiles[j*MAP+i]===6)return{taken:1.1};    /* disordered in the mud */
+  if(onMud(x,y))return{taken:1.1};                                      /* disordered in the mud */
   if(x-y<-12)return{taken:0.7,dmg:0.2,rng:1.5};                          /* the firm English ground */
   return null},
  tick(t){
@@ -621,31 +620,34 @@ const HYW_MISS=[null,
   fra:[{t:'Do not send the whole host into one muddy column. Attack the flanks in turn, and keep the Constable back.',tg:()=>({grp:tagged('center')})}]}},
 
 /* 4. Formigny, 15 April 1450 (French victory) */
-{name:'Formigny',date:'15 April 1450',place:'Near Formigny, Normandy',winner:'fra',morale:true,holdAcq:true,hpMul:2.2,sideBonus:{fra:1.15},defender:'eng',aiDefBonus:1.0,
- hist:'On 15 April 1450 an English army under Thomas Kyriell, marching to relieve Normandy, was caught near Formigny by a larger French force under the Comte de Clermont. The English held a strong position and beat off the first attacks. Two French culverins were then brought up and broke the English line; the English stormed and captured the guns, but before they could turn them, Arthur de Richemont arrived with a fresh force and broke the disordered English. Kyriell was taken.',
+{name:'Formigny',date:'15 April 1450',place:'Near Formigny, Normandy',winner:'fra',morale:true,mud:true,holdAcq:true,hpMul:2.2,sideBonus:{fra:1.15},defender:'eng',aiDefBonus:1.0,
+ hist:'On 15 April 1450 an English army under Thomas Kyriell, marching to relieve Normandy, was caught near Formigny by a larger French force under the Comte de Clermont. The English were taken on the march and had no time to plant their usual stakes; they formed up with a brook at their backs and beat off the first attacks. Two French culverins were then brought up and broke the English line; the English stormed and captured the guns, but before they could turn them, Arthur de Richemont arrived with a fresh force and broke the disordered English against the brook. Kyriell was taken.',
  after:'The defeat destroyed the last English field army in Normandy. Caen and the remaining strongholds fell within months, and by 1453 England held only Calais.',
  eng:{goal:'Hold the field, then take the French guns',
   brief:['You are Sir Thomas Kyriell. Your army is marching to relieve Normandy and has been caught near Formigny by a larger French force.',
-   'Your position is strong: a low ridge behind hedges, with the longbows on the crest. The French must come uphill at you.',
+   'Your position is strong: a low ridge behind hedges, with the longbows on the crest and a brook at your back. You were caught on the march — there was no time to plant the archers’ stakes, so the hedges are all the cover you have.',
+   'The brook meadows behind you are deep mud. Men driven back into them are slowed and disordered, and that is where Richemont’s horse will try to finish you.',
    'They have brought two bombards. If the guns come into range they will break your line — the answer is to storm them, as your men did in the end.',
-   'Hold the ridge, take the guns, and survive until relief. Kyriell must live.'],
+   'Hold the ridge, take the guns, and break the French before Richemont brings up his fresh force. No relief is coming for you. Kyriell must live.'],
   obj:['Hold the ridge: the French must not break through and hold the crest (12 soldiers for 30 seconds) once your army has lost 40% of its men.',
    'Take or spike both French bombards.',
    'Break the French army, or hold until nightfall (15 minutes).',
    'Protect Sir Thomas Kyriell.'],
   opt:['Keep 60% of your archers alive.','Spike both guns before the French relief arrives.','Keep your losses under 45%.']},
  fra:{goal:'Break the English with your guns, then hold them',
-  brief:['You are the Comte de Clermont. Your army is larger, but the English hold a strong ridge behind hedges and their longbows sweep the approach.',
+  brief:['You are the Comte de Clermont. Your army is larger, but the English hold a strong ridge behind hedges and their longbows sweep the approach. They had no time to plant stakes; the hedges are their only cover.',
    'Do not feed your men uphill into the bows. Bring the two bombards into range and let the guns do the work.',
    'The English will come for the guns — they did. Keep a reserve ready to save them, and do not let the bombards be spiked.',
+   'Their back is to a brook, and the meadows there are deep mud. Drive them into it and they will not reform.',
    'Break the English line. Arthur de Richemont is marching to join you; his force will arrive in time.'],
   obj:['Bring the bombards into range and bombard the English line.',
    'Break the English position.',
    'Keep both bombards from being spiked.',
    'Protect the Comte de Clermont.'],
-  opt:['Preserve both bombards.','Keep half of the royal reserve alive.','Win before the English relief arrives.']},
+  opt:['Preserve both bombards.','Keep half of the royal reserve alive.','Win before Richemont’s relief force arrives.']},
  build(){
   campTerrain((u,v)=>{
+   if(u<-37&&u>-48)return{t:6};               /* the brook meadow at the English back: deep mud */
    if(u<-34)return{t:0};
    if(u<-10)return{t:1};                       /* the English ridge */
    if(u>-6&&u<8)return{t:1};                   /* the open slope below it */
@@ -709,11 +711,16 @@ const HYW_MISS=[null,
   this.zones={ridge:{nat:'fra',zone:this.ridge,need:12},gun:{nat:'eng',zone:this.gunZone,need:6}}},
  keys(){return[[P(20,39)[0],P(20,39)[1],9],[P(-14,50)[0],P(-14,50)[1],10]]},
  ground(x,y,u){const su=x-y;
+  if(onMud(x,y))return{taken:1.1};                                    /* disordered in the brook mud */
   if(su<-10&&su>-34)return{rng:1.5,taken:0.65,dmg:0.25};   /* the ridge: cover and height for the bows */
   if(su>6)return{taken:1.05};                             /* the open slope the French must cross */
   return null},
  tick(t){
   const guns=CAMP.guns||[],alive=guns.filter(g=>g&&!g.dead);
+  /* The spike zone follows the guns. It used to be fixed at their starting ground, but the guns
+     are ordered up to P(2,39) at 150 s, which left the zone about twelve tiles behind them: the
+     English could stand on the guns and never satisfy it. */
+  if(alive.length){this.gunZone[0]=alive[0].x;this.gunZone[1]=alive[0].y}
   /* The guns come up to within range of the ridge and open fire. They have to close to about
      eight tiles: at their starting ground they were twenty-one tiles off and never fired a shot,
      which quietly turned the mission into a plain melee the English lost. */
@@ -729,10 +736,13 @@ const HYW_MISS=[null,
     campRelease([...tagged('res'),...tagged('lineC')]);
     campOrder([...tagged('res'),...tagged('lineC')],g.x,g.y);
     campNote('The English storm the guns!')}}
-  /* a gun the English hold for six seconds is spiked */
-  if(alive.length&&campZoneHold('gun','eng',this.gunZone,6,6)&&!CAMP.done.spiked){
-   CAMP.done.spiked=true;const g=alive[0];
-   if(g){g.hp=0;kill(g);campNote('The English have spiked a bombard!')}}
+  /* A gun the English hold for six seconds is spiked. The flag is per gun, not per battle: a
+     single CAMP.done.spiked meant the second bombard could only ever be destroyed in combat, so
+     "spike both guns" was unreachable. */
+  if(alive.length&&campZoneHold('gun','eng',this.gunZone,6,6)){
+   const g=alive.find(x=>!x.spiked);
+   if(g){g.spiked=true;g.hp=0;kill(g);CAMP.hold.gun=0;   /* the next gun needs its own six seconds */
+    campNote('The English have spiked a bombard!')}}
   /* the French keep a company at the guns */
   if(AI('fra')&&alive.length&&campCount('eng',alive[0].x,alive[0].y,8)>=3&&once('gunsave')){
    campOrder([...tagged('royal'),...tagged('north')],alive[0].x,alive[0].y);
@@ -793,9 +803,11 @@ const HYW_MISS=[null,
   return[
    {s:'Preserve both bombards',ok:alive.length===this.gunN},
    {s:'Keep half of the royal reserve alive',ok:tagged('royal').length>=Math.ceil(this.royalN*0.5)},
-   {s:'Win before the English relief arrives',ok:campWinsBy(/English line breaks|English army is destroyed|Kyriell/)&&!CAMP.done.ech_relief}]},
- hints:{eng:[{t:'The guns will break your line. Storm them with your reserve before they do.',tg:()=>({w:P(20,39)})}],
-  fra:[{t:'Bring the bombards into range and let them work. Keep a company ready to save them.',tg:()=>({grp:tagged('gun1')})}]}}
+   {s:'Win before Richemont’s relief force arrives',ok:campWinsBy(/English line breaks|English army is destroyed|Kyriell/)&&!CAMP.done.ech_relief}]},
+ hints:{eng:[{t:'The guns will break your line. Storm them with your reserve before they do.',tg:()=>({w:P(20,39)})},
+   {t:'Your back is to the brook. Men pushed into the mud are slow and disordered — keep the line off it.',tg:()=>({w:P(-40,50)})}],
+  fra:[{t:'Bring the bombards into range and let them work. Keep a company ready to save them.',tg:()=>({grp:tagged('gun1')})},
+   {t:'Their back is to the brook. Drive them into the mud and they will not reform.',tg:()=>({w:P(-40,50)})}]}}
 ];
 
 /* Small helpers used by the mission data above. They are called after the game has initialised. */

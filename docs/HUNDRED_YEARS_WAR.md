@@ -45,7 +45,8 @@ The controller is shared with the Scottish campaign. `CAMP.camp` selects the mis
 (`MISS` for `scot`, `HYW_MISS` for `hyw`), `CAMP_NAT` its two nations, and `CAMP_KEY` its per-side
 progress keys. Team 0 is always the player; `CAMP.team` maps the nations onto teams.
 
-Progress: `pe_camp_hyw_eng` and `pe_camp_hyw_fra` hold the highest unlocked mission (4 = all won),
+Progress: `pe_camp_hyw_eng` and `pe_camp_hyw_fra` hold the highest unlocked mission (5 = all won;
+`HYW_MISS` has a leading `null`, so its length is one past the last mission),
 independent of each other and of the Scottish campaign's `pe_camp_sco` / `pe_camp_eng`. Difficulty
 is `pe_camp_diff_hyw` (1–10, default 3 = Normal); the briefing offers Easy (1), Normal (3) and Hard (6).
 
@@ -63,7 +64,9 @@ All of these are opt-in per mission, so the Scottish campaign keeps its previous
 - **Ammunition** (`M.ammo`). Archers carry a fixed number of arrows. Empty, they hold their ground
   and cannot shoot; they refill by standing at the baggage train. Shown in the unit panel.
 - **Mud** (terrain 6). Heavy foot (men-at-arms, pikes, knights, rams) move at 55%, light foot at 72%.
-  A dense formation in mud is slower still (`u.cong`). Mud does no damage.
+  A dense formation in mud is slower still (`u.cong`), and a man standing in it takes 10% more
+  damage. Mud does no damage of its own. Agincourt has the ploughed field in the centre; Formigny
+  has the brook meadow at the English back, where Richemont's horse drove them.
 - **Stakes** (`M.stakes`). A limited number of palisade fields, planted in front of the selected
   archers with the **Stakes** button. They use the existing Archer Stakes: horsemen riding through
   are hurt and lose their charge.
@@ -85,7 +88,7 @@ All of these are opt-in per mission, so the Scottish campaign keeps its previous
 - **Armour** (`u.armor`). Men-at-arms and knights in plate take 30% less from arrows, which is what
   lets them close through a longbow storm.
 
-## The three battles
+## The four battles
 
 ### Crécy, 1346 — the defensive position
 
@@ -126,6 +129,28 @@ have limited arrows and accumulate fatigue.
   d'Albret. Optional: preserve half the knights, keep losses under 45%, win before 10:00, protect the
   Constable's standard.
 
+### Formigny, 1450 — the guns and the relief
+
+A low English ridge behind hedges, with the longbows on the crest and the French approach open below.
+The French bring two bombards, which must close to range before they can fire; the English answer is
+to storm the guns, as they did in the event. Richemont's fresh force arrives late in the battle and
+decides it if the English have not already broken the French.
+
+The English were taken on the march and had no time to plant their usual stakes, so the mission
+offers none — the hedges and the ridge are their only cover. Their back is to a brook, and the
+meadow behind them is deep mud: men driven into it are slowed, disordered and easier to kill, which
+is where Richemont's horse finished the battle.
+
+- **England**: hold the ridge, take or spike both bombards, break the French or hold until nightfall,
+  protect Kyriell. Optional: keep 60% of the archers, spike both guns before Richemont arrives, keep
+  losses under 45%.
+- **France**: bring the bombards into range, break the English position, keep both guns from being
+  spiked, protect Clermont. Optional: preserve both bombards, keep half the royal reserve alive, win
+  before Richemont's relief force arrives.
+
+This is the one battle in the campaign that fields artillery. The guns are culverins in the field,
+not siege engines brought to a siege, and they are the reason the battle is in the campaign at all.
+
 ## AI behaviours
 
 Reusable rules in `index.html`, called from each mission's `tick`:
@@ -159,12 +184,13 @@ Seeded run (`--seed=20261020`, the default), Normal difficulty:
 | Mission | England (defends) | France (attacks) |
 | --- | --- | --- |
 | Crécy | win, 9:56 | win, 11:03 |
-| Poitiers | win, 10:17 | win, 10:41 |
-| Agincourt | win, 11:00 | win, 11:08 |
+| Poitiers | win, 10:22 | win, 10:42 |
+| Agincourt | win, 10:35 | win, 11:03 |
+| Formigny | win, 10:35 | win, 10:57 |
 
-All six variants win. Five land inside the 10–20 minute target; Crécy as England finishes at 9:56,
-four seconds under the floor, which is inside the noise of a single seeded run. The capture route
-at Poitiers is a second way for France to win, not the only one.
+All eight variants win. Seven land inside the 10–20 minute target; Crécy as England finishes at
+9:56, four seconds under the floor, which is inside the noise of a single seeded run. The capture
+route at Poitiers is a second way for France to win, not the only one.
 
 The harness seeds `Math.random()`, so a run is reproducible. Without a seed the same mission can
 go either way — the battles are close, and that variance is real.
@@ -241,7 +267,7 @@ limitations below.
   on foot, and the scouting hint is suppressed where a side has no hobelars).
 - **No springalds.** The springald is a Siege Workshop engine in this game (a piercing bolt, ×0.2
   against buildings), and springalds were defensive/siege engines, not a field army's missile
-  troops. The French missile arm at all three battles was crossbowmen, which is what the missions
+  troops. The French missile arm at all four battles was crossbowmen, which is what the missions
   field. A future siege scenario is the right place for the springald.
 - **No elevation mesh.** The ridge and the firm ground are terrain zones with range, damage and
   speed effects, not a height map.
