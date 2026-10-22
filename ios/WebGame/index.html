@@ -1087,7 +1087,7 @@ function playAt(k,wx,wy,vol=1){
  const[sx,sy]=w2s(wx,wy),px=(sx-camX)*zoom+cw/2,py=(sy-camY)*zoom+ch/2;
  if(px<-80||px>cw+80||py<-80||py>ch+80)return false;
  /* bows keep the pitch they were picked at: shifted, the breathy whoosh turns into a different sound */
- return playS(k,vol*Math.min(1,0.55+zoom*0.35),k.startsWith('bow_')?0.3:1.8)}
+ return playS(k,vol*Math.min(1,0.55+zoom*0.35),k.startsWith('bow_')?0.3:k==='javelin_throw'?0.6:1.8)}
 /* Unit voices: villagers answer in a man's or a woman's voice, soldiers share a gruff one with
    shouted war cries. One voice at a time, with a short gap, so tapping through an army does not
    turn into a crowd. */
@@ -1764,7 +1764,7 @@ function combat(u,t,dt){
   if(def.dismount){u.remT=0;if(!u.dism){u.dism=true;u.disHd=u.hd;u.cd=Math.max(u.cd,def.dismount)}}   /* the Mounted Longbowman gets down to shoot */
   u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   /* the swing's whoosh builds for ~150ms, so it starts just before the blade lands on the hit */
-  if(!def.ranged&&u.type!=='vill'&&u.cd>0&&u.cd<=0.15&&!u.swung){u.swung=true;playAt('sword_swing',u.x,u.y,0.6)}
+  if(!def.ranged&&u.type!=='vill'&&u.type!=='knight'&&u.type!=='hob'&&u.type!=='pike'&&u.cd>0&&u.cd<=0.15&&!u.swung){u.swung=true;playAt('sword_swing',u.x,u.y,0.6)}
   if(u.cd<=0){
    /* Agincourt's archers carry a finite quiver (CAMP.M.ammo). Empty, they hold their ground and
       cannot shoot until they refill at the baggage train. */
@@ -1772,10 +1772,11 @@ function combat(u,t,dt){
     if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:'Out of arrows',plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u));playAt('bow_release',u.x,u.y,0.8)}}
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u));playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
+    else if(u.type==='knight'||u.type==='hob'||u.type==='pike')playAt('lance_hit',c[0],c[1],0.85);
     else playAt('sword_hit',c[0],c[1],0.8)}}
  }else if(losW(u.x,u.y,c[0],c[1],u.team)){u.path=null;stepMove(u,c[0],c[1],dt)}
  else{if(time>u.nT){u.nT=time+0.75;setPath(u,c[0],c[1])}if(u.path)followPath(u,dt)}}
@@ -3110,9 +3111,9 @@ function loadArt(){
    /* Directional sets (key ..._d<k>) run to thousands of frames across units, teams, clips and
       facings; decoding them all up front would swamp a phone's web view. Their frames load the
       first time something plays that clip (dirFrame). */
-   if(/_d\d$/.test(k)){ANIM[k]={fps:v.fps||6,keys,loop:v.loop!==false,impact:v.impact_frame||0,frames:null};continue}
+   if(/_d\d$/.test(k)){ANIM[k]={fps:v.fps||6,keys,loop:v.loop!==false,impact:v.impact_frame||0,frames:null,dir:true,ready:false};continue}
    ANIM[k]={fps:v.fps||6,keys,loop:v.loop!==false,impact:v.impact_frame||0,frames:keys.map(key=>{
-    if(SPR[key])return SPR[key];const im=new Image();im.src='sprites/'+key+'.png';SPR[key]=im;return im})};
+    if(SPR[key])return SPR[key];const im=new Image();im.src='sprites/'+key+'.png';SPR[key]=im;return im}),dir:false,ready:false};
   }else if(v.file){
    SPRM[k]=[v.file,v.fp_w,v.fp_cx,v.fp_cy,v.w,v.h];
    if(/_d\d_\d+$/.test(k))continue;     /* a directional frame: loaded lazily with its clip */
@@ -3246,23 +3247,25 @@ function dirFrame(set,team,clip,d,ph){
    bytes and was kept for the rest of the match: all of today's unit sets add up to ~1.6 GB decoded (1.2 GB the day before),
    enough for iOS to kill the web view in a long Castle Age game. Clips now sit in an LRU of decoded bytes (FRAME_CAP); the
    least recently drawn clip past the cap lets go of its images (and its tinted patches), and reloads if it is drawn again. */
-const FRAME_CAP=500e6,FRAMES_LRU=new Map(),FRAME_STAT={bytes:0,drops:0,loads:0};
+const FRAME_CAP=800e6,FRAMES_LRU=new Map(),FRAME_STAT={bytes:0,drops:0,loads:0};
+let lastTouchK='';
 function clipBytes(a){let b=0;for(const k of a.keys){const m=SPRM[k];b+=m?m[4]*m[5]*4:65536}return b}
 function dropClip(k){const a=ANIM[k];if(!a||!a.frames)return;
  const ks=new Set(a.keys);for(const key of a.keys)delete SPR[key];
  for(const[pk,v]of TPATCH)if(ks.has(pk.slice(0,pk.lastIndexOf('|')))){TPATCH.delete(pk);TSTAT.bytes-=v.bytes||0}
- a.frames=null;FRAME_STAT.drops++}
+ a.frames=null;a.ready=false;if(lastTouchK===k)lastTouchK='';FRAME_STAT.drops++}
 function touchClip(k,a){
+ if(k===lastTouchK)return;lastTouchK=k;
  const b=FRAMES_LRU.get(k);if(b!==undefined){FRAMES_LRU.delete(k);FRAMES_LRU.set(k,b);return}
- const nb=clipBytes(a);FRAMES_LRU.set(k,nb);FRAME_STAT.bytes+=nb;FRAME_STAT.loads++;
+ const nb=a.bytes||(a.bytes=clipBytes(a));FRAMES_LRU.set(k,nb);FRAME_STAT.bytes+=nb;FRAME_STAT.loads++;
  for(const[ek,eb]of FRAMES_LRU){if(FRAME_STAT.bytes<=FRAME_CAP)break;if(ek===k)continue;
   dropClip(ek);FRAMES_LRU.delete(ek);FRAME_STAT.bytes-=eb}}
 function clipFrame(k,ph){
  const a=ANIM[k];
  if(!a)return null;
- if(!a.frames)a.frames=a.keys.map(key=>{if(!SPR[key]){const im=new Image();im.src='sprites/'+(SPRM[key]?SPRM[key][0]:key+'.png');SPR[key]=im}return SPR[key]});
- if(/_d\d$/.test(k))touchClip(k,a);
- if(!a.frames.length||!a.frames.every(f=>f.complete&&f.naturalWidth))return null;
+ if(!a.frames){a.ready=false;a.frames=a.keys.map(key=>{if(!SPR[key]){const im=new Image();im.src='sprites/'+(SPRM[key]?SPRM[key][0]:key+'.png');SPR[key]=im}return SPR[key]})}
+ if(a.dir)touchClip(k,a);
+ if(!a.ready){if(!a.frames.length||!a.frames.every(f=>f.complete&&f.naturalWidth))return null;a.ready=true}
  const n=a.frames.length,i=a.loop?((ph%n)+n)%n:Math.max(0,Math.min(n-1,ph));
  return{img:a.frames[i],key:a.keys[i],i}}
 /* Runtime team colour (Castle Age step 2). Only the blue sets ship. Any other team colour is the
@@ -3286,7 +3289,7 @@ function tintRecipe(m,col){
  let by=TRC.get(m);if(!by){by={};TRC.set(m,by)}if(by[col])return by[col];
  const g=o=>o&&o[col]||null,r={fill:g(m.tint)||TINT_FILL[col]||col,lift:g(m.lift),dodge:g(m.dodge)};
  r.id=r.fill+(r.lift||'')+(r.dodge||'');return by[col]=r}
-const TINT_CAP=64e6;                /* bytes of patch pixels kept (LRU): every red frame of today's units is ~73 MB (the knight's 47: its box spans lance pennon to caparison); idle + walk of all ~33 MB */
+const TINT_CAP=128e6;               /* bytes of patch pixels kept (LRU): raised from 64 MB so Castle Age armies never thrash the tint cache */
 const TINT_BUDGET=3;                /* ms of tinting per rendered frame; past it a unit holds its last frame */
 const TPATCH=new Map(),TMASKI={},TANIM=new Map(),TQ=[],TQK=new Set();
 const TSTAT={tints:0,ms:0,peak:0,bytes:0,evicted:0};
@@ -3332,7 +3335,7 @@ function tintedFrame(f,t){
  const mi=maskImg(t.mc.file);if(!mi||!tintBudget())return null;   /* the unit holds its last frame meanwhile */
  v={img:f.img,key:f.key,i:f.i,p:makePatch(f.img,bb,mi,t.rc),pb:bb};
  keepPatch(pk,v,bb[2]*bb[3]*4);
- queueTint(t);   /* the rest of this clip follows in the background */
+ if(!t.warmed){t.warmed=true;queueTint(t)}   /* warm the rest of this clip once; never re-queue on an LRU eviction */
  return v}
 /* Background tinting: whole clips, a few ms per tick, so a new red unit or a turn never waits. */
 function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
@@ -3342,8 +3345,8 @@ function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
   const t=TQ[0],a=t.a;
   if(!a.frames)clipFrame(t.k,0);
   const mi=maskImg(t.mc.file);
-  if(!mi||!a.frames||!a.frames.every(f=>f.complete&&f.naturalWidth)){TQ.push(TQ.shift());if(++idle>=TQ.length)break;continue}   /* still decoding */
-  idle=0;
+  if(!mi||!a.frames||!a.ready&&!a.frames.every(f=>f.complete&&f.naturalWidth)){TQ.push(TQ.shift());if(++idle>=TQ.length)break;continue}   /* still decoding */
+  a.ready=true;idle=0;
   let done=true;
   for(let i=0;i<a.keys.length;i++){const bb=t.mc.bb[i];if(!bb||!bb[2])continue;
    const pk=a.keys[i]+'|'+t.rc.id;if(TPATCH.has(pk))continue;
@@ -3355,9 +3358,9 @@ function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
    every masked set decoded hundreds of MB before the first move (see FRAME_CAP); the rest tint when they first appear. */
 const PREWARM=['villager_m','villager_f','man_at_arms','archer'];
 setTimeout(()=>{if(!TINT_ON)return;
- for(const c of ['idle','walk'])for(const set of PREWARM){const m=TMASK[set];if(!m||!m.clips)continue;
-  for(let d=0;d<8;d++){const mc=m.clips[`${c}_d${d}`],k=`${set}_blue_${c}_d${d}`;
-   if(mc&&ANIM[k])queueTint({k,a:ANIM[k],mc,rc:tintRecipe(m,'red')})}}},600);
+ for(const c of ['idle','walk'])for(const set of PREWARM){
+  for(let d=0;d<8;d++){const t=teamAnim(set,1,c,d);
+   if(t&&t.mc){t.warmed=true;queueTint(t)}}}},600);
 /* Buildings (the castle's flags): a whole tinted copy of the sprite, the patch laid on 'source-atop'
    so the flags' soft cut-out edges keep exactly their alpha. Drawn in place of the base. */
 function bldTinted(key,team){

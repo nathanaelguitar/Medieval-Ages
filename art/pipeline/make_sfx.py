@@ -122,6 +122,16 @@ SOUNDS = {
          "Sheep bleat, one natural baa from a woolly ewe, dry recording",
          "Lamb bleating once, short gentle baa, animal foley, dry"],
         (0.4, 1.2), 1.8, (400, 3500), -19, 4),
+    "javelin_throw": (
+        ["Heavy wooden javelin hurled by hand: a deep forceful whip and low airy whoosh of a heavy spear shaft cutting through the air, no bowstring twang, no metallic ring, single throw, close mic, dry",
+         "Throwing a heavy spear: a sharp arm whip and low-pitched wooden shaft whoosh rushing through the air, one throw, natural foley, dry, no bowstring",
+         "Forceful overhand javelin throw, deep heavy whoosh of a wooden shaft slicing the air, single throw, close mic, dry foley, no string snap"],
+        (0.28, 0.65), 1.8, (500, 4200), -18, 4),
+    "lance_hit": (
+        ["Heavy wooden cavalry lance thrusting into a shield and mail armour: a quick low thrust whoosh into a deep heavy wooden thud and crunch, no sword clang, no ringing steel, single impact, close mic, dry",
+         "Knight's couched lance driving into a wooden shield, heavy punchy wood-and-iron thump with a short splintering crunch, one thrust impact, close foley, dry, no reverb",
+         "Spear or lance point thrusting hard into padded armour and wood, deep solid thud and brief wooden shaft stress, single impact, dry recording, no high metallic ring"],
+        (0.22, 0.58), 1.6, (350, 3800), -17, 4),
 }
 FADE_OUT_MS = {"building_collapse": 80, "boar_death": 60}
 TAGS = {"small-sfx-base": "", "small-sfx": "ss_", "medium-base": "mb_", "medium": "md_", "tangoflux": "tf_"}
