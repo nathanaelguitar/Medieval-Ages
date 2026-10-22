@@ -8,9 +8,11 @@
 2. The Franceis (red against Scotland): the same, tinted red at runtime (TSTAT.tints).
 3. England (red): the Stable offers the Mounted Longbowman only; he rides up, dismounts to shoot (u.dism, drawn as the foot archer with the
    riderless pony), and remounts before he moves (the remount pause, then u.dism false and moving).
-4. The AI (level 7) in the Castle Age with a Stable trains its own civ's mounted shooter: England -> Mounted Longbowman, Scotland -> Mounted
+4. The Jinete (dev roster; the Stable button appears once its set loads): trains, rides, hurls a javelin from the saddle without
+   dismounting, and while the next throw comes up kites away from foot (torna y fuga, DEFS.jn.kite).
+5. The AI (level 7) in the Castle Age with a Stable trains its own civ's mounted shooter: England -> Mounted Longbowman, Scotland -> Mounted
    Crossbowman.
-5. The campaign (#camp=1sco and #camp=3eng) still loads.
+6. The campaign (#camp=1sco and #camp=3eng) still loads.
 No page errors anywhere (but the audio decode error Linux WebKit always raises). Never getImageData (file:// taints every canvas).
 """
 import argparse
@@ -207,7 +209,47 @@ def main():
             report["eng"] = {"buttons": acts, "unit": st2}
         page.close()
 
-        # 4. the AI trains its own civ's mounted shooter (level 7)
+        # 4. the Jinete (dev roster, no civ mshoot): the Stable offers it only when its set loads, it shoots from the saddle without
+        #    dismounting, and kites away from foot while the next throw comes up (torna y fuga)
+        page = open_game(ctx, "sco", "eng", errors)
+        s = run(page, SETUP, ["sco", "eng", 6])
+        sid = run(page, PLACE, 0)
+        jn_on = run(page, "!!DIR_UNIT.jn")
+        acts = run(page, PANEL, sid)
+        if jn_on:
+            check("Jinete" in acts, f"jn: Stable offers the Jinete {acts}")
+            check(run(page, "HK.jn") == "D", "jn: hotkey D")
+            train(page, sid, "jn")
+            run(page, STEP, 13)
+            ids = run(page, "units.filter(u=>u.team===0&&u.type==='jn').map(u=>u.id)")
+            check(len(ids) == 1, f"jn: trained {len(ids)} Jinete")
+            if ids:
+                uid = ids[0]
+                fs = fight_setup(page, uid, dist=4.2, n=3)
+                run(page, STEP, 0.6)
+                st0 = state(page, uid)
+                hp0 = run(page, "((id)=>units.find(u=>u.id===id).hp)", fs["foes"][0])
+                run(page, STEP, 1.95)
+                shot(page, a.out, "jn_sco_shoot.png", [uid])
+                run(page, STEP, 2.6)
+                st = state(page, uid)
+                foe_hp = run(page, "((id)=>{const f=units.find(u=>u.id===id);return f?f.hp:-1})", fs["foes"][0])
+                check(st["fire"] > 0 and foe_hp < hp0 and st["set"] == "jn" and not st["dism"],
+                      f"jn: javelin from the saddle, never dismounts ({st['set']}, dism {st['dism']}, foe hp {hp0} -> {foe_hp}, range {st['range']})")
+                check(st0["set"] == "jn" and not st0["dism"], "jn: mounted while riding to the fight")
+                # kiting: park a foot foe 1.2 tiles off (inside the 2.2-tile kite) and wait while his throw comes up
+                k = run(page, """((uid)=>{const u=units.find(x=>x.id===uid);
+                  for(const f of units)if(f.team===1&&f.type==='swords'){f.spd=1e-4;f.x=u.x+1.2;f.y=u.y+0.3;f.hold=true;f.order={type:'idle'};f.path=null}
+                  return {cd: u.cd, x: u.x, y: u.y}})""", uid)
+                run(page, STEP, 2.5)
+                kd = run(page, """(([uid, x0, y0])=>{const u=units.find(x=>x.id===uid);return {x:u.x,y:u.y,moving:u.moving,dism:!!u.dism,dm:Math.hypot(u.x-x0,u.y-y0)}})""", [uid, k["x"], k["y"]])
+                check(kd["dm"] > 0.5 and not kd["dism"], f"jn: kites away from the closing foot (cd {k['cd']:.2f} at park, moved {kd['dm']:.2f} tiles)")
+                shot(page, a.out, "jn_sco_kite.png", [uid])
+                report["jn"] = state(page, uid)
+        print(f"     jn: set loaded {jn_on} (dev roster, Stable button hidden until the set loads)")
+        page.close()
+
+        # 5. the AI trains its own civ's mounted shooter (level 7)
         for civ, foe, want in (("sco", "eng", "mlong"), ("eng", "sco", "mxbow")):
             page = open_game(ctx, civ, foe, errors)
             run(page, SETUP, [civ, foe, 7])
@@ -224,7 +266,7 @@ def main():
                 shot(page, a.out, f"ai_{foe}_{want}.png", ids[:4], z=1.6)
             page.close()
 
-        # 5. the campaign still loads
+        # 6. the campaign still loads
         for h in ("#camp=1sco", "#camp=3eng"):
             page = open_game(ctx, "sco", "eng", errors, h)
             page.wait_for_timeout(1500)

@@ -1,0 +1,5 @@
+VIEW: LEFT, the man's own left side faces the camera (the side showing the short sword at his hip; the javelin thigh-straps at his far side seen only as edges).
+Save as exactly: jn_blue_apose_left.png
+When done, print the file path.
+
+Hands must be EMPTY and open: do NOT grip the sword hilt or rest on the scabbard. The sword hangs at rest in its scabbard at the hip, untouched by any hand.

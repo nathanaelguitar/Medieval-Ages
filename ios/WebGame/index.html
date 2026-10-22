@@ -607,6 +607,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <script src="sprites/manifest_mxbow.js"></script>
 <script src="sprites/manifest_mlong.js"></script>
 <script src="sprites/manifest_pony.js"></script>
+<script src="sprites/manifest_jn.js"></script>
 <script src="sprites/manifest_villager_m.js"></script>
 <script src="sprites/manifest_villager_f.js"></script>
 <script src="sprites/manifest_buildings.js"></script>
@@ -672,7 +673,13 @@ const DEFS={
     only (CIV mshoot), Castle Age, the Stable: a longbowman who rides to the fight and DISMOUNTS TO SHOOT, as English mounted archers did. In range
     he gets down (u.dism: `dismount` s before the first arrow, combat()), then shoots with the Longbowman's range and rate (the archer line, ARCH: 5.5 + England's archerRng 1 + 1 for the age = 7.5; 1.5 s); to move he
     gets back up first (`remount` s standing, remount()). Dismounted he is drawn as the foot Longbowman (the archer set, rideSet()) with his riderless
-    pony beside him (drawPony, manifest_pony.js), his shots are a man's on foot (no brace), and that pause is when hobelars and knights catch him. */ house:{name:'House',hp:250,size:2,hh:26,t:10,cost:{w:30},pop:5},
+    pony beside him (drawPony, manifest_pony.js), his shots are a man's on foot (no brace), and that pause is when hobelars and knights catch him. */
+ jn:{name:'Jinete',hp:70,atk:6,rng:4,cdr:1.5,spd:3.3,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* the Nasrid javelin
+ skirmisher (docs/CASTLE_AGE.md "Light cavalry"), dev/test roster: the Stable button shows once its set loads (MS_ON.jn), any civ, Castle Age. A
+ dappled barb with a rider in a wrapped skull cap and aketon, an oval adarga on the left arm and javelins at the right thigh. He hurls overhand
+ from the saddle (the archer line, ARCH: the civ's archer punch at 1.5+0.5 = 2.0 s) and, while he reels the next throw out, rides away from foot
+ closing within `kite` tiles (combat()) — torna y fuga. Its own set (manifest_jn.js, art/pipeline/jn_rider_v1.sh): the garron, the javelin loose
+ baked into the attack clip (impact 0.125) and the thrown rider plus dropped javelin in the death. */ house:{name:'House',hp:250,size:2,hh:26,t:10,cost:{w:30},pop:5},
  farm:{name:'Farm',hp:120,size:2,hh:9,t:12,cost:{w:60}},
  barracks:{name:'Barracks',hp:550,size:3,hh:40,t:16,cost:{w:125}},
  stable:{name:'Stable',hp:700,size:3,hh:34,t:22,cost:{w:175},minAge:3},   /* Castle Age (III): every horseman (user, 2026-10-18): the Hobelar and the Mounted Knight.
@@ -754,7 +761,7 @@ function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
 /* attack and reload with the civ's archer line folded in (campaign heroes and leaders carry their own u.atk) */
 /* ARCH: the archer line, whose shots take the civ's archer attack, reload and range (England's Longbowmen and Mounted Longbowmen,
    everyone else's Crossbowmen and Mounted Crossbowmen) */
-const ARCH={archer:1,mxbow:1,mlong:1};
+const ARCH={archer:1,mxbow:1,mlong:1,jn:1};
 function uatk(u){return u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0)}
 function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0);
  return u.cdrMul?c*u.cdrMul:c}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
@@ -771,7 +778,7 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||(type
    Siege (docs/CASTLE_AGE.md): the ram x10 vs buildings, the springald's bolt x0.2 vs buildings. */
 const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2},mangonel:{ram:1.5},cannon:{bld:2.0}};   /* the mangonel is good against buildings (bld 2.5) and rams (user, 2026-10-19) */
 /* Mounted shooters are archers on horses: the archer's bonus against infantry; hobelars run them down (x2). */
-Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2}});
+Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},jn:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2,jn:2}});
 /* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
 const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
 /* foot soldiers that can ride in a ram (user, 2026-10-18): men-at-arms, pikemen, archers; not cavalry, not villagers */
@@ -823,6 +830,7 @@ const ICON={
  trade:'<svg viewBox="0 0 20 20"><path d="M4 7h10m0 0-2.6-2.6M14 7l-2.6 2.6" fill="none" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M16 13H6m0 0 2.6-2.6M6 13l2.6 2.6" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/></svg>'};
 ICON.mxbow='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M1.5 4.5h7M3 1.8C5 2.6 5 6.4 3 7.2" stroke="#c89b52" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
 ICON.mlong='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M3 1.5c3.4 1.6 3.4 8.4 0 10M3 1.5v10" stroke="#c89b52" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+ICON.jn='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M2.5 15.5 15.5 3.5M15.5 3.5l2.3-.7M15.5 3.5l.7 2.3" stroke="#c89b52" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
 const FORM=[[0,0]];for(let r=1;r<=4;r++){const n=r*6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;FORM.push([Math.cos(a)*r*0.9,Math.sin(a)*r*0.9])}}
 /* ---- formations and stances (owner, 2026-10-20) ----
    FORM above is the loose spiral the game has always used, and it stays the default so nothing
@@ -924,6 +932,7 @@ const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
 HK.mxbow='E';HK.mlong='E';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
+HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
 let bPage=null;   /* desktop build page open on the bar: null (villager root), 'eco' or 'mil' */
@@ -2795,7 +2804,7 @@ function refreshPanel(force){
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
-  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]))}   /* each civ sees only its own mounted shooter */
+  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -3152,11 +3161,11 @@ for(const t of ['ram','mangonel','springald'])if((window.POCKET_EMPIRES_SPRITES|
 /* the bombard's art set is named for the gun, the unit type for the class: map one to the other */
 if((window.POCKET_EMPIRES_SPRITES||{}).bombard)DIR_UNIT.cannon='bombard';
 /* The mounted shooters (run_mounted_v1.sh) are trainable only once their sets are loaded (MS_ON: the Stable button and the AI); the Mounted
-   Longbowman also needs the riderless pony he leaves standing while he shoots. Dismounted he is drawn as his civ's foot archer (rideSet). */
-for(const t of ['mxbow','mlong'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
-const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony};
+  Longbowman also needs the riderless pony he leaves standing while he shoots. Dismounted he is drawn as his civ's foot archer (rideSet). */
+for(const t of ['mxbow','mlong','jn'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
+const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony,jn:!!DIR_UNIT.jn};
 const rideSet=u=>u.dism?{type:'archer',team:u.team}:u;
-const onPony=u=>(u.type==='mxbow'||u.type==='mlong')&&!u.dism;
+const onPony=u=>(u.type==='mxbow'||u.type==='mlong'||u.type==='jn')&&!u.dism;
 /* the riderless pony beside a dismounted Mounted Longbowman: facing the way he rode in, a little behind him and to one side */
 function drawPony(u,sx,sy){
  const hd=u.disHd??u.hd??0,d=dirIndex(hd),t=teamAnim('pony',u.team,'idle',d);if(!t)return;
@@ -4479,7 +4488,7 @@ function render(){
    of sight is dimmed, in sight is clear. Enemy units are drawn, labelled, bannered, listed on the minimap and pickable
    only in sight; enemy buildings once seen stay as last seen. The AI keeps its scripted knowledge. */
 const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5,ram:4,mangonel:6,springald:6,cannon:7},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
-SIGHT.mxbow=7;SIGHT.mlong=7;
+SIGHT.mxbow=7;SIGHT.mlong=7;SIGHT.jn=7;
 /* A unit sees at least as far as it can shoot. The fixed table above is shorter than a Castle Age
    longbow's reach (5.5 base +1 England +1 age = 7.5, and +1.75 more on the Crecy ridge), so archers
    were loosing arrows at men standing in the dark. The +0.5 covers the fog's soft rim: fogSees()

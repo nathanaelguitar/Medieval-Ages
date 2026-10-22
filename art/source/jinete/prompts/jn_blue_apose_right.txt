@@ -1,0 +1,5 @@
+VIEW: RIGHT, the man's own right side faces the camera (the three slung javelins fully visible along his right thigh and hip, the end-over-end shafts and fletchings clear).
+Save as exactly: jn_blue_apose_right.png
+When done, print the file path.
+
+Hands must be EMPTY and open: do NOT grip the sword hilt or rest on the scabbard. The sword hangs at rest in its scabbard at the hip, untouched by any hand.

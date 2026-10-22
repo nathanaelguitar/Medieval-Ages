@@ -1,0 +1,14 @@
+GEN jn_blue_apose_right @ Wed Oct 21 22:26:22 CDT 2026
+I have reviewed the reference images and launched the `image-generator` subagent with the exact costume, pose, lighting, and framing parameters. When the image is generated, I will inspect it to verify full-body framing and accuracy before confirming the file path.
+I have opened and verified the generated file. It depicts the **WHOLE figure in A-pose** from head-covering to boots:
+
+- **Costume & Equipment Match:** Matches [jn_blue_apose_front.png](file:///Users/nathanaelguitar/wt/jinete/art/source/jinete/gen/jn_blue_apose_front.png) with the steel skull-cap, wrapped grey-blue cloth scarf, royal blue chest tabard over the right shoulder/torso, horizontally quilted charcoal-brown padded jacket over pale cotton sleeves, green waist sash with thin gold-look band, dark wool hose gathered at the knee, and tan leather turn-up ankle boots.
+- **View & Details:** Right profile view (man's right side facing camera) matching the framing and orientation of [rider_blue_apose_right.png](file:///Users/nathanaelguitar/wt/jinete/art/source/hobelar/gen/rider_blue_apose_right.png). The three slung javelins in their leather harness are clearly visible along his right hip and thigh.
+- **Pose & Lighting:** Standing in rigging A-pose with empty, relaxed hands, neutral flat mid-grey studio backdrop, and soft floor contact shadow.
+
+### File Path:
+[jn_blue_apose_right.png](file:///Users/nathanaelguitar/wt/jinete/art/source/jinete/jn_blue_apose_right.png)
+
+*(Also mirrored to [gen/jn_blue_apose_right.png](file:///Users/nathanaelguitar/wt/jinete/art/source/jinete/gen/jn_blue_apose_right.png))*
+agy_rc=0 @ Wed Oct 21 22:30:42 CDT 2026
+COPIED /Users/nathanaelguitar/wt/jinete/art/source/jinete/gen/jn_blue_apose_right.png -> gen/jn_blue_apose_right.png

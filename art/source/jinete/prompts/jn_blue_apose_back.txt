@@ -1,0 +1,3 @@
+VIEW: BACK, we see the man from behind (the back of the sash, the three javelins slung at his right thigh seen from the rear).
+Save as exactly: jn_blue_apose_back.png
+When done, print the file path.
