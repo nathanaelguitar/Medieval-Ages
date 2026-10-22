@@ -176,6 +176,10 @@ const HYW_MISS=[null,
   const engLoss=campLossPct('eng'),fraLoss=campLossPct('fra');
   const engMor=campAvgMor('eng'),fraMor=campAvgMor('fra');
   if(S==='eng'){
+   /* annihilation first: a hold-zone or timer defeat must never outrank a wiped enemy. The hold
+      counters are only cleared on the next campHoldTick(), so a kill that triggers an immediate
+      campCheck() could otherwise read a stale hold and lose a battle the player had just won. */
+   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(heroDead('eng'))return[false,'King Edward III has fallen.'];
    if(!prince||prince.dead)return[false,'The Prince of Wales has fallen.'];
    /* the same rout rule the other two missions use: an army down to a fifth of its men is
@@ -186,15 +190,14 @@ const HYW_MISS=[null,
    /* holding the ridge only loses the battle once the line has actually been broken: a raiding
       party standing on the crest while the army is intact is not a defeat */
    if(campZoneHold('ridge','fra',this.ridge,12,30)&&engLoss>=0.4)return[false,'The French have taken the ridge, and the English line breaks.'];
-   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army’s morale collapses. It withdraws.'];
    if(campHostBroken('fra'))return[true,'King Philip VI has fallen. The French host breaks.'];
    /* surviving until nightfall is the player's own clock, so it must LENGTHEN on Hard, not shorten */
    if(t>=holdFor(900)&&soldiersOf('eng').length>=20)return[true,'Nightfall. The English ridge still holds.']}
   else{
+   if(campWiped('eng'))return[true,'The English line breaks. The host is destroyed to the last man.'];
    if(heroDead('fra'))return[false,'King Philip VI has fallen.'];
    if(campBroken('fra'))return[false,'The French army routs.'];
-   if(campWiped('eng'))return[true,'The English line breaks. The host is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The English line breaks.'];
    /* killing the king only ends it once his army is shaken too: a lucky raid on the command
       post should not win the battle while the English line still stands */
@@ -376,10 +379,10 @@ const HYW_MISS=[null,
   const engLoss=campLossPct('eng'),fraLoss=campLossPct('fra');
   const engMor=campAvgMor('eng'),fraMor=campAvgMor('fra');
   if(S==='eng'){
+   if(campWiped('fra'))return[true,'The French army routs. It is destroyed to the last man.'];
    if(heroDead('eng'))return[false,'The Black Prince has fallen or been taken.'];
    if(campBroken('eng'))return[false,'The Anglo-Gascon army breaks.'];
    if(king&&king.captured)return[true,'King John II is taken. The French host breaks.'];
-   if(campWiped('fra'))return[true,'The French army routs. It is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army routs.'];
    if(campHostBroken('fra'))return[true,'King John II has fallen.'];
    /* the English player's own survive-until clock: longer on Hard, not shorter */
@@ -389,6 +392,7 @@ const HYW_MISS=[null,
    if(t<240&&engLoss>=0.7)return[false,'The first assaults break the Anglo-Gascon army before the reserve can move.'];
    if(t>=deadline(1200))return[false,'French reinforcements arrive. The English are overwhelmed.']}
   else{
+   if(campWiped('eng'))return[true,'The Anglo-Gascon army breaks. It is destroyed to the last man.'];
    /* the King is the player's own commander here: losing him is a defeat at once. The loss
       threshold belongs to the ENEMY king (Crécy as France), not to your own. */
    if(heroDead('fra'))return[false,'King John II has fallen or been taken. The royal army breaks.'];
@@ -399,7 +403,6 @@ const HYW_MISS=[null,
       end the battle. */
    if(campZoneHold('exitN','eng',this.exitN,8,10)||campZoneHold('exitS','eng',this.exitS,8,10))
     return[false,'The English break out through the withdrawal routes.'];
-   if(campWiped('eng'))return[true,'The Anglo-Gascon army breaks. It is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The Anglo-Gascon army breaks.'];
    if(campHostBroken('eng'))return[true,'The Black Prince has fallen.'];
    if(t>=deadline(1200))return[false,'The English slip away before the net closes.']}
@@ -564,19 +567,19 @@ const HYW_MISS=[null,
   const engLoss=campLossPct('eng'),fraLoss=campLossPct('fra');
   const engMor=campAvgMor('eng'),fraMor=campAvgMor('fra');
   if(S==='eng'){
+   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(heroDead('eng'))return[false,'King Henry V has fallen.'];
    if(campBroken('eng'))return[false,'The English army breaks.'];
    if(campZoneHold('bag','fra',this.bag,5,25))return[false,'The French have taken the baggage train.'];
    /* "hold a defensible position" is a real objective: pushed off it, the English lose */
    if(campCount('eng',...this.engZone)<6&&engLoss>=0.3)return[false,'The English are driven off their position.'];
-   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army’s morale collapses. It breaks.'];
    if(campHostBroken('fra'))return[true,'Charles d’Albret has fallen. The French host breaks.'];
    if(t>=deadline(1200))return[false,'The English army is spent. It surrenders.']}
   else{
+   if(campWiped('eng'))return[true,'The English army breaks. It is destroyed to the last man.'];
    if(heroDead('fra'))return[false,'Charles d’Albret has fallen.'];
    if(campBroken('fra'))return[false,'The French army routs.'];
-   if(campWiped('eng'))return[true,'The English army breaks. It is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The English army breaks.'];
    if(campHostBroken('eng'))return[true,'King Henry V has fallen.'];
    /* "disrupt the archers" gates the breakthrough rather than being a faster way to win */
@@ -762,17 +765,17 @@ const HYW_MISS=[null,
   const engLoss=campLossPct('eng'),fraLoss=campLossPct('fra');
   const engMor=campAvgMor('eng'),fraMor=campAvgMor('fra');
   if(S==='eng'){
+   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(heroDead('eng'))return[false,'Sir Thomas Kyriell has fallen.'];
    if(campBroken('eng'))return[false,'The English army breaks.'];
    if(campZoneHold('ridge','fra',this.ridge,12,30)&&engLoss>=0.4)return[false,'The French have taken the ridge, and the English line breaks.'];
-   if(campWiped('fra'))return[true,'The French army is destroyed to the last man.'];
    if(campBroken('fra'))return[true,'The French army’s morale collapses. It withdraws.'];
    if(campHostBroken('fra'))return[true,'The Comte de Clermont has fallen. The French host breaks.'];
    if(t>=holdFor(900)&&soldiersOf('eng').length>=20)return[true,'Nightfall. The English still hold the ridge.']}
   else{
+   if(campWiped('eng'))return[true,'The English army is destroyed to the last man.'];
    if(heroDead('fra'))return[false,'The Comte de Clermont has fallen.'];
    if(campBroken('fra'))return[false,'The French army routs.'];
-   if(campWiped('eng'))return[true,'The English army is destroyed to the last man.'];
    if(campBroken('eng'))return[true,'The English line breaks.'];
    if(campHostBroken('eng')&&engLoss>=0.35)return[true,'Sir Thomas Kyriell has fallen, and the English host breaks.'];
    if(t>=deadline(900))return[false,'Nightfall. The French army withdraws.']}
@@ -798,7 +801,9 @@ const HYW_MISS=[null,
   const guns=CAMP.guns||[],alive=guns.filter(g=>g&&!g.dead);
   if(CAMP.side==='eng')return[
    {s:'Keep 60% of your archers alive',ok:soldiersOf('eng').filter(u=>u.type==='archer').length>=Math.ceil(this.engArch*0.6)},
-   {s:'Spike both guns before the relief arrives',ok:alive.length===0&&!CAMP.done.ech_relief},
+   /* spiked, not merely destroyed: shooting a bombard to pieces is the primary objective, and
+      this optional one is for taking the guns intact and driving the spike in */
+   {s:'Spike both guns before the relief arrives',ok:guns.length>0&&guns.every(g=>g&&g.spiked)&&!CAMP.done.ech_relief},
    {s:'Keep your losses under 45%',ok:campLossPct('eng')<0.45}];
   return[
    {s:'Preserve both bombards',ok:alive.length===this.gunN},

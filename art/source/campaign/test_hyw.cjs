@@ -569,7 +569,7 @@ async function run(browser) {
        The pending-echelon rule exists so a repulsed vanguard does not end a battle the main body
        has not joined; it must not keep a battle alive after the player has wiped the host. The
        owner hit this on the phone: every Frenchman dead, and the battle ran on to the timer. */
-    for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng', '#camp=hyw3eng']) {
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng', '#camp=hyw3eng', '#camp=hyw4eng']) {
       const { ctx, p } = await open(browser, hash);
       await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
       const r = await p.evaluate(`(()=>{
@@ -583,6 +583,32 @@ async function run(browser) {
         r.left === 0 && r.pending > 0 && r.broken === true &&
         Array.isArray(r.check) && r.check[0] === true && /destroyed to the last man/.test(r.check[1]), r);
       ok(`${hash} a wipe turns a terminal row green`, r.green.length > 0, r.green);
+      await ctx.close();
+    }
+  }
+  {
+    /* A stale hold counter must not outrank a wipe. campKill() schedules an immediate campCheck()
+       when a hero dies, and the hold counters are only cleared on the next campHoldTick(), so
+       killing the last enemy could read a hold that was true a moment ago and lose a won battle.
+       Every mission's check() must test the wipe before any hold-zone or timer defeat. */
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng', '#camp=hyw3eng', '#camp=hyw4eng']) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      const r = await p.evaluate(`(()=>{
+        /* every hold the mission knows about, set as if the enemy had just satisfied it */
+        CAMP.hold=CAMP.hold||{};
+        for(const k of Object.keys(CAMP.M.zones||{}))CAMP.hold[k]=999;
+        /* and the player's own army mauled enough that a loss-gated hold defeat is eligible:
+           without this the defeat branch is unreachable and the test proves nothing */
+        const mine=units.filter(u=>u.team===0&&!u.dead&&!u.hero);
+        mine.slice(0,Math.ceil(mine.length*0.6)).forEach(u=>{u.dead=true});
+        units.filter(u=>u.team===1&&!u.dead).forEach(u=>{u.dead=true});
+        units=units.filter(u=>!u.dead);
+        const check=CAMP.M.check(CAMP.t);
+        return {left:soldiersOf('fra').length,holds:Object.keys(CAMP.hold).length,
+          myLoss:+campLossPct('eng').toFixed(2),check}})()`);
+      ok(`${hash} a stale hold does not beat annihilation`,
+        r.left === 0 && r.myLoss >= 0.4 && Array.isArray(r.check) && r.check[0] === true, r);
       await ctx.close();
     }
   }
@@ -625,18 +651,30 @@ async function run(browser) {
     for (const hash of ['#camp=hyw1eng', '#camp=hyw2eng', '#camp=hyw3eng', '#camp=1sco']) {
       const { ctx, p } = await open(browser, hash);
       await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+      /* Capture what the renderer actually draws. Comparing campLabeled() against itself proves
+         nothing: labelled and plain partition the same list, so the old assertion was a tautology
+         and would have passed even if drawCampLabels() labelled every unit. */
       const r = await p.evaluate(`(()=>{
         const named=units.filter(u=>!u.dead&&u.name);
-        const labelled=named.filter(campLabeled);
-        const plain=named.filter(u=>!campLabeled(u));
-        return {named:named.length,labelled:labelled.length,plain:plain.length,
-          labelledNames:[...new Set(labelled.map(u=>u.name))].slice(0,8)}})()`);
-      ok(`${hash} labels only commanders, not ordinary troops`,
-        r.labelled > 0 && r.labelled === r.named - r.plain, r);
+        const drawn=[];
+        const of=ctx.fillText.bind(ctx);
+        ctx.fillText=(s,x,y)=>{drawn.push(String(s));return of(s,x,y)};
+        try{drawCampLabels()}finally{ctx.fillText=of}
+        const uniq=[...new Set(drawn)];
+        /* the renderer also names buildings and culls off-screen units, so the property to test is
+           not "drawn === labelled" but "nothing unlabelled is ever drawn" */
+        const plainNames=[...new Set(named.filter(u=>!campLabeled(u)).map(u=>u.name))];
+        const leaked=uniq.filter(n=>plainNames.includes(n));
+        const commanders=[...new Set(named.filter(campLabeled).map(u=>u.name))];
+        return {named:named.length,labelled:commanders.length,plain:plainNames.length,
+          drawn:uniq.length,drawnNames:uniq.slice(0,10),leaked,
+          drewCommander:uniq.some(n=>commanders.includes(n))}})()`);
+      ok(`${hash} draws a label only for commanders`,
+        r.labelled > 0 && r.leaked.length === 0 && r.drewCommander === true, r);
       /* Crecy is the case that was wrong: 18 Genoese are named but must not be labelled */
       if (hash === '#camp=hyw1eng') {
         ok('Crecy does not label its Genoese crossbowmen',
-          r.plain === 18 && !r.labelledNames.some(n => /Genoese/i.test(n)), r);
+          r.plain === 1 && !r.drawnNames.some(n => /Genoese/i.test(n)), r);
       }
       await ctx.close();
     }
@@ -870,6 +908,31 @@ async function run(browser) {
     ok('spiking one gun resets the hold for the next', r.first.hold === 0, r.first);
     ok('the second bombard can be spiked too', r.second.dead && r.second.spiked, r.second);
     ok('spiking both guns clears the objective', r.alive === 0, r.alive);
+    await ctx.close();
+  }
+  {
+    /* "Spike both guns" is the optional objective for taking the guns intact. Shooting them to
+       pieces is the primary objective, so a combat kill must not tick the optional row. */
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const row=()=>CAMP.M.optional(CAMP.t).find(o=>/Spike both guns/.test(o.s));
+      const before=row().ok;
+      CAMP.guns.forEach(g=>{g.hp=0;kill(g)});
+      const shot=row().ok;
+      return {before,shot,alive:CAMP.guns.filter(g=>!g.dead).length,
+        spiked:CAMP.guns.filter(g=>g.spiked).length}})()`);
+    ok('the spike objective starts unmet', r.before === false, r);
+    ok('shooting both guns does not satisfy the spike objective', r.shot === false, r);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, '#camp=hyw4eng');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      CAMP.guns.forEach(g=>{g.spiked=true;g.hp=0;kill(g)});
+      return {ok:CAMP.M.optional(CAMP.t).find(o=>/Spike both guns/.test(o.s)).ok}})()`);
+    ok('spiking both guns does satisfy the spike objective', r.ok === true, r);
     await ctx.close();
   }
 
