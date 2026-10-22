@@ -289,7 +289,7 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
  .php.inline{flex:0 0 40px}
 }
 #plv{font-size:11px;opacity:.8;padding:3px 8px;letter-spacing:.03em}#pmLevel{margin:-4px 0 8px;text-align:center;color:#d9cfb4;font:italic 600 14px Palatino,'Palatino Linotype',Georgia,serif}
-#pla{pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b{font-weight:800}#pla span{font-weight:700;margin-right:5px;font-size:.92em}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
+#pla{position:relative;overflow:hidden;pointer-events:none;color:#e6cf9a;letter-spacing:.04em;font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif}#pla b,#pla span{position:relative;z-index:1}#pla b{font-weight:800}#pla span{font-weight:700;margin-right:5px;font-size:.92em}#pla i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(217,179,106,.28),rgba(255,215,110,.46));pointer-events:none}#pla u{position:absolute;left:0;bottom:0;height:3px;width:0;background:#f0c45a;box-shadow:0 0 6px rgba(255,215,110,.8);pointer-events:none}#pla.adv{border-color:rgba(217,179,106,.7)}#pla.iii{border-color:rgba(217,179,106,.7);background:rgba(60,44,12,.82);color:#ffe08a}
 #ageBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-10px) scale(.96);width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:10px 26px 11px;white-space:nowrap;border-radius:14px;background:rgba(18,13,5,.88);border:1px solid rgba(217,179,106,.75);box-shadow:0 8px 30px rgba(0,0,0,.55);color:#ffe08a;font:800 26px/1.1 Georgia,'Times New Roman',serif;letter-spacing:.06em;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:9}
 #ageBanner.in{opacity:1;transform:translate(-50%,0) scale(1)}
 #ageBanner small{display:block;margin-top:6px;font:600 12.5px/1.3 -apple-system,system-ui,sans-serif;letter-spacing:.02em;color:#e8dfc6;white-space:normal}
@@ -2881,7 +2881,7 @@ function refreshPanel(force){
  if($('pqf')){pQF=$('pqf');pQT=$('pqt')}}
 
 /* ============ HUD & toasts ============ */
-let hudC={w:-1,f:-1,g:-1,s:-1,p:'',i:-1,a:0};
+let hudC={w:-1,f:-1,g:-1,s:-1,p:'',i:-1,a:0,ap:-2};
 /* Banners. A notice the game raises on its own (population cap, a building finishing, the enemy
    marching) shows once per game: the player has read it, and repeating it every few seconds only
    nags. Replies to a tap still show each time, but never twice at once. */
@@ -2902,7 +2902,10 @@ function updHUD(){
  if(g!==hudC.g){hudC.g=g;$('plg').innerHTML=ICO.g+'<b>'+g+'</b>'}
  if(s!==hudC.s){hudC.s=s;$('pls').innerHTML=ICO.s+'<b>'+s+'</b>'}
  if(p!==hudC.p){hudC.p=p;$('plp').innerHTML=ICO.p+'<b>'+p+'</b>'}
- if(AGE[0]!==hudC.a){hudC.a=AGE[0];$('pla').innerHTML='<span>Age</span><b>'+(AGE[0]>=3?'III':'II')+'</b>';$('pla').title=AGE[0]>=3?'Castle Age':'Feudal Age';$('pla').classList.toggle('iii',AGE[0]>=3)}
+ if(AGE[0]!==hudC.a){hudC.a=AGE[0];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>Age</span><b>'+(AGE[0]>=3?'III':'II')+'</b><u id="plab"></u>';$('pla').title=AGE[0]>=3?'Castle Age':'Feudal Age';$('pla').classList.toggle('iii',AGE[0]>=3)}
+ {let aq=null;if(AGE[0]<3)for(const b of buildings)if(!b.dead&&b.team===0&&b.queue.length){const q=b.queue.find(x=>x.type==='age');if(q){aq=q;break}}
+  const ap=aq?Math.min(100,Math.max(0,aq.t/aq.total*100)):-1;
+  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?'Advancing to Castle Age ('+Math.floor(ap)+'%)':AGE[0]>=3?'Castle Age':'Feudal Age'}}
  if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">Idle</span><b>'+i+'</b>';
   $('pli').classList.toggle('has',i>0)}}
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
