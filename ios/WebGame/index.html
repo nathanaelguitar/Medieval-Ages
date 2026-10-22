@@ -714,11 +714,13 @@ const DEFS={
  ram:{name:'Ram',hp:220,atk:4,rng:1.2,cdr:3.0,spd:1.2,cost:{w:160,g:75},t:18,minAge:3,at:'siege',engine:true,gcap:4},
  mangonel:{name:'Mangonel',hp:70,atk:30,rng:7,minRng:3,cdr:6.0,spd:1.0,ranged:true,siege:true,splash:1.0,bld:2.5,stoneSp:4.6,stoneH:22,release:0.4,cost:{w:160,g:135},t:20,minAge:3,at:'siege',engine:true},
  springald:{name:'Springald',hp:50,atk:10,rng:7,cdr:3.6,spd:1.0,ranged:true,pierce:0.4,cost:{w:75,g:75},t:14,minAge:3,at:'siege',engine:true},
- /* Bombard (the gun of Formigny, 1450): a short, very heavy iron gun on a timber bed and cart. It throws a
-    stone ball on the mangonel's lobbed path, but flatter and faster, with a bigger splash and a much longer
-    reload. It is slow to move and cannot defend itself at close quarters (minRng), which is what let the
-    English storm the French guns at Formigny once they had closed the range. */
- cannon:{name:'Bombard',hp:90,atk:34,rng:11,minRng:2.5,cdr:7.5,spd:0.7,ranged:true,siege:true,splash:1.1,bld:2.0,stoneSp:7.5,stoneH:14,release:0.35,cost:{w:180,g:160},t:26,minAge:3,at:'siege',engine:true},
+ /* Bombard (the gun of Formigny, 1450): a short, very heavy iron gun on a timber bed and cart. It throws an
+    iron ball on a flat, fast line (spawnCannon), not the mangonel's lob: the ball does not stop at the first
+    man, it ploughs down the lane of the shot (`lane`) and bursts with a wide splash at the end, so a gun
+    firing into a formed body hurts several men at once. It is slow to move and cannot defend itself at close
+    quarters (minRng), which is what let the English storm the French guns at Formigny once they had closed
+    the range. */
+ cannon:{name:'Bombard',hp:90,atk:34,rng:11,minRng:2.5,cdr:7.5,spd:0.7,ranged:true,siege:true,splash:1.6,lane:0.8,bld:2.0,stoneSp:7.5,stoneH:14,release:0.35,cost:{w:180,g:160},t:26,minAge:3,at:'siege',engine:true},
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8}};
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
@@ -1480,6 +1482,14 @@ function spawnBolt(src,target,dmg){
  const c=closestPoint(target,src.x,src.y),d0=Math.hypot(c[0]-src.x,c[1]-src.y)||1,ux=(c[0]-src.x)/d0,uy=(c[1]-src.y)/d0,L=urng(src)+0.5;
  arrows.push({kind:'bolt',x:src.x+ux*0.4,y:src.y+uy*0.4,px:src.x,py:src.y,ux,uy,tx:src.x+ux*L,ty:src.y+uy*L,L,target,src,sp:13,dmg,team:src.team,life:2,dead:false,
   trav:0,rem:L,h0:13,h1:6,arc:Math.min(10,2+d0*0.9),trail:[],hit:new Set()})}
+/* Bombard shot: a flat, fast iron ball that does not stop at the first man. It flies the line of the
+   shot to the aim point, hurting every unit it passes within `lane` of (less toward the edge), then
+   bursts with `splash` at the end. An enemy building in the way takes the ball times `bld` and stops
+   it. The gun's own side takes half, as with the mangonel's stone. */
+function spawnCannon(src,gx,gy){
+ const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
+ arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
+  trav:0,rem:L,h0:12,h1:0,arc:Math.min(12,2+d0*0.7),trail:[],R:D.splash,lane:D.lane||0.8,hit:new Set()})}
 function updBolt(a,dt){
  a.px=a.x;a.py=a.y;
  const st=Math.min(a.sp*dt,a.L-a.trav),nx=a.x+a.ux*st,ny=a.y+a.uy*st,R=DEFS.springald.pierce;
@@ -1492,6 +1502,23 @@ function updBolt(a,dt){
  a.x=nx;a.y=ny;a.trav+=st;a.rem=a.L-a.trav;
  a.life-=dt;if(a.trav>=a.L-1e-4||a.life<=0)a.dead=true}
 const BOLT={hits:0};   /* counts bolt hits for the tests */
+function updCannon(a,dt){
+ a.px=a.x;a.py=a.y;
+ const st=Math.min(a.sp*dt,a.L-a.trav),nx=a.x+a.ux*st,ny=a.y+a.uy*st,R=a.lane;
+ for(const t of units){if(t.dead||t.garrisoned||t.animal||a.hit.has(t))continue;
+  /* distance from the unit to this step's segment: the ball hits everything in the lane, once */
+  const wx=t.x-a.x,wy=t.y-a.y,k=clamp(wx*a.ux+wy*a.uy,0,st),ex=wx-a.ux*k,ey=wy-a.uy*k,d2=ex*ex+ey*ey;
+  if(d2>R*R)continue;
+  a.hit.add(t);const own=t.team===a.team,amt=a.dmg*(1-0.45*Math.sqrt(d2)/R)*(own?0.5:1);
+  damage(t,amt,a.team,a.src);hitFx(t.x,t.y);
+  if(own)TREB.own++;else{TREB.hits++;TREB.dmg+=amt;if(t.dead)TREB.kills++;playAt('arrow_hit',t.x,t.y,0.8)}}
+ for(const b of buildings){if(b.dead||b.type==='farm')continue;
+  if(nx>b.tx&&nx<b.tx+b.size&&ny>b.ty&&ny<b.ty+b.size){const D=DEFS[a.src.type],own=b.team===a.team;
+   damage(b,a.dmg*D.bld*(own?0.5:1),a.team,a.src);burst(nx,ny,'#b9a47a',14,60);playAt('building_collapse',nx,ny,0.5);
+   a.tx=nx;a.ty=ny;a.dead=true;return}}
+ a.x=nx;a.y=ny;a.trav+=st;a.rem=a.L-a.trav;
+ a.life-=dt;
+ if(a.trav>=a.L-1e-4||a.life<=0){a.tx=a.x;a.ty=a.y;stoneLands(a);a.dead=true}}
 function updStone(a,dt){
  a.px=a.x;a.py=a.y;
  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),st=a.sp*dt;
@@ -1524,6 +1551,7 @@ function trebSally(treb){
 function updArrow(a,dt){
  if(a.kind==='stone')return updStone(a,dt);
  if(a.kind==='bolt')return updBolt(a,dt);
+ if(a.kind==='cannon')return updCannon(a,dt);
  a.px=a.x;a.py=a.y;
  if(a.target&&a.target.garrisoned){a.dead=true;return}
  if(a.target&&!a.target.dead&&a.target.hp>0){const c=closestPoint(a.target,a.x,a.y);a.tx=c[0];a.ty=c[1]}
@@ -2046,7 +2074,7 @@ function updUnit(u,dt){
     verdict instead of clearing it -- otherwise they glide across the map in their idle pose. */
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
  if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
- if(u.tp&&time>=u.tp.t){if(!u.dead)spawnStone(u,u.tp.x,u.tp.y);u.tp=null}   /* the trebuchet's stone leaves the sling */
+ if(u.tp&&time>=u.tp.t){if(!u.dead)(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
   if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y),cand=[];
@@ -4408,17 +4436,18 @@ function render(){
   const p=a.trav!==undefined?clamp(a.trav/(a.trav+(a.rem||0)+1e-6),0,1):1;
   const g=w2s(a.x,a.y),h=(a.h0??16)+((a.h1??14)-(a.h0??16))*p+(a.arc??0)*4*p*(1-p);
   const x=g[0],y=g[1]-h,tr=a.trail||(a.trail=[]);
-  if(a.kind==='stone'){
-   /* the landing ring marks the splash on the ground, the shadow slides under the stone, the stone noses over at the top */
-   const[lx,ly]=w2s(a.tx,a.ty),R=(a.R||DEFS.treb.splash)*1.4142,pu=0.55+0.45*p;
-   ctx.strokeStyle='rgba(255,226,170,'+(0.25+0.3*p)+')';ctx.fillStyle='rgba(255,226,170,'+(0.05+0.07*p)+')';ctx.lineWidth=1.2;
+  if(a.kind==='stone'||a.kind==='cannon'){
+   /* the landing ring marks the splash on the ground, the shadow slides under the stone, the stone noses over at the top.
+      The bombard's ball is iron: a darker ball, a hotter ring and a smoke trail, on a much flatter line. */
+   const iron=a.kind==='cannon',[lx,ly]=w2s(a.tx,a.ty),R=(a.R||DEFS.treb.splash)*1.4142,pu=0.55+0.45*p;
+   ctx.strokeStyle=iron?'rgba(255,196,140,'+(0.3+0.35*p)+')':'rgba(255,226,170,'+(0.25+0.3*p)+')';ctx.fillStyle=iron?'rgba(255,196,140,'+(0.06+0.08*p)+')':'rgba(255,226,170,'+(0.05+0.07*p)+')';ctx.lineWidth=1.2;
    ctx.beginPath();ctx.ellipse(lx,ly,R*TW2*pu,R*TH2*pu,0,0,7);ctx.fill();ctx.stroke();
    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(g[0],g[1],4.4-1.8*Math.min(1,h/90),2.1-0.8*Math.min(1,h/90),0,0,7);ctx.fill();
    const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>9)tr.shift()}
-   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle='rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=2.2*k;
+   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle=iron?'rgba(196,190,180,'+(0.34*k)+')':'rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=(iron?2.8:2.2)*k;
     ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
-   const sg=ctx.createRadialGradient(x-1.1,y-1.2,0.3,x,y,4);sg.addColorStop(0,'#b4b8bc');sg.addColorStop(0.55,'#7d838a');sg.addColorStop(1,'#464b51');
-   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,a.R&&a.R<1.2?3:3.7,0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
+   const sg=ctx.createRadialGradient(x-1.1,y-1.2,0.3,x,y,4);sg.addColorStop(0,iron?'#e2e6ea':'#b4b8bc');sg.addColorStop(0.55,iron?'#8d949b':'#7d838a');sg.addColorStop(1,iron?'#3a3f45':'#464b51');
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,iron?3.2:(a.R&&a.R<1.2?3:3.7),0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
    continue}
   if(a.kind==='bolt'){
    /* the springald's bolt: a heavy dart on a flat flight along its whole line, with a faint wake */
@@ -4492,9 +4521,12 @@ SIGHT.mxbow=7;SIGHT.mlong=7;SIGHT.jn=7;
 /* A unit sees at least as far as it can shoot. The fixed table above is shorter than a Castle Age
    longbow's reach (5.5 base +1 England +1 age = 7.5, and +1.75 more on the Crecy ridge), so archers
    were loosing arrows at men standing in the dark. The +0.5 covers the fog's soft rim: fogSees()
-   needs visibility > 0.5, which the falloff only reaches about a quarter-tile inside the radius. */
+   needs visibility > 0.5, which the falloff only reaches about a quarter-tile inside the radius.
+   Siege engines are included: the bombard's table entry is 7 but its range is 11, so it shelled
+   men it could not see (user, 2026-10-21: "if they can shoot it they should be able to see it").
+   urng() still returns the bare range for them, so this is the gun's own reach, not an archer's. */
 function sightOf(u){const base=SIGHT[u.type]||5,D=DEFS[u.type];
- if(!D||!D.ranged||D.siege||D.engine||u.type==='treb')return base;
+ if(!D||!D.ranged)return base;
  return Math.max(base,urng(u)+0.5)}
 let FOG=null;
 function fogInit(keys){const n=MAP*FOG_R;FOG={n,vis:new Float32Array(n*n),exp:new Uint8Array(n*n),t:0,cv:document.createElement('canvas')};

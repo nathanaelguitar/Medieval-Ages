@@ -614,17 +614,20 @@ async function run(browser) {
   }
   {
     /* A unit must see at least as far as it can shoot, or archers loose arrows into the dark.
-       The fixed SIGHT table (archer 6) was shorter than a Castle Age longbow's reach. */
-    for (const hash of ['#camp=hyw1eng', '#camp=hyw3eng']) {
+       The fixed SIGHT table (archer 6) was shorter than a Castle Age longbow's reach, and the
+       siege engines were skipped outright: the bombard's table entry is 7 against a range of 11,
+       so it shelled men standing in fog (user, 2026-10-21). Formigny is the mission with guns. */
+    for (const hash of ['#camp=hyw1eng', '#camp=hyw3eng', '#camp=hyw4fra']) {
       const { ctx, p } = await open(browser, hash);
       await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
       const r = await p.evaluate(`(()=>{
         const out=[];
         for(const u of units){if(u.dead||u.team!==0)continue;
-          const D=DEFS[u.type];if(!D.ranged||D.siege||D.engine||u.type==='treb')continue;
+          const D=DEFS[u.type];if(!D.ranged)continue;
           out.push({type:u.type,rng:+urng(u).toFixed(2),sight:+sightOf(u).toFixed(2)})}
-        return {n:out.length,bad:out.filter(x=>x.sight<x.rng)}})()`);
+        return {n:out.length,bad:out.filter(x=>x.sight<x.rng),guns:out.filter(x=>x.type==='cannon')}})()`);
       ok(`${hash} every ranged unit sees as far as it shoots`, r.n > 0 && r.bad.length === 0, r);
+      if (hash.endsWith('fra')) ok(`${hash} the bombards see their own range`, r.guns.length === 2 && r.guns.every(g => g.sight >= g.rng), r.guns);
       await ctx.close();
     }
   }
@@ -794,6 +797,24 @@ async function run(browser) {
       return {engine:isEngine(g),ranged:!!DEFS.cannon.ranged,siege:!!DEFS.cannon.siege,
         minRng:DEFS.cannon.minRng,spd:DEFS.cannon.spd}})()`);
     ok('the bombard is a siege engine with a minimum range', r.engine && r.ranged && r.siege && r.minRng > 0, r);
+    await ctx.close();
+  }
+  {
+    /* the bombard's ball is not stopped by the first man: it ploughs down the lane of the shot and
+       bursts at the end, so a gun firing into a formed body hurts several men, not one */
+    const { ctx, p } = await open(browser, '#camp=hyw4fra');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(200);
+    const r = await p.evaluate(`(()=>{
+      const g=CAMP.guns[0],line=[];
+      for(let i=0;i<5;i++){const u=mkUnit(1,'swords',g.x+2+i*1.2,g.y);u.hp=u.maxhp=400;line.push(u)}
+      const before=line.map(u=>u.hp);
+      spawnCannon(g,g.x+9,g.y);
+      const a=arrows[arrows.length-1];
+      for(let i=0;i<200&&!a.dead;i++)updCannon(a,1/30);
+      return {n:line.filter((u,i)=>u.hp<before[i]).length,hp:line.map((u,i)=>+(before[i]-u.hp).toFixed(1)),
+        kind:a.kind,R:a.R,lane:a.lane}})()`);
+    ok('the bombard ball passes through a line of men', r.n >= 3, r);
+    ok('the bombard has a wide burst', r.R >= 1.5, r);
     await ctx.close();
   }
 
