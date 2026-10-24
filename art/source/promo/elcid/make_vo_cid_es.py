@@ -3,13 +3,17 @@
 method of ../longbow_epic/make_vo_lbe_es.py, unchanged) with this Short's lines.
 
     scp art/source/promo/revenge/make_vo_revenge.py art/source/promo/elcid/make_vo_cid_es.py art/source/promo/wallace/phones_es.py spark:~/voice/
-    ssh spark 'cd ~/voice && flock ~/fasth3_promo.lock nice -n 10 venv/bin/python make_vo_cid_es.py gen out_cid_es --takes 6'
+    ssh spark 'cd ~/voice && ES_REFS=alex419 flock ~/fasth3_promo.lock nice -n 10 venv/bin/python make_vo_cid_es.py gen out_cid_es --takes 8'
     ssh spark 'cd ~/voice && CUDA_VISIBLE_DEVICES= nice ~/repos/FastVideo/.venv/bin/python make_vo_cid_es.py asr out_cid_es'
     ssh spark 'cd ~/voice && venv/bin/python make_vo_cid_es.py pick out_cid_es && venv/bin/python make_vo_cid_es.py trim out_cid_es'
     rsync -a spark:~/voice/out_cid_es/ art/out/promo/elcid/vox_es/
 
 Register: Colombian (Bogotá) Spanish, spoken, usted for the viewer; standard spelling. The corpse-on-Babieca story is
 told as legend ("Y aquí empieza la leyenda", "Eso cuenta la leyenda"), then the fact (Valencia fell in 1102).
+
+Reference: the native Spanish seed `out_es_probe/seed419_alex.wav` (Kokoro es-419, 124.9 Hz), NOT the English
+`grave` narrator. The English reference turns every "ei" into an English [aɪ] ("rey" -> "rye", "cuarenta" ->
+"kwarentaɪ", "reino" -> "raɪno"); the owner flagged it on 2026-10-21. The picker now penalises [aɪ]/[oɪ].
 """
 import json, os, re, subprocess, sys, difflib, unicodedata
 from pathlib import Path
@@ -100,7 +104,8 @@ def gen(out, takes):
 
 def asr(out):
     from faster_whisper import WhisperModel
-    wm = WhisperModel("large-v3", device="cpu", compute_type="int8")
+    dev = os.environ.get("ASR_DEVICE", "cpu")
+    wm = WhisperModel(os.environ.get("ASR_MODEL", "large-v3"), device=dev, compute_type="int8" if dev == "cpu" else "float16")
     for jp in sorted((out / "cand").glob("*.json")):
         meta = json.loads(jp.read_text())
         if "asr" in meta: continue
@@ -148,11 +153,12 @@ def pick(out):
                 m["ipa"] = phones_es.phones(str(wav))
                 (out / "cand" / f"{m['line']}_{m['ref']}_t{m['take']}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False))
             m["theta"] = m["ipa"].count("θ"); m["eng"] = sum(m["ipa"].count(x) for x in ("ɹ", "ə", "æ"))
+            m["diph"] = m["ipa"].count("aɪ") + m["ipa"].count("oɪ")   # English "rye"/"coin" vowels on Spanish "ei"
         words = len(text.split())
         def score(m):
             pace = m["dur"] / words
             s = 3 * m["match"] - abs(np.log(max(m["f0"], 1) / tf0[m["ref"]])) * 4 - max(0, 0.38 - pace) * 6 - max(0, pace - 0.48) * 4
-            s -= 3 * m["theta"] + 1.5 * m["eng"]                                   # Castilian [θ], English vowels/r
+            s -= 3 * m["theta"] + 1.5 * m["eng"] + 2.5 * m["diph"]                 # Castilian [θ], English vowels/r, [aɪ]
             return s
         c.sort(key=lambda m: -score(m)); m = c[0]
         fin = True
@@ -175,7 +181,7 @@ def pick(out):
         tmp.unlink()
         rep.append(f"{ln}: {text}")
         for x in c[:4]:
-            rep.append(f"   {score(x):5.2f}  {x['ref']:8s} t{x['take']} ex{x['exaggeration']} cfg{x['cfg']} {x['dur']:.2f}s f0 {x['f0']:.0f} θ{x['theta']} en{x['eng']} m{x['match']:.2f} :: {x['asr']}")
+            rep.append(f"   {score(x):5.2f}  {x['ref']:8s} t{x['take']} ex{x['exaggeration']} cfg{x['cfg']} {x['dur']:.2f}s f0 {x['f0']:.0f} θ{x['theta']} en{x['eng']} ai{x['diph']} m{x['match']:.2f} :: {x['asr']}")
         rep.append(f"      ipa: {m['ipa']}")
     (out / "report.txt").write_text("\n".join(rep) + "\n"); print("\n".join(rep))
 
