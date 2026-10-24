@@ -1,6 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+/* The upload key lives outside the repo; keep it that way. Absent on a machine without it, so
+   debug builds and unit work still run there and only `bundleRelease` needs the file. */
+val keystoreProps = Properties().apply {
+    val f = File(System.getenv("MEDIEVAL_KEYSTORE_PROPS")
+        ?: "${System.getProperty("user.home")}/.config/medieval-ages/keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -11,13 +21,46 @@ android {
         applicationId = "com.nathanaelguitar.medievalages"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 10000
         versionName = "1.0"
     }
 
+    /* Registered unconditionally so a release build without the keystore fails with
+       "Keystore file not set for signing config release" instead of silently falling back to the
+       debug key. Play rejects debug-signed bundles, and a debug-signed upload is easy to miss. */
+    signingConfigs {
+        create("release") {
+            if (keystoreProps.getProperty("storeFile") != null) {
+                storeFile = File(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
-        // Debug-signed only for now; no release signing config lives in the repo.
         debug { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    /* Fail with a readable message rather than a NullPointerException from signReleaseBundle. */
+    gradle.taskGraph.whenReady {
+        val buildingRelease = allTasks.any {
+            it.name.startsWith("bundleRelease") || it.name.startsWith("assembleRelease") ||
+                it.name.startsWith("packageRelease") || it.name.startsWith("signRelease")
+        }
+        if (buildingRelease && keystoreProps.getProperty("storeFile") == null) {
+            throw GradleException(
+                "Release signing is not configured, so this build would be debug-signed and Play " +
+                    "would reject it. Create ~/.config/medieval-ages/keystore.properties (or point " +
+                    "MEDIEVAL_KEYSTORE_PROPS at one) containing storeFile, storePassword, keyAlias " +
+                    "and keyPassword."
+            )
+        }
     }
 
     compileOptions {
