@@ -9,7 +9,7 @@ import os
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
-for r in ("xb", "lb"):
+for r in ("xb", "lb", "jn"):
     for v in ("front", "back", "left", "right"):
         src = os.path.join(HERE, "gen", f"{r}_blue_apose_{v}.png")
         if not os.path.exists(src):
