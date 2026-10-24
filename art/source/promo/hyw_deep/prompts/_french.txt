@@ -1,0 +1,4 @@
+THE FRENCH: knights and men-at-arms in polished steel armour, with royal BLUE surcoats and blue horse trappers covered in GOLD fleurs-de-lis. Two versions of the French royal arms, used exactly as each image says:
+- "FRANCE ANCIENT" (the 1340s and 1350s): a blue field strewn all over with many small gold fleurs-de-lis in staggered rows, exactly like the attached france_ancient_banner.png.
+- "FRANCE MODERN" (from about 1380 on): a blue field with exactly THREE large gold fleurs-de-lis, two above and one below, exactly like the attached herald_france.png.
+Each fleur-de-lis is the classic heraldic form: a tall pointed central petal, two outer petals curling down and out, a band across the middle.

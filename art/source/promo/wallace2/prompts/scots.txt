@@ -1,0 +1,2 @@
+1) b_dawn.png — Bannockburn, 24 June 1314, dawn, mist over the boggy carse. A dense schiltron of Scottish spearmen advances toward the camera, a hedge of very long spears levelled, faces grim; above them ONE royal banner of Scotland (gold with a red lion rampant, exactly the attached golden_lion_rampant_banner.png) on a tall lance catches the first sunlight. Camera low in front of them. Epic, triumphant. NO other flags.
+When done, print the file paths.

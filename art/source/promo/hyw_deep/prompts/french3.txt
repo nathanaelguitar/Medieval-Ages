@@ -1,0 +1,2 @@
+1) f_lost.png — the 1420s, dusk after a lost battle, cold rain. A torn and muddied French royal banner (FRANCE MODERN: blue with three gold fleurs-de-lis) lies trampled in the mud of an empty battlefield, its broken lance beside it; a single dented steel helmet nearby; beyond, out of focus, a grey sky and distant leafless trees. Melancholy, defeat. NO people. NO blood. NO bodies.
+When done, print the file paths.
