@@ -100,6 +100,13 @@ section{padding:96px 0}
 
 /* campaign */
 .camp{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.camp.four{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.campgroup{margin-top:56px}
+.campgroup:first-of-type{margin-top:40px}
+.campgroup .chead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+.campgroup .chead h3{color:var(--gold);font-size:clamp(20px,2.4vw,26px);margin:0}
+.campgroup .chead .span{font-family:var(--sans);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2)}
+.campgroup .clead{color:var(--mute);font-size:16px;margin-top:8px;max-width:72ch}
 .mission{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
 .mission .yr{font-family:var(--sans);font-size:12px;letter-spacing:.18em;color:var(--gold2)}
 .mission h3{margin-top:6px}
@@ -247,13 +254,35 @@ footer small{font-family:var(--sans);color:var(--dim);font-size:12px}
   <div class="wrap">
     <div class="center reveal">
       <div class="eyebrow">The campaign</div>
-      <h2>The Wars of Scottish Independence</h2>
-      <p class="lead">Three narrated historical missions in the Castle Age, each playable as Scotland or as England, with fog of war and a difficulty from 1 to 10.</p>
+      <h2>Two campaigns, seven battles</h2>
+      <p class="lead">Narrated historical missions in the Castle Age, each playable from either side of the field, with fog of war and a difficulty from 1 to 10.</p>
     </div>
-    <div class="camp reveal">
-      <div class="mission"><div class="yr">11 SEPTEMBER 1297</div><h3>Stirling Bridge</h3><p>Wallace and Moray wait while Surrey's army files across a narrow bridge over the Forth.</p></div>
-      <div class="mission"><div class="yr">22 JULY 1298</div><h3>Falkirk</h3><p>Edward I's knights and archers against Wallace's schiltrons, rings of spearmen standing on boggy ground.</p></div>
-      <div class="mission"><div class="yr">23–24 JUNE 1314</div><h3>Bannockburn</h3><p>Bruce bars the road to Stirling Castle. Edward II must relieve it before midsummer.</p></div>
+
+    <div class="campgroup reveal">
+      <div class="chead">
+        <h3>The Wars of Scottish Independence</h3>
+        <span class="span">1296–1314 · Scotland or England</span>
+      </div>
+      <p class="clead">Three battles that decided whether Scotland stayed a kingdom. Fight as Wallace and Bruce, or try to break the schiltrons as Edward's English host.</p>
+      <div class="camp">
+        <div class="mission"><div class="yr">11 SEPTEMBER 1297</div><h3>Stirling Bridge</h3><p>Wallace and Moray wait while Surrey's army files across a narrow bridge over the Forth.</p></div>
+        <div class="mission"><div class="yr">22 JULY 1298</div><h3>Falkirk</h3><p>Edward I's knights and archers against Wallace's schiltrons, rings of spearmen standing on boggy ground.</p></div>
+        <div class="mission"><div class="yr">23–24 JUNE 1314</div><h3>Bannockburn</h3><p>Bruce bars the road to Stirling Castle. Edward II must relieve it before midsummer.</p></div>
+      </div>
+    </div>
+
+    <div class="campgroup reveal">
+      <div class="chead">
+        <h3>The Hundred Years' War</h3>
+        <span class="span">1346–1450 · England or France</span>
+      </div>
+      <p class="clead">The long quarrel over the French crown, from the longbow's first great day to the guns that ended it. Mud, stakes and morale all matter here.</p>
+      <div class="camp four">
+        <div class="mission"><div class="yr">26 AUGUST 1346</div><h3>Crécy</h3><p>Edward III holds a low ridge. Genoese crossbowmen are disordered by the longbows, and the French attack uphill in piecemeal waves.</p></div>
+        <div class="mission"><div class="yr">19 SEPTEMBER 1356</div><h3>Poitiers</h3><p>The Black Prince, cornered near Poitiers, beats off the French attacks and counterattacks. King John II is taken.</p></div>
+        <div class="mission"><div class="yr">25 OCTOBER 1415</div><h3>Agincourt</h3><p>Henry V's exhausted army, blocked in a narrow muddy field, plants stakes and breaks the dense French columns.</p></div>
+        <div class="mission"><div class="yr">15 APRIL 1450</div><h3>Formigny</h3><p>French culverins break Kyriell's line, and Richemont's fresh force finishes the English against the brook.</p></div>
+      </div>
     </div>
   </div>
 </section>
