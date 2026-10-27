@@ -354,6 +354,19 @@ async function run(browser) {
     for (const d of [1, 3, 6]) {
       const { ctx, p } = await open(browser, '#camp=hyw1eng', { pe_camp_diff_hyw: d + '/10' });
       seen.push(await p.evaluate(`({d:CAMP.diff,react:+CAMP.D.react.toFixed(2),mor:+CAMP.D.mor.toFixed(2),aiT90:aiT(90)})`));
+      ok(`${label} pays its ridge bonus once, not twice`,
+        r.owned === true && Math.abs(r.ratio - r.want) < 0.02 && r.ratio > 1.2,
+        {owned: r.owned, ratio: r.ratio, want: r.want});
+      /* The same rule for speed. uspd() used to charge the generic 6%-a-step climb even where the
+         mission's ground() already pays for the height, which billed Crecy's ridge twice and made
+         the mission unwinnable for France at Hard. The hazard is each side of the slope, so both
+         are measured: the ridge tile itself and the level field below it. */
+      const sp = await p.evaluate(`(()=>{
+        const s=(x,y)=>+uspd({type:'swords',team:0,x,y}).toFixed(4);
+        return {ridge:s(${r.ridge.x},${r.ridge.y}),flat:s(${r.flat.x},${r.flat.y}),
+          generic:ELEV_SLOW,e:elevAt(${r.ridge.x},${r.ridge.y})}})()`);
+      ok(`${label} does not bill its ridge twice for speed`,
+        sp.e > 0 && sp.ridge > 0 && Math.abs(sp.ridge - sp.flat) < 0.0001, sp);
       await ctx.close();
     }
     ok('difficulty scales the AI attack timing', seen[0].aiT90 > seen[1].aiT90 && seen[1].aiT90 > seen[2].aiT90, seen);
@@ -1303,6 +1316,8 @@ async function run(browser) {
     ok('climbing costs speed',
       c.spd.hill < c.spd.flat &&
       Math.abs(c.spd.hill / c.spd.flat - (1 - c.k.slow * c.steps)) < 0.01, c.spd);
+    /* Skirmish has no mission ground, so the assertion above is also the proof that the generic
+       cost still applies where nothing else pays for the height. */
 
     /* A tap on a raised tile must land on that tile. The plain inverse of a lifted diamond answers
        with the row behind it, which is how a hill swallowed its own taps. */

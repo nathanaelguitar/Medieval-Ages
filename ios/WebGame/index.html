@@ -1779,7 +1779,7 @@ function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /
 function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.team,'swordsSpd',0):0),m=civ(u.team,'infSpd',1);
  let v=u.type==='ram'?s*(1+0.08*(u.garrison?u.garrison.length:0)):(m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s);   /* each soldier in a ram pushes: +8% */
  const g=campGround(u);if(g&&g.spd)v*=g.spd;
- v*=1-ELEV_SLOW*elevAt(u.x,u.y);   /* climbing costs a little: 6% a step */
+ v*=1-elevSlow(u);   /* climbing costs a little: 6% a step, unless the mission already pays for that height */
  if(u.fat)v*=1-0.15*u.fat;   /* fatigue: up to -15% speed */
  if(u.cong)v*=0.85;          /* a dense formation in mud is slower still (campTick sets cong) */
  return v}
@@ -4922,6 +4922,15 @@ function campOwnsHeight(a,b){
  if(!CAMP)return false;
  const ga=campGround(a);if(ga&&ga.dmg)return true;
  const gb=b&&b.x!==undefined?campGround(b):null;return !!(gb&&gb.dmg)}
+/* The generic slope cost, for the same reason the damage term stands down: one hill is charged
+   once. A mission that authors a height in ground() has already had its speed tuned against that
+   ground by the balance sims, so charging another 6% a step on top of it is a second bill for the
+   same slope -- and it was enough to make Crécy unwinnable for France at Hard. Skirmish, which has
+   no mission ground, pays the generic cost. */
+function elevSlow(u){
+ const e=elevAt(u.x,u.y);if(!e)return 0;
+ if(CAMP){const g=campGround(u);if(g&&g.dmg)return 0}
+ return ELEV_SLOW*e}
 /* screen axes: u = x - y runs left to right, v = x + y top to bottom; P(u,v) is the world point */
 const P=(u,v)=>[(v+u)/2,(v-u)/2];
 function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='attack'&&o.auto)))return false;let n=0;   /* only men holding their ground: not on an ordered charge */
