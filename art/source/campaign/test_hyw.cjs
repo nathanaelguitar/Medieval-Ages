@@ -1339,7 +1339,12 @@ async function run(browser) {
     /* The bank is what makes a hill read at phone scale. The ground textures are loaded over
        file://, which taints the canvas, so pixels cannot be read back: record the polygons and
        the fill styles instead. A crest draws exactly two shaded faces, each falling only as far
-       as its neighbour allows, and nothing at all is painted above the crest line. */
+       as its neighbour allows.
+
+       The faces must hang from the LIFTED front edges. Anchoring them to the flat diamond leaves an
+       unpainted wedge under the raised top face (8 px for one step, 16 px for two) that no
+       neighbouring tile covers, because the tiles in front only touch the flat diamond at its
+       bottom vertex. That wedge showed as a dark notch along every slope. */
     const bank = await p.evaluate(`(()=>{
       let h=null;
       for(let y=1;y<MAP-2&&!h;y++)for(let x=1;x<MAP-2;x++){
@@ -1355,19 +1360,23 @@ async function run(browser) {
       let level=0;poly4=(a,b,c,d)=>{level++;return ofPoly(a,b,c,d)};
       try{drawTileCliff(x,y,sx+200,sy,0)}finally{poly4=ofPoly}
       render();
-      const sy0=sy;
-      return {h,dx,dy,n:quads.length,level,px:ELEV_PX,
+      return {h,dx,dy,n:quads.length,level,px:ELEV_PX,e,
         hR:quads[0]?quads[0][3][1]-quads[0][0][1]:-1,
         hL:quads[1]?quads[1][3][1]-quads[1][0][1]:-1,
-        xR:quads[0]?[quads[0][0][0],quads[0][1][0]]:[],
-        above:quads.every(q=>q.every(p=>p[1]>=sy0+TH2-0.5)),
+        /* where each bank actually starts: the top edge of its painted quad */
+        topR:quads[0]?Math.min(quads[0][0][1],quads[0][1][1]):-1,
+        topL:quads[1]?Math.min(quads[1][0][1],quads[1][1][1]):-1,
+        want:sy+TH2-e*ELEV_PX,
         grad:styles.filter(s=>s&&typeof s==='object').length}})()`);
     ok('a crest draws two banks and a level tile draws none',
       !bank.none && bank.n === 2 && bank.level === 0, bank);
     ok('each bank falls only as far as its neighbour allows',
       bank.hR === bank.dx * bank.px && bank.hL === bank.dy * bank.px, bank);
-    ok('both faces are shaded gradients and nothing is painted above the crest',
-      bank.grad === 2 && bank.above === true, bank);
+    ok('both faces are shaded gradients', bank.grad === 2, bank);
+    /* the regression guard: a bank anchored to the flat diamond starts one lift too low and leaves
+       the wedge open, so its top edge must land exactly on the lifted front edge */
+    ok('both banks hang from the lifted front edges, leaving no unpainted wedge under the crest',
+      Math.abs(bank.topR - bank.want) < 0.5 && Math.abs(bank.topL - bank.want) < 0.5, bank);
     await ctx.close();
   }
   {

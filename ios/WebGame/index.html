@@ -3619,15 +3619,22 @@ function drawTile(x,y,sx,sy){
    Each falls only as far as the neighbour's surface, so a gentle slope shows a thin band and a
    two-step rise a proper bank. Light comes from the left, as everywhere else in this game, so the
    right face is the darker one; the gradient darkens toward the foot where the ground meets it,
-   which is what makes the step read as depth at phone scale rather than as a coloured stripe. */
+   which is what makes the step read as depth at phone scale rather than as a coloured stripe.
+
+   The bank hangs from the LIFTED front edges, not from the diamond the tile would occupy if it were
+   flat. Anchoring it to the flat diamond leaves an unpainted wedge under the raised top face --
+   8 px for one step, 16 px for two -- that no neighbouring tile covers either, because the tiles
+   in front only touch the flat diamond at its bottom vertex. That wedge is the dark notch that
+   showed along a slope. Hanging the face off the lifted edge closes it exactly, and because the
+   tile in front is drawn later it paints over any overshoot at the foot. */
 function drawTileCliff(x,y,sx,sy,e){
- const k=y*MAP+x,c=tileCol[k]||'#4a6a36';
- const R=[sx+TW2,sy+TH2],B=[sx,sy+TH],L=[sx-TW2,sy+TH2];
+ const k=y*MAP+x,c=tileCol[k]||'#4a6a36',lift=e*ELEV_PX;
+ const R=[sx+TW2,sy+TH2-lift],B=[sx,sy+TH-lift],L=[sx-TW2,sy+TH2-lift];
  const ex=e-elevAt(x+1,y),ey=e-elevAt(x,y+1);
- if(ex>0){const h=ex*ELEV_PX,g=ctx.createLinearGradient(0,sy+TH2,0,sy+TH+h);
+ if(ex>0){const h=ex*ELEV_PX,g=ctx.createLinearGradient(0,B[1],0,B[1]+h);
   g.addColorStop(0,shade(c,0.62));g.addColorStop(1,shade(c,0.40));
   ctx.fillStyle=g;poly4(R,B,[B[0],B[1]+h],[R[0],R[1]+h]);ctx.fill()}
- if(ey>0){const h=ey*ELEV_PX,g=ctx.createLinearGradient(0,sy+TH2,0,sy+TH+h);
+ if(ey>0){const h=ey*ELEV_PX,g=ctx.createLinearGradient(0,B[1],0,B[1]+h);
   g.addColorStop(0,shade(c,0.80));g.addColorStop(1,shade(c,0.55));
   ctx.fillStyle=g;poly4(B,L,[L[0],L[1]+h],[B[0],B[1]+h]);ctx.fill()}
  /* a lip along the crest: without it the top face and the bank blend into one another */
