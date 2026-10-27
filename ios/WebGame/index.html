@@ -628,7 +628,18 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
 const MAP=56,TW=64,TH=32,TW2=32,TH2=16;
-const w2s=(x,y)=>[(x-y)*TW2,(x+y)*TH2];
+/* Elevation (user, 2026-10-27: "add hills to my game ... if you have the high ground you inflict
+   more damage"). One byte per tile beside `tiles`: 0 is the flat board, 1..ELEV_MAX are steps of
+   ELEV_PX screen pixels. A raised tile draws its top face that much higher, with cliff faces on
+   the edges that look downhill, and everything that stands on it rides up for free because w2s
+   subtracts the height. A hill never blocks a man: it changes how hard a blow lands where it is
+   struck (see the high-ground term in damage()), not where he may walk. */
+const ELEV_MAX=2,ELEV_PX=8,ELEV_DMG_MELEE=0.10,ELEV_DMG_RANGED=0.15,ELEV_SLOW=0.06;
+const elev=new Uint8Array(MAP*MAP);
+const elevAt=(x,y)=>{const i=x|0,j=y|0;   /* |0 floors for the positive map, and keeps this cheap: w2s calls it constantly */
+ return i<0||j<0||i>=MAP||j>=MAP?0:elev[j*MAP+i]};
+const elevPx=(x,y)=>elevAt(x,y)*ELEV_PX;
+const w2s=(x,y)=>[(x-y)*TW2,(x+y)*TH2-elevPx(x,y)];
 const SIDE_C=[{m:'#4d84dd',d:'#2c5aa6',s:'#9dbcf0'},{m:'#d85048',d:'#a02f2c',s:'#f0a09a'}];
 const TEAMC=[SIDE_C[0],SIDE_C[1]];   /* indexed by team (0 = you, 1 = the AI); setSide() maps teams onto the Blue/Red banners */
 const BLD={tc:{w1:'#dcbd82',w2:'#c2a468',roof:'#a06a35',trim:'#7c4f24'},
@@ -1140,6 +1151,42 @@ function genTerrain(){
  }
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(tiles[k]!==0)continue;const r=Math.random();
   decor[k]=r<0.11?1:r<0.16?2:r<0.19?3:r<0.22?4:r<0.242?5:r<0.262?6:0}
+ genHills();
+}
+/* A step of ground can never be walked off in either sense: no tile may stand more than one level
+   above a cardinal neighbour. Lowering the high side is stable (it cannot push a hill up), so a
+   few passes settle any shape a generator or a mission hands in. */
+function clampElev(){
+ for(let pass=0;pass<6;pass++){let changed=false;
+  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(!elev[k])continue;
+   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const e2=elevAt(x+dx,y+dy),d=elev[k]-e2;
+    if(d>1){elev[k]=e2+1;changed=true;break}}}
+  if(!changed)break}
+ /* a lone raised tile has no shape: drop it, so a hill always reads as a hill */
+ for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(!elev[k])continue;
+  let n=0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(elevAt(x+dx,y+dy))n++;
+  if(!n)elev[k]=0}
+}
+const elevBlocked=(x,y)=>{const t=tiles[y*MAP+x];return t===2||t===3||t===4||t===5||t===6};
+/* Skirmish hills. Three or four low drumlins of one or two steps on open grass: enough for a
+   fight to be won by taking the crest, small enough that a build order is never in the way. The
+   ground around both town centres and the water is kept flat, so nothing that was placed or
+   tuned before this feature has to move. */
+function genHills(){
+ elev.fill(0);
+ const spots=[[15,31,5.2],[40,33,5.6],[27,45,4.6],[46,45,4.2],[11,18,4.2],[33,19,4.0]];
+ for(const[cx,cy,rad]of spots){
+  for(let y=Math.max(1,Math.floor(cy-rad-2));y<=Math.min(MAP-2,cy+rad+2);y++)
+  for(let x=Math.max(1,Math.floor(cx-rad-2));x<=Math.min(MAP-2,cx+rad+2);x++){
+   const k=y*MAP+x;if(elevBlocked(x,y))continue;
+   if(x>=5&&x<=14&&y>=36&&y<=47)continue;      /* the blue Town Center's ground stays flat */
+   if(x>=39&&x<=52&&y>=7&&y<=18)continue;      /* and the red one's */
+   if([[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>{const nx=x+a,ny=y+b;
+    return nx<1||ny<1||nx>MAP-2||ny>MAP-2||tiles[ny*MAP+nx]===2||tiles[ny*MAP+nx]===3}))continue;
+   const d=Math.hypot(x+0.5-cx,y+0.5-cy)+(vnoise(x*0.4,y*0.4,6)-0.5)*2.2;
+   if(d>rad)continue;
+   elev[k]=d<rad*0.45?2:1}}
+ clampElev();
 }
 function nearBldRaw(x,y){for(const b of buildings){if(x>=b.tx-2&&x<=b.tx+b.size+1&&y>=b.ty-2&&y<=b.ty+b.size+1)return true}return false}
 function genResources(){
@@ -1307,9 +1354,13 @@ function tradeMarket(m,a){
   toast('Bought 100 '+RESLABEL[k]+' · −'+g+' gold')}
  sfx('coin');refreshPanel(true)
 }
-function canPlace(tx,ty,size){for(let j=0;j<size;j++)for(let i=0;i<size;i++){const x=tx+i,y=ty+j;
- if(x<0||y<0||x>MAP-1||y>MAP-1)return false;const k=y*MAP+x;
- if(tiles[k]===2||grid[k]!==1||resMap.has(k)||gateAt.has(k))return false}return true}
+/* A building needs a level pad. A footprint that straddles a step would hang over the bank, so a
+   slope is refused the way water is -- and the ghost greys out, so the player sees why before he
+   taps (the placement rule the rest of the genre uses). One-tile pieces are unaffected. */
+function canPlace(tx,ty,size){const e0=elevAt(tx,ty);
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){const x=tx+i,y=ty+j;
+  if(x<0||y<0||x>MAP-1||y>MAP-1)return false;const k=y*MAP+x;
+  if(tiles[k]===2||grid[k]!==1||resMap.has(k)||gateAt.has(k)||elev[k]!==e0)return false}return true}
 
 /* ============ pathfinding & movement ============ */
 /* Gates claim no grid slot: they live in gateAt (tile -> owning team) so the owner's units
@@ -1593,6 +1644,21 @@ function damage(t,amt,fromTeam,src){
  if(t.armor&&src&&src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)amt*=1-t.armor;
  /* Height: a mission's ground can give a shooter a damage bonus (the ridge at Crécy). */
  if(src&&src.kind==='unit'&&DEFS[src.type].ranged){const gs=campGround(src);if(gs&&gs.dmg)amt*=1+gs.dmg}
+ /* High ground (user, 2026-10-27: "if you have the high ground you inflict more damage"). One
+    relative term, so a man on the crest both hits harder and is hit softer: the same hill decides
+    the fight whichever side of it you stand on. Missiles gain more than a sword, because a shot
+    still has the whole of its fall to give and a charge uphill is spent before it arrives.
+    The four Hundred Years' War battles already model their ridge in mission data, with bigger
+    numbers tuned against the balance sims; where a mission has declared its own damage or cover
+    for the tile, this term stands down rather than charging twice for one hill. */
+ if(src&&src.kind==='unit'&&DEFS[src.type]&&t.kind==='unit'&&t.x!==undefined&&!campOwnsHeight(src,t)){
+  const dz=clamp(elevAt(src.x,src.y)-elevAt(t.x,t.y),-ELEV_MAX,ELEV_MAX);
+  if(dz){const k=DEFS[src.type].ranged?ELEV_DMG_RANGED:ELEV_DMG_MELEE;
+   amt*=Math.max(0.3,1+dz*k);
+   /* one short mark, not one per blow: a melee puts four men on the same slope, and the numbers
+      already crowd the screen. Six seconds per man is enough to teach the rule. */
+   if(dz>0&&(t.team===0||fromTeam===0)&&time>(src.elevT||0)){src.elevT=time+6;
+    texts.push({x:src.x,y:src.y,ic:'▲ ',str:Math.round(dz*k*100)+'%',plain:true,t:0,col:'#cfe6ff'})}}}
  /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
     x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
  if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
@@ -1713,6 +1779,7 @@ function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /
 function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.team,'swordsSpd',0):0),m=civ(u.team,'infSpd',1);
  let v=u.type==='ram'?s*(1+0.08*(u.garrison?u.garrison.length:0)):(m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s);   /* each soldier in a ram pushes: +8% */
  const g=campGround(u);if(g&&g.spd)v*=g.spd;
+ v*=1-ELEV_SLOW*elevAt(u.x,u.y);   /* climbing costs a little: 6% a step */
  if(u.fat)v*=1-0.15*u.fat;   /* fatigue: up to -15% speed */
  if(u.cong)v*=0.85;          /* a dense formation in mud is slower still (campTick sets cong) */
  return v}
@@ -2538,7 +2605,21 @@ function doBox(){sheepSel=[];
 
 /* ============ input ============ */
 function scr2wS(px,py){return[(px-cw/2)/zoom+camX,(py-ch/2)/zoom+camY]}
-function scr2w(px,py){const w=scr2wS(px,py);return[(w[1]/TH2+w[0]/TW2)/2,(w[1]/TH2-w[0]/TW2)/2]}
+/* Screen to world. On flat ground this is the plain inverse of the tile grid; a raised top is drawn
+   ELEV_PX higher, so the plain inverse would answer with the tile that would have been under the
+   finger on the level -- one row behind the hill. Test the raised diamonds of the neighbourhood
+   and take the frontmost one that really contains the point, then solve for it at its own height;
+   fractional positions survive, so attack-ground and rally points stay as precise as they were. */
+function scr2w(px,py){
+ const w=scr2wS(px,py),x0=Math.floor((w[1]/TH2+w[0]/TW2)/2),y0=Math.floor((w[1]/TH2-w[0]/TW2)/2);
+ let best=-1,h=0;
+ for(let j=-1;j<=2;j++)for(let i=-1;i<=2;i++){
+  const x=x0+i,y=y0+j;if(x<0||y<0||x>=MAP||y>=MAP||x+y<=best)continue;
+  const e=elev[y*MAP+x];if(!e)continue;
+  const sx=(x-y)*TW2,sy=(x+y)*TH2-e*ELEV_PX;
+  if(Math.abs(w[0]-sx)/TW2+Math.abs(w[1]-sy)/TH2<=1){best=x+y;h=e*ELEV_PX}}
+ const wy=w[1]+h;
+ return[(wy/TH2+w[0]/TW2)/2,(wy/TH2-w[0]/TW2)/2]}
 function clampCam(){camX=clamp(camX,-MAP*TW2+60,MAP*TW2-60);camY=clamp(camY,40,MAP*TH+70)}
 const joyZone=$('joyZone'),joyNub=$('joyNub'),joyBase=$('joyBase');
 function joyUpdate(e){
@@ -3523,7 +3604,36 @@ function groundPattern(n){
  g.fillStyle=tp;g.fillRect(0,0,pc.width,pc.height);
  const p=ctx.createPattern(pc,'repeat');p.setTransform(new DOMMatrix([1/GROUND_S,0,0,1/GROUND_S,0,0]));
  return groundPats[n]=p}
+/* One tile of ground. A raised tile draws its cliff faces first (only the edges that stand above
+   their neighbour), then the same top face lifted by its height. The top is drawn inside a
+   translate so the photographic texture keeps its world anchor: a plateau's surface therefore
+   runs continuously across its tiles and only steps where the ground actually steps. */
 function drawTile(x,y,sx,sy){
+ const k=y*MAP+x,e=elev[k];
+ if(!e){drawTileTop(x,y,sx,sy);return}
+ drawTileCliff(x,y,sx,sy,e);
+ ctx.save();ctx.translate(0,-e*ELEV_PX);
+ drawTileTop(x,y,sx,sy);
+ ctx.restore()}
+/* The two faces of a raised tile that look downhill (+x to the lower right, +y to the lower left).
+   Each falls only as far as the neighbour's surface, so a gentle slope shows a thin band and a
+   two-step rise a proper bank. Light comes from the left, as everywhere else in this game, so the
+   right face is the darker one; the gradient darkens toward the foot where the ground meets it,
+   which is what makes the step read as depth at phone scale rather than as a coloured stripe. */
+function drawTileCliff(x,y,sx,sy,e){
+ const k=y*MAP+x,c=tileCol[k]||'#4a6a36';
+ const R=[sx+TW2,sy+TH2],B=[sx,sy+TH],L=[sx-TW2,sy+TH2];
+ const ex=e-elevAt(x+1,y),ey=e-elevAt(x,y+1);
+ if(ex>0){const h=ex*ELEV_PX,g=ctx.createLinearGradient(0,sy+TH2,0,sy+TH+h);
+  g.addColorStop(0,shade(c,0.62));g.addColorStop(1,shade(c,0.40));
+  ctx.fillStyle=g;poly4(R,B,[B[0],B[1]+h],[R[0],R[1]+h]);ctx.fill()}
+ if(ey>0){const h=ey*ELEV_PX,g=ctx.createLinearGradient(0,sy+TH2,0,sy+TH+h);
+  g.addColorStop(0,shade(c,0.80));g.addColorStop(1,shade(c,0.55));
+  ctx.fillStyle=g;poly4(B,L,[L[0],L[1]+h],[B[0],B[1]+h]);ctx.fill()}
+ /* a lip along the crest: without it the top face and the bank blend into one another */
+ ctx.strokeStyle='rgba(22,28,14,.42)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(R[0],R[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(L[0],L[1]);ctx.stroke()}
+function drawTileTop(x,y,sx,sy){
  const k=y*MAP+x,t=tiles[k];
  dPath(sx,sy);
  if(t===2||t===4){
@@ -4353,10 +4463,16 @@ function render(){
  ctx.translate(cw/2-camX*zoom+shx,ch/2-camY*zoom+shy);
  ctx.scale(zoom,zoom);
  const L=camX-cw/(2*zoom)-80,R=camX+cw/(2*zoom)+80,T=camY-ch/(2*zoom)-80,B=camY+ch/(2*zoom)+80;
- for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
-  const sx=(x-y)*TW2,sy=(x+y)*TH2;
-  if(sx+TW2<L||sx-TW2>R||sy+TH<T||sy>B)continue;
-  drawTile(x,y,sx,sy)}
+ /* The ground goes down the diagonals, v = x+y, back to front. On a flat board the old row-by-row
+    loop was interchangeable with this one; with hills it is not, because a raised tile's bank has
+    to be covered by the ground in front of it and never the other way round. Same tiles, same
+    culling, one extra add per tile. */
+ for(let v=0;v<=2*(MAP-1);v++){
+  const xa=Math.max(0,v-(MAP-1)),xb=Math.min(MAP-1,v);
+  for(let x=xa;x<=xb;x++){
+   const y=v-x,sx=(x-y)*TW2,sy=v*TH2;
+   if(sx+TW2<L||sx-TW2>R||sy+TH+ELEV_MAX*ELEV_PX<T||sy-ELEV_MAX*ELEV_PX>B)continue;
+   drawTile(x,y,sx,sy)}}
  if(CAMP)drawBridge();
  drawMotes();
  drawStains();
@@ -4797,6 +4913,15 @@ const slowAt=(x,y,type)=>{
 /* Mission terrain effects (elevation, hedges, mud congestion) are data on the mission, not a new
    simulation: ground() returns {rng, taken, spd} for a unit's tile. */
 function campGround(u){const M=CAMP&&CAMP.M;if(!M||!M.ground||!u||u.x===undefined)return null;return M.ground(u.x,u.y,u)}
+/* Does the mission already pay a damage bonus for height on this tile? Crécy, Poitiers, Agincourt
+   and Formigny each ship a ridge in ground() with damage tuned against the balance sims. Their
+   `dmg` is that payment; the generic high-ground term defers to it, so a man on the Crécy ridge is
+   not paid twice for one slope. Their `taken` is plain cover or mud, which is a different thing
+   and does not switch the hill off. */
+function campOwnsHeight(a,b){
+ if(!CAMP)return false;
+ const ga=campGround(a);if(ga&&ga.dmg)return true;
+ const gb=b&&b.x!==undefined?campGround(b):null;return !!(gb&&gb.dmg)}
 /* screen axes: u = x - y runs left to right, v = x + y top to bottom; P(u,v) is the world point */
 const P=(u,v)=>[(v+u)/2,(v-u)/2];
 function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='attack'&&o.auto)))return false;let n=0;   /* only men holding their ground: not on an ordered charge */
@@ -4806,6 +4931,7 @@ function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='at
  return false}
 /* ---- map building ---- */
 function campTerrain(f){
+ elev.fill(0);   /* every mission starts on the level; campHills raises what it needs afterwards */
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x,r=f(x-y,x+y+1,x+0.5,y+0.5);
   tiles[k]=r.t;waterD[k]=r.t===2||r.t===4?clamp(Math.round(255*(r.d||0.5)),0,255):(Math.random()*255)|0;
   grid[k]=r.t===2?0:1;
@@ -4820,13 +4946,29 @@ function campTerrain(f){
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)if(tiles[y*MAP+x]===4){const[sx,sy]=w2s(x+0.5,y+0.5);x0=Math.min(x0,sx);x1=Math.max(x1,sx);ys+=sy;n++}
  CAMP.bridge=n?{x0:x0-40,x1:x1+40,y:ys/n}:null;
  /* minimap base: the land, the water, the bog, drawn once */
- const c=document.createElement('canvas');c.width=mm.width;c.height=mm.height;const g=c.getContext('2d'),kk=150/(MAP*TW);
+const c=document.createElement('canvas');c.width=mm.width;c.height=mm.height;
+ campMM=c;campMinimapBase()}
+/* The land on the minimap. Split out of campTerrain because the hills can be raised after it, and
+   a map that shows ground the player cannot see is worse than no map: campHills rebuilds it. */
+function campMinimapBase(){
+ const c=campMM;if(!c)return;
+ const g=c.getContext('2d'),kk=150/(MAP*TW);
  g.fillStyle='#0d150c';g.fillRect(0,0,c.width,c.height);
- for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const t=tiles[y*MAP+x];
-  g.fillStyle=t===2||t===4?'#3a6a9a':t===5?'#3b3f27':t===6?'#4a3a26':t===1||t===3?'#3d4a26':'#26421f';
+ for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x,t=tiles[k],e=elev[k];
+  g.fillStyle=e?e>1?'#5a7a3a':'#3f5c2c':t===2||t===4?'#3a6a9a':t===5?'#3b3f27':t===6?'#4a3a26':t===1||t===3?'#3d4a26':'#26421f';
   g.fillRect(((x-y)*TW2+MAP*TW2)*kk-1.4,(x+y+1)*TH2*kk+4-0.8,2.8,1.6)}
- if(CAMP.bridge){g.fillStyle='#b08a58';const B=CAMP.bridge;g.fillRect((B.x0+MAP*TW2)*kk,B.y*kk+3,(B.x1-B.x0)*kk,2)}
- campMM=c}
+ if(CAMP.bridge){const B=CAMP.bridge;g.fillStyle='#b08a58';g.fillRect((B.x0+MAP*TW2)*kk,B.y*kk+3,(B.x1-B.x0)*kk,2)}}
+/* Mission hills, laid after campTerrain. `f` gets the same (u,v,x,y) the terrain callback gets and
+   returns a height 0..ELEV_MAX. Water and sand stay level (a bank in the river is not a hill), and
+   the same one-step rule applies, so a mission cannot author a cliff to walk off. */
+function campHills(f){
+ elev.fill(0);
+ for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
+  const k=y*MAP+x,h=Math.round(f(x-y,x+y+1,x+0.5,y+0.5)||0);
+  if(h<=0||elevBlocked(x,y))continue;
+  elev[k]=clamp(h,0,ELEV_MAX)}
+ clampElev();
+ campMinimapBase()}
 function campTree(x,y){x=Math.round(x);y=Math.round(y);if(x<1||y<1||x>MAP-2||y>MAP-2)return;const k=y*MAP+x;
  if(tiles[k]===2||tiles[k]===4||tiles[k]===5||tiles[k]===6||grid[k]!==1||resMap.has(k)||nearBldRaw(x,y))return;
  const r={kind:'tree',tx:x,ty:y,gx:x+0.5,gy:y+0.5,amt:100,dead:false};resources.push(r);resMap.set(k,r);grid[k]=0}

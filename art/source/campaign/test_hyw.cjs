@@ -1237,6 +1237,182 @@ async function run(browser) {
     }
   }
 
+  console.log('\nHills and high ground');
+  {
+    /* Owner, 2026-10-27: "add hills to my game ... if you have the high ground you inflict more
+       damage". Skirmish generates its own drumlins and each mission opts in. These checks are the
+       contract: a hill is never a cliff to walk off, never in the water, never under a town
+       centre, never a pad a building straddles, and the height is paid for once and not twice. */
+    const { ctx, p, errs } = await open(browser, '');
+    await p.evaluate("window.dispatchEvent(new Event('oe-intro-done'))");
+    await p.tap('#startBtn'); await p.waitForTimeout(1200);
+    const r = await p.evaluate(`(()=>{
+      let raised=0,top=0,tall=0,step=0,wet=0,tc=0;
+      for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
+        const k=y*MAP+x,e=elevAt(x,y);
+        if(e>0)raised++;
+        if(e>ELEV_MAX)tall++;
+        if(e>1)top++;
+        if(e>0&&[2,3,4,5,6].indexOf(tiles[k])>=0)wet++;
+        if(e&&((x>=5&&x<=14&&y>=36&&y<=47)||(x>=39&&x<=52&&y>=7&&y<=18)))tc++;
+        if(x+1<MAP&&Math.abs(e-elevAt(x+1,y))>1)step++;
+        if(y+1<MAP&&Math.abs(e-elevAt(x,y+1))>1)step++}
+      return {raised,top,tall,step,wet,tc,max:ELEV_MAX}})()`);
+    ok('the skirmish lays hills', r.raised > 60 && r.top > 0, r);
+    ok('no hill is taller than two steps', r.tall === 0, r);
+    ok('no hill is a cliff: every step is one level', r.step === 0, r);
+    ok('water, sand, bog and mud stay level', r.wet === 0, r);
+    ok('both town centres stand on flat ground', r.tc === 0, r);
+    ok('a hill has no page errors', errs.length === 0, errs.slice(0, 3));
+
+    /* Measure the mechanic the way the player feels it: the same blow struck from three heights.
+       Stub source and target keep the bonus table, armour and civ terms out, so the ratio is the
+       height term and nothing else. */
+    const c = await p.evaluate(`(()=>{
+      const dmgAt=(sx,sy,tx,ty,type)=>{
+        const src={kind:'unit',type,team:0,x:sx,y:sy,dead:false};
+        const t={kind:'unit',type:'swords',team:1,x:tx,y:ty,hp:1e6,maxhp:1e6,dead:false,
+          order:{type:'idle'},alertT:1e9};
+        damage(t,10,0,src);return +(1e6-t.hp).toFixed(3)};
+      let hill=null,flat=null;
+      for(let y=1;y<MAP-1&&!hill;y++)for(let x=1;x<MAP-1;x++)
+        if(elevAt(x,y)===ELEV_MAX&&tiles[y*MAP+x]===0){hill=[x+0.5,y+0.5];break}
+      for(let y=1;y<MAP-1&&!flat;y++)for(let x=1;x<MAP-1;x++){const k=y*MAP+x;
+        if(elev[k]||tiles[k]!==0||elev[k+1]||elev[k-1]||elev[k+MAP]||elev[k-MAP])continue;
+        flat=[x+0.5,y+0.5];break}
+      const spd=pt=>+uspd({type:'swords',team:0,x:pt[0],y:pt[1]}).toFixed(4);
+      const out={hill,flat,steps:ELEV_MAX,
+        k:{melee:ELEV_DMG_MELEE,ranged:ELEV_DMG_RANGED,slow:ELEV_SLOW}};
+      if(!hill||!flat)return out;
+      for(const [type,key] of [['swords','melee'],['archer','ranged']])
+        out[key]={up:dmgAt(hill[0],hill[1],flat[0],flat[1],type),
+          level:dmgAt(flat[0],flat[1],flat[0],flat[1],type),
+          down:dmgAt(flat[0],flat[1],hill[0],hill[1],type)};
+      out.spd={hill:spd(hill),flat:spd(flat)};
+      return out})()`);
+    ok('the skirmish has a crest and a level field to compare', !!c.hill && !!c.flat, c);
+    ok('a man on the crest hits harder than one on the level, and both beat a man climbing',
+      c.melee.up > c.melee.level && c.melee.level > c.melee.down, c.melee);
+    ok('the sword term is one step each way at the declared rate',
+      Math.abs(c.melee.up / c.melee.level - (1 + c.steps * c.k.melee)) < 0.02 &&
+      Math.abs(c.melee.down / c.melee.level - (1 - c.steps * c.k.melee)) < 0.02, c.melee);
+    ok('missiles gain more from height than a sword does', c.k.ranged > c.k.melee, c.k);
+    ok('the bow term is one step each way at the declared rate',
+      Math.abs(c.ranged.up / c.ranged.level - (1 + c.steps * c.k.ranged)) < 0.02 &&
+      Math.abs(c.ranged.down / c.ranged.level - (1 - c.steps * c.k.ranged)) < 0.02, c.ranged);
+    ok('climbing costs speed',
+      c.spd.hill < c.spd.flat &&
+      Math.abs(c.spd.hill / c.spd.flat - (1 - c.k.slow * c.steps)) < 0.01, c.spd);
+
+    /* A tap on a raised tile must land on that tile. The plain inverse of a lifted diamond answers
+       with the row behind it, which is how a hill swallowed its own taps. */
+    const tap = await p.evaluate(`(()=>{
+      let hill=null;
+      for(let y=1;y<MAP-1&&!hill;y++)for(let x=1;x<MAP-1;x++)
+        if(elevAt(x,y)===ELEV_MAX){hill=[x,y];break}
+      if(!hill)return {none:true};
+      const [wx,wy]=w2s(hill[0]+0.5,hill[1]+0.5);
+      const at=dy=>{const s=scr2w(cw/2+(wx-camX)*zoom,ch/2+(wy+dy-camY)*zoom);
+        return [+s[0].toFixed(2),+s[1].toFixed(2)]};
+      return {hill,centre:at(0),low:at(11)}})()`);
+    ok('a tap on the crest resolves to the crest tile',
+      Math.abs(tap.centre[0] - (tap.hill[0] + 0.5)) < 0.06 &&
+      Math.abs(tap.centre[1] - (tap.hill[1] + 0.5)) < 0.06, tap);
+    ok('a tap low on a raised diamond still lands on that tile, not one row behind',
+      Math.floor(tap.low[0]) === tap.hill[0] && Math.floor(tap.low[1]) === tap.hill[1], tap);
+
+    /* The bank is what makes a hill read at phone scale. The ground textures are loaded over
+       file://, which taints the canvas, so pixels cannot be read back: record the polygons and
+       the fill styles instead. A crest draws exactly two shaded faces, each falling only as far
+       as its neighbour allows, and nothing at all is painted above the crest line. */
+    const bank = await p.evaluate(`(()=>{
+      let h=null;
+      for(let y=1;y<MAP-2&&!h;y++)for(let x=1;x<MAP-2;x++){
+        const e=elevAt(x,y);if(!e||tiles[y*MAP+x]!==0)continue;
+        if(e>elevAt(x+1,y)&&e>elevAt(x,y+1)){h=[x,y];break}}
+      if(!h)return {none:true};
+      const x=h[0],y=h[1],e=elevAt(x,y),dx=e-elevAt(x+1,y),dy=e-elevAt(x,y+1);
+      const sx=140,sy=80,quads=[],styles=[];
+      const ofPoly=poly4,ofFill=ctx.fill;
+      poly4=(a,b,c,d)=>{quads.push([a.slice(),b.slice(),c.slice(),d.slice()]);return ofPoly(a,b,c,d)};
+      ctx.fill=function(){styles.push(this.fillStyle);return ofFill.call(this)};
+      try{drawTileCliff(x,y,sx,sy,e)}finally{poly4=ofPoly;ctx.fill=ofFill}
+      let level=0;poly4=(a,b,c,d)=>{level++;return ofPoly(a,b,c,d)};
+      try{drawTileCliff(x,y,sx+200,sy,0)}finally{poly4=ofPoly}
+      render();
+      const sy0=sy;
+      return {h,dx,dy,n:quads.length,level,px:ELEV_PX,
+        hR:quads[0]?quads[0][3][1]-quads[0][0][1]:-1,
+        hL:quads[1]?quads[1][3][1]-quads[1][0][1]:-1,
+        xR:quads[0]?[quads[0][0][0],quads[0][1][0]]:[],
+        above:quads.every(q=>q.every(p=>p[1]>=sy0+TH2-0.5)),
+        grad:styles.filter(s=>s&&typeof s==='object').length}})()`);
+    ok('a crest draws two banks and a level tile draws none',
+      !bank.none && bank.n === 2 && bank.level === 0, bank);
+    ok('each bank falls only as far as its neighbour allows',
+      bank.hR === bank.dx * bank.px && bank.hL === bank.dy * bank.px, bank);
+    ok('both faces are shaded gradients and nothing is painted above the crest',
+      bank.grad === 2 && bank.above === true, bank);
+    await ctx.close();
+  }
+  {
+    /* Crécy and Poitiers each ship a ridge in ground() with a damage bonus the balance sims were
+       tuned against. The hill drawn there is the same ground, and the generic height term must
+       defer to the mission's so the slope is paid for once. */
+    for (const [hash, label, minRaised, minTop] of [['#camp=hyw1eng', 'Crécy', 150, 30], ['#camp=hyw2eng', 'Poitiers', 100, 50]]) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+      const r = await p.evaluate(`(()=>{
+        let raised=0,top=0,step=0;
+        for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const e=elevAt(x,y);
+          if(e){raised++;if(e>1)top++}
+          if(x+1<MAP&&Math.abs(e-elevAt(x+1,y))>1)step++;
+          if(y+1<MAP&&Math.abs(e-elevAt(x,y+1))>1)step++}
+        /* a building may not hang over a bank: every tile of its footprint sits at one height */
+        let straddle=0;const bad=[];
+        for(const b of buildings){let lo=9,hi=-1;
+          for(let j=0;j<b.size;j++)for(let i=0;i<b.size;i++){
+            const e=elevAt(b.tx+i,b.ty+j);lo=Math.min(lo,e);hi=Math.max(hi,e)}
+          if(hi>lo){straddle++;if(bad.length<3)bad.push(b.type+'@'+b.tx+','+b.ty)}}
+        const dmgAt=(sx,sy,tx,ty)=>{
+          const src={kind:'unit',type:'archer',team:0,x:sx,y:sy,dead:false};
+          const t={kind:'unit',type:'swords',team:1,x:tx,y:ty,hp:1e6,maxhp:1e6,dead:false,
+            order:{type:'idle'},alertT:1e9};
+          damage(t,10,0,src);return 1e6-t.hp};
+        let ridge=null,flat=null;
+        for(let y=2;y<MAP-2&&!ridge;y++)for(let x=2;x<MAP-2;x++){
+          const g=campGround({x:x+0.5,y:y+0.5});
+          if(g&&g.dmg&&elevAt(x,y)){ridge={x:x+0.5,y:y+0.5,dmg:g.dmg,e:elevAt(x,y)};break}}
+        for(let y=2;y<MAP-2&&!flat;y++)for(let x=2;x<MAP-2;x++){
+          if(elevAt(x,y)||tiles[y*MAP+x]!==0||campGround({x:x+0.5,y:y+0.5}))continue;
+          flat={x:x+0.5,y:y+0.5};break}
+        if(!ridge||!flat)return {raised,top,step,straddle,bad,missing:true};
+        const owned=campOwnsHeight({kind:'unit',x:ridge.x,y:ridge.y},{kind:'unit',x:flat.x,y:flat.y});
+        const ratio=+(dmgAt(ridge.x,ridge.y,flat.x,flat.y)/dmgAt(flat.x,flat.y,flat.x,flat.y)).toFixed(3);
+        return {raised,top,step,straddle,bad,ridge,flat,owned,ratio,
+          want:+(1+ridge.dmg).toFixed(3)}})()`);
+      ok(`${label} raises the ground its ground() already describes`,
+        r.raised > minRaised && r.top > minTop, {raised: r.raised, top: r.top});
+      ok(`${label}'s hill is a slope, not a cliff`, r.step === 0, r.step);
+      ok(`${label} keeps every building off a bank`, r.straddle === 0, r.bad);
+      ok(`${label} pays its ridge bonus once, not twice`,
+        r.owned === true && Math.abs(r.ratio - r.want) < 0.02 && r.ratio > 1.2,
+        {owned: r.owned, ratio: r.ratio, want: r.want});
+      await ctx.close();
+    }
+  }
+  {
+    /* The Scottish missions were tuned on a flat board and their ground() does not describe any
+       slope: campTerrain must leave them level rather than inherit the skirmish's hills. */
+    const { ctx, p } = await open(browser, '#camp=1sco');
+    await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+    const r = await p.evaluate(`(()=>{let raised=0;
+      for(let k=0;k<elev.length;k++)if(elev[k])raised++;
+      return {raised,tiles:elev.length}})()`);
+    ok('a Scottish mission stays on the level', r.raised === 0, r);
+    await ctx.close();
+  }
+
   console.log('\nRegressions');
   for (const [m, s] of [[1, 'sco'], [2, 'eng'], [3, 'sco']]) {
     const { ctx, p, errs } = await open(browser, `#camp=${m}${s}`);

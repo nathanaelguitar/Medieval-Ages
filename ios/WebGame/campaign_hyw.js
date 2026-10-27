@@ -46,6 +46,14 @@ const HYW_MISS=[null,
    if(u<-8)return{t:1};                       /* the ridge */
    if(u<10&&Math.abs(v-55)<22)return{t:1};    /* the open fields below it */
    return{t:0}});
+  /* The ridge is a real slope now, not only a zone in ground(): it rises out of the field in
+     front, crests under the archers and falls away behind them, and tapers off at both ends of
+     the line so the French can still lap round it. ground() keeps its tuned numbers for this
+     ground, so the height here is the height the battle was always fought over. */
+  campHills((u,v)=>{
+   const along=clamp(Math.min((v-16)/10,(94-v)/10,1),0,1);
+   if(u>=-8||u<=-30||!along)return 0;   /* the ground under the windmill stays level: a 2x2 building may not straddle a bank */
+   return (u<-13&&u>-25?2:1)*along});
   /* woods close the flanks; two hedgerows channel the approaches and leave a gap in the centre */
   campWood(-38,30,5,8,22);campWood(-38,80,5,8,22);
   campWood(36,28,6,6,18);campWood(36,84,6,6,18);
@@ -272,6 +280,13 @@ const HYW_MISS=[null,
    if(Math.abs(v-40)<1.6||Math.abs(v-50)<1.6||Math.abs(v-60)<1.6)return{t:1};   /* lanes */
    if(u>-8&&u<10)return{t:1};                             /* vineyards */
    return{t:0}});
+  /* The hill the English chose and the French had to climb: the same ground the ground() ridge
+     describes, drawn as a slope that crests under the line and runs out at the ends of the
+     vineyard lanes. */
+  campHills((u,v)=>{
+   const along=clamp(Math.min((72-v)/6,(v-28)/6,1),0,1);
+   if(u>=-12||u<=-31||!along)return 0;
+   return (u<-15?2:1)*along});
   campWood(-34,50,5,10,24);
   campWood(12,25,6,5,16);campWood(12,75,6,5,16);
   /* the concealed route: woods north and south of a clear corridor at v=24 */

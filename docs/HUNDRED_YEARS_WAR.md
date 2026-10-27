@@ -13,7 +13,7 @@ rewrite the background of the later ones.
 | `ios/WebGame/campaign_hyw.js` | The four mission definitions: terrain, order of battle, phases, AI, objectives, optional objectives, epilogues, hints. Loaded before the game script; it only defines data and functions. |
 | `ios/WebGame/index.html` | The shared campaign controller (`campSetup`, `campTick`, `campCheck`, `campEnd`), the campaign menu, briefing and debriefing, and the mechanics below. |
 | `art/source/campaign/sim_hyw.cjs` | Headless balance harness: runs each mission and side in Chromium, stepping `update()` directly. |
-| `art/source/campaign/test_hyw.cjs` | Acceptance checks (192 assertions): all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
+| `art/source/campaign/test_hyw.cjs` | Acceptance checks: all eight variants, menu, unlocking, persistence, capture (including capture by a real lethal blow and both branches of the capture rule), terrain, hills and high ground (steps, water, town-centre and building pads, the damage and speed terms, taps on a raised tile, the banks), morale, fatigue, ammunition, stakes, echelons, annihilation wins, line of sight versus weapon range, the hobelar hint, phase ordering, objective-row/win agreement (including defeat priority), the difficulty profile, portrait layout at two phone sizes, restart, and the Scottish campaign and skirmish regressions. |
 
 Run them with:
 
@@ -85,6 +85,30 @@ All of these are opt-in per mission, so the Scottish campaign keeps its previous
   reduced damage taken, extra damage dealt by shooters, or a speed multiplier. Crécy's ridge gives
   +1.75 range, 40% less damage taken and +28% bow damage; Agincourt's firm ground gives +1.5 range,
   30% less damage and +20% bow damage, while the mud disorders the men in it.
+- **Hills and high ground** (`elev`, and `campHills(f)` for a mission). One byte per tile beside
+  the terrain: 0 for flat, 1–2 for a step of 8 screen pixels. A raised tile paints its top face
+  lifted, with a bank on each edge that looks downhill, and everything standing on it rides up
+  because the isometric projection subtracts the height. Height is **relative and free to cross**:
+  a hill never blocks a man, it decides how hard a blow lands where it is struck.
+  - A man on the crest deals **+10% melee per step** of difference (**+15%** for missiles, which
+    have the whole fall to give) and suffers the same in reverse, so the same slope pays whoever
+    holds it. The multiplier is floored at 0.3, and a short `▲ +N%` mark appears on the first
+    blow from height (throttled to once per six seconds per man, so a melee does not bury the
+    screen in numbers).
+  - **Climbing costs 6% of speed a step** (`uspd`). That is the only movement effect.
+  - Where a mission's `ground()` **already pays for height** with `dmg`, the generic term stands
+    down (`campOwnsHeight`): Crécy's +28% and Poitiers' +25% are the payment for those ridges, and
+    the slope is not charged twice. Skirmish has no mission ground, so it uses the generic term.
+  - **Shape rules are enforced, not trusted.** `clampElev()` lowers any tile more than one level
+    above a cardinal neighbour and drops a lone raised tile, so a generator or a mission cannot
+    author a cliff to walk off or a one-tile pimple. Hills are refused on water, sand, river, bog
+    and mud, and skirmish keeps both town-centre areas flat.
+  - **A building needs a level pad.** `canPlace` refuses a footprint that straddles a step (the
+    ghost greys out), and the missions keep their own scenery off a bank — Crécy's windmill has
+    level ground under it.
+  - **Taps land on the hill, not behind it.** `scr2w` tests the raised diamonds of the
+    neighbourhood and solves at the height of the tile that truly contains the point, so a tap low
+    on a raised diamond does not answer with the row behind.
 - **Armour** (`u.armor`). Men-at-arms and knights in plate take 30% less from arrows, which is what
   lets them close through a longbow storm.
 
@@ -94,7 +118,8 @@ All of these are opt-in per mission, so the Scottish campaign keeps its previous
 
 A ridge on the English left, open fields below, woods and hedgerows channelling three approaches,
 and the windmill as the English command post. The English line stands in front of its archers; the
-ridge gives the bows range, cover and height. The French attack in waves — Genoese crossbowmen first,
+ridge gives the bows range, cover and height, and it is drawn as a real two-step slope (`campHills`)
+that tapers at both ends so the French can still lap round it. The French attack in waves — Genoese crossbowmen first,
 then the northern battle, the southern, the centre, the royal reserve and a final contingent — and
 regroup for another assault if they are not broken. The Genoese have a longer reload (wet strings,
 and the longbow's volume of fire).
@@ -107,7 +132,9 @@ and the longbow's volume of fire).
 ### Poitiers, 1356 — the trap and the counterattack
 
 An English hill behind hedgerows and vineyards, three approach lanes, and a concealed corridor
-through the woods north of the field. Both commanders are capturable: John II and the Black Prince.
+through the woods north of the field. The hill is a two-step slope under the English line
+(`campHills`), so the French climb into the bows' reach. Both commanders are capturable: John II and
+the Black Prince.
 
 - **England**: survive the first assaults, repulse the French, capture John II, protect the Prince.
   Optional: keep the Prince alive, execute the reserve maneuver, capture the King before the French
@@ -269,8 +296,12 @@ limitations below.
   against buildings), and springalds were defensive/siege engines, not a field army's missile
   troops. The French missile arm at all four battles was crossbowmen, which is what the missions
   field. A future siege scenario is the right place for the springald.
-- **No elevation mesh.** The ridge and the firm ground are terrain zones with range, damage and
-  speed effects, not a height map.
+- **Elevation is height and combat, not terrain you must route around.** Hills are a byte per tile
+  (0–2 steps of 8 px) and cost nothing to cross, so no pathing or AI route was retuned for them.
+  Two consequences are accepted: the ground is still drawn from the photographic textures rather
+  than a height mesh, and entities are depth-sorted by `x+y` as before, so a man standing directly
+  behind a two-step bank is drawn over its 8–16 px of face instead of being clipped by it. At this
+  step size that reads as a bank in front of a soldier, not as a unit floating.
 - **Line of sight follows weapon range.** A ranged unit sees at least as far as it can shoot
   (`sightOf`), so archers never loose arrows at men standing in the dark. The fixed `SIGHT` table
   is still the floor for melee troops and buildings.
