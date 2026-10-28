@@ -282,9 +282,11 @@ const HYW_MISS=[null,
    return{t:0}});
   /* The hill the English chose and the French had to climb: the same ground the ground() ridge
      describes, drawn as a slope that crests under the line and runs out at the ends of the
-     vineyard lanes. */
+     vineyard lanes. The slope stays inside ground()'s own dmg zone (u<-12 and |v-50|<20). Any
+     elevated tile outside it would carry height but no mission dmg, so the generic high-ground
+     term would start applying there and quietly re-tune a battle the sims signed off. */
   campHills((u,v)=>{
-   const along=clamp(Math.min((72-v)/6,(v-28)/6,1),0,1);
+   const along=clamp(Math.min((70-v)/6,(v-30)/6,1),0,1);
    if(u>=-12||u<=-31||!along)return 0;
    return (u<-15?2:1)*along});
   campWood(-34,50,5,10,24);

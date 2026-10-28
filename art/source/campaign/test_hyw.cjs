@@ -367,6 +367,20 @@ async function run(browser) {
           generic:ELEV_SLOW,e:elevAt(${r.ridge.x},${r.ridge.y})}})()`);
       ok(`${label} does not bill its ridge twice for speed`,
         sp.e > 0 && sp.ridge > 0 && Math.abs(sp.ridge - sp.flat) < 0.0001, sp);
+      /* The drawn slope must not reach past the ground() zone that pays for it. An elevated tile
+         outside that zone carries height but no mission dmg, so the generic high-ground terms
+         start applying there and quietly re-tune a battle the balance sims signed off. Poitiers
+         did exactly this: its taper ran to v=28..30 and 70..72 while ground() stops at 30..70,
+         and Poitiers as England drifted from a 10:36 win to the 15:00 hold. */
+      const cover = await p.evaluate(`(()=>{
+        const dry=[];
+        for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
+          if(!elevAt(x,y))continue;
+          const g=campGround({x:x+0.5,y:y+0.5});
+          if(!g||!g.dmg){const u=x-y,v=x+y+1;if(dry.length<6)dry.push({u,v,e:elevAt(x,y)})}}
+        return {dry}})()`);
+      ok(`${label} raises only ground its own ground() pays for`,
+        cover.dry.length === 0, cover.dry);
       await ctx.close();
     }
     ok('difficulty scales the AI attack timing', seen[0].aiT90 > seen[1].aiT90 && seen[1].aiT90 > seen[2].aiT90, seen);
