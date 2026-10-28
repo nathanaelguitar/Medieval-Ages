@@ -354,33 +354,6 @@ async function run(browser) {
     for (const d of [1, 3, 6]) {
       const { ctx, p } = await open(browser, '#camp=hyw1eng', { pe_camp_diff_hyw: d + '/10' });
       seen.push(await p.evaluate(`({d:CAMP.diff,react:+CAMP.D.react.toFixed(2),mor:+CAMP.D.mor.toFixed(2),aiT90:aiT(90)})`));
-      ok(`${label} pays its ridge bonus once, not twice`,
-        r.owned === true && Math.abs(r.ratio - r.want) < 0.02 && r.ratio > 1.2,
-        {owned: r.owned, ratio: r.ratio, want: r.want});
-      /* The same rule for speed. uspd() used to charge the generic 6%-a-step climb even where the
-         mission's ground() already pays for the height, which billed Crecy's ridge twice and made
-         the mission unwinnable for France at Hard. The hazard is each side of the slope, so both
-         are measured: the ridge tile itself and the level field below it. */
-      const sp = await p.evaluate(`(()=>{
-        const s=(x,y)=>+uspd({type:'swords',team:0,x,y}).toFixed(4);
-        return {ridge:s(${r.ridge.x},${r.ridge.y}),flat:s(${r.flat.x},${r.flat.y}),
-          generic:ELEV_SLOW,e:elevAt(${r.ridge.x},${r.ridge.y})}})()`);
-      ok(`${label} does not bill its ridge twice for speed`,
-        sp.e > 0 && sp.ridge > 0 && Math.abs(sp.ridge - sp.flat) < 0.0001, sp);
-      /* The drawn slope must not reach past the ground() zone that pays for it. An elevated tile
-         outside that zone carries height but no mission dmg, so the generic high-ground terms
-         start applying there and quietly re-tune a battle the balance sims signed off. Poitiers
-         did exactly this: its taper ran to v=28..30 and 70..72 while ground() stops at 30..70,
-         and Poitiers as England drifted from a 10:36 win to the 15:00 hold. */
-      const cover = await p.evaluate(`(()=>{
-        const dry=[];
-        for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
-          if(!elevAt(x,y))continue;
-          const g=campGround({x:x+0.5,y:y+0.5});
-          if(!g||!g.dmg){const u=x-y,v=x+y+1;if(dry.length<6)dry.push({u,v,e:elevAt(x,y)})}}
-        return {dry}})()`);
-      ok(`${label} raises only ground its own ground() pays for`,
-        cover.dry.length === 0, cover.dry);
       await ctx.close();
     }
     ok('difficulty scales the AI attack timing', seen[0].aiT90 > seen[1].aiT90 && seen[1].aiT90 > seen[2].aiT90, seen);
@@ -1350,47 +1323,135 @@ async function run(browser) {
     ok('a tap low on a raised diamond still lands on that tile, not one row behind',
       Math.floor(tap.low[0]) === tap.hill[0] && Math.floor(tap.low[1]) === tap.hill[1], tap);
 
-    /* The bank is what makes a hill read at phone scale. The ground textures are loaded over
-       file://, which taints the canvas, so pixels cannot be read back: record the polygons and
-       the fill styles instead. A crest draws exactly two shaded faces, each falling only as far
-       as its neighbour allows.
+    /* The hill must look like GROUND, not like a stack of platforms. The owner's correction after
+       the first build: "looks like a Minecraft hill", with Age of Empires references showing smooth
+       grassy slopes and no hard tile steps. Terraces are not a shading problem to be hidden -- they
+       are a geometry bug, so these checks are geometric and renderer-agnostic (they read the height
+       field the drawing and the units both use, not any particular fill or polygon).
 
-       The faces must hang from the LIFTED front edges. Anchoring them to the flat diamond leaves an
-       unpainted wedge under the raised top face (8 px for one step, 16 px for two) that no
-       neighbouring tile covers, because the tiles in front only touch the flat diamond at its
-       bottom vertex. That wedge showed as a dark notch along every slope. */
-    const bank = await p.evaluate(`(()=>{
-      let h=null;
-      for(let y=1;y<MAP-2&&!h;y++)for(let x=1;x<MAP-2;x++){
-        const e=elevAt(x,y);if(!e||tiles[y*MAP+x]!==0)continue;
-        if(e>elevAt(x+1,y)&&e>elevAt(x,y+1)){h=[x,y];break}}
-      if(!h)return {none:true};
-      const x=h[0],y=h[1],e=elevAt(x,y),dx=e-elevAt(x+1,y),dy=e-elevAt(x,y+1);
-      const sx=140,sy=80,quads=[],styles=[];
-      const ofPoly=poly4,ofFill=ctx.fill;
-      poly4=(a,b,c,d)=>{quads.push([a.slice(),b.slice(),c.slice(),d.slice()]);return ofPoly(a,b,c,d)};
-      ctx.fill=function(){styles.push(this.fillStyle);return ofFill.call(this)};
-      try{drawTileCliff(x,y,sx,sy,e)}finally{poly4=ofPoly;ctx.fill=ofFill}
-      let level=0;poly4=(a,b,c,d)=>{level++;return ofPoly(a,b,c,d)};
-      try{drawTileCliff(x,y,sx+200,sy,0)}finally{poly4=ofPoly}
-      render();
-      return {h,dx,dy,n:quads.length,level,px:ELEV_PX,e,
-        hR:quads[0]?quads[0][3][1]-quads[0][0][1]:-1,
-        hL:quads[1]?quads[1][3][1]-quads[1][0][1]:-1,
-        /* where each bank actually starts: the top edge of its painted quad */
-        topR:quads[0]?Math.min(quads[0][0][1],quads[0][1][1]):-1,
-        topL:quads[1]?Math.min(quads[1][0][1],quads[1][1][1]):-1,
-        want:sy+TH2-e*ELEV_PX,
-        grad:styles.filter(s=>s&&typeof s==='object').length}})()`);
-    ok('a crest draws two banks and a level tile draws none',
-      !bank.none && bank.n === 2 && bank.level === 0, bank);
-    ok('each bank falls only as far as its neighbour allows',
-      bank.hR === bank.dx * bank.px && bank.hL === bank.dy * bank.px, bank);
-    ok('both faces are shaded gradients', bank.grad === 2, bank);
-    /* the regression guard: a bank anchored to the flat diamond starts one lift too low and leaves
-       the wedge open, so its top edge must land exactly on the lifted front edge */
-    ok('both banks hang from the lifted front edges, leaving no unpainted wedge under the crest',
-      Math.abs(bank.topR - bank.want) < 0.5 && Math.abs(bank.topL - bank.want) < 0.5, bank);
+       The property that kills the staircase: the surface is a field over the tile-CORNER grid, each
+       corner being the mean of the up-to-four tiles that meet there. Adjacent tiles therefore share
+       their edge vertices exactly -- there is one height at a corner, not one per tile -- so no
+       seam, no notch, and no shaded cliff band is needed to hide a gap. */
+    const smooth = await p.evaluate(`(()=>{
+      /* 1. each corner is the mean of its touching tiles: the shared-vertex invariant */
+      let badCorner=0,worstCorner=0;
+      for(let j=0;j<=MAP;j++)for(let i=0;i<=MAP;i++){
+        let s=0,n=0;
+        for(let b=j-1;b<=j;b++)for(let a=i-1;a<=i;a++){
+          if(a<0||b<0||a>=MAP||b>=MAP)continue;
+          s+=elev[b*MAP+a];n++}
+        const want=n?s/n:0,got=elevPx(clamp(i,0,MAP),clamp(j,0,MAP))/ELEV_PX;
+        worstCorner=Math.max(worstCorner,Math.abs(got-want));
+        if(Math.abs(got-want)>0.01)badCorner++}
+      /* 2. the surface inside a tile IS the bilinear patch of its four corners. That is what
+            "shared corners" buys: two tiles meeting on an edge interpolate between the same two
+            corner heights, so the edge agrees along its whole length, not just at its ends. */
+      let badCentre=0;
+      for(let y=0;y<MAP-1;y++)for(let x=0;x<MAP-1;x++){
+        const corner=(i,j)=>{let s=0,n=0;
+          for(let b=j-1;b<=j;b++)for(let a=i-1;a<=i;a++){
+            if(a<0||b<0||a>=MAP||b>=MAP)continue;s+=elev[b*MAP+a];n++}
+          return n?s/n:0};
+        const c00=corner(x,y),c10=corner(x+1,y),c11=corner(x+1,y+1),c01=corner(x,y+1);
+        for(const[fx,fy]of[[0.5,0.5],[0.25,0.5],[0.5,0.25],[0.75,0.5],[0.5,0.75]]){
+          const want=c00+(c10-c00)*fx+(c01-c00)*fy+(c00-c10-c01+c11)*fx*fy;
+          const got=elevPx(x+fx,y+fy)/ELEV_PX;
+          if(Math.abs(got-want)>0.01)badCentre++}}
+      /* 3. crossing a tile boundary must not step the ground: sample either side of every interior
+            edge on raised ground and take the worst jump in pixels */
+      let worstEdge=0;
+      for(let y=1;y<MAP-1;y++)for(let x=1;x<MAP-1;x++){
+        if(!elevAt(x,y)&&!elevAt(x+1,y)&&!elevAt(x,y+1))continue;
+        worstEdge=Math.max(worstEdge,
+          Math.abs(elevPx(x+1,y+0.5)-elevPx(x+0.999,y+0.5)),
+          Math.abs(elevPx(x+0.5,y+1)-elevPx(x+0.5,y+0.999)))} 
+      /* 4. the surface climbs gradually: 16 px of height over several tiles, never 8 px in one
+            tile hop (the old renderer's hard step, which read as a terrace) */
+      let worstHop=0;
+      for(let y=1;y<MAP-1;y++)for(let x=1;x<MAP-1;x++)
+        worstHop=Math.max(worstHop,
+          Math.abs(elevPx(x+1.5,y+0.5)-elevPx(x+0.5,y+0.5)),
+          Math.abs(elevPx(x+0.5,y+1.5)-elevPx(x+0.5,y+0.5)));
+      /* 5. and the steepest ground on the map is still a slope you could walk, not a wall */
+      let worstGrad=0;
+      for(let y=0;y<=MAP;y++)for(let x=0;x<=MAP;x++){
+        if(x<MAP)worstGrad=Math.max(worstGrad,Math.abs(elevPx(x+1,y)-elevPx(x,y)));
+        if(y<MAP)worstGrad=Math.max(worstGrad,Math.abs(elevPx(x,y+1)-elevPx(x,y)))} 
+      return {badCorner,worstCorner:+worstCorner.toFixed(3),badCentre,
+        worstEdge:+worstEdge.toFixed(3),worstHop:+worstHop.toFixed(2),
+        worstGrad:+worstGrad.toFixed(2),px:ELEV_PX,max:ELEV_MAX}})()`);
+    ok('every grid corner is one height shared by the tiles that meet there',
+      smooth.badCorner === 0, smooth);
+    ok('a tile\'s surface is the bilinear patch of its four corners',
+      smooth.badCentre === 0, smooth);
+    ok('crossing a tile boundary does not step the ground',
+      smooth.worstEdge < 0.05, smooth);
+    ok('a two-step hill climbs gradually instead of in terraces',
+      smooth.worstHop <= smooth.px * 0.75, smooth);
+    ok('the steepest slope is a shoulder, not a wall',
+      smooth.worstGrad <= smooth.px * smooth.max, smooth);
+
+    /* Two more ways the staircase can sneak back in without any geometry changing.
+
+       First, TEXTURE PHASE. Ground is painted with a repeating pattern, and canvas applies the
+       live transform when it paints one. Lifting a tile with its own ctx.translate therefore
+       gives two neighbours different pattern phases: the meadow jumps by the height difference
+       along the shared edge. Every tile must paint its ground under the same transform.
+
+       Second, TAPS. A tap is inverted through the lifted surface. On the steepest legal ground
+       a fixed-point inversion can stall a whole tile out, which floors into the neighbour --
+       the tap lands one row behind the crest. Sample the inversion all over the map, including
+       the map edges, and require it to come back to where it started. */
+    const surf = await p.evaluate(`(()=>{
+      /* pattern phase: every ground-pattern fill in one frame uses one and the same transform */
+      const seen=new Set();
+      const ofFill=ctx.fill;
+      ctx.fill=function(){
+        if(this.fillStyle&&this.fillStyle.constructor&&this.fillStyle.constructor.name==='CanvasPattern'){
+          const m=ctx.getTransform();
+          seen.add([m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v.toFixed(4)).join(','))}
+        return ofFill.call(this)};
+      try{render()}finally{ctx.fill=ofFill}
+
+      /* tap inversion: round-trip world -> screen -> world across crest, shoulder, level and edge */
+      let worst=0,worstAt=null,bad=0,n=0;
+      const check=(x,y)=>{if(x<0||y<0||x>=MAP||y>=MAP)return;
+        const[sx,sy]=w2s(x,y);
+        const back=scr2w(cw/2+(sx-camX)*zoom,ch/2+(sy-camY)*zoom);
+        const e=Math.max(Math.abs(back[0]-x),Math.abs(back[1]-y));
+        n++;if(e>worst){worst=e;worstAt=[+x.toFixed(2),+y.toFixed(2),+e.toFixed(4)]}
+        if(e>0.02)bad++};
+      for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)check(x+0.5,y+0.5);
+      for(const[x,y]of[[0.01,0.01],[MAP-0.01,0.01],[0.01,MAP-0.01],[MAP-0.01,MAP-0.01],
+                        [MAP/2,MAP/2],[39.5,32.5],[39.5,33.5],[0.5,MAP/2]])check(x,y);
+      return {phases:seen.size,samples:n,worstTap:+worst.toFixed(4),worstAt,badTaps:bad}})()`);
+    ok('every tile paints its ground under one transform, so the meadow does not jump at a seam',
+      surf.phases === 1, surf);
+    ok('a tap inverts back to the point it came from, anywhere on the map',
+      surf.badTaps === 0, surf);
+
+    /* The gentle drumlins of the skirmish do not stress the inversion, so build the steepest
+       ground the game is allowed to author -- a full step gained every tile, with a two-step
+       crest -- and tighten the tolerance below what a fixed-point solve leaves behind. Guarding
+       only at the tolerance a gentle map needs would let the stall come back unnoticed. */
+    const steep = await p.evaluate(`(()=>{
+      elev.fill(0);
+      for(let y=4;y<MAP-4;y++)for(let x=4;x<MAP-4;x++){
+        const d=Math.min(x-4,y-4,50-x,50-y);
+        elev[y*MAP+x]=d<2?2:d<4?1:0}
+      rebuildVH();
+      let worst=0,at=null,bad=0,grad=0;
+      for(let y=1;y<MAP-1;y++)for(let x=1;x<MAP-1;x++){
+        grad=Math.max(grad,Math.abs(elevPx(x+1,y)-elevPx(x,y)));
+        const[sx,sy]=w2s(x+0.5,y+0.5);
+        const back=scr2w(cw/2+(sx-camX)*zoom,ch/2+(sy-camY)*zoom);
+        const e=Math.max(Math.abs(back[0]-(x+0.5)),Math.abs(back[1]-(y+0.5)));
+        if(e>worst){worst=e;at=[x,y,+e.toFixed(4)]}
+        if(e>0.005)bad++}
+      return {worstTap:+worst.toFixed(4),at,badTaps:bad,worstGradPx:+grad.toFixed(2)}})()`);
+    ok('a tap inverts exactly even on the steepest ground the game may author',
+      steep.badTaps === 0 && steep.worstGradPx > 7, steep);
     await ctx.close();
   }
   {
@@ -1436,18 +1497,59 @@ async function run(browser) {
       ok(`${label} pays its ridge bonus once, not twice`,
         r.owned === true && Math.abs(r.ratio - r.want) < 0.02 && r.ratio > 1.2,
         {owned: r.owned, ratio: r.ratio, want: r.want});
+      /* The same rule for speed. uspd() used to charge the generic 6%-a-step climb even where the
+         mission's ground() already pays for the height, which billed Crecy's ridge twice and made
+         the mission unwinnable for France at Hard. The hazard is each side of the slope, so both
+         are measured: the ridge tile itself and the level field below it. */
+      const sp = await p.evaluate(`(()=>{
+        const s=(x,y)=>+uspd({type:'swords',team:0,x,y}).toFixed(4);
+        return {ridge:s(${r.ridge.x},${r.ridge.y}),flat:s(${r.flat.x},${r.flat.y}),
+          generic:ELEV_SLOW,e:elevAt(${r.ridge.x},${r.ridge.y})}})()`);
+      ok(`${label} does not bill its ridge twice for speed`,
+        sp.e > 0 && sp.ridge > 0 && Math.abs(sp.ridge - sp.flat) < 0.0001, sp);
+      /* The drawn slope must not reach past the ground() zone that pays for it. An elevated tile
+         outside that zone carries height but no mission dmg, so the generic high-ground terms
+         start applying there and quietly re-tune a battle the balance sims signed off. Poitiers
+         did exactly this: its taper ran to v=28..30 and 70..72 while ground() stops at 30..70,
+         and Poitiers as England drifted from a 10:36 win to the 15:00 hold. */
+      const cover = await p.evaluate(`(()=>{
+        const dry=[];
+        for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
+          if(!elevAt(x,y))continue;
+          const g=campGround({x:x+0.5,y:y+0.5});
+          if(!g||!g.dmg){const u=x-y,v=x+y+1;if(dry.length<6)dry.push({u,v,e:elevAt(x,y)})}}
+        return {dry}})()`);
+      ok(`${label} raises only ground its own ground() pays for`,
+        cover.dry.length === 0, cover.dry);
       await ctx.close();
     }
   }
   {
     /* The Scottish missions were tuned on a flat board and their ground() does not describe any
-       slope: campTerrain must leave them level rather than inherit the skirmish's hills. */
+       slope: campTerrain must leave them level rather than inherit the skirmish's hills. Falkirk
+       and Bannockburn stay the contract for that. Stirling is deliberately NOT asserted flat --
+       it is the one Scottish battle with real relief (Abbey Craig above the causeway), and when
+       that terrain lands its ground() must pay for the height like any HYW ridge. */
+    for (const [hash, label] of [['#camp=2eng', 'Falkirk'], ['#camp=3sco', 'Bannockburn']]) {
+      const { ctx, p } = await open(browser, hash);
+      await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
+      const r = await p.evaluate(`(()=>{let raised=0;
+        for(let k=0;k<elev.length;k++)if(elev[k])raised++;
+        return {raised,tiles:elev.length}})()`);
+      ok(`${label} stays on the level`, r.raised === 0, r);
+      await ctx.close();
+    }
     const { ctx, p } = await open(browser, '#camp=1sco');
     await p.evaluate('PE_CAMP.begin()'); await p.waitForTimeout(300);
-    const r = await p.evaluate(`(()=>{let raised=0;
-      for(let k=0;k<elev.length;k++)if(elev[k])raised++;
-      return {raised,tiles:elev.length}})()`);
-    ok('a Scottish mission stays on the level', r.raised === 0, r);
+    const st = await p.evaluate(`(()=>{let raised=0,dry=0;
+      for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){
+        if(!elevAt(x,y))continue;
+        raised++;
+        const g=campGround({x:x+0.5,y:y+0.5});
+        if(!g||!g.dmg)dry++}
+      return {raised,dry}})()`);
+    ok('every raised tile at Stirling is ground its own ground() pays for',
+      st.dry === 0, st);
     await ctx.close();
   }
 

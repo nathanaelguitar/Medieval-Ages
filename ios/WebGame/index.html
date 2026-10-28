@@ -629,16 +629,37 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
 const MAP=56,TW=64,TH=32,TW2=32,TH2=16;
 /* Elevation (user, 2026-10-27: "add hills to my game ... if you have the high ground you inflict
-   more damage"). One byte per tile beside `tiles`: 0 is the flat board, 1..ELEV_MAX are steps of
-   ELEV_PX screen pixels. A raised tile draws its top face that much higher, with cliff faces on
-   the edges that look downhill, and everything that stands on it rides up for free because w2s
-   subtracts the height. A hill never blocks a man: it changes how hard a blow lands where it is
-   struck (see the high-ground term in damage()), not where he may walk. */
+   more damage"). One byte per tile beside `tiles`: 0 is the flat board, 1..ELEV_MAX are steps.
+   A hill never blocks a man: it changes how hard a blow lands where it is struck (see the
+   high-ground term in damage()), not where he may walk.
+
+   There are two heights here and keeping them apart is what makes the hills look like ground
+   rather than like stairs. `elev` is the GAMEPLAY height -- a whole number of steps, which is
+   what damage, speed, tapping and building pads read. `vhCache` is the SURFACE: the height at
+   each corner of the tile grid, averaged over the up-to-four tiles that meet there. Neighbouring
+   tiles therefore share their corners exactly, so a two-step hill renders as a rounded shoulder.
+   (The owner's reference: "smooth gradual grassy slopes", not terraces.) */
 const ELEV_MAX=2,ELEV_PX=8,ELEV_DMG_MELEE=0.10,ELEV_DMG_RANGED=0.15,ELEV_SLOW=0.06;
 const elev=new Uint8Array(MAP*MAP);
 const elevAt=(x,y)=>{const i=x|0,j=y|0;   /* |0 floors for the positive map, and keeps this cheap: w2s calls it constantly */
  return i<0||j<0||i>=MAP||j>=MAP?0:elev[j*MAP+i]};
-const elevPx=(x,y)=>elevAt(x,y)*ELEV_PX;
+const VS=MAP+1;
+const vhCache=new Float32Array(VS*VS);
+function rebuildVH(){
+ for(let j=0;j<VS;j++)for(let i=0;i<VS;i++){
+  let s=0,n=0;
+  for(let b=j-1;b<=j;b++)for(let a=i-1;a<=i;a++){
+   if(a<0||b<0||a>=MAP||b>=MAP)continue;
+   s+=elev[b*MAP+a];n++}
+  vhCache[j*VS+i]=n?s/n:0}}
+const vh=(i,j)=>vhCache[clamp(j,0,MAP)*VS+clamp(i,0,MAP)];
+/* Surface height in screen pixels at any point, by bilinear interpolation of the corners.
+   Everything standing on the ground asks this, so a unit walking up a slope rises smoothly
+   instead of jumping a step at each tile boundary. */
+function elevPx(x,y){
+ const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;
+ const a=vh(i,j),b=vh(i+1,j),c=vh(i,j+1),d=vh(i+1,j+1);
+ return (a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy)*ELEV_PX}
 const w2s=(x,y)=>[(x-y)*TW2,(x+y)*TH2-elevPx(x,y)];
 const SIDE_C=[{m:'#4d84dd',d:'#2c5aa6',s:'#9dbcf0'},{m:'#d85048',d:'#a02f2c',s:'#f0a09a'}];
 const TEAMC=[SIDE_C[0],SIDE_C[1]];   /* indexed by team (0 = you, 1 = the AI); setSide() maps teams onto the Blue/Red banners */
@@ -1166,6 +1187,7 @@ function clampElev(){
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(!elev[k])continue;
   let n=0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(elevAt(x+dx,y+dy))n++;
   if(!n)elev[k]=0}
+ rebuildVH();   /* the surface is derived from elev, so every writer settles it here */
 }
 const elevBlocked=(x,y)=>{const t=tiles[y*MAP+x];return t===2||t===3||t===4||t===5||t===6};
 /* Skirmish hills. Three or four low drumlins of one or two steps on open grass: enough for a
@@ -2605,21 +2627,18 @@ function doBox(){sheepSel=[];
 
 /* ============ input ============ */
 function scr2wS(px,py){return[(px-cw/2)/zoom+camX,(py-ch/2)/zoom+camY]}
-/* Screen to world. On flat ground this is the plain inverse of the tile grid; a raised top is drawn
-   ELEV_PX higher, so the plain inverse would answer with the tile that would have been under the
-   finger on the level -- one row behind the hill. Test the raised diamonds of the neighbourhood
-   and take the frontmost one that really contains the point, then solve for it at its own height;
-   fractional positions survive, so attack-ground and rally points stay as precise as they were. */
+/* Screen to world. On flat ground this is the plain inverse of the tile grid; on a slope the
+   surface is drawn higher than the level board, so the plain inverse answers with the ground
+   that would have been under the finger on the level -- one row behind the hill. The projection
+   subtracts elevPx(x,y), so invert it by fixed point: guess the row from the raw screen y,
+   correct it by the surface height there, and repeat. Three passes converge because the height
+   changes at most ELEV_MAX*ELEV_PX over the whole map. Fractional positions survive, so
+   attack-ground and rally points stay as precise as they were. */
 function scr2w(px,py){
- const w=scr2wS(px,py),x0=Math.floor((w[1]/TH2+w[0]/TW2)/2),y0=Math.floor((w[1]/TH2-w[0]/TW2)/2);
- let best=-1,h=0;
- for(let j=-1;j<=2;j++)for(let i=-1;i<=2;i++){
-  const x=x0+i,y=y0+j;if(x<0||y<0||x>=MAP||y>=MAP||x+y<=best)continue;
-  const e=elev[y*MAP+x];if(!e)continue;
-  const sx=(x-y)*TW2,sy=(x+y)*TH2-e*ELEV_PX;
-  if(Math.abs(w[0]-sx)/TW2+Math.abs(w[1]-sy)/TH2<=1){best=x+y;h=e*ELEV_PX}}
- const wy=w[1]+h;
- return[(wy/TH2+w[0]/TW2)/2,(wy/TH2-w[0]/TW2)/2]}
+ const w=scr2wS(px,py),u=w[0]/TW2;
+ let v=w[1]/TH2;
+ for(let n=0;n<3;n++)v=(w[1]+elevPx((v+u)/2,(v-u)/2))/TH2;
+ return[(v+u)/2,(v-u)/2]}
 function clampCam(){camX=clamp(camX,-MAP*TW2+60,MAP*TW2-60);camY=clamp(camY,40,MAP*TH+70)}
 const joyZone=$('joyZone'),joyNub=$('joyNub'),joyBase=$('joyBase');
 function joyUpdate(e){
@@ -3570,6 +3589,16 @@ function shade(hex,f){const n=parseInt(hex.slice(1),16);
  const r=clamp(Math.round(((n>>16)&255)*f),0,255),g=clamp(Math.round(((n>>8)&255)*f),0,255),b=clamp(Math.round((n&255)*f),0,255);
  return '#'+((r<<16)|(g<<8)|b).toString(16).padStart(6,'0')}
 function dPath(sx,sy){ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+TW2,sy+TH2);ctx.lineTo(sx,sy+TH);ctx.lineTo(sx-TW2,sy+TH2);ctx.closePath()}
+/* The same diamond with each corner lifted by its own height (`r` = pixels up). Passing the
+   four corner heights is what lets neighbouring tiles share an edge exactly; a flat tile
+   passes four zeroes and gets the plain diamond above. */
+function dPathL(sx,sy,a,b,c,d){
+ ctx.beginPath();
+ ctx.moveTo(sx,sy-a);
+ ctx.lineTo(sx+TW2,sy+TH2-b);
+ ctx.lineTo(sx,sy+TH-c);
+ ctx.lineTo(sx-TW2,sy+TH2-d);
+ ctx.closePath()}
 function poly4(a,b,c,d){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.closePath()}
 function drawBar(x,y,w,f){f=clamp(f,0,1);
  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(x-w/2-1,y-1,w+2,4.6);
@@ -3604,45 +3633,20 @@ function groundPattern(n){
  g.fillStyle=tp;g.fillRect(0,0,pc.width,pc.height);
  const p=ctx.createPattern(pc,'repeat');p.setTransform(new DOMMatrix([1/GROUND_S,0,0,1/GROUND_S,0,0]));
  return groundPats[n]=p}
-/* One tile of ground. A raised tile draws its cliff faces first (only the edges that stand above
-   their neighbour), then the same top face lifted by its height. The top is drawn inside a
-   translate so the photographic texture keeps its world anchor: a plateau's surface therefore
-   runs continuously across its tiles and only steps where the ground actually steps. */
+/* One tile of ground: the diamond is drawn from its four CORNER heights, so it tiles the
+   slope without seams or steps. The tile's own average lift is taken out as a translate so
+   the decorative detail (tufts, foam, ripples) still sits on the surface, and the corners
+   are passed in as the residual left over -- zero everywhere on flat ground. */
 function drawTile(x,y,sx,sy){
- const k=y*MAP+x,e=elev[k];
- if(!e){drawTileTop(x,y,sx,sy);return}
- drawTileCliff(x,y,sx,sy,e);
- ctx.save();ctx.translate(0,-e*ELEV_PX);
- drawTileTop(x,y,sx,sy);
+ const l00=vh(x,y),l10=vh(x+1,y),l11=vh(x+1,y+1),l01=vh(x,y+1);
+ const tl=(l00+l10+l11+l01)/4,px=ELEV_PX;
+ ctx.save();
+ if(tl)ctx.translate(0,-tl*px);
+ drawTileTop(x,y,sx,sy,(l00-tl)*px,(l10-tl)*px,(l11-tl)*px,(l01-tl)*px);
  ctx.restore()}
-/* The two faces of a raised tile that look downhill (+x to the lower right, +y to the lower left).
-   Each falls only as far as the neighbour's surface, so a gentle slope shows a thin band and a
-   two-step rise a proper bank. Light comes from the left, as everywhere else in this game, so the
-   right face is the darker one; the gradient darkens toward the foot where the ground meets it,
-   which is what makes the step read as depth at phone scale rather than as a coloured stripe.
-
-   The bank hangs from the LIFTED front edges, not from the diamond the tile would occupy if it were
-   flat. Anchoring it to the flat diamond leaves an unpainted wedge under the raised top face --
-   8 px for one step, 16 px for two -- that no neighbouring tile covers either, because the tiles
-   in front only touch the flat diamond at its bottom vertex. That wedge is the dark notch that
-   showed along a slope. Hanging the face off the lifted edge closes it exactly, and because the
-   tile in front is drawn later it paints over any overshoot at the foot. */
-function drawTileCliff(x,y,sx,sy,e){
- const k=y*MAP+x,c=tileCol[k]||'#4a6a36',lift=e*ELEV_PX;
- const R=[sx+TW2,sy+TH2-lift],B=[sx,sy+TH-lift],L=[sx-TW2,sy+TH2-lift];
- const ex=e-elevAt(x+1,y),ey=e-elevAt(x,y+1);
- if(ex>0){const h=ex*ELEV_PX,g=ctx.createLinearGradient(0,B[1],0,B[1]+h);
-  g.addColorStop(0,shade(c,0.62));g.addColorStop(1,shade(c,0.40));
-  ctx.fillStyle=g;poly4(R,B,[B[0],B[1]+h],[R[0],R[1]+h]);ctx.fill()}
- if(ey>0){const h=ey*ELEV_PX,g=ctx.createLinearGradient(0,B[1],0,B[1]+h);
-  g.addColorStop(0,shade(c,0.80));g.addColorStop(1,shade(c,0.55));
-  ctx.fillStyle=g;poly4(B,L,[L[0],L[1]+h],[B[0],B[1]+h]);ctx.fill()}
- /* a lip along the crest: without it the top face and the bank blend into one another */
- ctx.strokeStyle='rgba(22,28,14,.42)';ctx.lineWidth=1;
- ctx.beginPath();ctx.moveTo(R[0],R[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(L[0],L[1]);ctx.stroke()}
 function drawTileTop(x,y,sx,sy){
  const k=y*MAP+x,t=tiles[k];
- dPath(sx,sy);
+ dPathL(sx,sy,arguments[4]||0,arguments[5]||0,arguments[6]||0,arguments[7]||0);
  if(t===2||t===4){
   // deeper water toward the middle of each pond, plus a moving sun-glint band
   const d=waterD[k]/255,wp=groundPattern('water');
@@ -4947,7 +4951,7 @@ function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='at
  return false}
 /* ---- map building ---- */
 function campTerrain(f){
- elev.fill(0);   /* every mission starts on the level; campHills raises what it needs afterwards */
+ elev.fill(0);rebuildVH();   /* every mission starts on the level; campHills raises what it needs afterwards */
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x,r=f(x-y,x+y+1,x+0.5,y+0.5);
   tiles[k]=r.t;waterD[k]=r.t===2||r.t===4?clamp(Math.round(255*(r.d||0.5)),0,255):(Math.random()*255)|0;
   grid[k]=r.t===2?0:1;
