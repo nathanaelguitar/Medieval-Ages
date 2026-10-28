@@ -2629,15 +2629,26 @@ function doBox(){sheepSel=[];
 function scr2wS(px,py){return[(px-cw/2)/zoom+camX,(py-ch/2)/zoom+camY]}
 /* Screen to world. On flat ground this is the plain inverse of the tile grid; on a slope the
    surface is drawn higher than the level board, so the plain inverse answers with the ground
-   that would have been under the finger on the level -- one row behind the hill. The projection
-   subtracts elevPx(x,y), so invert it by fixed point: guess the row from the raw screen y,
-   correct it by the surface height there, and repeat. Three passes converge because the height
-   changes at most ELEV_MAX*ELEV_PX over the whole map. Fractional positions survive, so
-   attack-ground and rally points stay as precise as they were. */
+   that would have been under the finger on the level -- one row behind the hill.
+
+   Write v = x+y and u = x-y. u is untouched by height (the lift is straight up the screen), so
+   only v is unknown: solve g(v) = v*TH2 - elevPx((v+u)/2,(v-u)/2) - w[1] = 0.
+
+   A fixed point v <- (w[1]+elevPx)/TH2 looks tempting but does NOT always contract: moving v by
+   one tile moves x and y by half each, so on the steepest legal ground (ELEV_MAX*ELEV_PX per
+   tile) the surface can rise by a full TH2 and the iteration stalls with a whole tile of error
+   -- which floors into the neighbouring tile and makes a tap land one row behind the crest.
+   g is non-decreasing for exactly that reason (its derivative is TH2 minus at most TH2), so
+   bisect instead. The answer cannot be more than ELEV_MAX*ELEV_PX/TH2 tiles from the level
+   guess, which brackets it tightly; 26 halvings resolve it far below a pixel. */
 function scr2w(px,py){
  const w=scr2wS(px,py),u=w[0]/TW2;
- let v=w[1]/TH2;
- for(let n=0;n<3;n++)v=(w[1]+elevPx((v+u)/2,(v-u)/2))/TH2;
+ const span=ELEV_MAX*ELEV_PX/TH2;
+ const g=v=>v*TH2-elevPx((v+u)/2,(v-u)/2)-w[1];
+ let lo=w[1]/TH2-span,hi=w[1]/TH2+span;
+ if(g(lo)>0)lo=hi;else if(g(hi)<0)hi=lo+2*span;   /* belt and brace: a surface can only lift, so these are already the extremal cases */
+ for(let n=0;n<26;n++){const m=(lo+hi)/2;if(g(m)>0)hi=m;else lo=m}
+ const v=(lo+hi)/2;
  return[(v+u)/2,(v-u)/2]}
 function clampCam(){camX=clamp(camX,-MAP*TW2+60,MAP*TW2-60);camY=clamp(camY,40,MAP*TH+70)}
 const joyZone=$('joyZone'),joyNub=$('joyNub'),joyBase=$('joyBase');
@@ -3592,7 +3603,15 @@ function dPath(sx,sy){ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+TW2,sy+TH2
 /* The same diamond with each corner lifted by its own height (`r` = pixels up). Passing the
    four corner heights is what lets neighbouring tiles share an edge exactly; a flat tile
    passes four zeroes and gets the plain diamond above. */
-function dPathL(sx,sy,a,b,c,d){
+function dPathL(sx,sy,a,b,c,d,pad){
+ if(pad){   /* atlas cells overlap by a pixel so a clip's anti-aliased edge cannot leave a hairline */
+  const px=pad*2.236,py=pad*1.118;   /* 2:1 diamond: a pad of p in screen pixels moves the side vertices 2.236p out */
+  ctx.beginPath();
+  ctx.moveTo(sx,sy-a-py);
+  ctx.lineTo(sx+TW2+px,sy+TH2-b);
+  ctx.lineTo(sx,sy+TH-c+py);
+  ctx.lineTo(sx-TW2-px,sy+TH2-d);
+  ctx.closePath();return}
  ctx.beginPath();
  ctx.moveTo(sx,sy-a);
  ctx.lineTo(sx+TW2,sy+TH2-b);
@@ -3617,6 +3636,13 @@ function touchesWater(x,y){
 const GROUND={},GROUND_R=3;
 ['grass_a','grass_b','dirt','sand','water'].forEach(n=>{const im=new Image();im.onload=()=>{GROUND[n]=im};im.src='img/ground_'+n+'.jpg'});
 const groundPats={};
+/* Blender-baked hill atlas (art/source/ground/hills). There are 81 ordered corner-height
+   buckets and four phases of one continuous two-tile grass repeat. Inside a cell the bake
+   carries the left-lit shoulder and the contact at the foot; the canvas still clips the exact
+   fractional four-corner diamond, so this is shading art, not quantised geometry. */
+const HILL_ATLAS={im:null,cell:101,gutter:6,slot:113,cols:18,keys:81};
+{
+ const im=new Image();im.onload=()=>{HILL_ATLAS.im=im};im.src='img/ground_hill_atlas.jpg'}   /* still fades in via the pattern fallback */
 /* Sampling a rotated, scaled pattern every frame is ~3x the cost of a plain one, so each texture is
    projected ONCE: the iso image of a square texture repeating every R tiles is periodic over a
    (2*R*TW2) x (2*R*TH2) world rectangle, which is baked at GROUND_S x and then tiled as a plain,
@@ -3634,19 +3660,22 @@ function groundPattern(n){
  const p=ctx.createPattern(pc,'repeat');p.setTransform(new DOMMatrix([1/GROUND_S,0,0,1/GROUND_S,0,0]));
  return groundPats[n]=p}
 /* One tile of ground: the diamond is drawn from its four CORNER heights, so it tiles the
-   slope without seams or steps. The tile's own average lift is taken out as a translate so
-   the decorative detail (tufts, foam, ripples) still sits on the surface, and the corners
-   are passed in as the residual left over -- zero everywhere on flat ground. */
+   slope without seams or steps. The heights are passed ABSOLUTE, with no ctx.translate.
+
+   That matters more than it looks. A ground pattern is anchored in the current user space, and
+   canvas applies the live transform when it paints a pattern, so lifting each tile with its own
+   translate gave two neighbours different pattern phases -- the meadow texture would jump by the
+   height difference along every shared edge, which is the same class of seam this whole change
+   exists to remove. Passing absolute corner offsets keeps the transform identical for every tile,
+   so one continuous meadow runs up the slope, and the drawn diamond is in exactly the same place
+   the translate used to put it. */
 function drawTile(x,y,sx,sy){
- const l00=vh(x,y),l10=vh(x+1,y),l11=vh(x+1,y+1),l01=vh(x,y+1);
- const tl=(l00+l10+l11+l01)/4,px=ELEV_PX;
- ctx.save();
- if(tl)ctx.translate(0,-tl*px);
- drawTileTop(x,y,sx,sy,(l00-tl)*px,(l10-tl)*px,(l11-tl)*px,(l01-tl)*px);
- ctx.restore()}
+ const px=ELEV_PX;
+ drawTileTop(x,y,sx,sy,vh(x,y)*px,vh(x+1,y)*px,vh(x+1,y+1)*px,vh(x,y+1)*px)}
 function drawTileTop(x,y,sx,sy){
  const k=y*MAP+x,t=tiles[k];
- dPathL(sx,sy,arguments[4]||0,arguments[5]||0,arguments[6]||0,arguments[7]||0);
+ const r00=arguments[4]||0,r10=arguments[5]||0,r11=arguments[6]||0,r01=arguments[7]||0;
+ dPathL(sx,sy,r00,r10,r11,r01);
  if(t===2||t===4){
   // deeper water toward the middle of each pond, plus a moving sun-glint band
   const d=waterD[k]/255,wp=groundPattern('water');
@@ -3668,6 +3697,28 @@ function drawTileTop(x,y,sx,sy){
    /* a light wash of the old per-tile colour keeps the board's soft tile rhythm and shade */
    ctx.globalAlpha=0.16;ctx.fillStyle=tileCol[k];ctx.fill();ctx.globalAlpha=1}
   else{ctx.fillStyle=tileCol[k];ctx.fill()}
+  if(t===0&&HILL_ATLAS.im&&(r00||r10||r11||r01)){
+   /* Only a tile with relief uses the bake. Level ground -- including a raised plateau whose
+      four corners are equal -- keeps the original pattern fill above, so the signed-off flat
+      board is bit-identical. On a shoulder that same meadow is the base and the bake is a
+      soft-light overlay: it carries the baked left-lit form without replacing the material.
+      The source cell is a top-down 1x1 patch; this affine maps it onto the plane through the
+      tile's four lifted corners, then the already-built diamond clips the small residual
+      curvature. The 6 px gutters keep filtering out of the neighbouring bake. */
+   const q=(v)=>clamp(Math.round(v),0,2);
+   const key=q(vh(x,y))+3*q(vh(x+1,y))+9*q(vh(x+1,y+1))+27*q(vh(x,y+1));
+   const phase=x%2+2*(y%2),ci=phase*HILL_ATLAS.keys+key;
+   const col=ci%HILL_ATLAS.cols,row=(ci/HILL_ATLAS.cols)|0;
+   const srcX=col*HILL_ATLAS.slot+HILL_ATLAS.gutter,srcY=row*HILL_ATLAS.slot+HILL_ATLAS.gutter;
+   const bu=(r10+r11-r00-r01)/2,bv=(r01+r11-r00-r10)/2;   /* residual height plane in u and v */
+   ctx.save();dPathL(sx,sy,r00,r10,r11,r01,4);ctx.clip();
+   ctx.transform(TW2,TH2-bu,-TW2,TH2-bv,sx,sy-r00);
+   const over=3/HILL_ATLAS.cell;   /* 3% grass overscan hides the clip's antialiased hairline; the dark gutter is never sampled */
+   ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=0.9;
+   ctx.drawImage(HILL_ATLAS.im,srcX,srcY,HILL_ATLAS.cell,HILL_ATLAS.cell,
+    -over,-over,1+2*over,1+2*over);
+   ctx.restore();
+  }
   if(t===5)drawBog(k,x,y,sx,sy);
   if(t===6)drawMud(k,x,y,sx,sy);
   /* the vector tufts, pebbles and flowers were drawn for flat-colour tiles; on the photo ground
