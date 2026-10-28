@@ -26,35 +26,36 @@ The sheet is 2034 x 2034 px, 18 rows x 18 columns of slots:
 The slot holding a cell is `row = floor(cell / 18)`,
 `column = cell % 18`. Each sampled cell starts 6 px inside its slot. The
 renderer constants are the same values: `HILL_ATLAS = {cell: 101, gutter: 6,
-slot: 113, cols: 18, keys: 81}`. The renderer clips a 4 px-padded fractional
-diamond and samples the 101 px content with a 3% grass overscan; it never
+slot: 113, cols: 18, keys: 81}`. The renderer clips a roughly 1 px-padded
+fractional diamond and samples the 101 px content with a 3% overscan; it never
 samples the dark gutter.
 
-The four phases sample one continuous two-tile repeat of a 50/50 linear blend
-of the game's `ground_grass_a.jpg` and `ground_grass_b.jpg`; adjacent cells
-therefore continue the same grass grain. A wrap-safe high-pass restores the
-source grain, and each channel's encoded mean is restored after sharpening.
-The sheet is a relief/shading overlay, not a replacement material: the game's
-existing `ground_grass_a/b` pattern remains the base albedo.
+The four phases retain the renderer's atlas layout. The cell pixels are a
+neutral grayscale lighting mask: sRGB 50% is unchanged by soft-light, and the
+game's existing `ground_grass_a/b` texture remains the complete base albedo.
+Relief is encoded as a continuous luminance gradient from slope direction and
+shared corner height, without baked grass texture or per-tile hue shifts.
 
 Each scene patch is a 16 x 16 subdivided height field with its corner heights
-from the key. Texture and lighting are rendered top-down in one orthographic
+from the key. Lighting is rendered top-down in one orthographic
 pass with Standard colour management. Border vertices use a canonical normal
 derived only from the two heights of the shared edge, so neighbouring keys
 interpolate the same shade along that edge. That canonical normal is feathered
 into the patch normal over the outer 0.30 of each tile, avoiding a hard
-lighting band while keeping the shared edge exact. Interior vertices use the
-patch normal, which gives the soft shoulder and foot contact without any
-neighbour lookup. There is no per-cell constant darkening; the depth comes
-from the directional normal response, with the sun from the screen-left. Mesh
-vertices sit exactly on the content boundary. At a four-tile corner the bake
+lighting band while keeping the shared edge exact. The absolute-height tint
+fades to neutral at tile borders, while directional shading follows the
+shared edge normal. This avoids a luminance step against unshaded level tiles
+without interrupting continuous slope light. Interior vertices combine
+directional response with absolute height, so the toe darkens and the crest
+lifts without a per-tile tint. Mesh vertices sit exactly on the content
+boundary. At a four-tile corner the bake
 uses the flat normal, the only normal all four cells can agree on from their
 own corner heights.
 
 The game does not quantise its rendered silhouette: it still clips the exact
 fractional four-corner diamond. The 81 keys choose the bake; the path preserves
-the smooth surface geometry. The renderer overlays the cell with `soft-light`
-at 0.9 alpha on top of the unchanged meadow fill, so the shoulder gains the
-baked form without changing the grass material. The atlas is sampled only when
-at least one corner residual is non-zero, so the number of atlas draws is the
-number of visible shoulder tiles, not the whole map.
+the smooth surface geometry. The renderer overlays the neutral mask with
+`soft-light` at 0.9 alpha on top of the unchanged meadow fill, so the shoulder
+gains directional relief without changing the grass material. The atlas is
+sampled only when at least one corner residual is non-zero, so the number of
+atlas draws is the number of visible shoulder tiles, not the whole map.

@@ -3636,10 +3636,10 @@ function touchesWater(x,y){
 const GROUND={},GROUND_R=3;
 ['grass_a','grass_b','dirt','sand','water'].forEach(n=>{const im=new Image();im.onload=()=>{GROUND[n]=im};im.src='img/ground_'+n+'.jpg'});
 const groundPats={};
-/* Blender-baked hill atlas (art/source/ground/hills). There are 81 ordered corner-height
-   buckets and four phases of one continuous two-tile grass repeat. Inside a cell the bake
-   carries the left-lit shoulder and the contact at the foot; the canvas still clips the exact
-   fractional four-corner diamond, so this is shading art, not quantised geometry. */
+/* Blender-baked neutral hill-relief mask (art/source/ground/hills). There are 81 ordered
+   corner-height buckets and four atlas phases. The mask carries directional slope and height
+   shading; the canvas still clips the exact fractional diamond, so this is shading art, not
+   quantised geometry. */
 const HILL_ATLAS={im:null,cell:101,gutter:6,slot:113,cols:18,keys:81};
 {
  const im=new Image();im.onload=()=>{HILL_ATLAS.im=im};im.src='img/ground_hill_atlas.jpg'}   /* still fades in via the pattern fallback */
@@ -3697,7 +3697,7 @@ function drawTileTop(x,y,sx,sy){
    /* a light wash of the old per-tile colour keeps the board's soft tile rhythm and shade */
    ctx.globalAlpha=0.16;ctx.fillStyle=tileCol[k];ctx.fill();ctx.globalAlpha=1}
   else{ctx.fillStyle=tileCol[k];ctx.fill()}
-  if(t===0&&HILL_ATLAS.im&&(r00||r10||r11||r01)){
+  if(t===0&&HILL_ATLAS.im&&(r00!==r10||r10!==r11||r11!==r01)){
    /* Only a tile with relief uses the bake. Level ground -- including a raised plateau whose
       four corners are equal -- keeps the original pattern fill above, so the signed-off flat
       board is bit-identical. On a shoulder that same meadow is the base and the bake is a
@@ -3711,7 +3711,7 @@ function drawTileTop(x,y,sx,sy){
    const col=ci%HILL_ATLAS.cols,row=(ci/HILL_ATLAS.cols)|0;
    const srcX=col*HILL_ATLAS.slot+HILL_ATLAS.gutter,srcY=row*HILL_ATLAS.slot+HILL_ATLAS.gutter;
    const bu=(r10+r11-r00-r01)/2,bv=(r01+r11-r00-r10)/2;   /* residual height plane in u and v */
-   ctx.save();dPathL(sx,sy,r00,r10,r11,r01,4);ctx.clip();
+   ctx.save();dPathL(sx,sy,r00,r10,r11,r01,0.5);ctx.clip();
    ctx.transform(TW2,TH2-bu,-TW2,TH2-bv,sx,sy-r00);
    const over=3/HILL_ATLAS.cell;   /* 3% grass overscan hides the clip's antialiased hairline; the dark gutter is never sampled */
    ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=0.9;

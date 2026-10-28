@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake the grassy hill-surface atlas used by ios/WebGame/index.html.
+"""Bake the hill-relief lighting atlas used by ios/WebGame/index.html.
 
 Run from the repository root:
 
@@ -9,9 +9,8 @@ The scene contains one 18 x 18 board of 1-tile terrain patches.  The board is
 rendered top-down in a single orthographic pass, which makes the atlas cheap to
 rebuild and keeps every cell on exactly the same texel grid.  Each patch is a
 subdivided height field whose four corner heights are one of the 81 ordered
-combinations of 0..2.  Four copies of every combination are baked, one for each
-phase of a two-tile grass texture, so the same grass continues across tile
-borders instead of restarting at every diamond.
+combinations of 0..2. Four copies of every combination retain the renderer's
+four-phase atlas layout.
 
 The lighting is deliberately baked through a vertex-colour attribute rather
 than through lamp shadows.  Interior vertices use the normal of their own
@@ -21,8 +20,9 @@ the same colour along their shared edge, even when their opposite corners are
 different.  This is the property that prevents a lighting seam without needing
 to know anything outside the four-corner key.
 
-The cell's RGB is opaque and includes albedo + light.  The canvas renderer only
-clips the exact fractional hill diamond and draws this cell once.
+The grayscale cell uses sRGB 50% as neutral, so soft-light changes only
+brightness over the game's existing grass albedo. The canvas renderer clips
+the exact fractional hill diamond and draws this cell once.
 """
 
 from __future__ import annotations
@@ -30,7 +30,6 @@ from __future__ import annotations
 import os
 
 import bpy
-import numpy as np
 from mathutils import Vector
 
 
@@ -51,10 +50,11 @@ SEGMENTS = 16
 EDGE_FEATHER = 0.30
 HEIGHT_SCALE = 8.0 / 64.0        # ELEV_PX / world-tile width
 
-GRASS_A = os.path.join(ROOT, "ios", "WebGame", "img", "ground_grass_a.jpg")
-GRASS_B = os.path.join(ROOT, "ios", "WebGame", "img", "ground_grass_b.jpg")
 ATLAS = os.path.join(ROOT, "ios", "WebGame", "img", "ground_hill_atlas.jpg")
 BLEND = os.path.join(HERE, "hills_atlas.blend")
+
+SLOPE_CONTRAST = 2.8
+HEIGHT_CONTRAST = 0.07
 
 # L points from the landscape toward the sun.  Its horizontal direction is
 # screen-left in the game's 2:1 projection (screen x = u-v), with a high sun so
@@ -102,19 +102,19 @@ def patch_normal(h00, h10, h11, h01, u, v):
     return Vector((-dzdu, dzdv, 1.0)).normalized()
 
 
-def shade_for_normal(n, z):
+def shade_for_normal(n, height, height_relief=1.0):
     diffuse = max(0.0, n.dot(SUN))
-    # Directional form only. A per-cell constant darkening made a whole diamond
-    # read as a stamp against its neighbours, so the shoulder gets its depth
-    # from the normal's left-lit gradient instead.
-    light = 1.06 * (1.0 + 4.00 * (diffuse - SUN.z))
-    warm = 0.018 * (diffuse - SUN.z)
-    return (
-        max(0.0, light + warm),
-        max(0.0, light),
-        max(0.0, light - warm * 0.65),
-        1.0,
+    encoded = min(
+        0.94,
+        max(
+            0.06,
+            0.5
+            + SLOPE_CONTRAST * (diffuse - SUN.z)
+            + HEIGHT_CONTRAST * height_relief * (height - 1.0),
+        ),
     )
+    linear = encoded / 12.92 if encoded <= 0.04045 else ((encoded + 0.055) / 1.055) ** 2.4
+    return (linear, linear, linear, 1.0)
 
 
 def vertex_shade(h00, h10, h11, h01, u, v, z):
@@ -136,15 +136,15 @@ def vertex_shade(h00, h10, h11, h01, u, v, z):
         # Four tiles meet here and each sees a different pair of physical edges.
         # A flat normal is the only value all four can compute from their own
         # four corners; anything else makes the shared corner disagree.
-        return shade_for_normal(Vector((0.0, 0.0, 1.0)), z)
+        return shade_for_normal(Vector((0.0, 0.0, 1.0)), z / HEIGHT_SCALE, 0.0)
     if on_left:
-        return shade_for_normal(edge_normal("left", h00, h10, h11, h01), z)
+        return shade_for_normal(edge_normal("left", h00, h10, h11, h01), z / HEIGHT_SCALE, 0.0)
     if on_right:
-        return shade_for_normal(edge_normal("right", h00, h10, h11, h01), z)
+        return shade_for_normal(edge_normal("right", h00, h10, h11, h01), z / HEIGHT_SCALE, 0.0)
     if on_top:
-        return shade_for_normal(edge_normal("top", h00, h10, h11, h01), z)
+        return shade_for_normal(edge_normal("top", h00, h10, h11, h01), z / HEIGHT_SCALE, 0.0)
     if on_bottom:
-        return shade_for_normal(edge_normal("bottom", h00, h10, h11, h01), z)
+        return shade_for_normal(edge_normal("bottom", h00, h10, h11, h01), z / HEIGHT_SCALE, 0.0)
     distances = (
         ("left", uc),
         ("right", 1.0 - uc),
@@ -167,7 +167,10 @@ def vertex_shade(h00, h10, h11, h01, u, v, z):
         n.normalize()
     else:
         n = patch_normal(h00, h10, h11, h01, u, v)
-    return shade_for_normal(n, z)
+    edge_distance = min(uc, 1.0 - uc, vc, 1.0 - vc)
+    t = min(1.0, max(0.0, edge_distance / EDGE_FEATHER))
+    height_relief = t * t * (3.0 - 2.0 * t)
+    return shade_for_normal(n, z / HEIGHT_SCALE, height_relief)
 
 
 def make_patch(name, center_x, center_y, h00, h10, h11, h01, phase_x, phase_y):
@@ -231,84 +234,14 @@ def build_material():
     links = mat.node_tree.links
     nodes.clear()
 
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.name = "Grass"
-    tex.image = GRASS_IMAGE
-    tex.extension = "REPEAT"
-    tex.interpolation = "Linear"
-
     shade = nodes.new("ShaderNodeVertexColor")
     shade.layer_name = "Shade"
-
-    mul = nodes.new("ShaderNodeMixRGB")
-    mul.blend_type = "MULTIPLY"
-    mul.inputs[0].default_value = 1.0
-
     emit = nodes.new("ShaderNodeEmission")
     emit.inputs["Strength"].default_value = 1.0
-
     out = nodes.new("ShaderNodeOutputMaterial")
-    links.new(tex.outputs["Color"], mul.inputs[1])
-    links.new(shade.outputs["Color"], mul.inputs[2])
-    links.new(mul.outputs["Color"], emit.inputs["Color"])
+    links.new(shade.outputs["Color"], emit.inputs["Color"])
     links.new(emit.outputs["Emission"], out.inputs["Surface"])
     return mat
-
-
-def blend_meadow():
-    """Keep the hill on the same grass family as the rest of the board.
-
-    The game alternates grass_a and grass_b in broad meadow patches.  A 50/50
-    linear blend of the two source albedos gives the atlas the mean value of
-    that same pair without inventing a new material or a new colour palette.
-    """
-    a = bpy.data.images.load(GRASS_A, check_existing=True)
-    b = bpy.data.images.load(GRASS_B, check_existing=True)
-    a.colorspace_settings.name = "sRGB"
-    b.colorspace_settings.name = "sRGB"
-    if tuple(a.size) != tuple(b.size):
-        raise ValueError("grass_a and grass_b must have the same dimensions")
-    width, height = a.size
-    count = width * height * 4
-    pa = np.empty(count, dtype=np.float32)
-    pb = np.empty(count, dtype=np.float32)
-    a.pixels.foreach_get(pa)
-    b.pixels.foreach_get(pb)
-    blended = pa * 0.5 + pb * 0.5
-    # A straight average of two independent grass photos halves their variance.
-    # Restore the local contrast around the same mean so the flat atlas cells
-    # keep the grain of the source meadow instead of reading as a soft wash.
-    for c, gain in enumerate((1.025, 0.990, 0.960)):
-        channel = blended[c::4]
-        mean = float(np.mean(channel))
-        channel[:] = np.clip((mean + (channel - mean) * 1.45) * gain, 0.0, 1.0)
-    # The atlas cells are only 101 px wide but reach the screen at roughly 2x
-    # that size at phone zoom.  A wrap-safe high-pass sharpen at source
-    # resolution restores the meadow's grain before the bake downsamples it;
-    # without it the two-photo blend reads as a soft wash next to the existing
-    # ground patterns.
-    rgb = blended.reshape(height, width, 4)[:, :, :3]
-    target = np.array(
-        [float(np.mean(blended[c::4])) for c in range(3)],
-        dtype=np.float32,
-    )
-    blur = np.zeros_like(rgb)
-    radius = 2
-    taps = (radius * 2 + 1) ** 2
-    for dy in range(-radius, radius + 1):
-        for dx in range(-radius, radius + 1):
-            blur += np.roll(np.roll(rgb, dy, axis=0), dx, axis=1)
-    blur /= taps
-    rgb[:] = np.clip(rgb + (rgb - blur) * 0.35, 0.0, 1.0)
-    # Preserve the pre-sharpen linear mean first, then correct the sRGB-encoded
-    # mean.  High-pass filtering preserves linear mean but raises the gamma-
-    # encoded mean, which is the value the flat-ground measurement sees.
-    rgb[:] = np.clip(rgb * (target / rgb.mean(axis=(0, 1))), 0.0, 1.0)
-    out = bpy.data.images.new("HillMeadow", a.size[0], a.size[1], alpha=False)
-    out.colorspace_settings.name = "sRGB"
-    out.pixels.foreach_set(blended)
-    out.update()
-    return out
 
 
 def reset_scene():
@@ -321,11 +254,6 @@ def reset_scene():
 
 
 reset_scene()
-for path in (GRASS_A, GRASS_B):
-    if not os.path.exists(path):
-        raise FileNotFoundError(path)
-
-GRASS_IMAGE = blend_meadow()
 MATERIAL = build_material()
 if PHASES * 81 != GRID * GRID:
     raise ValueError("atlas grid must hold exactly four phases of 81 corner keys")
