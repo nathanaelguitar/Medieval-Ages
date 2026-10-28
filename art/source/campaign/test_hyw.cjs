@@ -1373,7 +1373,11 @@ async function run(browser) {
         worstHop=Math.max(worstHop,
           Math.abs(elevPx(x+1.5,y+0.5)-elevPx(x+0.5,y+0.5)),
           Math.abs(elevPx(x+0.5,y+1.5)-elevPx(x+0.5,y+0.5)));
-      /* 5. and the steepest ground on the map is still a slope you could walk, not a wall */
+      /* 5. the ground never rises more than ONE STEP's worth of pixels between adjacent grid
+            corners. That is a real bound, not the full 0..ELEV_MAX*ELEV_PX range: each corner is
+            the mean of two columns of tiles, so on the steepest legal ramp (one level per tile)
+            the mean shifts by exactly one level -- ELEV_PX. Anything approaching 2*ELEV_PX is a
+            wall, which is what the terraced renderer drew. */
       let worstGrad=0;
       for(let y=0;y<=MAP;y++)for(let x=0;x<=MAP;x++){
         if(x<MAP)worstGrad=Math.max(worstGrad,Math.abs(elevPx(x+1,y)-elevPx(x,y)));
@@ -1389,8 +1393,8 @@ async function run(browser) {
       smooth.worstEdge < 0.05, smooth);
     ok('a two-step hill climbs gradually instead of in terraces',
       smooth.worstHop <= smooth.px * 0.75, smooth);
-    ok('the steepest slope is a shoulder, not a wall',
-      smooth.worstGrad <= smooth.px * smooth.max, smooth);
+    ok('the ground never rises more than one step per tile: a shoulder, not a wall',
+      smooth.worstGrad <= smooth.px + 0.01, smooth);
 
     /* Two more ways the staircase can sneak back in without any geometry changing.
 
@@ -1431,27 +1435,43 @@ async function run(browser) {
     ok('a tap inverts back to the point it came from, anywhere on the map',
       surf.badTaps === 0, surf);
 
-    /* The gentle drumlins of the skirmish do not stress the inversion, so build the steepest
-       ground the game is allowed to author -- a full step gained every tile, with a two-step
-       crest -- and tighten the tolerance below what a fixed-point solve leaves behind. Guarding
-       only at the tolerance a gentle map needs would let the stall come back unnoticed. */
+    /* The gentle drumlins of the skirmish do not stress the inversion, so build a ramp that gains
+       a full level every tile in both axes -- the steepest ground the game's one-step authoring
+       rule permits -- and check the fixture really is legal before trusting it. (Asserting the
+       legality matters: an earlier version of this fixture jumped two levels and called itself
+       legal, which the reviewer caught.)
+
+       The tolerance is a thousandth of a tile, far below anything visible, because a correct
+       inversion is exact. A three-pass fixed point leaves ~0.004 tiles here -- small, but the
+       whole point of the guard is that it fails if that solver ever comes back. */
     const steep = await p.evaluate(`(()=>{
       elev.fill(0);
-      for(let y=4;y<MAP-4;y++)for(let x=4;x<MAP-4;x++){
-        const d=Math.min(x-4,y-4,50-x,50-y);
-        elev[y*MAP+x]=d<2?2:d<4?1:0}
+      for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)
+        elev[y*MAP+x]=clamp(Math.min(x,y,MAP-1-x,MAP-1-y),0,ELEV_MAX);
       rebuildVH();
-      let worst=0,at=null,bad=0,grad=0;
+      /* the fixture's own contract: no cardinal edge may step more than one level */
+      let illegal=0,maxStep=0,grad=0;
+      for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++)for(const[dx,dy]of[[1,0],[0,1]]){
+        const nx=x+dx,ny=y+dy;if(nx>=MAP||ny>=MAP)continue;
+        const d=Math.abs(elevAt(x,y)-elevAt(nx,ny));
+        maxStep=Math.max(maxStep,d);if(d>1)illegal++}
+      for(let j=0;j<=MAP;j++)for(let i=0;i<=MAP;i++){
+        if(i<MAP)grad=Math.max(grad,Math.abs(elevPx(i+1,j)-elevPx(i,j)));
+        if(j<MAP)grad=Math.max(grad,Math.abs(elevPx(i,j+1)-elevPx(i,j)))}
+      let worst=0,at=null,bad=0;
       for(let y=1;y<MAP-1;y++)for(let x=1;x<MAP-1;x++){
-        grad=Math.max(grad,Math.abs(elevPx(x+1,y)-elevPx(x,y)));
         const[sx,sy]=w2s(x+0.5,y+0.5);
         const back=scr2w(cw/2+(sx-camX)*zoom,ch/2+(sy-camY)*zoom);
         const e=Math.max(Math.abs(back[0]-(x+0.5)),Math.abs(back[1]-(y+0.5)));
-        if(e>worst){worst=e;at=[x,y,+e.toFixed(4)]}
-        if(e>0.005)bad++}
-      return {worstTap:+worst.toFixed(4),at,badTaps:bad,worstGradPx:+grad.toFixed(2)}})()`);
-    ok('a tap inverts exactly even on the steepest ground the game may author',
-      steep.badTaps === 0 && steep.worstGradPx > 7, steep);
+        if(e>worst){worst=e;at=[x,y,+e.toFixed(5)]}
+        if(e>0.001)bad++}
+      return {illegalCardinalEdges:illegal,maxCardinalStep:maxStep,
+        worstGradPx:+grad.toFixed(2),worstTap:+worst.toFixed(5),at,badTaps:bad}})()`);
+    ok('the steepest-map fixture is legal: no tile steps more than one level',
+      steep.illegalCardinalEdges === 0 && steep.maxCardinalStep === 1 &&
+      steep.worstGradPx > 7.5, steep);
+    ok('a tap inverts exactly even on the steepest legal ground',
+      steep.badTaps === 0, steep);
     await ctx.close();
   }
   {
