@@ -404,8 +404,8 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
 #startOv .campBtn{margin-top:20px;font-size:15px;font-weight:800;letter-spacing:.04em;color:#ecd29a;background:rgba(10,14,9,.78);border:1px solid #c9a253;border-radius:14px;padding:12px 18px 12px 12px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.5);font-family:Palatino,'Palatino Linotype',Georgia,serif;cursor:pointer}
 #startOv .campBtn img{height:24px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 #startOv .campBtn:active{transform:scale(.96)}
-#campOv{background:linear-gradient(90deg,rgba(7,9,5,.95) 0%,rgba(7,9,5,.80) 45%,rgba(7,9,5,.55) 100%),url(img/keyart.jpg) 62% center/cover no-repeat,radial-gradient(ellipse at 50% 30%,rgba(34,48,26,.94),rgba(8,12,6,.97))}
-.cmWrap{width:min(560px,94vw);display:flex;flex-direction:column;align-items:center}
+#campOv{padding:max(20px,calc(env(safe-area-inset-top) + 12px)) max(20px,calc(env(safe-area-inset-right) + 12px)) max(20px,calc(env(safe-area-inset-bottom) + 12px)) max(20px,calc(env(safe-area-inset-left) + 12px));background:linear-gradient(90deg,rgba(7,9,5,.95) 0%,rgba(7,9,5,.80) 45%,rgba(7,9,5,.55) 100%),url(img/keyart.jpg) 62% center/cover no-repeat,radial-gradient(ellipse at 50% 30%,rgba(34,48,26,.94),rgba(8,12,6,.97))}
+.cmWrap{width:min(560px,100%);display:flex;flex-direction:column;align-items:center}
 .cmCrests{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 .cmCrests img{height:58px;width:auto;filter:drop-shadow(0 3px 5px rgba(0,0,0,.7))}
 .cmCrests span{font:italic 700 15px Palatino,Georgia,serif;color:#b98f47}
@@ -443,8 +443,8 @@ body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;
 .cmHead b{display:block;font:800 18px Palatino,Georgia,serif;color:#e3c27a;letter-spacing:.03em}
 .cmHead small{display:block;font-size:11.5px;color:#b9b29c;font-style:italic}
 /* Briefing: the narrator reads it; the text is always there as the fallback */
-#briefOv{background:radial-gradient(ellipse at 50% 30%,rgba(30,36,22,.96),rgba(6,8,5,.98));overflow-y:auto;align-items:flex-start;padding:12px 0}
-.bfCard{width:min(760px,96vw);display:flex;gap:18px;align-items:flex-start;text-align:left}
+#briefOv{background:radial-gradient(ellipse at 50% 30%,rgba(30,36,22,.96),rgba(6,8,5,.98));overflow-y:auto;align-items:center;padding:max(12px,calc(env(safe-area-inset-top) + 8px)) max(20px,calc(env(safe-area-inset-right) + 12px)) max(12px,calc(env(safe-area-inset-bottom) + 8px)) max(20px,calc(env(safe-area-inset-left) + 12px))}
+.bfCard{width:min(760px,100%);display:flex;gap:18px;align-items:flex-start;text-align:left}
 .bfMain{flex:1.5;min-width:0}
 .bfSide{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch}
 .bfKick{display:flex;align-items:center;gap:10px}

@@ -1,0 +1,4 @@
+# Local Canopy CI state
+canopy.db
+canopy.db-*
+runs/
