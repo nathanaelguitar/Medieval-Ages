@@ -4,5 +4,5 @@
 typedef void (^OEMacIntroCompletion)(BOOL watched);
 
 @interface OEMacIntroView : NSView
-- (instancetype)initWithFrame:(NSRect)frame URL:(NSURL *)url showSkip:(BOOL)showSkip completion:(OEMacIntroCompletion)completion;
+- (instancetype)initWithFrame:(NSRect)frame URL:(NSURL *)url showSkip:(BOOL)showSkip muted:(BOOL)muted completion:(OEMacIntroCompletion)completion;
 @end

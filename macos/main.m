@@ -106,8 +106,9 @@
     NSURL *url=[NSBundle.mainBundle URLForResource:@"intro" withExtension:@"mp4" subdirectory:@"open-empire-mobile"];
     if (!url) { [self.webGame introFinished]; return; }
     BOOL showSkip=[NSUserDefaults.standardUserDefaults boolForKey:@"pe_intro_seen"];
+    BOOL muted=[NSUserDefaults.standardUserDefaults boolForKey:@"pe_muted"];
     __block OEMacIntroView *intro=nil;
-    intro=[[OEMacIntroView alloc] initWithFrame:self.window.contentView.bounds URL:url showSkip:showSkip
+    intro=[[OEMacIntroView alloc] initWithFrame:self.window.contentView.bounds URL:url showSkip:showSkip muted:muted
         completion:^(BOOL watched) {
         if (watched) [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"pe_intro_seen"];
         [self.webGame introFinished];

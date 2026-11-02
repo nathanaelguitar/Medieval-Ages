@@ -184,8 +184,8 @@ body.desk .pseg button{width:28px}
 .bigbtn{margin-top:20px;font-size:17px;font-weight:800;letter-spacing:.04em;color:#241a08;background:linear-gradient(#ecd29a,#c9a253);border:1px solid #8a6a2c;border-radius:14px;padding:13px 34px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 .bigbtn:active{transform:scale(.96)}
 .tip{margin-top:14px;font-size:11px;color:#8d8874}
-/* Title screen: full-bleed key art with the title column on its darker left side. Falls back to
-   the shared overlay gradient when the art is missing. */
+/* Title screen: full-bleed key art with one centred title column. Portrait phones turn the column
+   into two scroll stops so the title clears the camera cutout and the setup stays fully readable. */
 /* Intro film: plays on every launch. The first viewing has to run to the end; after that a Skip
    button sits bottom right. */
 #introOv{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;
@@ -231,19 +231,40 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 #wallBar button{padding:9px 18px;border-radius:20px;font:700 15px Palatino,Georgia,serif;letter-spacing:.03em;
  border:1px solid rgba(227,194,122,.65);background:rgba(20,16,10,.82);color:#e3c27a}
 #wallBar #wallOk{background:rgba(52,96,40,.92);color:#eaf6dc;border-color:#9fe08a}
-#startOv{align-items:flex-start;justify-content:center;text-align:left;
- padding-left:max(36px,calc(env(safe-area-inset-left) + 22px));
- background:linear-gradient(90deg,rgba(7,9,5,.92) 0%,rgba(7,9,5,.72) 30%,rgba(7,9,5,.15) 62%,rgba(7,9,5,0) 80%),
+#startOv{align-items:center;justify-content:center;text-align:center;
+ padding:max(28px,calc(env(safe-area-inset-top) + 18px)) max(28px,calc(env(safe-area-inset-right) + 22px))
+  max(28px,calc(env(safe-area-inset-bottom) + 18px)) max(28px,calc(env(safe-area-inset-left) + 22px));
+ background:linear-gradient(180deg,rgba(7,9,5,.72) 0%,rgba(7,9,5,.56) 54%,rgba(7,9,5,.88) 100%),
   url(img/keyart.jpg) 62% center/cover no-repeat,radial-gradient(ellipse at 50% 30%,rgba(34,48,26,.94),rgba(8,12,6,.97))}
-#startOv .hero{display:flex;flex-direction:column;align-items:flex-start;max-width:min(470px,52vw);margin:auto 0}
+#startOv .hero{display:flex;flex-direction:column;align-items:center;width:min(560px,94vw);max-width:none;margin:auto}
+#startOv .heroIntro,#startOv .heroSetup{display:flex;flex-direction:column;align-items:center;width:100%}
 #startOv .title{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-weight:800;color:#e3c27a;line-height:.92;
  font-size:clamp(40px,10vh,76px);letter-spacing:.05em;text-shadow:0 2px 0 #3e2e0e,0 8px 28px rgba(0,0,0,.75);margin:0}
 #startOv .title span{display:block;font-size:1em;letter-spacing:.32em;color:#c99c4f;margin:0}
 #startOv .tag{margin:12px 0 4px;font-size:clamp(13px,2.6vh,17px);font-style:italic;color:#e4dcc6;text-shadow:0 2px 10px rgba(0,0,0,.8)}
-#startOv #lvRow{justify-content:flex-start;margin-top:14px}
-#startOv .heroBtns{display:flex;align-items:center;gap:16px;flex-wrap:wrap;column-gap:12px}
+#startOv #lvRow{justify-content:center;margin-top:14px}
+#startOv .heroBtns{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;column-gap:12px}
 #startOv .bigbtn{padding:12px 42px}
 .howLink{margin-top:20px;background:none;border:0;color:#d9cfb4;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-family:inherit}
+#startOv .soundToggle{display:inline-flex;align-items:center;gap:7px;margin-top:20px;padding:7px 12px;border:1px solid rgba(227,194,122,.45);
+ border-radius:20px;background:rgba(8,11,6,.5);color:#d9cfb4;font:600 13px Palatino,Georgia,serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation}
+#startOv .soundToggle svg{width:16px;height:16px;flex:none}
+#startOv .soundToggle[aria-pressed="true"]{color:#9d9789;border-color:rgba(255,255,255,.2);background:rgba(0,0,0,.38)}
+#startOv .soundToggle:active{transform:scale(.96)}
+/* Portrait phones separate the title and the setup into two calm, centred stops. The dynamic
+   island and home indicator stay outside the content because every stop uses the real safe areas. */
+@media (max-width:620px) and (orientation:portrait){
+ #startOv{align-items:stretch;justify-content:flex-start;text-align:center;scroll-snap-type:y proximity;scroll-padding-top:env(safe-area-inset-top)}
+ #startOv .hero{margin:0 auto;width:100%;max-width:520px}
+ #startOv .heroIntro,#startOv .heroSetup{justify-content:center;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 46px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 46px);scroll-snap-align:center}
+ #startOv .heroIntro{padding-top:10px}
+ #startOv .heroSetup{padding-bottom:18px}
+ #startOv .title{font-size:clamp(42px,13vw,64px)}
+ #startOv .tag{max-width:88vw;line-height:1.35}
+ #startOv .soundToggle{margin-top:12px}
+ #sideRow{justify-content:center;flex-wrap:wrap}
+ #foeRow{justify-content:center;flex-wrap:wrap}
+}
 /* Level select: a compact row of numbered buttons; locked ones are greyed with a padlock. */
 #lvRow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:16px;max-width:min(560px,94vw)}
 .lvBtn{position:relative;min-width:40px;height:38px;padding:0 6px;font-size:15px;font-weight:800;color:#efe8d6;background:rgba(10,14,9,.78);border:1px solid rgba(255,255,255,.2);border-radius:10px}
@@ -551,6 +572,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
    <label class="pmSlider"><span>Sound</span><input type="range" id="pmVolSfx" min="0" max="100" step="1"></label>
    <label class="pmSlider"><span>Music</span><input type="range" id="pmVolMusic" min="0" max="100" step="1"></label>
    <button class="pmBtn" id="pmMusic">Music: On</button>
+   <button class="pmBtn" id="pmMute">Sound: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
    <button class="pmBtn" id="pmFull" hidden>Full screen</button>
    <div class="pmRow">
@@ -570,15 +592,19 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
 <div id="wallBar" class="ui" hidden><button id="wallOk">&#10003; Build</button><button id="wallRedo">&#8634; Redraw</button><button id="wallRot" hidden>&#8635; Rotate</button></div>
 <div id="startOv" class="ov ui">
  <div class="hero">
-  <h1 class="title">MEDIEVAL<span>AGES</span></h1>
-  <p class="tag">Build a village. Raise an army. Hold the realm.</p>
-  <div id="lvRow"></div><div id="lvName"></div>
-  <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
-   <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
-   <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
-   <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
-   <div id="foeRow"></div></div>
-  <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button></div>
+  <div class="heroIntro">
+   <h1 class="title">MEDIEVAL<span>AGES</span></h1>
+   <p class="tag">Build a village. Raise an army. Hold the realm.</p>
+   <div id="lvRow"></div><div id="lvName"></div>
+  </div>
+  <div class="heroSetup">
+   <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
+    <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
+    <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
+    <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
+    <div id="foeRow"></div></div>
+   <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="soundToggle" id="muteBtn" aria-label="Mute all sound" aria-pressed="false"></button></div>
+  </div>
  </div>
 </div>
 <div id="endOv" class="ov ui" style="display:none">
@@ -1033,8 +1059,13 @@ const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0);
 const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0);
 
 /* ============ audio ============ */
-let AC=null,masterG=null;
-function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();masterG=AC.createGain();masterG.gain.value=0.35*volSfx/70;masterG.connect(AC.destination)}catch(_) {}}
+let AC=null,masterG=null,audioGateG=null;
+let muted=false;
+try{muted=typeof window.OE_MUTED==='boolean'?window.OE_MUTED:localStorage.getItem('pe_muted')==='1'}catch(_){}
+function initAudio(){if(AC)return;try{
+ AC=new (window.AudioContext||window.webkitAudioContext)();
+ audioGateG=AC.createGain();audioGateG.gain.value=muted?0:1;audioGateG.connect(AC.destination);
+ masterG=AC.createGain();masterG.gain.value=0.35*volSfx/70;masterG.connect(audioGateG)}catch(_) {}}
 /* Background music: the march plays now and then under the game, quietly, then rests for a
    minute or two so the board's own sounds carry. It has its own gain (not masterG) so it can sit
    well under the effects, and because it runs in the same AudioContext, pausing the game (which
@@ -1071,7 +1102,7 @@ function loadTrack(k,cb){
  if(trackB64(k)){go();return}
  const sc=document.createElement('script');sc.src='audio/'+(k==='march'?'music_march.js':'music_'+k+'.js');
  sc.onload=()=>{sc.remove();go()};sc.onerror=()=>{sc.remove();cb(null)};document.head.appendChild(sc)}
-function initMusic(){if(!AC||musicG)return;musicG=AC.createGain();musicG.gain.value=0;musicG.connect(AC.destination)}
+function initMusic(){if(!AC||musicG)return;musicG=AC.createGain();musicG.gain.value=0;musicG.connect(audioGateG||AC.destination)}
 function musicWant(){if(!started)return CAMP||!titleMusic?null:'noble';return time-lastFight<25?'march':calmNext}
 function musicFade(sec,rest){
  if(!musicSrc)return;const src=musicSrc,t=AC.currentTime;musicSrc=null;musicCur=null;
@@ -1104,6 +1135,23 @@ function setMusic(on){
  musicOn=on;try{localStorage.setItem('pe_music',on?'on':'off')}catch(_){}
  if(!on)musicFade(1,0);else musicRestUntil=0;
  $('pmMusic').textContent='Music: '+(on?'On':'Off')}
+function setMuteUI(){
+ const on='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="M12.4 6.3c1.8 1.2 1.8 6.2 0 7.4M14.8 3.9c3.4 2.4 3.4 9.8 0 12.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+ const off='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="m13 7 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+ for(const [id,withIcon] of [['muteBtn',true],['pmMute',false]]){
+  const b=$(id);if(!b)continue;b.innerHTML=(withIcon?(muted?off:on):'')+'Sound: '+(muted?'Off':'On');
+  b.setAttribute('aria-pressed',muted?'true':'false');
+  b.setAttribute('aria-label',muted?'Unmute all sound':'Mute all sound')}
+}
+function setMuted(on,post=true){
+ muted=!!on;window.OE_MUTED=muted;
+ try{localStorage.setItem('pe_muted',muted?'1':'0')}catch(_){}
+ if(audioGateG&&AC){const t=AC.currentTime;audioGateG.gain.cancelScheduledValues(t);
+  audioGateG.gain.setValueAtTime(audioGateG.gain.value,t);audioGateG.gain.linearRampToValueAtTime(muted?0:1,t+0.025)}
+ const v=$('introVid');if(v)v.muted=muted;
+ setMuteUI();
+ if(post){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.audioMute;
+  if(h)try{h.postMessage(muted)}catch(_){}}}
 /* Sampled sound effects and voices (art/pipeline/make_sfx.py, make_voices.py, pack_audio.py).
    Banks ship as base64 scripts for the same file:// reason as the music and are decoded once
    into AudioBuffers, so a sound fires on the frame it is triggered. Each play takes the next take
@@ -1113,7 +1161,7 @@ function setMusic(on){
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
- if(!sfxG){sfxG=AC.createGain();sfxG.gain.value=0.85*volSfx/70;sfxG.connect(AC.destination)}
+ if(!sfxG){sfxG=AC.createGain();sfxG.gain.value=0.85*volSfx/70;sfxG.connect(audioGateG||AC.destination)}
  const sc=document.createElement('script');sc.src='audio/'+name+'_bank.js';
  sc.onload=()=>{const b=(window.PE_AUDIO||{})[name];if(!b)return;
   for(const[k,v]of Object.entries(b)){const e={vol:v.vol||1,bufs:[],rr:0};BANK[k]=e;
@@ -1269,8 +1317,8 @@ const stakeAt=new Map(),STAKE_DMG=12,STAKE_CD=1.0;
 /* A gate owns its tiles in gateAt rather than the shared grid, so only the owner passes. */
 function gateBlock(b,on){for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){
  const k=j*MAP+i;if(on)gateAt.set(k,b.team);else gateAt.delete(k)}}
-function mkBuilding(team,type,tx,ty,done){const d=DEFS[type];
- const b={kind:'bld',id:uid++,team,type,tx,ty,size:d.size,hh:d.hh,hp:done?d.hp:d.hp*0.3,maxhp:d.hp,done:!!done,progress:done?1:0,queue:[],garrison:[],gcap:d.garrison||0,rally:null,rallyRes:null,flash:0,alertT:0,popT:0,smk:0,cd:rnd(1,2),cx:tx+d.size/2,cy:ty+d.size/2,dead:false};
+function mkBuilding(team,type,tx,ty,done,paidCost){const d=DEFS[type];
+ const b={kind:'bld',id:uid++,team,type,tx,ty,size:d.size,hh:d.hh,hp:done?d.hp:d.hp*0.3,maxhp:d.hp,done:!!done,progress:done?1:0,paidCost:!done&&paidCost?{...paidCost}:null,queue:[],garrison:[],gcap:d.garrison||0,rally:null,rallyRes:null,flash:0,alertT:0,popT:0,smk:0,cd:rnd(1,2),cx:tx+d.size/2,cy:ty+d.size/2,dead:false};
  if(type==='farm'){b.gx=tx+d.size/2;b.gy=ty+d.size/2;b.amt=300}
  buildings.push(b);if(type==='gate')gateBlock(b,true);else gridBlock(b,true);
  /* placing doesn't check for units, so anyone standing on the new footprint (often its own builder)
@@ -1540,17 +1588,18 @@ function drawStains(){
  stains=stains.filter(st=>time-st.born<STAIN_LIFE)}
 function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy-8,vx:Math.cos(a)*rnd(sp*0.3,sp),vy:Math.sin(a)*rnd(sp*0.3,sp)-20,g:70,life:0,max:rnd(0.4,0.8),r:rnd(1.5,3),col})}}
 function ping(wx,wy,col){const[sx,sy]=w2s(wx,wy);parts.push({ring:1,x:sx,y:sy,life:0,max:0.6,col})}
-function spawnArrow(src,target,dmg){
+function spawnArrow(src,target,dmg,kind){
  const sx0=src.x!==undefined?src.x:src.cx,sy0=src.y!==undefined?src.y:src.cy;
  const c=closestPoint(target,sx0,sy0);
  /* A real projectile: it leaves from the bow (chest height on an archer, the parapet on a tower
     or Town Center), flies a visible arc that rises more on long shots, and lands at the target's
     body. Ground travel stays a straight line so hits and homing are unchanged; the height is only
     drawn. Slower than before so the eye can follow it. */
- const d0=Math.hypot(c[0]-sx0,c[1]-sy0)||1,bld=src.kind==='bld';
+ const d0=Math.hypot(c[0]-sx0,c[1]-sy0)||1,bld=src.kind==='bld',jav=kind==='jav';
  const ox=(c[0]-sx0)/d0*(bld?0:0.3),oy=(c[1]-sy0)/d0*(bld?0:0.3);   /* start at the bow, not the feet */
- arrows.push({x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:9,dmg,team:src.team,life:3,dead:false,
-  trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):20,h1:target.kind==='bld'?18:14,arc:Math.min(46,8+d0*3.6),trail:[]})}
+ arrows.push({kind:jav?'jav':undefined,x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:9,dmg,team:src.team,life:3,dead:false,
+  trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):jav?22:20,h1:target.kind==='bld'?18:jav?12:14,
+  arc:jav?Math.min(18,5+d0*1.8):Math.min(46,8+d0*3.6),trail:[]})}
 /* Trebuchet stone. A lobbed shot to a ground point: it does not home, so a unit that walks out of the
    marked ring is missed, and it splashes where it lands. Everything within `splash` of the point takes the
    unit's damage (less toward the rim), buildings take it times `bld`, and a shot that lands on its own side
@@ -1767,7 +1816,7 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
  if(win&&level>=2)setTimeout(()=>{if($('endOv').style.display==='flex'){
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
   if(h)try{h.postMessage(level)}catch(_){}}},1500);
- setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';$('endOv').style.display='flex'},900)}
+ setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';if(MAC)setPointerRegion(false);$('endOv').style.display='flex'},900)}
 /* A trebuchet picks the unit with the most enemies in a splash around it (a clump), never one that would
    put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
 function trebTarget(u){
@@ -1872,7 +1921,7 @@ function combat(u,t,dt){
     if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:'Out of arrows',plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u));playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
@@ -1917,10 +1966,12 @@ function afterBuild(u){
  const r=u.lastRes;
  if(r&&!r.dead&&r.amt>0)setGather(u,r);
  else{u.order={type:'idle'};u.lastTask=null}}
-function completeB(b){b.done=true;b.progress=1;b.hp=b.maxhp;recalcPop();
+function completeB(b){b.done=true;b.progress=1;b.hp=b.maxhp;b.paidCost=null;
+ if(bldDeleteAsk&&bldDeleteAsk.ids===String(b.id))bldDeleteAsk=null;
+ recalcPop();
  /* a puff of settling dust reads as "that just finished" without any UI */
  burst(b.cx,b.cy,'#cbb27f',12,42);ping(b.cx,b.cy,'rgba(220,200,150,.8)');
- if(b.team===0){sfx('done');notice(DEFS[b.type].name+' complete')}
+ if(b.team===0){sfx('done');notice(DEFS[b.type].name+' complete');if(selection.includes(b))refreshPanel(true)}
  /* Whoever builds a farm stays to work it, as in Age of Empires: the nearest builder becomes its
     farmer and anyone else who helped goes back to what they were doing. */
  let farmer=null;
@@ -2413,7 +2464,7 @@ function approveWall(){
  for(const[x,y]of wallLine(placing.line[0],placing.line[1])){
   if(!canPlace(x,y,1))continue;
   if(!canAfford(0,d.cost)){short++;continue}
-  pay(0,d.cost);made.push(mkBuilding(0,type,x,y,false))}
+  pay(0,d.cost);made.push(mkBuilding(0,type,x,y,false,d.cost))}
  if(!made.length){toast(short?'Not enough resources':"Can't build there");sfx('no');return}
  const vills=selUnits(0).filter(u=>u.type==='vill');
  /* spread the crew along the line rather than piling everyone on one end */
@@ -2429,7 +2480,7 @@ function tryPlace(wx,wy){
  if(!canPlace(tx,ty,d.size)){toast("Can't build there");sfx('no');return}
  pay(0,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
- const b=mkBuilding(0,placing.type,tx,ty,false);
+ const b=mkBuilding(0,placing.type,tx,ty,false,d.cost);
  if(!qHeld())bPage=null;   /* placed: the bar goes back to the villager's main page, not the Economic/Military one (Shift keeps it for more) */
  if(b.type==='gate'){if(placing.axis)b.axis=placing.axis;else if(gAx)b.axisHint=gAx}
  const vills=selUnits(0).filter(u=>u.type==='vill');
@@ -2448,7 +2499,7 @@ function tryPlace(wx,wy){
    for(const[x,y]of spots){if(farms.length>=free.length)break;
     if(!canAfford(0,d.cost))break;
     if(!canPlace(x,y,sz))continue;
-    pay(0,d.cost);farms.push(mkBuilding(0,'farm',x,y,false))}}
+    pay(0,d.cost);farms.push(mkBuilding(0,'farm',x,y,false,d.cost))}}
   const left=free.slice();
   for(const f of farms){if(!left.length)break;
    left.sort((p,q)=>dist2(p.x,p.y,f.cx,f.cy)-dist2(q.x,q.y,f.cx,f.cy));assignBuild(left.shift(),f)}
@@ -2777,24 +2828,34 @@ document.getElementById('wallRedo').addEventListener('click',e=>{e.stopPropagati
 /* Mouse-wheel zoom keeps the world point under the cursor fixed. A notched mouse wheel zooms,
    while the higher-frequency two-finger stream from a trackpad pans. */
 let pinchGesture=null;
+let pointerRegion=false;
+function setPointerRegion(active){
+ active=!!active;if(active===pointerRegion)return;pointerRegion=active;
+ const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.pointerRegion;
+ if(h)try{h.postMessage(active)}catch(_){}}
+function syncPointerRegion(){
+ if(MAC)setPointerRegion(started&&!paused&&!over&&mouse.in&&document.elementFromPoint(mouse.x,mouse.y)===cv)}
 function zoomAt(px,py,nz){
  nz=clamp(nz,0.5,1.9);if(nz===zoom)return false;
  const wx=(px-cw/2)/zoom+camX,wy=(py-ch/2)/zoom+camY;
  zoom=nz;camX=wx-(px-cw/2)/zoom;camY=wy-(py-ch/2)/zoom;clampCam();followMute=2.5;return true}
+/* AppKit distinguishes a notched wheel from a trackpad before WebKit's synthetic DOM event can.
+   The native host routes only physical-wheel deltas here; the chart itself still owns the hit test
+   so a wheel over a menu never moves the battlefield. */
+function oeWheelZoom(px,py,dy){
+ if(!MAC||!started||paused||pinchGesture||document.elementFromPoint(px,py)!==cv)return false;
+ return zoomAt(px,py,zoom*Math.pow(1.0015,-dy))}
 cv.addEventListener('wheel',e=>{
  e.preventDefault();
  if(!started||pinchGesture)return;
- /* On native macOS a two-finger scroll pans the map. A whole notch from a real wheel zooms.
-    Command/Control+wheel zooms, and the control-key wheel WebKit sends for a trackpad pinch
-    takes the same zoom path. Shift+scroll pans horizontally without reversing it twice. */
+ /* On native macOS a two-finger scroll pans the map; the AppKit host has already claimed physical
+    wheel notches for oeWheelZoom. Command/Control+wheel zooms, including the control-key wheel
+    WebKit sends for a trackpad pinch. Shift+scroll pans horizontally without reversing it twice. */
  if(MAC&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
-  const wheelY=Number(e.wheelDeltaY);
-  const notched=Number.isInteger(wheelY)&&Math.abs(wheelY)>=120&&Math.abs(wheelY)%120===0&&!e.deltaX;
-  if(!notched){
-   const unit=e.deltaMode===1?16:e.deltaMode===2?cw:1;let dx=e.deltaX*unit,dy=e.deltaY*unit;
-   if(e.shiftKey&&!dx){dx=dy;dy=0}
-   if(!dx&&!dy)return;
-   camX+=dx/zoom;camY+=dy/zoom;clampCam();followMute=2.5;return}}
+  const unit=e.deltaMode===1?16:e.deltaMode===2?cw:1;let dx=e.deltaX*unit,dy=e.deltaY*unit;
+  if(e.shiftKey&&!dx){dx=dy;dy=0}
+  if(!dx&&!dy)return;
+  camX+=dx/zoom;camY+=dy/zoom;clampCam();followMute=2.5;return}
  zoomAt(e.clientX,e.clientY,zoom*Math.pow(1.0015,-e.deltaY));
 },{passive:false});
 /* Safari/WebKit can deliver a trackpad pinch as GestureEvent rather than ctrl+wheel. Keep the
@@ -2863,13 +2924,14 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')setDesk(true);else if(e.pointerType==='touch')setDesk(false)},true);
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
  mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;setDesk(true);
+ if(MAC)syncPointerRegion();
  if(mouse.mid){if(!(e.buttons&4)){mouse.mid=null;return}
   camX-=(e.clientX-mouse.mid.x)/zoom;camY-=(e.clientY-mouse.mid.y)/zoom;mouse.mid.x=e.clientX;mouse.mid.y=e.clientY;clampCam();followMute=2.5}
  /* the ghost follows the cursor; a wall only until its line is drawn, then the Build bar decides */
  else if(started&&placing&&!ptrs.size&&!placing.line&&!placing.pend&&e.target===cv)placing.ghost=scr2w(e.clientX,e.clientY)},true);
 addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===1)mouse.mid=null},true);
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});   /* no autoscroll on Windows */
-addEventListener('mouseout',e=>{if(!e.relatedTarget)mouse.in=false});
+addEventListener('mouseout',e=>{if(!e.relatedTarget){mouse.in=false;if(MAC)setPointerRegion(false)}});
 addEventListener('focus',()=>{mouse.focus=true});
 addEventListener('blur',()=>{mouse.focus=false;mouse.mid=null;keys.clear()});
 
@@ -2919,11 +2981,12 @@ function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cu
 function bldStats(b){return `<span class="pstat"><span class="pst" title="Hit points"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/></svg><b id="phpn">${Math.max(0,Math.ceil(b.hp))}</b>/${Math.ceil(b.maxhp)}</span></span>`}
 /* the selection is two or more of the player's buildings of one kind (a double-tap) */
 const sameBlds=()=>selection.length>=1&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.type===selection[0].type);
+let bldDeleteAsk=null;
 function refreshPanel(force){
  selection=selection.filter(s=>!s.dead);
  updateCommandButton();
  const sig=selection.map(s=>s.id).join('.');
- if(sig!==pSig)bPage=null;   /* a new selection opens on its root card, as in AoE2 */
+ if(sig!==pSig){bPage=null;bldDeleteAsk=null}   /* a new selection opens on its root card, as in AoE2 */
  if(!force&&sig===pSig)return;
  pSig=sig;
  const el=$('panel');pHP=pQF=pQT=null;pActs=[];
@@ -2981,6 +3044,11 @@ function refreshPanel(force){
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:'Sell 100 '+RESLABEL[k]+' for '+mktSell(k)+' gold',s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
    for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
+  if(selection.length===1&&first.kind==='bld'&&first.team===0){
+   const verify=!!bldDeleteAsk&&bldDeleteAsk.ids===String(first.id)&&performance.now()<bldDeleteAsk.until;
+   const verb=first.done?'Delete':'Cancel';
+   acts.push({l:(verify?'Confirm ':'')+verb+' '+DEFS[first.type].name,s:(verify?'Confirm ':'')+verb,c:'',t:'bldRemove',
+    ic:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10m-8.5 0 .6 10h5.8l.6-10M7.5 6V3.8h5V6M8.7 8.5v5M11.3 8.5v5" fill="none" stroke="#e8e2d2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'})}
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
@@ -3020,6 +3088,7 @@ function refreshPanel(force){
    else if(a.t==='stakes')campStakes();
    else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?'Tap your Town Center, a tower or a castle'+(selUnits(0).some(canRam)&&myRam()?', or a ram':''):'Tap one of your rams')}}
    else if(a.t==='trade')tradeMarket(selection[0],a);
+   else if(a.t==='bldRemove')requestBuildingRemoval([first]);
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
    else if(a.t==='age')tryAge(selection[0]);
    else{const bs=selection.filter(s=>s.kind==='bld'&&s.team===0&&s.done&&s.type===selection[0].type).sort((p,q)=>p.queue.length-q.queue.length),b=bs[0]||selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}   /* several selected: the least busy one trains */
@@ -3148,14 +3217,44 @@ function attackHorn(x,y){
  if(!playS('attack_horn',1,0.15))sfx('horn')}
 function goNote(){if(lastNote&&time-lastNote.t<45){const[sx,sy]=w2s(lastNote.x,lastNote.y);camX=sx;camY=sy;clampCam();followMute=1.5;ping(lastNote.x,lastNote.y,'#ff8a7a');return}
  centreOn(selection.length?selection:sheepSel.length?sheepSel:[homeTC()])}
-/* Delete (Mac: delete) removes your selected unit or building through the normal death or collapse,
-   with no refund; Shift+Delete removes the whole selection (AoE2). Your last Town Center only
-   goes with Shift, since losing it ends the match. */
-function delSel(all){const own=selection.filter(s=>s.team===0&&!s.dead&&(s.kind==='unit'||s.kind==='bld'));if(!own.length)return;
- const list=all?own:[own[0]];
- const tcs=buildings.filter(b=>b.team===0&&b.type==='tc'&&!b.dead);
- if(!all&&list[0].type==='tc'&&tcs.length<=1){toast('Shift+Delete to delete your last Town Center');sfx('no');return}
- list.forEach(kill);selection=selection.filter(s=>!s.dead);refreshPanel(true)}
+/* Cancel unfinished construction and delete finished buildings through the same normal collapse
+   lifecycle. A cancelled site returns exactly what was paid at placement; demolition of a completed
+   building has no refund. Town Centers and castles arm a second press first, so one slip cannot erase
+   a match or a 650-stone fortification. Shift+Delete uses the same rule for the whole selection. */
+function refundBuilding(b){
+ if(b.done||!b.paidCost)return null;
+ const returned={...b.paidCost};
+ for(const k of ['w','f','g','s'])res[b.team][k]+=returned[k]||0;
+ b.paidCost=null;return returned}
+function destroyBuilding(b){
+ if(!b||b.dead)return false;
+ const refunded=refundBuilding(b);
+ kill(b);
+ units.forEach(u=>{
+  if(u.wallQ)u.wallQ=u.wallQ.filter(q=>q!==b&&!q.dead);
+  if(u.lastTask&&u.lastTask.type==='build'&&u.lastTask.b===b)u.lastTask=null;
+  if(u.order&&u.order.type==='build'&&u.order.b===b){u.order={type:'idle'};u.path=null;afterBuild(u)}});
+ if(refunded&&b.team===0){
+  const paid=['w','f','g','s'].filter(k=>refunded[k]).map(k=>refunded[k]+RESLABEL[k]);
+  toast('Construction cancelled'+(paid.length?' · returned '+paid.join(' '):''))}
+ return true}
+function requestBuildingRemoval(entries){
+ const list=[...new Set(entries.filter(s=>s&&s.team===0&&!s.dead&&s.kind==='bld'))];
+ if(!list.length)return false;
+ const protectedBlds=list.filter(b=>b.type==='tc'||b.type==='castle');
+ const ids=list.map(b=>b.id).sort((a,b)=>a-b).join('.');
+ if(protectedBlds.length&&!(bldDeleteAsk&&bldDeleteAsk.ids===ids&&performance.now()<bldDeleteAsk.until)){
+  bldDeleteAsk={ids,until:performance.now()+6000};
+  const what=protectedBlds.map(b=>DEFS[b.type].name).join(' and ');
+  toast(what+' needs confirmation · choose Confirm again');sfx('no');refreshPanel(true);return false}
+ bldDeleteAsk=null;list.forEach(destroyBuilding);
+ selection=selection.filter(s=>!s.dead);refreshPanel(true);return true}
+function delSel(all){
+ const own=selection.filter(s=>s.team===0&&!s.dead&&(s.kind==='unit'||s.kind==='bld'));
+ if(!own.length)return;
+ const list=all?own:[own[0]],blds=list.filter(s=>s.kind==='bld'),other=list.filter(s=>s.kind!=='bld');
+ if(blds.length&&!requestBuildingRemoval(blds))return;
+ other.forEach(kill);selection=selection.filter(s=>!s.dead);refreshPanel(true)}
 /* Control groups (AoE2): Ctrl+digit makes one, Shift+digit adds to it, the digit selects it, twice
    (or Alt+digit) looks at it. Cmd counts as Ctrl; where the OS or browser keeps Ctrl/Cmd+digit for
    itself, Shift+digit onto an empty group makes it. */
@@ -3242,7 +3341,7 @@ const KEYMAP=()=>[
  ...(MAC?[['Keyboard orders','<kbd>K</kbd> whole army · <kbd>N</kbd> or <kbd>Fn</kbd>+<kbd>F2</kbd> attack the nearest discovered enemy · <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd> from the Game menu']]:[]),
  ['Queue','<kbd>Shift</kbd>+right-click: waypoints and orders in turn (dotted line)'],
  ['Place','Click · <kbd>Shift</kbd> keeps placing, the crew queues each (farms too) · walls: drag, <kbd>Enter</kbd> · <kbd>R</kbd> turns a gate · right-click or <kbd>Esc</kbd> cancels'],
- ['Delete','<kbd>Delete</kbd> (Mac <kbd>delete</kbd>) one · <kbd>Shift</kbd>+<kbd>Delete</kbd> all selected · the last Town Center needs Shift'],
+ ['Delete','<kbd>Delete</kbd> (Mac <kbd>delete</kbd>) one · <kbd>Shift</kbd>+<kbd>Delete</kbd> all selected · Town Centers and castles confirm first'],
  ['#','Command grid · AoE2 positions'],
  ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market'],
  ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Archer Stakes <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle <kbd>E</kbd> Stable <kbd>R</kbd> Siege Workshop (Castle Age) · <kbd>T</kbd> Garrison (a ram takes 4 foot soldiers)'],
@@ -3256,6 +3355,7 @@ function keyCard(show){const k=$('keyCard'),back=$('keyCardBackdrop');if(show===
  if(show&&!k.innerHTML)k.innerHTML='<h3>Hotkeys<button id="keyX" aria-label="Close">✕</button></h3>'+KEYMAP().map(([a,b])=>a==='#'?`<h4>${b}</h4>`:b.startsWith('<p>')?b:`<div><b>${a}</b><span>${b}</span></div>`).join('');
  const modal=!!(show&&(!started||over||paused));k.classList.toggle('modal',modal);back.hidden=!modal;
  k.setAttribute('aria-hidden',show?'false':'true');k.hidden=!show;
+ if(MAC)syncPointerRegion();
  if(show){const x=$('keyX');if(x)x.onclick=()=>keyCard(false);if(x)try{x.focus({preventScroll:true})}catch(_){}
  }else{try{localStorage.setItem('pe_keys_seen2','1')}catch(_){}if(MAC)try{cv.focus({preventScroll:true})}catch(_){}}}
 /* The key moved to …2 with the AoE2 layout. On the first desktop game, wait for the tutorial to
@@ -4725,6 +4825,28 @@ function render(){
    ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(x+ux*5,y+uy*5);ctx.lineTo(x-uy*2.2,y+ux*2.2);ctx.lineTo(x+uy*2.2,y-ux*2.2);ctx.closePath();ctx.fill();
    ctx.strokeStyle='#c9b48a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx-uy*2.6,by+ux*2.6);ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx+uy*2.6,by-ux*2.6);ctx.stroke();
    continue}
+  if(a.kind==='jav'){
+   /* The jinete's javelin is deliberately unlike an arrow: a long ash shaft, a broad iron leaf head,
+     and a leather grip at the butt with no fletching. Its flatter arc and short wake keep it readable
+     at the game's camera distance without changing its speed, damage or homing. */
+   const prev=w2s(a.px,a.py);let ux=x-prev[0],uy=y-prev[1];const ln=Math.hypot(ux,uy)||1;ux/=ln;uy/=ln;
+   const px=-uy,py=ux;
+   ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(g[0],g[1],4.2,1.7,0,0,7);ctx.fill();
+   const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.2){tr.push([x,y]);if(tr.length>5)tr.shift()}
+   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle='rgba(235,220,184,'+(0.2*k)+')';ctx.lineWidth=1.5*k;
+    ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
+   const heelX=x-ux*17,heelY=y-uy*17,tipX=x+ux*8,tipY=y+uy*8;
+   ctx.lineCap='round';
+   ctx.strokeStyle='#21170e';ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(heelX,heelY);ctx.lineTo(tipX-ux*5,tipY-uy*5);ctx.stroke();
+   ctx.strokeStyle='#a77a42';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(heelX,heelY);ctx.lineTo(tipX-ux*5,tipY-uy*5);ctx.stroke();
+   ctx.fillStyle='#303840';ctx.strokeStyle='#171b20';ctx.lineWidth=.9;
+   ctx.beginPath();ctx.moveTo(tipX,tipY);ctx.lineTo(x+ux*1+px*2.5,y+uy*1+py*2.5);
+   ctx.lineTo(x-ux*1.2+px*1.5,y-uy*1.2+py*1.5);ctx.lineTo(x-ux*1.2-px*1.5,y-uy*1.2-py*1.5);
+   ctx.lineTo(x+ux*1-px*2.5,y+uy*1-py*2.5);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#d3b171';ctx.lineWidth=1.3;
+   ctx.beginPath();ctx.moveTo(heelX+ux*2+px*2,heelY+uy*2+py*2);ctx.lineTo(heelX+ux*2-px*2,heelY+uy*2-py*2);ctx.stroke();
+   ctx.fillStyle='#5f4429';ctx.beginPath();ctx.arc(heelX-ux,heelY-uy,1.7,0,7);ctx.fill();
+   continue}
   const last=tr.length?tr[tr.length-1]:null;
   if(!last||Math.hypot(x-last[0],y-last[1])>0.5){tr.push([x,y]);if(tr.length>6)tr.shift()}
   /* direction: from the oldest trail point, so the arrow noses over at the top of its arc */
@@ -5009,6 +5131,7 @@ function setPaused(on,bare){
  b.innerHTML=ICO_GEAR;b.title='Settings';
  $('pmMain').style.display='';$('pmConfirm').style.display='none';
  $('pauseOv').style.display=paused?'flex':'none';
+ if(MAC)setPointerRegion(!paused&&mouse.in&&document.elementFromPoint(mouse.x,mouse.y)===cv);
  if(paused){if(AC&&AC.suspend)AC.suspend()}else if(AC&&AC.resume)AC.resume();
  nativeGameActivity(started&&!over&&!paused);lastT=0}
 
@@ -5784,6 +5907,7 @@ function campEnd(win,why){
   $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<campMissions(camp).length-1?'':'none';
   $('againBtn').textContent=win?'Play Again':'Try Again';$('campBackBtn').style.display='';
   $('endOv').style.display='flex';
+  if(MAC)syncPointerRegion();
   if(CAMP.voice)campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
 /* ---- narration ---- */
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
@@ -5834,7 +5958,7 @@ function campBegin(){
     its civ key -- France is civ 'fra' but speaks 'fr' (CIV.fra.voice) -- so ask civ() for it.
     England has no voice key and keeps the Middle English set. */
  {const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}
- started=true;nativeGameActivity(true);sfx('horn');if(DESK)keyHintOnce();
+ started=true;nativeGameActivity(true);sfx('horn');if(MAC)syncPointerRegion();if(DESK)keyHintOnce();
  /* the scouting hint only when this side actually has light horse: it used to fire for every
     mission, so an English player at Crecy was told to send out hobelars he had never been given */
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON&&tagged('hob_'+S).length?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
@@ -5872,7 +5996,7 @@ function hintShow(){const h=H.list[H.i];if(!h){hintEnd();return}H.t0=performance
   if(p&&me&&!me.dead){const a=w2s(me.x,me.y),b=w2s(p[0],p[1]);camX=(a[0]+b[0])/2;camY=(a[1]+b[1])/2;clampCam();followMute=3}}
  $('hintN').textContent='HINT '+(H.i+1)+' / '+H.list.length;$('hintS').textContent=DESK?h.t.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click'):h.t;
  $('hintNext').textContent=H.i===H.list.length-1?'Fight':'Next'}
-function hintEnd(){if(!H.on)return;H.on=false;$('hint').hidden=true;document.body.classList.remove('hintOn')}
+function hintEnd(){if(!H.on)return;H.on=false;$('hint').hidden=true;document.body.classList.remove('hintOn');if(MAC)syncPointerRegion()}
 $('hintNext').addEventListener('click',e=>{e.stopPropagation();sfx('sel');H.i++;hintShow()});
 function hintTick(){requestAnimationFrame(hintTick);if(!H.on)return;
  const h=H.list[H.i];if(!h)return;
@@ -6050,6 +6174,9 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.openURL;
   if(h){e.preventDefault();h.postMessage(a.href)}}));
  $('pmMusic').addEventListener('click',()=>setMusic(!musicOn));
+ $('muteBtn').addEventListener('click',()=>setMuted(!muted));
+ $('pmMute').addEventListener('click',()=>setMuted(!muted));
+ setMuteUI();
  const vs=$('pmVolSfx'),vm=$('pmVolMusic');vs.value=volSfx;vm.value=volMusic;
  /* The menu pauses the game, which suspends audio; while a slider moves, let it play so the new
     level can be heard, and suspend again shortly after if the game is still paused. */
@@ -6075,7 +6202,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  $('startBtn').addEventListener('click',()=>{
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
-  $('startOv').style.display='none';started=true;nativeGameActivity(true);sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
+  $('startOv').style.display='none';started=true;nativeGameActivity(true);if(MAC)setPointerRegion(document.elementFromPoint(mouse.x,mouse.y)===cv);sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
@@ -6312,6 +6439,7 @@ else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_
   skip=document.getElementById('introSkip');
  if(window.OE_NATIVE_INTRO){ov.remove();return}   /* the iOS app plays it with AVPlayer */
  if(window.PE_SKIP_INTRO){ov.remove();return}      /* a reload into the campaign: the film was just seen */
+ v.muted=!!muted;
  let seen=false;try{seen=localStorage.getItem('pe_intro_seen')==='1'}catch(e){}
  const L=m=>{try{window.webkit.messageHandlers.oelog.postMessage('intro: '+m)}catch(e){}};
  L('load hidden='+document.hidden+' seen='+seen+' state='+document.visibilityState);

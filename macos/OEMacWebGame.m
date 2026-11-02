@@ -3,6 +3,28 @@
 #import <WebKit/WebKit.h>
 #import <StoreKit/StoreKit.h>
 
+/* WebKit delivers a physical mouse wheel to a WKWebView as a scroll. AppKit still distinguishes it
+   from a trackpad's precise deltas, so claim only the notched, unmodified wheel and send it to the
+   game as a zoom request. Precise trackpad scrolling continues through the page's pan path. */
+@interface OEGameWebView : WKWebView
+@property(nonatomic) BOOL gamePointerActive;
+@end
+
+@implementation OEGameWebView
+- (void)scrollWheel:(NSEvent *)event {
+    NSEventModifierFlags mods=event.modifierFlags&(NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagShift);
+    NSPoint point=[self convertPoint:event.locationInWindow fromView:nil];
+    if (event.hasPreciseScrollingDeltas || mods || event.scrollingDeltaY==0 || !self.gamePointerActive || !NSPointInRect(point,self.bounds)) {
+        [super scrollWheel:event]; return;
+    }
+    CGFloat x=point.x,y=self.bounds.size.height-point.y;
+    /* DOM deltaY is positive downward; AppKit's scrolling delta has the opposite sign. */
+    CGFloat dy=-event.scrollingDeltaY;
+    NSString *source=[NSString stringWithFormat:@"typeof oeWheelZoom==='function'&&oeWheelZoom(%g,%g,%g)",x,y,dy];
+    [self evaluateJavaScript:source completionHandler:nil];
+}
+@end
+
 @interface OEMacWebGame () <WKNavigationDelegate,WKScriptMessageHandler>
 @property(nonatomic,readwrite,getter=isRunning) BOOL running;
 @property(nonatomic,strong) WKWebView *webView;
@@ -10,6 +32,7 @@
 @property(nonatomic) BOOL gamePlaying;
 @property(nonatomic) BOOL introActive;
 @property(nonatomic) BOOL introDone;
+@property(nonatomic) BOOL muted;
 @property(nonatomic,strong) id<NSObject> activity;
 @end
 
@@ -22,6 +45,15 @@
     if ([message.name isEqualToString:@"gameActivity"]) {
         self.gamePlaying=[message.body boolValue];
         [self updateActivity];
+        return;
+    }
+    if ([message.name isEqualToString:@"audioMute"]) {
+        self.muted=[message.body boolValue];
+        [NSUserDefaults.standardUserDefaults setBool:self.muted forKey:@"pe_muted"];
+        return;
+    }
+    if ([message.name isEqualToString:@"pointerRegion"]) {
+        if ([self.webView isKindOfClass:OEGameWebView.class]) ((OEGameWebView *)self.webView).gamePointerActive=[message.body boolValue];
         return;
     }
 #if DEBUG
@@ -107,6 +139,7 @@
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     (void)navigation;
+    if ([webView isKindOfClass:OEGameWebView.class]) ((OEGameWebView *)webView).gamePointerActive=NO;
     [self sendIntroFinishedEvent];
     [self focusGame];
     [webView evaluateJavaScript:@"JSON.stringify((()=>{const c=document.querySelector('canvas');return {title:document.title,canvas:!!c,width:c?.width||0,height:c?.height||0,mac:!!window.OE_MAC}})())"
@@ -134,6 +167,7 @@
 - (void)startInView:(NSView *)host {
     if (self.running || !host) return;
 
+    self.muted=[NSUserDefaults.standardUserDefaults boolForKey:@"pe_muted"];
     WKWebViewConfiguration *configuration=[WKWebViewConfiguration new];
     configuration.allowsAirPlayForMediaPlayback=NO;
     configuration.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeNone;
@@ -141,10 +175,14 @@
     [configuration.userContentController addScriptMessageHandler:self name:@"openURL"];
     [configuration.userContentController addScriptMessageHandler:self name:@"requestReview"];
     [configuration.userContentController addScriptMessageHandler:self name:@"gameActivity"];
-    [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:@"window.OE_NATIVE_INTRO=true;window.OE_MAC=true"
+    [configuration.userContentController addScriptMessageHandler:self name:@"audioMute"];
+    [configuration.userContentController addScriptMessageHandler:self name:@"pointerRegion"];
+    NSString *injection=[NSString stringWithFormat:@"window.OE_NATIVE_INTRO=true;window.OE_MAC=true;window.OE_MUTED=%@",
+        self.muted?@"true":@"false"];
+    [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:injection
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
 
-    self.webView=[[WKWebView alloc] initWithFrame:host.bounds configuration:configuration];
+    self.webView=[[OEGameWebView alloc] initWithFrame:host.bounds configuration:configuration];
     self.webView.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;
     self.webView.navigationDelegate=self;
     self.webView.allowsMagnification=NO;

@@ -6,6 +6,7 @@
 @interface OEWebGame () <WKNavigationDelegate,WKScriptMessageHandler>
 @property(nonatomic,readwrite,getter=isRunning) BOOL running;
 @property(nonatomic,strong) WKWebView *webView;
+@property(nonatomic) BOOL muted;
 @end
 
 @implementation OEWebGame
@@ -13,11 +14,17 @@
 /* Page-to-native messages (window.webkit.messageHandlers.<name>.postMessage):
    oelog          print a string to stderr, which `devicectl device process launch --console` streams.
    openURL        open a https URL on medieval-ages.pages.dev (or the old nathanaelguitar.github.io) in Safari.
-   requestReview  ask StoreKit for the system rating prompt, at most once per app version. */
+   requestReview  ask StoreKit for the system rating prompt, at most once per app version.
+   audioMute      persist the game's all-sound switch for the next native intro. */
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     (void)controller;
     if ([message.name isEqualToString:@"openURL"]) { [self openExternalURL:message.body]; return; }
     if ([message.name isEqualToString:@"requestReview"]) { [self requestReviewOncePerVersion]; return; }
+    if ([message.name isEqualToString:@"audioMute"]) {
+        self.muted=[message.body boolValue];
+        [NSUserDefaults.standardUserDefaults setBool:self.muted forKey:@"pe_muted"];
+        return;
+    }
     fprintf(stderr,"[page] %s\n",[[message.body description] UTF8String]); fflush(stderr);
 }
 
@@ -82,6 +89,7 @@
 - (void)startInView:(UIView *)host {
     if (self.running || !host) return;
 
+    self.muted=[NSUserDefaults.standardUserDefaults boolForKey:@"pe_muted"];
     WKWebViewConfiguration *configuration=[WKWebViewConfiguration new];
     configuration.allowsInlineMediaPlayback=YES;
     if (@available(iOS 10.0,*))
@@ -89,8 +97,11 @@
     [configuration.userContentController addScriptMessageHandler:self name:@"oelog"];
     [configuration.userContentController addScriptMessageHandler:self name:@"openURL"];
     [configuration.userContentController addScriptMessageHandler:self name:@"requestReview"];
+    [configuration.userContentController addScriptMessageHandler:self name:@"audioMute"];
     /* The app plays the intro film natively (see main.m); the page's own intro is for browsers. */
-    [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:@"window.OE_NATIVE_INTRO=true"
+    NSString *injection=[NSString stringWithFormat:@"window.OE_NATIVE_INTRO=true;window.OE_MUTED=%@",
+        self.muted?@"true":@"false"];
+    [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:injection
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
 
     self.webView=[[WKWebView alloc] initWithFrame:host.bounds configuration:configuration];

@@ -15,7 +15,7 @@
 
 @implementation OEMacIntroView
 
-- (instancetype)initWithFrame:(NSRect)frame URL:(NSURL *)url showSkip:(BOOL)showSkip completion:(OEMacIntroCompletion)completion {
+- (instancetype)initWithFrame:(NSRect)frame URL:(NSURL *)url showSkip:(BOOL)showSkip muted:(BOOL)muted completion:(OEMacIntroCompletion)completion {
     self=[super initWithFrame:frame];
     if (!self) return nil;
     self.wantsLayer=YES;
@@ -25,6 +25,7 @@
     self.acceptsSkip=showSkip;
 
     self.player=[AVPlayer playerWithURL:url];
+    self.player.muted=muted;
     self.playerLayer=[AVPlayerLayer playerLayerWithPlayer:self.player];
     self.playerLayer.videoGravity=AVLayerVideoGravityResizeAspect;
     self.playerLayer.frame=self.bounds;
