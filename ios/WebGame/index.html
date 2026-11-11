@@ -511,6 +511,27 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <script>
 /* A campaign mission starts from a reload carrying #camp=<mission><side>: hide the title before first paint. */
 if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoot');
+/* Anonymous usage telemetry (PET). INERT unless PET_URL is set: with it empty nothing is stored or sent and the
+   Settings toggle stays hidden. Events carry a random install id (never a device id), no personal data, no IP
+   (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
+   privacy policy and both store labels must be updated BEFORE a build ships with PET_URL set. */
+const PET=(()=>{
+ const PET_URL='';
+ let iid='',sid=Math.random().toString(36).slice(2,10),q=[],tmr=0,nerr=0,day=0;const t0=Date.now();
+ const lsg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+ const enabled=()=>!!PET_URL&&lsg('pe_tel')!=='off';
+ if(PET_URL){
+  iid=lsg('pe_iid');if(!iid){iid=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');lss('pe_iid',iid)}
+  let f=parseInt(lsg('pe_first'),10);if(!f){f=Date.now();lss('pe_first',String(f))}
+  day=Math.floor((Date.now()-f)/864e5)}
+ const plat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.oelog?'ios':/Android/i.test(navigator.userAgent)?'android':'web';
+ function flush(){clearTimeout(tmr);tmr=0;if(!q.length||!enabled())return;
+  const body=JSON.stringify({iid,sid,plat,day,v:window.OE_VERSION||'',w:innerWidth,h:innerHeight,dpr:+(devicePixelRatio||1).toFixed(1),ev:q});q=[];
+  try{if(!(navigator.sendBeacon&&navigator.sendBeacon(PET_URL,new Blob([body],{type:'text/plain'}))))
+   fetch(PET_URL,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(_){}}
+ function ev(e,p){if(!enabled())return;q.push({e,t:Date.now()-t0,p:p||{}});if(q.length>=12)flush();else if(!tmr)tmr=setTimeout(flush,20000)}
+ addEventListener('error',x=>{if(nerr++<5)ev('err',{m:String(x.message||'').slice(0,120),l:x.lineno|0})});
+ return{ev,flush,enabled,has:!!PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
 </script>
 <canvas id="game"></canvas>
 <div id="vig"></div>
@@ -543,6 +564,7 @@ if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoo
    <button class="pmBtn" id="pmMusic">Music: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
    <button class="pmBtn" id="pmFull" hidden>Full screen</button>
+   <button class="pmBtn" id="pmTel" hidden>Share anonymous stats: On</button>
    <div class="pmRow">
     <a class="pmBtn pmLink" id="pmPrivacy" href="https://medieval-ages.pages.dev/privacy" target="_blank" rel="noopener">Privacy Policy</a>
     <a class="pmBtn pmLink" id="pmSupport" href="https://medieval-ages.pages.dev/support" target="_blank" rel="noopener">Support</a>
@@ -1746,7 +1768,7 @@ function checkEnd(){if(over||CAMP)return;
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
 function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arms.':'');return}
- if(over)return;over=true;sfx(win?'done':'crash');
+ if(over)return;over=true;sfx(win?'done':'crash');PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
  const hasNext=win&&level<LEVELS.length;
  /* Rating prompt (native, once per app version): only after a win on level 2 or later, ~1.5 s after the
@@ -5679,7 +5701,7 @@ $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('
  const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
  const h=heroOf(d.dataset.h);if(!h||h.dead||(FOG&&!fogShows(h)))return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
 function campEnd(win,why){
- if(over||!CAMP)return;over=true;sfx(win?'done':'crash');hintEnd();campHush();
+ if(over||!CAMP)return;over=true;sfx(win?'done':'crash');hintEnd();campHush();PET.ev('camp_end',{win:!!win,c:CAMP.camp,m:CAMP.m,s:CAMP.side,t:Math.round(time)});
  const M=CAMP.M,s=CAMP.side,camp=CAMP.camp;
  if(win&&CAMP.m+1>campUnlocked(camp,s))try{localStorage.setItem(CAMP_KEY[camp][s],String(CAMP.m+1))}catch(_){}
  const asHistory=(M.winner===s)===!!win;
@@ -5982,10 +6004,12 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  /* Tutorial on the title screen: start a match with the lesson running, whether or not it was
     done before. It always teaches on level 1. */
  let wantTut=false;
+ PET.ev('open',{tut:tutDue(),lv:level});
  $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;picked=1;$('startBtn').click()});
  $('startBtn').addEventListener('click',()=>{
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
+  PET.ev('start',{lv:picked,tut:!!(wantTut||tutDue()),civ:myCiv,foe:foeCiv});
   $('startOv').style.display='none';started=true;sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
@@ -6114,10 +6138,10 @@ function tutSnap(){const tc=homeTC();
  T.t0=T.sayT=time;T.said=false;T.doneT=null;T.armed=false;T.drive=0;T.pan=0;T.mm=false;T.sword=false;T.idle=false;T.garr=false;T.txt=null}
 function tutGo(i){
  const prev=TUT[T.i];if(prev&&prev.out&&i!==T.i)prev.out();
- narrStop();T.i=i;T.enterRT=performance.now();const s=TUT[i];if(!s){tutEnd();return}
+ narrStop();PET.ev('tut',{i,d:Math.round((performance.now()-(T.enterRT||performance.now()))/1000)});T.i=i;T.enterRT=performance.now();const s=TUT[i];if(!s){tutEnd();return}
  tutSnap();if(s.in)s.in();tutDraw()}
 function tutStart(){T.on=true;T.i=0;document.body.classList.add('tutOn');$('tut').hidden=false;loadBank('narr');tutVoiceBtn();tutGo(0)}
-function tutEnd(){if(!T.on)return;T.on=false;narrStop();try{localStorage.setItem(TUT_KEY,'1')}catch(_){}
+function tutEnd(skipped){if(!T.on)return;T.on=false;narrStop();PET.ev('tut_end',{i:T.i,n:TUT.length,skip:!!skipped,t:Math.round(time)});try{localStorage.setItem(TUT_KEY,'1')}catch(_){}
  /* the enemy's clock starts now: its first wave keeps the level's full grace period from here */
  ai.t=0;ai.next=Math.max(ai.next,time+LV.first);
  document.body.classList.remove('tutOn');$('tut').hidden=true}
@@ -6191,7 +6215,7 @@ $('tutNext').addEventListener('click',e=>{e.stopPropagation();
  /* a tap that lands just as the step moves on by itself must not skip the new one */
  if(performance.now()-(T.enterRT||0)<1200)return;
  sfx('sel');const s=TUT[T.i];tutGo(T.i+(s&&s.quick&&!T.doneT?2:1))});
-$('tutSkip').addEventListener('click',e=>{e.stopPropagation();sfx('sel');tutEnd()});
+$('tutSkip').addEventListener('click',e=>{e.stopPropagation();sfx('sel');tutEnd(true)});
 $('tutVoice').addEventListener('click',e=>{e.stopPropagation();tutVoice=!tutVoice;
  try{localStorage.setItem('pe_tut_voice',tutVoice?'on':'off')}catch(_){}
  if(tutVoice){T.said=false;T.sayT=time}else narrStop();tutVoiceBtn()});
@@ -6207,11 +6231,14 @@ $('sword').addEventListener('pointerdown',()=>{if(selV().length)T.sword=true});
   const lbl=()=>{fb.textContent=cur()?'Exit full screen':'Full screen'};lbl();
   document.addEventListener('fullscreenchange',lbl);document.addEventListener('webkitfullscreenchange',lbl);
   fb.addEventListener('click',()=>{try{cur()?ex():req.call(de)}catch(_){}sfx('sel')})}}
+{const b=$('pmTel');if(PET.has){b.hidden=false;const l=()=>{b.textContent='Share anonymous stats: '+(PET.enabled()?'On':'Off')};l();
+  b.addEventListener('click',()=>{PET.set(!PET.enabled());l();sfx('sel')})}}
 $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
  if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Restart match & replay?';return}
  try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_level_next',level)}catch(_){}location.reload()});
 $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent='Replay tutorial'});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0;
+ if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 requestAnimationFrame(frame);
 if(CAMP)campBrief();
 else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);

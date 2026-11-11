@@ -1,0 +1,8 @@
+name = "medieval-ages-stats"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# One data point per event. Not deployed yet: see README.md.
+[[analytics_engine_datasets]]
+binding = "EVENTS"
+dataset = "medieval_ages_events"
