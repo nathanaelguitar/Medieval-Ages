@@ -511,12 +511,12 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <script>
 /* A campaign mission starts from a reload carrying #camp=<mission><side>: hide the title before first paint. */
 if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoot');
-/* Anonymous usage telemetry (PET). INERT unless PET_URL is set: with it empty nothing is stored or sent and the
-   Settings toggle stays hidden. Events carry a random install id (never a device id), no personal data, no IP
+/* Anonymous usage telemetry (PET). Live: PET_URL points at the stats Worker (empty makes it inert and hides the
+   toggle). Events carry a random install id (never a device id), no personal data, no IP
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
    privacy policy and both store labels must be updated BEFORE a build ships with PET_URL set. */
 const PET=(()=>{
- const PET_URL='';
+ const PET_URL='https://medieval-ages-stats.iamrapidrocket.workers.dev';
  let iid='',sid=Math.random().toString(36).slice(2,10),q=[],tmr=0,nerr=0,day=0;const t0=Date.now();
  const lsg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
  const enabled=()=>!!PET_URL&&lsg('pe_tel')!=='off';
