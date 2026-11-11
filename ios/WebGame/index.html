@@ -6004,7 +6004,6 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  /* Tutorial on the title screen: start a match with the lesson running, whether or not it was
     done before. It always teaches on level 1. */
  let wantTut=false;
- PET.ev('open',{tut:tutDue(),lv:level});
  $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;tutWantFull=true;picked=1;$('startBtn').click()});
  $('startBtn').addEventListener('click',()=>{
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
@@ -6250,6 +6249,7 @@ $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
 $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent='Replay tutorial'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
+PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY is a later const */
 requestAnimationFrame(frame);
 if(CAMP)campBrief();
 else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
