@@ -6005,7 +6005,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
     done before. It always teaches on level 1. */
  let wantTut=false;
  PET.ev('open',{tut:tutDue(),lv:level});
- $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;picked=1;$('startBtn').click()});
+ $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;tutWantFull=true;picked=1;$('startBtn').click()});
  $('startBtn').addEventListener('click',()=>{
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
@@ -6133,6 +6133,16 @@ const TUT=[
  {t:'The gear pauses the game: sound, music, and this lesson again.',dt:'The gear, or F10, opens the menu: sound, music, and this lesson again. F3 or P pauses. Press ? for every hotkey.',tg:()=>({el:$('ppause')}),next:1},
  {t:'Destroy the enemy’s Town Center, far to the east. The enemy wakes now. Godspeed, my liege.',tg:()=>({el:$('mmWrap')}),next:1}];
 {let k=0;for(const s of TUT)if(!s.v)s.v='s'+String(k++).padStart(2,'0')}
+/* Short first run. The full 27-lesson course held new players for 5+ minutes with the enemy asleep, and Day-1
+   retention was ~7%. The core path to a first fight keeps only: welcome, select, food, wood, gold, house (2),
+   train a villager + rally, barracks (build + train), charge, final. Narration is keyed by each step's own v
+   (assigned above), so dropping steps cannot misalign the clips. The rest (walk, minimap, stores, wood yard, farm,
+   hammer, garrison/unload, idle, rally flag, hold ground, gear) are still in the original course: Replay
+   tutorial (gear menu) restores all 27. */
+const TUT_FULL=TUT.slice(),TUT_CORE=[0,5,6,7,8,10,11,15,16,20,21,23,26];
+function tutSet(full){TUT.length=0;for(const i of full?TUT_FULL.keys():TUT_CORE)TUT.push(TUT_FULL[i])}
+let tutWantFull=false;
+tutSet(false);
 function tutSnap(){const tc=homeTC();
  T.base={house:nB('house'),farm:nB('farm'),rax:nB('barracks'),drop:nB('woodyard')+nB('mill')+nB('mine'),pop:popOf(0),rally:tc&&tc.rallyRes};
  T.t0=T.sayT=time;T.said=false;T.doneT=null;T.armed=false;T.drive=0;T.pan=0;T.mm=false;T.sword=false;T.idle=false;T.garr=false;T.txt=null}
@@ -6140,7 +6150,8 @@ function tutGo(i){
  const prev=TUT[T.i];if(prev&&prev.out&&i!==T.i)prev.out();
  narrStop();PET.ev('tut',{i,d:Math.round((performance.now()-(T.enterRT||performance.now()))/1000)});T.i=i;T.enterRT=performance.now();const s=TUT[i];if(!s){tutEnd();return}
  tutSnap();if(s.in)s.in();tutDraw()}
-function tutStart(){T.on=true;T.i=0;document.body.classList.add('tutOn');$('tut').hidden=false;loadBank('narr');tutVoiceBtn();tutGo(0)}
+function tutStart(){let full=tutWantFull;try{if(localStorage.getItem('pe_tut_full')==='1'){full=true;localStorage.removeItem('pe_tut_full')}}catch(_){}
+ tutSet(full);T.on=true;T.i=0;document.body.classList.add('tutOn');$('tut').hidden=false;loadBank('narr');tutVoiceBtn();tutGo(0)}
 function tutEnd(skipped){if(!T.on)return;T.on=false;narrStop();PET.ev('tut_end',{i:T.i,n:TUT.length,skip:!!skipped,t:Math.round(time)});try{localStorage.setItem(TUT_KEY,'1')}catch(_){}
  /* the enemy's clock starts now: its first wave keeps the level's full grace period from here */
  ai.t=0;ai.next=Math.max(ai.next,time+LV.first);
@@ -6192,7 +6203,7 @@ function tutStep(dt){
  /* a step that only arms the next one (tap House -> place it) hands over at once */
  if(T.doneT&&s.quick){tutGo(T.i+1);return}
  const talking=performance.now()<narrEndT||(!T.said&&tutVoice&&time-T.sayT<6&&time-T.t0<20);
- if(!talking&&(T.doneT?time-T.doneT>=7&&time-T.t0>=12:s.next&&!s.hold&&time-T.t0>=13)){tutGo(T.i+1);return}
+ if(!talking&&(T.doneT?time-T.doneT>=2.5&&time-T.t0>=4:s.next&&!s.hold&&time-T.t0>=7)){tutGo(T.i+1);return}
  if(s.back&&s.back()){tutGo(T.i-1);return}
  tutDraw()}
 requestAnimationFrame(tutTick);
@@ -6235,7 +6246,7 @@ $('sword').addEventListener('pointerdown',()=>{if(selV().length)T.sword=true});
   b.addEventListener('click',()=>{PET.set(!PET.enabled());l();sfx('sel')})}}
 $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
  if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Restart match & replay?';return}
- try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_level_next',level)}catch(_){}location.reload()});
+ try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_tut_full','1');localStorage.setItem('pe_level_next',level)}catch(_){}location.reload()});
 $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent='Replay tutorial'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
