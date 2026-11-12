@@ -1,7 +1,8 @@
 // Anonymous gameplay-funnel collector. Stores nothing about the sender's network: the request IP and
 // headers are never read or logged. Body is text/plain JSON from navigator.sendBeacon (no CORS preflight).
 const MAX_BODY = 8192, MAX_EVENTS = 40;
-const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err']);
+const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open']);
+const TAGS = new Set(['Intro too long', 'Too slow to start', 'Confusing', 'Too hard', 'Too easy', 'Boring', 'Bugs or crashes', 'Looks off']);
 const str = (v, n) => String(v ?? '').slice(0, n);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
@@ -19,6 +20,17 @@ export function toRows(b) {
   }
   return out;
 }
+// Player feedback (explicit Send press): rating 0-5, a few fixed reasons, a short note. No IP, no contact details.
+export function toFeedback(b) {
+  const iid = str(b.iid, 32);
+  if (!/^[0-9a-f]{16}$/.test(iid)) return null;
+  const rating = Math.max(0, Math.min(5, Math.round(num(b.rating))));
+  const tags = (Array.isArray(b.tags) ? b.tags : []).filter((t) => TAGS.has(t)).slice(0, 8).join('|');
+  const msg = str(b.msg, 500).trim();
+  if (!rating && !tags && !msg) return null;
+  return [iid, str(b.plat, 8), str(b.v, 16), num(b.day), rating, tags, msg, str(b.src, 8), num(b.lv), b.started ? 1 : 0, b.tut ? 1 : 0];
+}
+const FB_SQL = 'INSERT INTO feedback (iid,plat,ver,day,rating,tags,msg,src,lv,started,tut) VALUES (?,?,?,?,?,?,?,?,?,?,?)';
 const SQL = 'INSERT INTO events (iid,sid,plat,ver,day,e,ms,st,x,lv,gt,dwell,w,h,dpr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
 
 export default {
@@ -30,11 +42,21 @@ export default {
     if (text.length > MAX_BODY) return new Response('too large', { status: 413, headers: cors });
     let body;
     try { body = JSON.parse(text); } catch { return new Response('bad', { status: 400, headers: cors }); }
+    if (new URL(req.url).pathname === '/feedback') {
+      const r = toFeedback(body);
+      if (r) {
+        // at most 5 notes per install per day, so one client cannot flood the table
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE iid = ? AND at > unixepoch() - 86400").bind(r[0]).first();
+        if ((n?.n ?? 0) < 5) await env.DB.prepare(FB_SQL).bind(...r).run();
+      }
+      return new Response(null, { status: 204, headers: cors });
+    }
     const rows = toRows(body);
     if (rows.length) await env.DB.batch(rows.map((r) => env.DB.prepare(SQL).bind(...r)));
     return new Response(null, { status: 204, headers: cors });
   },
   async scheduled(_e, env) {
     await env.DB.prepare('DELETE FROM events WHERE at < unixepoch() - 31536000').run();
+    await env.DB.prepare('DELETE FROM feedback WHERE at < unixepoch() - 31536000').run();
   },
 };

@@ -28,8 +28,8 @@
 }
 /* The intro film plays natively over the web view. WebKit refuses to autoplay video while the
    phone is in Low Power Mode (NotAllowedError even when muted), which silently skipped the
-   film; AVPlayer has no such rule. Watching it through once is required; afterwards a Skip
-   button sits bottom right. */
+   film; AVPlayer has no such rule. Skip sits bottom right from the first
+   frame. */
 - (void)playIntro {
     NSURL *url=[NSBundle.mainBundle URLForResource:@"intro" withExtension:@"mp4" subdirectory:@"open-empire-mobile"];
     if (!url) return;
@@ -47,7 +47,7 @@
     self.introLayer.videoGravity=AVLayerVideoGravityResizeAspect;
     self.introLayer.frame=v.bounds;
     [v.layer addSublayer:self.introLayer];
-    if ([NSUserDefaults.standardUserDefaults boolForKey:@"pe_intro_seen"]) {
+    {   /* Skip is offered from the first frame (Day-1 retention; the film is 45 s). */
         /* Gold small-caps label with an SF Symbol chevron: a text arrow (U+25B6) renders as a colour
            emoji on iOS. */
         UIColor *gold=[UIColor colorWithRed:0.89 green:0.76 blue:0.48 alpha:1];
@@ -92,7 +92,7 @@
     [NSNotificationCenter.defaultCenter removeObserver:self name:AVPlayerItemDidPlayToEndTimeNotification object:nil];
     [self.introPlayer pause];
     UIApplication.sharedApplication.idleTimerDisabled=YES;
-    [self.webGame introFinished];
+    [self.webGame introFinished:!watched seconds:CMTimeGetSeconds(self.introPlayer.currentTime)];
     UIView *v=self.introView;
     self.introView=nil;
     [UIView animateWithDuration:0.8 animations:^{ v.alpha=0; } completion:^(BOOL done) {

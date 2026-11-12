@@ -7,5 +7,5 @@
 - (void)stop;
 - (void)setActive:(BOOL)active;
 /* Tell the page the native intro film has finished (it starts the title music). */
-- (void)introFinished;
+- (void)introFinished:(BOOL)skipped seconds:(double)seconds;
 @end

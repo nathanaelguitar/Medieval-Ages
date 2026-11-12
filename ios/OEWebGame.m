@@ -125,8 +125,10 @@
     self.running=NO;
 }
 
-- (void)introFinished {
-    [self.webView evaluateJavaScript:@"dispatchEvent(new Event('oe-intro-done'))" completionHandler:nil];
+- (void)introFinished:(BOOL)skipped seconds:(double)seconds {
+    NSString *js=[NSString stringWithFormat:@"window.OE_INTRO={skip:%d,t:%.1f};dispatchEvent(new Event('oe-intro-done'))",
+                  skipped?1:0, isfinite(seconds)?seconds:0.0];
+    [self.webView evaluateJavaScript:js completionHandler:nil];
 }
 
 - (void)setActive:(BOOL)active {

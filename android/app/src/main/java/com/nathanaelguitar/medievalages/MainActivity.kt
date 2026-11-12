@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
         webView.loadUrl(START_URL)
         if (!introHandled) {
             introHandled = true
-            intro = IntroFilm(prefs.getBoolean(KEY_INTRO_SEEN, false)).also { it.show() }
+            intro = IntroFilm(true)   // Skip from the first frame (Day-1 retention; the film is 45 s).also { it.show() }
         }
     }
 
@@ -229,16 +229,17 @@ class MainActivity : ComponentActivity() {
 
     /* Dispatch now if the page's scripts have run; otherwise the bridge's DOMContentLoaded hook picks
        it up through takeIntroDone(). startTitleMusic ignores a second call, so a double is harmless. */
-    private fun signalIntroDone() {
+    private fun signalIntroDone(skipped: Boolean = false, seconds: Double = 0.0) {
         introDonePending = true
         webView.evaluateJavascript(
             "(function(){if(document.readyState==='loading'||typeof startTitleMusic!=='function')return false;" +
+                "window.OE_INTRO={skip:${if (skipped) 1 else 0},t:${"%.1f".format(java.util.Locale.US, seconds)}};" +
                 "dispatchEvent(new Event('oe-intro-done'));return true})()"
         ) { r -> if (r == "true") introDonePending = false }
     }
 
     private fun onGameBack() {
-        intro?.let { if (it.canSkip) it.finish(false); return }   // first viewing: the film is required, as on iOS
+        intro?.let { if (it.canSkip) it.finish(false); return }   // skip is always offered, as on iOS
         webView.evaluateJavascript(BACK_JS) { r ->
             Log.i(TAG, "back -> $r")
             if (r == "\"exit\"") moveTaskToBack(true)
@@ -410,7 +411,7 @@ class MainActivity : ComponentActivity() {
             Log.i(TAG, "intro finished watched=$watched")
             runCatching { player?.pause() }
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)   // iOS: idleTimerDisabled after the film
-            signalIntroDone()
+            signalIntroDone(!watched, (runCatching { player?.currentPosition ?: 0 }.getOrDefault(0)) / 1000.0)
             intro = null
             overlay.animate().alpha(0f).setDuration(800).withEndAction {
                 root.removeView(overlay); release()

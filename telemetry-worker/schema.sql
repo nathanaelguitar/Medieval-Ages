@@ -7,3 +7,11 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS ev_iid ON events(iid);
 CREATE INDEX IF NOT EXISTS ev_e ON events(e, st);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL DEFAULT (unixepoch()),
+  iid TEXT NOT NULL, plat TEXT, ver TEXT, day INTEGER,
+  rating INTEGER, tags TEXT, msg TEXT, src TEXT, lv INTEGER, started INTEGER, tut INTEGER
+);
+CREATE INDEX IF NOT EXISTS fb_at ON feedback(at);
