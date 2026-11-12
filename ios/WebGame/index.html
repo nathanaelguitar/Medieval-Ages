@@ -6308,17 +6308,17 @@ else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_
   skip=document.getElementById('introSkip');
  if(window.OE_NATIVE_INTRO){ov.remove();return}   /* the iOS app plays it with AVPlayer */
  if(window.PE_SKIP_INTRO){ov.remove();return}      /* a reload into the campaign: the film was just seen */
- let seen=false;try{seen=localStorage.getItem('pe_intro_seen')==='1'}catch(e){}
+ let seen=false;try{seen=localStorage.getItem('pe_intro_seen')==='1';localStorage.setItem('pe_intro_seen','1')}catch(e){}
+ if(seen){ov.remove();return}   /* once, ever: marked seen as it starts, skipped or not */
  const L=m=>{try{window.webkit.messageHandlers.oelog.postMessage('intro: '+m)}catch(e){}};
  L('load hidden='+document.hidden+' seen='+seen+' state='+document.visibilityState);
  ['loadedmetadata','canplay','playing','pause','stalled','waiting'].forEach(n=>v.addEventListener(n,()=>L(n+' t='+v.currentTime.toFixed(1))));
  v.addEventListener('error',()=>L('error '+(v.error&&v.error.code)+' '+(v.error&&v.error.message)));
  let done=false;
  const finish=full=>{if(done)return;done=true;setTimeout(startTitleMusic,300);L('finish full='+full+' t='+v.currentTime.toFixed(1));
-  if(full){try{localStorage.setItem('pe_intro_seen','1')}catch(e){}}
   PET.ev('intro',{skip:full?0:1,t:Math.round(v.currentTime)});
   v.pause();ov.classList.add('gone');setTimeout(()=>{ov.remove()},900)};
- skip.hidden=false;   /* offered from the first frame: the film is 45 s */
+ skip.hidden=false;   /* offered from the first frame */
  skip.addEventListener('click',e=>{e.stopPropagation();finish(false)});
  v.addEventListener('ended',()=>finish(true));
  v.addEventListener('error',()=>finish(false));

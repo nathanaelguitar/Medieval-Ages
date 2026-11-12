@@ -135,7 +135,12 @@ class MainActivity : ComponentActivity() {
         webView.loadUrl(START_URL)
         if (!introHandled) {
             introHandled = true
-            intro = IntroFilm(true)   // Skip from the first frame (Day-1 retention; the film is 45 s).also { it.show() }
+            /* The film shows once, ever: marked seen as soon as it starts, skipped or not. Skip is offered
+               from the first frame. */
+            if (!prefs.getBoolean(KEY_INTRO_SEEN, false)) {
+                prefs.edit().putBoolean(KEY_INTRO_SEEN, true).apply()
+                intro = IntroFilm(true).also { it.show() }
+            }
         }
     }
 
@@ -407,7 +412,6 @@ class MainActivity : ComponentActivity() {
             if (done) return
             done = true
             root.removeCallbacks(watchdog)
-            if (watched) prefs.edit().putBoolean(KEY_INTRO_SEEN, true).apply()
             Log.i(TAG, "intro finished watched=$watched")
             runCatching { player?.pause() }
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)   // iOS: idleTimerDisabled after the film

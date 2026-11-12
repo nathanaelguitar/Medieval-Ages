@@ -33,6 +33,9 @@
 - (void)playIntro {
     NSURL *url=[NSBundle.mainBundle URLForResource:@"intro" withExtension:@"mp4" subdirectory:@"open-empire-mobile"];
     if (!url) return;
+    /* Once, ever: marked seen as soon as it starts (skipped or not). */
+    if ([NSUserDefaults.standardUserDefaults boolForKey:@"pe_intro_seen"]) return;
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"pe_intro_seen"];
     [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault
                                        options:AVAudioSessionCategoryOptionMixWithOthers error:nil];
     [AVAudioSession.sharedInstance setActive:YES error:nil];
@@ -88,7 +91,6 @@
 - (void)resumeIntro { if (self.introView && self.introPlayer.rate==0) [self.introPlayer play]; }
 - (void)finishIntro:(BOOL)watched {
     if (!self.introView) return;
-    if (watched) [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"pe_intro_seen"];
     [NSNotificationCenter.defaultCenter removeObserver:self name:AVPlayerItemDidPlayToEndTimeNotification object:nil];
     [self.introPlayer pause];
     UIApplication.sharedApplication.idleTimerDisabled=YES;
