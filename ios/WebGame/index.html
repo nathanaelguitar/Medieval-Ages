@@ -3470,8 +3470,8 @@ addEventListener('keydown',e=>{
  if(PAN_KEYS.has(c)){e.preventDefault();if(!mod)keys.add(c);return}
  const dg=/^(?:Digit|Numpad)([1-9])$/.exec(c);
  if(dg){e.preventDefault();if(e.repeat)return;const n=+dg[1],sel=selection.filter(s=>s.team===0&&!s.dead);
-  if(mod){groups[n]=sel;toast(sel.length?'Group '+n+' · '+sel.length+' set':'Group '+n+' cleared');sfx('sel');return}
-  if(e.shiftKey){groups[n]=[...new Set((groups[n]||[]).filter(s=>!s.dead).concat(sel))];toast('Group '+n+' · '+groups[n].length);sfx('sel');return}
+  if(mod){groups[n]=sel;toast(sel.length?tr('Group {0} · {1} set',n,sel.length):tr('Group {0} cleared',n));sfx('sel');return}
+  if(e.shiftKey){groups[n]=[...new Set((groups[n]||[]).filter(s=>!s.dead).concat(sel))];toast(tr('Group {0} · {1}',n,groups[n].length));sfx('sel');return}
   const g=(groups[n]||[]).filter(s=>!s.dead&&!s.garrisoned);if(!g.length)return;
   selection=g;sheepSel=[];placing=null;garrisonPick=false;refreshPanel(true);sfx('sel');
   const now=performance.now();if(e.altKey||grpT.n===n&&now-grpT.t<450)centreOn(g);grpT.n=n;grpT.t=now;return}
@@ -5830,7 +5830,7 @@ function campDoCapture(t){
  if(!t||t.captured)return;
  t.captured=true;t.hp=Math.max(1,t.hp);t.order={type:'idle'};t.hold=true;t.path=null;t.route=null;t.rout=0;
  t.name=tr('{0} (captured)',tr(t.name||'Commander'));
- campNote((t.team===0?'Your ':'The enemy ')+(t.captureName||'commander')+' is taken!');
+ campNote(tr(t.team===0?'Your {0} is taken!':'The enemy {0} is taken!',tr(t.captureName||'commander')));
  campCheck()}
 function campMorale(){
  if(!CAMP.M.morale)return;
