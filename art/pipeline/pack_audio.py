@@ -7,6 +7,11 @@
     python3 art/pipeline/pack_audio.py voice_fr art/out/voice_fr/game/voice_manifest.json   (Old French unit voices for the François, audio/voice_fr_bank.js)
     python3 art/pipeline/pack_audio.py narr  art/out/narr/game/voice_manifest.json   (tutorial narrator)
     python3 art/pipeline/pack_audio.py camp  art/out/campaign/vo/clips/camp_manifest.json   (campaign narration)
+    python3 art/pipeline/pack_audio.py es_narr art/out/narr_es/narr_manifest.json   (Spanish tutorial narrator, audio/es_narr_bank.js)
+    python3 art/pipeline/pack_audio.py es_camp art/out/narr_es/camp_manifest.json   (Spanish campaign narration, audio/es_camp_<m><s>_bank.js)
+
+The es_* banks hold the Spanish twins of narr / camp under the SAME sound keys (narrator_sNN, camp_1s_brief ...); the game
+fetches es_<name>_bank.js instead of <name>_bank.js when LANG is es (index.html loadBank). Made by art/source/narration/make_vo_game_es.py.
 
 camp writes one bank per mission and side (audio/camp_<m><s>_bank.js, e.g. camp_1s = Stirling Bridge as
 Scotland) so a mission loads only its own clips. Its manifest is {"camp_1s": {"brief": {"files": [..m4a],
@@ -50,13 +55,13 @@ def entries(node):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "voice_sco", "voice_fr", "narr", "camp"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "voice_sco", "voice_fr", "narr", "camp", "es_narr", "es_camp"):
         sys.exit(__doc__)
     bank, man_path = sys.argv[1], os.path.abspath(sys.argv[2])
-    if bank == "camp":
+    if bank in ("camp", "es_camp"):
         base = os.path.dirname(man_path)
         for name, sets in sorted(json.load(open(man_path)).items()):
-            write_bank(name, {f"{name}_{k}": entries(v) for k, v in sets.items()}, base, man_path)
+            write_bank(("es_" if bank == "es_camp" else "") + name, {f"{name}_{k}": entries(v) for k, v in sets.items()}, base, man_path)
         return
     base = os.path.dirname(man_path)
     man = json.load(open(man_path))
