@@ -15,10 +15,11 @@ def check(label,cond,extra=''):
     (notes if cond else fails).append(('ok   ' if cond else 'FAIL ')+label+(' '+str(extra) if extra and not cond else ''))
 def english(label,text):
     # a stoplist of English words that cannot be Spanish; proper names are fine
+    text=re.sub(r'Robert the Bruce','',text)   # a proper name, kept as is
     hits=sorted({m.group(0).lower() for m in EN_WORDS.finditer(text)})
     check('no English words in '+label,not hits,hits)
 errs=[];posts=[]
-INIT="window.PE_TRLOG=new Set();window.__bt=[];const ob=navigator.sendBeacon&&navigator.sendBeacon.bind(navigator);navigator.sendBeacon=(u,b)=>{try{b.text().then(t=>window.__bt.push(t))}catch(e){}return ob?ob(u,b):true}"
+INIT="window.PE_TRLOG=new Set();window.__bt=[];const ob=navigator.sendBeacon&&navigator.sendBeacon.bind(navigator);navigator.sendBeacon=(u,b)=>{try{b.text().then(t=>window.__bt.push(t)).catch(()=>{})}catch(e){}return ob?ob(u,b):true}"
 async def boot(ctx,hash_=''):
     pg=await ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     async def route(r):
