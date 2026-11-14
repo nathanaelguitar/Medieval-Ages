@@ -15,3 +15,9 @@ CREATE TABLE IF NOT EXISTS feedback (
   rating INTEGER, tags TEXT, msg TEXT, src TEXT, lv INTEGER, started INTEGER, tut INTEGER
 );
 CREATE INDEX IF NOT EXISTS fb_at ON feedback(at);
+
+CREATE TABLE IF NOT EXISTS subscribers (
+  email TEXT PRIMARY KEY,
+  at INTEGER NOT NULL DEFAULT (unixepoch()),
+  plat TEXT, lang TEXT
+);

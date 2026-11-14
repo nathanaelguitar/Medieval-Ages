@@ -34,6 +34,7 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .mmCard b{display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:.05em;color:#ecd29a}
 .mmCard i{font:700 10px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#241a08;background:#d9b36a;border-radius:9px;padding:4px 8px}
 .mmCard span{display:block;margin-top:4px;font-size:13px;font-style:italic;color:#d9d1bd;line-height:1.3}
+.mmCard.mmSoon{opacity:.86;border-style:dashed}
 .mmCard.mmRec{border-color:#c9a253;background:linear-gradient(rgba(60,44,14,.82),rgba(18,16,8,.82))}
 .mmCard:active{transform:scale(.98)}
 #mainMenu .howLink{margin-top:4px;align-self:flex-start}
@@ -78,6 +79,12 @@ body.outroOn #hud{visibility:hidden}
 #fbTags button{padding:6px 11px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e6dcc4;font:600 13px inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
 #fbTags button.on{background:#7a5f24;border-color:#e3c27a;color:#fff}
 #fbMsg{box-sizing:border-box;width:100%;min-height:64px;resize:none;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#efe8d6;font:14px/1.3 inherit;font-family:inherit}
+#nfOv{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,10,5,.6)}
+#nfCard{width:min(420px,92vw);max-height:94vh;overflow:auto;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,11,.97);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.6);color:#efe8d6;text-align:center;font-family:inherit}
+#nfCard p{margin:4px 0 8px;font-size:13px;color:#d9d1bd;line-height:1.35}
+#nfMail{box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#efe8d6;font:16px inherit;font-family:inherit}
+#nfConsent{display:flex;gap:8px;align-items:center;margin:8px 0 2px;font-size:13px;text-align:left;color:#d9d1bd}
+#nfErr{color:#e9a08a!important}
 #fbRow{display:flex;gap:8px;margin-top:8px}#fbRow .pmBtn{margin:0;flex:1}
 @media (max-height:520px){#fbCard{padding:8px 12px}#fbCard p{margin:2px 0 4px;font-size:12px}#fbStars button{font-size:24px}#fbMsg{min-height:40px}#fbTags button{padding:4px 9px;font-size:12px}}
 /* Phones in landscape have ~390px of height: tighten the card so every row fits. */
@@ -628,7 +635,10 @@ const PET=(()=>{
  function post(path,o){if(!PET_URL)return false;
   const body=JSON.stringify(Object.assign({iid,plat,day,v:window.OE_VERSION||''},o));
   try{fetch(PET_URL+path,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(_){return false}return true}
- return{ev,flush,post,enabled,has:!!PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
+ /* Optional email signup: its own request, readable answer, never tied to the install id. */
+ function notify(email,on){if(!PET_URL)return Promise.reject(0);
+  return fetch(PET_URL+'/notify',{method:'POST',body:JSON.stringify({email,on:on?1:0,plat,lang:(navigator.language||'').slice(0,5)})}).then(r=>{if(!r.ok)throw 0})}
+ return{ev,flush,post,notify,enabled,has:!!PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
 </script>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="vig"></div>
@@ -667,6 +677,18 @@ const PET=(()=>{
   </div>
   <p id="fbThanks" hidden>Thank you. Every note is read.</p>
  </div></div>
+<div id="nfOv"><div id="nfCard">
+  <div class="pmTitle">Spain, new civilizations, multiplayer</div>
+  <div id="nfAsk">
+   <p>All three are on the way. Leave an email and we will write once when each one is ready. Nothing else, no sharing, and you can remove it here at any time.</p>
+   <input id="nfMail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@example.com">
+   <label id="nfConsent"><input type="checkbox" id="nfOk"><span>Yes, email me about major updates.</span></label>
+   <p id="nfErr" hidden></p>
+   <div id="fbRow"><button class="pmBtn" id="nfCancel">Not now</button><button class="pmBtn" id="nfSend">Notify me</button></div>
+   <button class="howLink" id="nfRemove">Remove my email</button>
+  </div>
+  <p id="nfThanks" hidden>Done. We will be in touch.</p>
+ </div></div>
 <div id="pauseOv"><div id="pauseCard">
   <div class="pmTitle">Paused</div>
   <div id="pmLevel"></div>
@@ -703,6 +725,7 @@ const PET=(()=>{
    <button class="mmCard mmRec" id="mmCamp"><b>Campaign</b><span>Jump into historical battles and command your army.</span></button>
    <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
+   <button class="mmCard mmSoon" id="mmSoon" hidden><b>Coming soon</b><span>Spain and more civilizations, plus online multiplayer. Tap to be told first.</span></button>
    <button class="howLink" id="fbBtn" hidden>Feedback</button>
   </div>
   </div>
@@ -6816,6 +6839,19 @@ function fbAuto(){if(!PET.has||!window.fbOpen)return;let n=0;try{if(localStorage
  $('pmFb').addEventListener('click',()=>{if(!paused)setPaused(true);window.fbOpen('pause')});
  $('fbBtn').addEventListener('click',()=>window.fbOpen('title'));
  $('fbEnd').addEventListener('click',()=>window.fbOpen('end'))}
+/* Optional email list for big launches: consent box required, stored apart from the anonymous stats. */
+{const ov=$('nfOv'),mail=$('nfMail'),ok=$('nfOk'),err=$('nfErr');let was=false;
+ const close=()=>{ov.style.display='none'},say=t=>{err.textContent=t;err.hidden=!t};
+ const ask=()=>{say('');$('nfAsk').hidden=false;$('nfThanks').hidden=true;ov.style.display='flex';PET.ev('fb_open',{s:'notify'})};
+ try{if(PET.has)$('mmSoon').hidden=false}catch(_){}
+ $('mmSoon').addEventListener('click',ask);$('nfCancel').addEventListener('click',close);
+ const done=t=>{$('nfAsk').hidden=true;$('nfThanks').textContent=t;$('nfThanks').hidden=false;setTimeout(close,1800)};
+ const valid=()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim());
+ $('nfSend').addEventListener('click',()=>{if(!valid()){say('Please enter a valid email.');return}
+  if(!ok.checked){say('Tick the box to confirm.');return}
+  PET.notify(mail.value.trim().toLowerCase(),1).then(()=>{try{localStorage.setItem('pe_notify','1')}catch(_){}done('Done. We will be in touch.')}).catch(()=>say('Could not send. Check your connection and try again.'))});
+ $('nfRemove').addEventListener('click',()=>{if(!valid()){say('Type the email to remove, then press this again.');return}
+  PET.notify(mail.value.trim().toLowerCase(),0).then(()=>{try{localStorage.removeItem('pe_notify')}catch(_){}done('Removed.')}).catch(()=>say('Could not send. Try again.'))})}
 $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
  if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Restart match & replay?';return}
  try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_tut_full','1');localStorage.setItem('pe_tut_go','1');localStorage.setItem('pe_level_next',level)}catch(_){}location.hash='menu';location.reload()});

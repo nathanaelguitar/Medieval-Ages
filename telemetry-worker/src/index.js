@@ -32,6 +32,12 @@ export function toFeedback(b) {
   return [iid, str(b.plat, 8), str(b.v, 16), num(b.day), rating, tags, msg, str(b.src, 8), num(b.lv), b.started ? 1 : 0, b.tut ? 1 : 0];
 }
 const FB_SQL = 'INSERT INTO feedback (iid,plat,ver,day,rating,tags,msg,src,lv,started,tut) VALUES (?,?,?,?,?,?,?,?,?,?,?)';
+// Optional email list: explicit consent, stored apart from the anonymous events, no install id, no IP.
+export function toNotify(b) {
+  const email = str(b.email, 120).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return null;
+  return { email, on: b.on ? 1 : 0, plat: str(b.plat, 8), lang: str(b.lang, 5) };
+}
 const SQL = 'INSERT INTO events (iid,sid,plat,ver,day,e,ms,st,x,lv,gt,dwell,w,h,dpr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
 
 export default {
@@ -43,6 +49,13 @@ export default {
     if (text.length > MAX_BODY) return new Response('too large', { status: 413, headers: cors });
     let body;
     try { body = JSON.parse(text); } catch { return new Response('bad', { status: 400, headers: cors }); }
+    if (new URL(req.url).pathname === '/notify') {
+      const r = toNotify(body);
+      if (!r) return new Response('bad', { status: 400, headers: cors });
+      if (r.on) await env.DB.prepare('INSERT OR IGNORE INTO subscribers (email,plat,lang) VALUES (?,?,?)').bind(r.email, r.plat, r.lang).run();
+      else await env.DB.prepare('DELETE FROM subscribers WHERE email = ?').bind(r.email).run();
+      return new Response(null, { status: 204, headers: cors });
+    }
     if (new URL(req.url).pathname === '/feedback') {
       const r = toFeedback(body);
       if (r) {

@@ -1,4 +1,4 @@
-import w, { toRows, toFeedback } from './src/index.js';
+import w, { toRows, toFeedback, toNotify } from './src/index.js';
 import assert from 'node:assert/strict';
 const good = { iid: 'a1b2c3d4e5f60718', sid: 'xyz', plat: 'ios', day: 1, w: 844, h: 390, dpr: 3,
   ev: [{ e: 'tut', t: 5000, p: { i: 3, d: 14 } }, { e: 'bg', t: 9000, p: { st: 'tut3', lv: 1, t: 61 } }, { e: 'evil', t: 1, p: {} }] };
@@ -19,3 +19,7 @@ assert.equal(rf.status, 204); assert.equal(stmts.length, 1); assert.match(stmts[
 const full = { prepare: () => ({ bind: () => ({ first: async () => ({ n: 5 }), run: async () => assert.fail('over limit') }) }) };
 assert.equal((await w.fetch(new Request('https://x/feedback', { method: 'POST', body: JSON.stringify({ iid: 'a1b2c3d4e5f60718', rating: 3 }) }), { DB: full })).status, 204);
 console.log('worker ok');
+{ const n = toNotify({ email: ' A@B.com ', on: 1, plat: 'web', lang: 'es-MX' });
+  assert.deepEqual(n, { email: 'a@b.com', on: 1, plat: 'web', lang: 'es-MX' });
+  assert.equal(toNotify({ email: 'nope' }), null); assert.equal(toNotify({}), null); }
+console.log('notify ok');
