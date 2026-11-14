@@ -1,7 +1,7 @@
-# Spanish option checks (Playwright, WebKit by default).  Usage: es_test.py <WebGame dir with _t.html> [engine]
+# Spanish option checks (Playwright, WebKit by default). Narration audio itself: es_narration_test.py.  Usage: es_test.py <WebGame dir with _t.html> [engine]
 # 1. es-MX first run: html lang, no English words on menu / setup / pause / hints / briefing / HUD / tutorial, no page errors, telemetry lang
 # 2. language switch persists (main menu and pause menu), first-run default per navigator.language
-# 3. no English speech banks fetched in Spanish (ES-AUDIO), still fetched in English
+# 3. no English speech banks fetched in Spanish (ES-AUDIO: unit voices stay silent; narration has Spanish twins, see es_narration_test.py), still fetched in English
 # 4. 844x390 and 390x844: nothing overflows horizontally, buttons stay on screen
 import asyncio, sys, re, subprocess, json, os
 from playwright.async_api import async_playwright
@@ -46,7 +46,7 @@ async def main():
             if i==0: await pg.screenshot(path=SH+'es_hint1.png')
             await pg.click('#hintNext'); await pg.wait_for_timeout(300)
         # no English speech banks in Spanish
-        sp=await pg.evaluate("Object.keys(BANK).filter(k=>/^(vill_|soldier_|narrator_|camp_)/.test(k))")
+        sp=await pg.evaluate("Object.keys(BANK).filter(k=>/^(vill_|soldier_)/.test(k))")
         check('ES-AUDIO: no English speech clips loaded in Spanish',not sp,sp[:5])
         await pg.click('#ppause'); await pg.wait_for_timeout(400); t=await txt(pg,'#pauseOv'); english('pause menu',t)
         check('pause menu has the language button',await pg.is_visible('#pmLang'))
@@ -96,7 +96,7 @@ async def main():
         for h in ['1sco','1eng','2sco','2eng','3sco','3eng','hyw1eng','hyw1fra','hyw2eng','hyw2fra','hyw3eng','hyw3fra','hyw4eng','hyw4fra']:
             pg=await boot(ctx3,'#camp='+h); await pg.wait_for_function("typeof BF!=='undefined'&&BF.open",timeout=60000); await pg.wait_for_timeout(600)
             t=await txt(pg,'#briefOv'); english('briefing '+h,t)
-            check('briefing '+h+': narrator button hidden in Spanish',not await pg.is_visible('#bfVoice'))
+            check('briefing '+h+(': Spanish narrator button hidden (no narration)' if h.startswith('hyw') else': Spanish narrator button shown'),(not await pg.is_visible('#bfVoice')) if h.startswith('hyw') else await pg.is_visible('#bfVoice'))
             if h in('1sco','hyw2fra','hyw4fra'): await pg.screenshot(path=SH+'es_brief_%s.png'%h)
             await pg.evaluate("campStart()"); await started(pg); await pg.wait_for_timeout(2500)
             english('objectives '+h,await txt(pg,'#objBox'))
@@ -106,7 +106,7 @@ async def main():
         pg=await boot(ctx3,'#menu'); await pg.wait_for_timeout(2500); await pg.click('#mmLearn'); await started(pg); await pg.wait_for_timeout(1500)
         for i in range(6):
             english('tutorial lesson %d'%(i+1),await txt(pg,'#tutN')+' '+await txt(pg,'#tutS')+' '+await txt(pg,'#tutNext'))
-            if i==0: check('tutorial narration toggle hidden in Spanish',not await pg.is_visible('#tutVoice'))
+            if i==0: check('tutorial narration toggle shown in Spanish (Spanish narration)',await pg.is_visible('#tutVoice'))
             await pg.click('#tutNext'); await pg.wait_for_timeout(500)
         await pg.close()
         # ---- feedback tags: shown in Spanish, but the English tag is what is sent ----

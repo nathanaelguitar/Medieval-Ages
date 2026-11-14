@@ -599,7 +599,7 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <script>
 /* Language (en | es). The English source string is the key: tr('Some text') returns the Spanish from the ES table (lang_es.js) or, when there is
    none, the English itself, so a missing entry can never blank a label. tr('Need {0} gold',n) fills {0},{1}. LANG is fixed for the page's life:
-   the setting saves pe_lang and reloads into the main menu, so nothing is ever half-translated. Narration audio is English only (see ES-AUDIO). */
+   the setting saves pe_lang and reloads into the main menu, so nothing is ever half-translated. The narrator (tutorial, campaign briefings and outcomes) has Spanish clips; unit voices stay English (see ES-AUDIO). */
 const LANG=(()=>{let l=null;try{l=localStorage.getItem('pe_lang')}catch(_){}
  if(l!=='es'&&l!=='en')l=/^es\b/i.test(navigator.language||'')?'es':'en';return l})();
 const ES=window.ES||{};
@@ -1331,14 +1331,16 @@ function setMuted(on,post=true){
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
- /* ES-AUDIO: the base voice, Early Scots, narrator and campaign banks are English speech. Not fetched in Spanish (voice_fr, Old French, still is); phase 2 loads generated Spanish banks here. */
- if(LANG==='es'&&/^(voice$|voice_sco|narr|camp_)/.test(name))return;
+ /* ES-AUDIO: the base voice and Early Scots unit banks are English speech and are not fetched in Spanish (voice_fr, Old French, still is).
+    The narrator and campaign narration banks have Spanish twins, audio/es_<name>_bank.js (same sound keys), fetched instead of the English ones. */
+ if(LANG==='es'&&/^(voice$|voice_sco)/.test(name))return;
+ const file=LANG==='es'&&/^(narr|camp_)/.test(name)?'es_'+name:name;
  if(!sfxG){sfxG=AC.createGain();sfxG.gain.value=0.85*volSfx/70;sfxG.connect(audioGateG||AC.destination)}
- const sc=document.createElement('script');sc.src='audio/'+name+'_bank.js';
- sc.onload=()=>{const b=(window.PE_AUDIO||{})[name];if(!b)return;
+ const sc=document.createElement('script');sc.src='audio/'+file+'_bank.js';
+ sc.onload=()=>{const b=(window.PE_AUDIO||{})[file];if(!b)return;
   for(const[k,v]of Object.entries(b)){const e={vol:v.vol||1,bufs:[],rr:0};BANK[k]=e;
    v.clips.forEach(c=>{try{const pr=AC.decodeAudioData(b64ToBuf(c),buf=>e.bufs.push(buf),()=>{});if(pr&&pr.catch)pr.catch(()=>{})}catch(_){}})}
-  delete window.PE_AUDIO[name]};
+  delete window.PE_AUDIO[file]};
  sc.onerror=()=>{};document.head.appendChild(sc)}
 function playS(k,vol=1,semis=1.8){
  const e=BANK[k];if(!AC||!sfxG||!e||!e.bufs.length)return false;
@@ -1358,7 +1360,7 @@ let voiceT=0;
 function voice(set,u){
  if(!u||u.team!==0)return;const now=performance.now();if(now<voiceT)return;
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
- /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (phase 2 plays Spanish clips here).
+ /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */
  if(LANG==='es'){if(cv==='fr'&&playS(v+'_fr_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
@@ -6317,7 +6319,7 @@ $('outroGo').addEventListener('click',()=>{const ov=$('outroOv');ov.classList.re
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
 let campSrc=null;
 function campHush(){if(campSrc){try{campSrc.stop()}catch(_){}campSrc=null}}
-function campSay(key){if(LANG==='es')return false;   /* ES-AUDIO: briefing / victory / defeat narration is English speech; phase 2 plays a Spanish clip for this key */
+function campSay(key){
  const e=BANK[key];if(!campVoice||!AC||!sfxG||!e||!e.bufs.length)return false;
  campHush();const src=AC.createBufferSource(),g=AC.createGain();src.buffer=e.bufs[0];g.gain.value=e.vol;src.connect(g);g.connect(sfxG);src.start();
  campSrc=src;src.onended=()=>{if(campSrc===src)campSrc=null};voiceT=performance.now()+e.bufs[0].duration*1000;return true}
@@ -6340,7 +6342,7 @@ function campBrief(){
  $('bfOptWrap').style.display=(S.opt&&S.opt.length)?'':'none';
  bfDiffShow();
  $('briefOv').style.display='flex';BF.open=true;BF.said=false;bfVoiceBtn();
- if(!CAMP.voice||LANG==='es'){$('bfVoice').style.display='none';$('bfHint').textContent='';return}   /* ES-AUDIO: no English narrator in Spanish; the text is the briefing */
+ if(!CAMP.voice){$('bfVoice').style.display='none';$('bfHint').textContent='';return}
  $('bfVoice').style.display='';initAudio();loadBank('camp_'+CAMP.m+CAMP.side[0]);
  const t0=performance.now();
  const tryPlay=()=>{if(!BF.open||BF.said)return;
@@ -6669,7 +6671,6 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    per step from audio/narr_bank.js (make_voices.py, narrator voice), keyed narrator_sNN by index. */
 const TUT_KEY='pe_tutorial_done';
 let tutVoice=true;try{tutVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
-if(LANG==='es')tutVoice=false;   /* ES-AUDIO: no narration to wait for or toggle until Spanish clips exist */
 function tutDue(){try{return localStorage.getItem(TUT_KEY)!=='1'}catch(_){return false}}
 const myVills=()=>units.filter(u=>u.team===0&&u.type==='vill'&&!u.dead&&!u.garrisoned);
 const selV=()=>selUnits(0).filter(u=>u.type==='vill');
@@ -6834,14 +6835,13 @@ requestAnimationFrame(tutTick);
 let narrSrc=null,narrEndT=0;   /* narrEndT: wall-clock end of the line, so a suspended context can never hold a step */
 function narrStop(){narrEndT=0;if(narrSrc){try{narrSrc.stop()}catch(_){}narrSrc=null}}
 function narrPlay(i){
- if(LANG==='es')return false;   /* ES-AUDIO: tutorial narration is English speech; phase 2 plays a Spanish clip for TUT[i].v */
  const e=TUT[i]&&BANK['narrator_'+TUT[i].v];
  if(!tutVoice||!AC||!sfxG||!e||!e.bufs.length)return false;
  narrStop();const src=AC.createBufferSource(),g=AC.createGain();src.buffer=e.bufs[0];g.gain.value=e.vol;
  src.connect(g);g.connect(sfxG);src.start();narrSrc=src;src.onended=()=>{if(narrSrc===src)narrSrc=null};
  voiceT=narrEndT=performance.now()+e.bufs[0].duration*1000;return true}
 const ICO_SPK='<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path fill="#e3c27a" d="M4 9h4l5-4v14l-5-4H4z"/>';
-function tutVoiceBtn(){if(LANG==='es'){$('tutVoice').style.display='none';return}   /* ES-AUDIO */
+function tutVoiceBtn(){
  $('tutVoice').innerHTML=ICO_SPK+(tutVoice
  ?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#e3c27a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
  :'<path d="m16 9 5 6m0-6-5 6" stroke="#e3c27a" stroke-width="1.8" stroke-linecap="round"/></svg>')}
