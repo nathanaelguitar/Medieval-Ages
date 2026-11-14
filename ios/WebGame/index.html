@@ -39,6 +39,9 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 #mainMenu .howLink{margin-top:4px;align-self:flex-start}
 #skSetup #campBtn,#skSetup #tutBtn{display:none}
 @media (max-height:420px){#mainMenu{gap:6px;margin-top:8px}.mmCard{padding:7px 14px 8px}.mmCard b{font-size:16px}.mmCard span{font-size:12px;margin-top:2px}}
+/* Direct boot: the field stays covered until the soldiers' sprites have decoded. */
+#bootVeil{position:fixed;inset:0;z-index:29;background:#0b0f08;transition:opacity .6s}#bootVeil.gone{opacity:0;pointer-events:none}
+.directBoot #bootVeil{display:block}
 /* First battle: one line of setup over the live map. */
 #firstLine{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:min(520px,calc(100vw - 2*max(56px,env(safe-area-inset-left))));
  padding:10px 22px 11px;border-radius:12px;background:rgba(10,12,7,.78);border:1px solid rgba(227,194,122,.4);color:#efe8d6;text-align:center;font-family:Palatino,'Palatino Linotype',Georgia,serif;opacity:0;transition:opacity 1s;pointer-events:none}
@@ -559,7 +562,7 @@ if(!location.hash&&!/[?&]title\b/.test(location.search)){try{const L=localStorag
  let d={camp:'scot',s:'sco',m:Math.max(1,parseInt(L.getItem('pe_camp_sco'),10)||1)};
  const mt=/^(scot|hyw):(sco|eng|fra):([1-9])$/.exec(L.getItem('pe_last_camp')||'');
  if(mt&&((mt[1]==='scot'&&mt[2]!=='fra')||(mt[1]==='hyw'&&mt[2]!=='sco')))d={camp:mt[1],s:mt[2],m:+mt[3]};
- d.first=first;d.direct=true;window.PE_DIRECT=d;document.documentElement.classList.add('campBoot')}catch(_){}}
+ d.first=first;d.direct=true;window.PE_DIRECT=d;document.documentElement.classList.add('campBoot','directBoot')}catch(_){}}
 /* Anonymous usage telemetry (PET). Live: PET_URL points at the stats Worker (empty makes it inert and hides the
    toggle). Events carry a random install id (never a device id), no personal data, no IP
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
@@ -607,6 +610,7 @@ const PET=(()=>{
 <div id="tut" hidden><div id="tutRing"></div>
  <div id="tutCap"><div id="tutTxt" aria-live="polite"><small id="tutN"></small><span id="tutS"></span></div><button class="tutBtn" id="tutNext">Next</button></div>
  <div id="tutBar"><button class="tutBtn" id="tutVoice" aria-label="Narration on or off"></button><button class="tutBtn" id="tutSkip">Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+<div id="bootVeil" hidden></div>
 <div id="firstLine" hidden></div>
 <div id="outroOv"><div id="outroCol"><div id="outroKick"></div><div id="outroTitle"></div><div id="outroLbl"></div><div id="outroText"></div><button class="bigbtn" id="outroGo">Continue</button></div></div>
 <div id="fbOv"><div id="fbCard">
@@ -3595,7 +3599,7 @@ const PRELOADED=new Set();
  const step=()=>{for(let n=0;n<6&&jobs.length;n++){const j=jobs.shift();dirFrame(j[0],j[1],j[2],j[3],0)}if(jobs.length)setTimeout(step,40)};
  setTimeout(step,300)})();
 function dirSprite(u){
- const set=dirSet(rideSet(u));if(!set){u._dir=false;return null}
+ const set=dirSet(rideSet(u));if(!set){u._dir=false;u._dirWait=false;return null}
  {const pk=set+u.team;if(!PRELOADED.has(pk)){PRELOADED.add(pk);for(const c of ['idle','walk'])for(let k=0;k<8;k++)dirFrame(set,u.team,c,k,0)}}
  trackHeading(u);
  const d=dirIndex(u.hd),def=DEFS[u.type],tc=TEAM_COL[u.team]||'blue';
@@ -3631,6 +3635,13 @@ function dirSprite(u){
  /* A facing's frames load on first use; until they arrive keep the last frame shown instead of
     dropping to the vector stand-in for a frame (units seemed to change skin as they turned). */
  if(f)u._lastF=f;else if(u._lastF)f=u._lastF;
+ /* Nothing decoded yet for this facing (first seconds after opening the game): borrow the nearest facing
+    that has arrived, and failing that draw nothing for a moment. The vector stand-in used to flash here, so
+    every battle opened on cartoon soldiers that then turned into the real sprites. After 8 s of waiting
+    (a sprite file that will never load) the stand-in is allowed again so the unit is never lost. */
+ if(!f)for(const k of [1,7,2,6,3,5,4]){const t=teamAnim(set,u.team,'idle',(d+k)%8);if(t&&t.a){f=dirFrame(set,u.team,'idle',(d+k)%8,0);if(f)break}}
+ if(f)u._dirT0=0;else if(!u._dirT0)u._dirT0=performance.now();
+ u._dirWait=!f&&performance.now()-u._dirT0<8000;
  u._dir=!!f;return f}
 /* Directional sprites are baked at a fixed 2x scale; 144px idle cells draw 35.75px tall
    (1.25x the original 28.6, so units read clearly next to the buildings). */
@@ -4255,7 +4266,7 @@ function drawUnit(u){
  if(isEngine(u)){const de=dirSprite(u);   /* a baked engine with its crew; its bar sits above the roof / the posts */
   if(de){drawDirFrame(de,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
    if(showHP(u))drawBar(sx,sy-HP_ENGINE,22,u.hp/u.maxhp);return}
-  drawEngine(u,sx,sy);return}
+  if(!u._dirWait)drawEngine(u,sx,sy);return}
  if(u.dism&&!u.garrisoned)drawPony(u,sx,sy);
  const ds=dirSprite(u);
  if(ds){
@@ -4267,6 +4278,7 @@ function drawUnit(u){
    ctx.beginPath();ctx.arc(sx,sy-9,6,0,7);ctx.fill();ctx.globalAlpha=1}
   if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:u.type==='hob'||onPony(u)?HP_HOB:33)*(u.big||1),u.type==='knight'||u.type==='hob'||onPony(u)?20:16,u.hp/u.maxhp);
   return}
+ if(u._dirWait)return;   /* sprites still decoding: no vector stand-in (see dirSprite) */
  ctx.save();ctx.translate(sx,sy-bob);ctx.scale(u.face*1.12,1.12);
  ctx.lineJoin='round';ctx.lineCap='round';
  const sw=u.moving?Math.sin(u.anim*2.6)*2.2:0;
@@ -6389,7 +6401,12 @@ function firstBattle(){const M=CAMP.M,S=M[CAMP.side],el=$('firstLine');
  el.innerHTML='<b>'+M.name+'</b><i>'+M.date+'</i><span>'+S.goal+'</span>';el.hidden=false;
  requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>el.classList.remove('on'),7000);setTimeout(()=>{el.hidden=true},8200);
  const wake=()=>{try{initAudio();if(AC&&AC.resume)AC.resume()}catch(_){}};addEventListener('pointerdown',wake,{once:true,capture:true});
- if(CAMP_BOOT.first)PET.ev('first',{m:CAMP.m});BF.open=true;campBegin()}
+ if(CAMP_BOOT.first)PET.ev('first',{m:CAMP.m});
+ const veil=$('bootVeil'),t0=performance.now();veil.hidden=false;
+ const go=()=>{const wait=units.some(u=>!u.dead&&u._dirWait),seen=units.some(u=>u._dir);
+  if((wait||!seen)&&performance.now()-t0<6000){setTimeout(go,120);return}
+  veil.classList.add('gone');setTimeout(()=>{veil.style.display='none'},700);BF.open=true;campBegin()};
+ setTimeout(go,250)}
 if(CAMP){if(CAMP_BOOT.direct)firstBattle();else campBrief()}
 else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
