@@ -594,6 +594,34 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
+<script src="lang_es.js"></script>
+<script>
+/* Language (en | es). The English source string is the key: tr('Some text') returns the Spanish from the ES table (lang_es.js) or, when there is
+   none, the English itself, so a missing entry can never blank a label. tr('Need {0} gold',n) fills {0},{1}. LANG is fixed for the page's life:
+   the setting saves pe_lang and reloads into the main menu, so nothing is ever half-translated. Narration audio is English only (see ES-AUDIO). */
+const LANG=(()=>{let l=null;try{l=localStorage.getItem('pe_lang')}catch(_){}
+ if(l!=='es'&&l!=='en')l=/^es\b/i.test(navigator.language||'')?'es':'en';return l})();
+const ES=window.ES||{};
+function tr(s,...a){if(LANG==='es'&&!ES[s]&&window.PE_TRLOG&&s)PE_TRLOG.add(s);let r=(LANG==='es'&&ES[s])||s;if(a.length)r=r.replace(/\{(\d)\}/g,(m,i)=>a[i]!==undefined?a[i]:m);return r}
+document.documentElement.lang=LANG;
+/* Static HTML: every text node and aria-label / placeholder / title / alt is looked up once at load by its trimmed English text. */
+/* trx(context,text): the same English word can need two Spanish words (Wood the resource, Wood the Wood Yard's short label): ES['btn::Wood'] wins over ES['Wood'] */
+function trx(c,s){return(LANG==='es'&&(ES[c+'::'+s]||ES[s]))||s}
+function applyLang(){if(LANG!=='es')return;
+ const W=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1&&/^(SCRIPT|STYLE|CANVAS)$/.test(n.tagName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+ let n;while(n=W.nextNode()){
+  if(n.nodeType===3){const t=n.nodeValue.trim();if(t&&ES[t])n.nodeValue=n.nodeValue.replace(t,()=>ES[t])}
+  else for(const a of['aria-label','placeholder','title','alt']){const v=n.getAttribute(a);if(v&&ES[v.trim()])n.setAttribute(a,ES[v.trim()])}}
+ document.title=tr(document.title)}
+/* trn: objective / status lines with live numbers ("Destroy the English vanguard (3/6)"): an exact entry wins, else the numbers and clock times are
+   cut out as {0},{1}... and the line is looked up as "Destroy the English vanguard ({0}/{1})". */
+function trn(s){if(LANG!=='es'||!s)return s;if(ES[s])return ES[s];const a=[];
+ const k=s.replace(/\d+(?::\d\d)?/g,m=>{a.push(m);return'{'+(a.length-1)+'}'});
+ if(ES[k])return ES[k].replace(/\{(\d+)\}/g,(m,i)=>a[i]!==undefined?a[i]:m);
+ if(window.PE_TRLOG)PE_TRLOG.add(k);return s}
+const langLbl=()=>LANG==='es'?'Idioma: Español':'Language: English';
+function setLang(l){try{localStorage.setItem('pe_lang',l)}catch(_){}try{PET.flush()}catch(_){}location.hash='menu';location.reload()}
+</script>
 <script>
 /* A campaign mission starts from a reload carrying #camp=<mission><side>: hide the title before first paint. */
 if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoot');
@@ -625,7 +653,7 @@ const PET=(()=>{
   day=Math.floor((Date.now()-f)/864e5)}
  const plat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.oelog?'ios':/Android/i.test(navigator.userAgent)?'android':'web';
  function flush(){clearTimeout(tmr);tmr=0;if(!q.length||!enabled())return;
-  const body=JSON.stringify({iid,sid,plat,day,v:window.OE_VERSION||'',w:innerWidth,h:innerHeight,dpr:+(devicePixelRatio||1).toFixed(1),ev:q});q=[];
+  const body=JSON.stringify({iid,sid,plat,day,v:window.OE_VERSION||'',w:innerWidth,h:innerHeight,dpr:+(devicePixelRatio||1).toFixed(1),lang:LANG,ev:q});q=[];
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(PET_URL,new Blob([body],{type:'text/plain'}))))
    fetch(PET_URL,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(_){}}
  function ev(e,p){if(!enabled())return;q.push({e,t:Date.now()-t0,p:p||{}});if(q.length>=12)flush();else if(!tmr)tmr=setTimeout(flush,20000)}
@@ -702,6 +730,7 @@ const PET=(()=>{
    <button class="pmBtn" id="pmFull" hidden>Full screen</button>
    <button class="pmBtn" id="pmFb" hidden>Send feedback</button>
    <button class="pmBtn" id="pmTel" hidden>Share anonymous stats: On</button>
+   <button class="pmBtn" id="pmLang"></button>
    <div class="pmRow">
     <a class="pmBtn pmLink" id="pmPrivacy" href="https://medieval-ages.pages.dev/privacy" target="_blank" rel="noopener">Privacy Policy</a>
     <a class="pmBtn pmLink" id="pmSupport" href="https://medieval-ages.pages.dev/support" target="_blank" rel="noopener">Support</a>
@@ -727,6 +756,7 @@ const PET=(()=>{
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
    <button class="mmCard mmSoon" id="mmSoon" hidden><b>Coming soon</b><span>Spain and more civilizations, plus online multiplayer. Tap to be told first.</span></button>
    <button class="howLink" id="fbBtn" hidden>Feedback</button>
+   <button class="howLink" id="langBtn"></button>
   </div>
   </div>
   <div class="heroSetup" id="skSetup" style="display:none">
@@ -792,6 +822,7 @@ const PET=(()=>{
 <script src="campaign_hyw.js"></script>
 <script>
 "use strict";
+applyLang();   /* static HTML text (the table is lang_es.js) */
 /* ============ constants & helpers ============ */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -942,7 +973,7 @@ const CIV={
  eng:{archerRng:[1,1],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
  sco:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']},
  fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']}};
-const CIV_NAME={sco:'Scotland',eng:'England',fra:'France'};
+const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France')};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range 5.5 -> 6.5 (the age's +1), HP 50 -> 55. Longbow = range
    and rate, crossbow = punch. England overrides all of it. */
@@ -958,6 +989,9 @@ CIV._all={archerName:['Archer','Crossbowman'],archerAtk:[0,3],archerCdr:[0,0.5],
 /* The Stable's mounted shooter (docs/CASTLE_AGE.md "Light cavalry"): England's Mounted Longbowman, everyone else's Mounted Crossbowman. The
    France's knight bonus against archers covers both. */
 CIV.eng.mshoot=['mlong','mlong'];CIV._all.mshoot=['mxbow','mxbow'];
+/* Display names are translated once here, in place (LANG never changes mid-page); the few code paths that compare a name use tr('...') on the English. */
+for(const k in DEFS)DEFS[k].name=tr(DEFS[k].name);
+for(const c in CIV)for(const k of['archerName','swordsName'])if(CIV[c][k])CIV[c][k]=CIV[c][k].map(n=>tr(n));
 for(const r of CIV.fra.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5});
 function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
 /* the man-at-arms line by age (CIV._all swords*); campaign missions keep plain men-at-arms */
@@ -992,7 +1026,7 @@ const SHOOTS={tc:1,tower:1,castle:1};
 const shootR2=b=>DEFS[b.type].range||36;
 const KCT={tree:'w',berry:'f',gold:'g',stone:'s',farm:'f',boar:'f',sheep:'f'};
 const CTI={w:'🪵',f:'🍖',g:'🪙',s:'🪨'};
-const RESNAME={tree:'Wood',berry:'Food',gold:'Gold mine',stone:'Stone mine',boar:'Boar',sheep:'Sheep'};
+const RESNAME={tree:tr('Wood'),berry:tr('Food'),gold:tr('Gold mine'),stone:tr('Stone mine'),boar:tr('Boar'),sheep:tr('Sheep')};
 const ICO={
  w:'<svg viewBox="0 0 14 14"><rect x="1.5" y="5" width="11" height="4.6" rx="2.3" fill="#b07a3e"/><ellipse cx="12" cy="7.3" rx="1.6" ry="2.3" fill="#e6c690"/></svg>',
  f:'<svg viewBox="0 0 14 14"><circle cx="7" cy="8" r="4.4" fill="#d0544a"/><path d="M7 3.6C7 2.4 8 1.6 9.2 1.6" stroke="#6f9c47" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>',
@@ -1042,7 +1076,7 @@ const FORM=[[0,0]];for(let r=1;r<=4;r++){const n=r*6;for(let i=0;i<n;i++){const 
    to the direction of the march: row 0 is the front, so melee take the front and archers the
    rear. Mud breaks a formation up (wider spacing) rather than letting a tight block walk
    through it at full speed. */
-const FORMS=['loose','line','box'],FORM_LABEL={loose:'Loose',line:'Line',box:'Square'};
+const FORMS=['loose','line','box'],FORM_LABEL={loose:tr('Loose'),line:tr('Line'),box:tr('Square')};
 let formMode='loose';
 function formOffsets(n,mode,fx,fy,s){
  if(mode==='loose'||n<2)return null;
@@ -1077,7 +1111,7 @@ const rank=u=>DEFS[u.type]&&DEFS[u.type].ranged?1:0;
    Both are presets over primitives the engine already had: u.leash (how far a unit may stray
    from its post) and u.hold. An explicit attack order still overrides either, because order.auto
    is false for a player-issued attack. */
-const STANCES=['agg','def','stand'],STANCE_LABEL={agg:'Aggressive',def:'Defensive',stand:'Stand Ground'};
+const STANCES=['agg','def','stand'],STANCE_LABEL={agg:tr('Aggressive'),def:tr('Defensive'),stand:tr('Stand Ground')};
 const STANCE_ICON={
  agg:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 3.5 8 12" stroke="#f2f2ee" stroke-width="2.2" stroke-linecap="round"/><path d="M15.4 2.6 17.4 4.6" stroke="#f2f2ee" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 10.4l3.4 3.4" stroke="#c8c8c2" stroke-width="2" stroke-linecap="round"/><path d="M7 13 4.6 15.4" stroke="#c98b4e" stroke-width="2.4" stroke-linecap="round"/></svg>',
  def:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 16.4 4.6v5.1c0 3.6-2.6 6.6-6.4 8.1-3.8-1.5-6.4-4.5-6.4-8.1V4.6z" fill="none" stroke="#e8e2d2" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 6.2v6.4M7.2 9.4h5.6" stroke="#c89b52" stroke-width="1.7" stroke-linecap="round"/></svg>',
@@ -1174,6 +1208,7 @@ const LEVELS=[
  {name:'Iron Tide',        first:175,gap:90, send:6,wave:8, step:2,max:18,archer:.48,milCap:23,econ:1.5,gather:1.35,vills:12,v0:8,res:1.4,raxAt:0,rax:2,rq:3, ageAt:360,knight:.33,ramLoad:4,mang:1},
  {name:'No Mercy',         first:165,gap:70, send:8,wave:10,step:2,max:22,archer:.55,milCap:24,econ:1.8,gather:1.5,vills:14,v0:9,res:1.6,  raxAt:0, rax:2,rq:3, ageAt:300,knight:.36,ramLoad:4,mang:2}];
 /* ms: share of its army the AI keeps as its civ's mounted shooters from the Stable (levels 6-10, after the knight share) */
+LEVELS.forEach(r=>{r.name=tr(r.name)});
 LEVELS.forEach((r,i)=>{if(i>=5)r.ms=[.1,.12,.14,.16,.18][i-5]});
 /* Progress lives in localStorage; every access is wrapped because storage can throw (private mode). */
 let unlocked=1,level=1,LV=LEVELS[0];
@@ -1269,14 +1304,14 @@ addEventListener('pointerdown',()=>{if(!started&&!titleMusic&&!document.getEleme
 function setMusic(on){
  musicOn=on;try{localStorage.setItem('pe_music',on?'on':'off')}catch(_){}
  if(!on)musicFade(1,0);else musicRestUntil=0;
- $('pmMusic').textContent='Music: '+(on?'On':'Off')}
+ $('pmMusic').textContent=tr(on?'Music: On':'Music: Off')}
 function setMuteUI(){
  const on='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="M12.4 6.3c1.8 1.2 1.8 6.2 0 7.4M14.8 3.9c3.4 2.4 3.4 9.8 0 12.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
  const off='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="m13 7 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
  for(const [id,withIcon] of [['muteBtn',true],['pmMute',false]]){
-  const b=$(id);if(!b)continue;b.innerHTML=(withIcon?(muted?off:on):'')+'Sound: '+(muted?'Off':'On');
+  const b=$(id);if(!b)continue;b.innerHTML=(withIcon?(muted?off:on):'')+tr(muted?'Sound: Off':'Sound: On');
   b.setAttribute('aria-pressed',muted?'true':'false');
-  b.setAttribute('aria-label',muted?'Unmute all sound':'Mute all sound')}
+  b.setAttribute('aria-label',tr(muted?'Unmute all sound':'Mute all sound'))}
 }
 function setMuted(on,post=true){
  muted=!!on;window.OE_MUTED=muted;
@@ -1296,6 +1331,8 @@ function setMuted(on,post=true){
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
+ /* ES-AUDIO: the voice, narrator and campaign banks are English speech. Not fetched in Spanish; phase 2 loads generated Spanish banks here. */
+ if(LANG==='es'&&/^(voice|narr|camp_)/.test(name))return;
  if(!sfxG){sfxG=AC.createGain();sfxG.gain.value=0.85*volSfx/70;sfxG.connect(audioGateG||AC.destination)}
  const sc=document.createElement('script');sc.src='audio/'+name+'_bank.js';
  sc.onload=()=>{const b=(window.PE_AUDIO||{})[name];if(!b)return;
@@ -1319,6 +1356,7 @@ function playAt(k,wx,wy,vol=1){
    turn into a crowd. */
 let voiceT=0;
 function voice(set,u){
+ if(LANG==='es')return;   /* ES-AUDIO: unit voice lines are English speech; phase 2 swaps in Spanish clips */
  if(!u||u.team!==0)return;const now=performance.now();if(now<voiceT)return;
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
@@ -1466,11 +1504,11 @@ const canGarrison=u=>u.type==='vill'||u.type==='archer';
 function garrisonVillagers(villagers,tc){
  if(!tc||tc.dead||!tc.done||!tc.gcap)return;
  const room=Math.max(0,tc.gcap-tc.garrison.length);
- if(!room){toast(DEFS[tc.type].name+' garrison is full');sfx('no');return}
+ if(!room){toast(tr('{0} garrison is full',DEFS[tc.type].name));sfx('no');return}
  const put=villagers.filter(u=>u.team===tc.team&&!u.dead&&!u.garrisoned&&canGarrison(u)).slice(0,room);
  put.forEach(u=>enterGarrison(u,tc));
  selection=selection.filter(u=>!put.includes(u));
- toast(put.length+' garrisoned · '+tc.garrison.length+'/'+tc.gcap+' inside, +'+tc.garrison.length+' arrows');sfx('ok')
+ toast(tr('{0} garrisoned · {1}/{2} inside, +{3} arrows',put.length,tc.garrison.length,tc.gcap,tc.garrison.length));sfx('ok')
 }
 /* One unit steps inside a holder: a building, or a ram (a unit with garrison/gcap). Inside, it is skipped by everything
    (targeting, drawing, separation) and rides at the holder's position (updUnit). */
@@ -1483,10 +1521,10 @@ function enterGarrison(u,h){
 function boardRam(list,r){
  if(!r||r.dead||r.type!=='ram')return 0;
  const room=r.gcap-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r&&!list.includes(u)).length;
- if(room<=0){if(r.team===0){toast('The ram is full · '+r.garrison.length+'/'+r.gcap+' inside');sfx('no')}return 0}
+ if(room<=0){if(r.team===0){toast(tr('The ram is full · {0}/{1} inside',r.garrison.length,r.gcap));sfx('no')}return 0}
  const put=list.filter(u=>u.team===r.team&&!u.dead&&!u.garrisoned&&canRam(u)).sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,room);
  put.forEach(u=>{if(dist2(u.x,u.y,r.x,r.y)<2.6)enterGarrison(u,r);else{rememberTask(u);u.oq=null;u.order={type:'board',ram:r};u.path=null;u.nT=0;setPath(u,r.x,r.y)}});
- if(r.team===0&&put.length){toast(put.length+' boarding the ram · '+r.garrison.length+'/'+r.gcap+' inside');sfx('ok')}
+ if(r.team===0&&put.length){toast(tr('{0} boarding the ram · {1}/{2} inside',put.length,r.garrison.length,r.gcap));sfx('ok')}
  return put.length}
 /* Where a released unit steps out: beside a building (freeTileAround), or the nearest open tile around a ram. */
 function spotNear(b){
@@ -1507,8 +1545,8 @@ function releaseGarrison(b){
  return list
 }
 function ungarrison(b){
- if(!b||!b.garrison.length){toast('Nobody is garrisoned');sfx('no');return}
- selection=releaseGarrison(b);toast(selection.length+' unloaded');sfx('ok');refreshPanel(true)
+ if(!b||!b.garrison.length){toast(tr('Nobody is garrisoned'));sfx('no');return}
+ selection=releaseGarrison(b);toast(tr('{0} unloaded',selection.length));sfx('ok');refreshPanel(true)
 }
 function recalcPop(){for(let t=0;t<2;t++){let c=0;buildings.forEach(b=>{if(!b.dead&&b.done&&b.team===t)c+=(DEFS[b.type].pop||0)});popCap[t]=Math.min(c,60)}}
 function rememberTask(u){
@@ -1539,17 +1577,17 @@ function commandVillagers(){
  let cx=0,cy=0;v.forEach(u=>{cx+=u.x;cy+=u.y});cx/=v.length;cy/=v.length;
  let pending=null,bd=1e9;
  for(const b of buildings){if(b.dead||b.done||b.team!==0)continue;const d=dist2(cx,cy,b.cx,b.cy);if(d<bd){bd=d;pending=b}}
- if(pending){v.forEach(u=>assignBuild(u,pending));toast('Villagers are helping finish the '+DEFS[pending.type].name);sfx('ok');return true}
+ if(pending){v.forEach(u=>assignBuild(u,pending));toast(tr('Villagers are helping finish the {0}',DEFS[pending.type].name));sfx('ok');return true}
  const helper=v.find(u=>u.lastTask&&(u.lastTask.type==='build'||u.lastTask.type==='gather'));
  if(helper&&resumeTask(helper)){
   const t=helper.lastTask;
   v.forEach(u=>{if(u!==helper){if(t.type==='build')assignBuild(u,t.b);else setGather(u,t.res)}});
-  toast(t.type==='build'?'Resuming construction':'Resuming the gathering task');sfx('ok');return true}
- toast('Tap a resource or unfinished building first');sfx('no');return true
+  toast(tr(t.type==='build'?'Resuming construction':'Resuming the gathering task'));sfx('ok');return true}
+ toast(tr('Tap a resource or unfinished building first'));sfx('no');return true
 }
 function canAfford(t,c){return res[t].w>=(c.w||0)&&res[t].f>=(c.f||0)&&res[t].g>=(c.g||0)&&res[t].s>=(c.s||0)}
 function pay(t,c){res[t].w-=c.w||0;res[t].f-=c.f||0;res[t].g-=c.g||0;res[t].s-=c.s||0}
-const RESLABEL={w:'wood',f:'food',g:'gold',s:'stone'};
+const RESLABEL={w:tr('wood'),f:tr('food'),g:tr('gold'),s:tr('stone')};
 /* Market, Age of Empires style: gold is the currency. Sell 100 wood, food or stone for gold, or
    buy 100 with gold. Each resource has a going price; the market takes a cut both ways (sell at
    85%, buy at 115%), and every trade moves the price, so dumping one resource gets steadily
@@ -1560,14 +1598,14 @@ function tradeMarket(m,a){
  if(!m||m.dead||!m.done||m.team!==0||m.type!=='market')return;
  const k=a.k;
  if(a.sell){
-  if(res[0][k]<100){toast('Need 100 '+RESLABEL[k]+' to sell');sfx('no');return}
+  if(res[0][k]<100){toast(tr('Need 100 {0} to sell',RESLABEL[k]));sfx('no');return}
   const g=mktSell(k);res[0][k]-=100;res[0].g+=g;MKT[k]=Math.max(25,MKT[k]-5);
-  toast('Sold 100 '+RESLABEL[k]+' · +'+g+' gold')}
+  toast(tr('Sold 100 {0} · +{1} gold',RESLABEL[k],g))}
  else{
   const g=mktBuy(k);
-  if(res[0].g<g){toast('Need '+g+' gold to buy '+RESLABEL[k]);sfx('no');return}
+  if(res[0].g<g){toast(tr('Need {0} gold to buy {1}',g,RESLABEL[k]));sfx('no');return}
   res[0].g-=g;res[0][k]+=100;MKT[k]=Math.min(400,MKT[k]+5);
-  toast('Bought 100 '+RESLABEL[k]+' · −'+g+' gold')}
+  toast(tr('Bought 100 {0} · −{1} gold',RESLABEL[k],g))}
  sfx('coin');refreshPanel(true)
 }
 /* A building needs a level pad. A footprint that straddles a step would hang over the bank, so a
@@ -1815,7 +1853,7 @@ function trebSally(treb){
   .sort((p,q)=>dist2(p.x,p.y,treb.x,treb.y)-dist2(q.x,q.y,treb.x,treb.y)).slice(0,6);
  if(!foes.length)return;
  foes.forEach(u=>{u.hold=false;u.leash=null;u.order={type:'attack',target:treb};u.path=null;u.nT=0});
- notice('The enemy rushes the trebuchet!')}
+ notice(tr('The enemy rushes the trebuchet!'))}
 function updArrow(a,dt){
  if(a.kind==='stone')return updStone(a,dt);
  if(a.kind==='bolt')return updBolt(a,dt);
@@ -1903,8 +1941,8 @@ function damage(t,amt,fromTeam,src){if(!PET_F.hit&&started&&!over&&time>1){PET_F
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
   const away=Math.abs(sx-camX)>cw/(2*zoom)||Math.abs(sy-camY)>ch/(2*zoom);
-  if(DESK&&time>noteToastT&&away){noteToastT=time+20;toast('Under attack! Press Space to look')}
-  if(!DESK&&away&&time>noteToastT){noteToastT=time+20;toast('Under attack!')}
+  if(DESK&&time>noteToastT&&away){noteToastT=time+20;toast(tr('Under attack! Press Space to look'))}
+  if(!DESK&&away&&time>noteToastT){noteToastT=time+20;toast(tr('Under attack!'))}
   attackHorn(nx,ny)}   /* the recorded trumpet (feature/attack-horn) replaces the earlier synth 'alarm' */
  if((t.team===0&&fromTeam===1)||(t.team===1&&fromTeam===0))lastFight=time;
  bleed(t,amt);
@@ -1951,7 +1989,7 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
  if(win&&level>=2)setTimeout(()=>{if($('endOv').style.display==='flex'){
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
   if(h)try{h.postMessage(level)}catch(_){}}},1500);
- setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';if(MAC)setPointerRegion(false);$('endOv').style.display='flex';
+ setTimeout(()=>{$('endTitle').textContent=tr(win?'Victory':'Defeat');$('endSub').textContent=tr(win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.');$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=tr(win?'Play Again':'Try Again');if(MAC)setPointerRegion(false);$('endOv').style.display='flex';
   if(!(win&&level>=2&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview))fbAuto()},900)}
 /* A trebuchet picks the unit with the most enemies in a splash around it (a clump), never one that would
    put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
@@ -2033,7 +2071,7 @@ function siegeCombat(u,t,c,d,def,dt){
 function combat(u,t,dt){
  if(!t||t.dead||t.captured)return;   /* a taken commander is a prisoner, not a target */
  /* a ram fights buildings only: an ordered attack on a unit is dropped (an attack-move keeps marching) */
- if(u.type==='ram'&&t.kind!=='bld'){if(u.order.type==='amove')u.order.tgt=null;else{u.order={type:'idle'};if(u.team===0)notice('Rams attack buildings only')}return}
+ if(u.type==='ram'&&t.kind!=='bld'){if(u.order.type==='amove')u.order.tgt=null;else{u.order={type:'idle'};if(u.team===0)notice(tr('Rams attack buildings only'))}return}
  const c=closestPoint(t,u.x,u.y);
  const d=Math.hypot(c[0]-u.x,c[1]-u.y),def=DEFS[u.type];
  if(def.siege)return siegeCombat(u,t,c,d,def,dt);
@@ -2107,7 +2145,7 @@ function completeB(b){b.done=true;b.progress=1;b.hp=b.maxhp;b.paidCost=null;
  recalcPop();
  /* a puff of settling dust reads as "that just finished" without any UI */
  burst(b.cx,b.cy,'#cbb27f',12,42);ping(b.cx,b.cy,'rgba(220,200,150,.8)');
- if(b.team===0){sfx('done');notice(DEFS[b.type].name+' complete');if(selection.includes(b))refreshPanel(true)}
+ if(b.team===0){sfx('done');notice(tr('{0} complete',DEFS[b.type].name));if(selection.includes(b))refreshPanel(true)}
  /* Whoever builds a farm stays to work it, as in Age of Empires: the nearest builder becomes its
     farmer and anyone else who helped goes back to what they were doing. */
  let farmer=null;
@@ -2297,17 +2335,17 @@ const AGE_ECO=[['mill','Mill'],['woodyard','Wood Yard'],['mine','Mining Camp'],[
 function ageStatus(team){
  const have=t=>buildings.some(b=>!b.dead&&b.done&&b.team===team&&b.type===t);
  const miss=[],eco=AGE_ECO.filter(e=>have(e[0])).length;
- if(!have('barracks'))miss.push('a Barracks');
- if(eco<2)miss.push((2-eco===2?'two':'one more')+' of Mill, Wood Yard, Mining Camp or Market');
- return{ok:!miss.length,text:miss.length?'Needs '+miss.join(' and '):''}}
+ if(!have('barracks'))miss.push(tr('a Barracks'));
+ if(eco<2)miss.push(tr(2-eco===2?'two of Mill, Wood Yard, Mining Camp or Market':'one more of Mill, Wood Yard, Mining Camp or Market'));
+ return{ok:!miss.length,text:miss.length?tr('Needs {0}',miss.join(tr(' and '))):''}}
 const ageBusy=team=>buildings.some(b=>!b.dead&&b.team===team&&b.queue.some(q=>q.type==='age'));
 function tryAge(b){
  if(!b||b.kind!=='bld'||AGE[b.team]>=3)return;
  const st=ageStatus(b.team);
- if(ageBusy(b.team)){toast('Already advancing to the Castle Age');sfx('no');return}
+ if(ageBusy(b.team)){toast(tr('Already advancing to the Castle Age'));sfx('no');return}
  if(!st.ok){toast(st.text);sfx('no');return}
  const n=b.queue.length;tryQueue(b,'age');
- if(b.queue.length>n)toast('Advancing to the Castle Age')}
+ if(b.queue.length>n)toast(tr('Advancing to the Castle Age'))}
 function advanceAge(team){
  const hp0=civ(team,'archerHp',0),sh0=swLine(team,'swordsHp',0);AGE[team]=3;
  const dh=civ(team,'archerHp',0)-hp0;   /* archers become Longbowmen (England) or Crossbowmen (everyone else) on the spot: +hp now; range, attack, reload and name follow AGE */
@@ -2318,15 +2356,15 @@ function advanceAge(team){
 let ageBannerT=0;
 function ageBanner(){
  const e=$('ageBanner');if(!e)return;
- e.innerHTML='Castle Age<small>'+(civ(0,'archerName')==='Longbowman'?'Your archers are now Longbowmen':civ(0,'archerName')==='Crossbowman'?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')==='Long Swordsman'?'<br>Your men-at-arms take up the longsword':swLine(0,'swordsName')==='Two-Handed Swordsman'?'<br>Your men-at-arms take up the two-handed sword':'')+'</small>';
+ e.innerHTML=tr('Castle Age')+'<small>'+tr(civ(0,'archerName')===tr('Longbowman')?'Your archers are now Longbowmen':civ(0,'archerName')===tr('Crossbowman')?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')===tr('Long Swordsman')?'<br>'+tr('Your men-at-arms take up the longsword'):swLine(0,'swordsName')===tr('Two-Handed Swordsman')?'<br>'+tr('Your men-at-arms take up the two-handed sword'):'')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('horn');setTimeout(()=>sfx('done'),380);setTimeout(()=>{sfx('horn');sfx('done')},900)}
 function tryQueue(b,type){const d=DEFS[type];
- if(d.at&&(b.type!==d.at||!b.done)){if(b.team===0){toast('Trained at a finished '+DEFS[d.at].name);sfx('no')}return}
- if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast('The Town Center is busy advancing to the Castle Age');sfx('no')}return}
- if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast('Needs the Castle Age');sfx('no')}return}
- if(b.queue.length>=5){if(b.team===0){toast('Queue is full');sfx('no')}return}
- if(!canAfford(b.team,d.cost)){if(b.team===0){toast('Not enough resources');sfx('no')}return}
+ if(d.at&&(b.type!==d.at||!b.done)){if(b.team===0){toast(tr('Trained at a finished {0}',DEFS[d.at].name));sfx('no')}return}
+ if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast(tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
+ if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast(tr('Needs the Castle Age'));sfx('no')}return}
+ if(b.queue.length>=5){if(b.team===0){toast(tr('Queue is full'));sfx('no')}return}
+ if(!canAfford(b.team,d.cost)){if(b.team===0){toast(tr('Not enough resources'));sfx('no')}return}
  pay(b.team,d.cost);b.queue.push({type,t:0,total:d.t});if(b.team===0)sfx('ok')}
 function spawnFrom(b,type){
  const s=freeTileAround(b);
@@ -2423,7 +2461,7 @@ function updUnit(u,dt){
   case 'build':buildStep(u,dt);break;
   case 'board':{const r=o.ram;   /* walking to a ram to ride in it (boardRam) */
    if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap){u.order={type:'idle'};break}
-   if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast('Ram · '+r.garrison.length+'/'+r.gcap+' inside')}break}
+   if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast(tr('Ram · {0}/{1} inside',r.garrison.length,r.gcap))}break}
    if(time>u.nT){u.nT=time+0.6;setPath(u,r.x,r.y)}if(u.path)followPath(u,dt);break}}
  /* Stuck means no real headway for a while: the unit is trying to move but has stayed within a
     third of a tile. Measured against an anchor rather than frame to frame, because in a crowd the
@@ -2515,7 +2553,7 @@ function aiThink(){
    for(const r of eng)if(r.type==='ram'){const want=Math.min(LV.ramLoad||0,r.gcap-r.garrison.length);
     if(want>0)boardRam(mil.filter(f=>canRam(f)&&!f.garrisoned&&f.order.type!=='board'&&dist2(f.x,f.y,r.x,r.y)<400).sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,want),r)}
    eng.forEach(u=>{u.order={type:'amove',x:ptc.cx+rnd(-1.5,1.5),y:ptc.cy+rnd(-1.5,1.5),tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)});
-   notice('⚔ The enemy army is marching!');sfx('horn')   /* the horn still sounds every wave */}}}
+   notice(tr('⚔ The enemy army is marching!'));sfx('horn')   /* the horn still sounds every wave */}}}
 
 /* Skirmish AI siege (docs/CASTLE_AGE.md): in the Castle Age, once the player has a Castle or two or more Guard Towers, the AI lays one Siege
    Workshop and from then on keeps two rams ready to go with the next wave (filled with ramLoad soldiers each as it marches), plus LV.mang
@@ -2561,8 +2599,8 @@ function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
  list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
- if((DEFS[type].minAge||2)>AGE[0]){toast('Needs the Castle Age');sfx('no');return}
- if(!canAfford(0,DEFS[type].cost)){toast('Not enough resources');sfx('no');return}
+ if((DEFS[type].minAge||2)>AGE[0]){toast(tr('Needs the Castle Age'));sfx('no');return}
+ if(!canAfford(0,DEFS[type].cost)){toast(tr('Not enough resources'));sfx('no');return}
  /* a wall line still pending when Gate is tapped is kept only to aim the gate along it */
  const wl=placing&&placing.line&&WALL_LINE[placing.type]?wallLine(placing.line[0],placing.line[1]):null;
  placing={type,ghost:DESK&&mouse.in?scr2w(mouse.x,mouse.y):scr2w(cw/2,ch*0.42),wl};   /* on desktop the ghost starts under the cursor */
@@ -2601,19 +2639,19 @@ function approveWall(){
   if(!canPlace(x,y,1))continue;
   if(!canAfford(0,d.cost)){short++;continue}
   pay(0,d.cost);made.push(mkBuilding(0,type,x,y,false,d.cost))}
- if(!made.length){toast(short?'Not enough resources':"Can't build there");sfx('no');return}
+ if(!made.length){toast(tr(short?'Not enough resources':"Can't build there"));sfx('no');return}
  const vills=selUnits(0).filter(u=>u.type==='vill');
  /* spread the crew along the line rather than piling everyone on one end */
  vills.forEach((u,i)=>{u.wallQ=made;assignBuild(u,made[Math.min(made.length-1,Math.floor((i+0.5)*made.length/vills.length))])});
- toast(made.length+' wall section'+(made.length===1?'':'s')+(short?' · short by '+short:''));
+ toast(tr(made.length===1?'{0} wall section':'{0} wall sections',made.length)+(short?tr(' · short by {0}',short):''));
  ping(made[0].cx,made[0].cy,'#9fe08a');sfx('ok');placing=null;bPage=null;refreshPanel(true)}
 function redrawWall(){if(placing){placing.line=null;placing.pend=false}}
 function tryPlace(wx,wy){
  const d=DEFS[placing.type];
- if((d.minAge||2)>AGE[0]){placing=null;toast('Needs the Castle Age');sfx('no');refreshPanel(true);return}
+ if((d.minAge||2)>AGE[0]){placing=null;toast(tr('Needs the Castle Age'));sfx('no');refreshPanel(true);return}
  /* snap inside the map so a tap on the last row still fits the whole footprint */
  const tx=clamp(Math.round(wx-d.size/2),0,MAP-d.size),ty=clamp(Math.round(wy-d.size/2),0,MAP-d.size);
- if(!canPlace(tx,ty,d.size)){toast("Can't build there");sfx('no');return}
+ if(!canPlace(tx,ty,d.size)){toast(tr("Can't build there"));sfx('no');return}
  pay(0,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
  const b=mkBuilding(0,placing.type,tx,ty,false,d.cost);
@@ -2640,7 +2678,7 @@ function tryPlace(wx,wy){
   for(const f of farms){if(!left.length)break;
    left.sort((p,q)=>dist2(p.x,p.y,f.cx,f.cy)-dist2(q.x,q.y,f.cx,f.cy));assignBuild(left.shift(),f)}
   if(free.length>1&&left.length){left.forEach(u=>{u.order={type:'idle'};u.path=null});
-   toast('Wood for '+farms.length+' farm'+(farms.length===1?'':'s')+' · '+left.length+' idle')}}
+   toast(tr(farms.length===1?'Wood for {0} farm · {1} idle':'Wood for {0} farms · {1} idle',farms.length,left.length))}}
  /* Shift-placing (desktop): the crew queues the new site and works through the queue nearest
     first, rather than dropping the one it is on; the same queue walls use (u.wallQ). Farms too, one
     field per click, AoE2 style: completeB leaves a farmer on each as the crew moves on. */
@@ -2661,7 +2699,7 @@ addEventListener('keyup',e=>{if(e.key==='Shift')shiftHeld=false});
 addEventListener('blur',()=>{shiftHeld=false});
 function selectArmy(){
  const a=units.filter(u=>u.team===0&&u.type!=='vill'&&!u.dead&&!u.garrisoned);
- if(a.length){selection=a;sheepSel=[];sfx('sel');toast(a.length+' soldiers · your whole army');refreshPanel(true)}}
+ if(a.length){selection=a;sheepSel=[];sfx('sel');toast(tr('{0} soldiers · your whole army',a.length));refreshPanel(true)}}
 function resAt(wx,wy){let best=null,bd=0.9;for(const r of resources){if(r.dead)continue;const d=dist2(wx,wy,r.gx,r.gy);if(d<bd){bd=d;best=r}}return best}
 function selectType(type){
  const L=camX-cw/(2*zoom),R=camX+cw/(2*zoom),T=camY-ch/(2*zoom),B=camY+ch/(2*zoom);
@@ -2688,7 +2726,7 @@ function entityAt(wx,wy){
  return br}
 const garrisonInto=g=>{const gv=selUnits(0).filter(canGarrison);garrisonVillagers(gv,g);ping(g.cx,g.cy,'#7fd4ff');if(gv[0])voice('ack',gv[0])};
 /* the selected foot soldiers board one of your rams */
-const boardInto=r=>{const f=selUnits(0).filter(canRam);if(!f.length){toast('Only foot soldiers ride in a ram');sfx('no');return}
+const boardInto=r=>{const f=selUnits(0).filter(canRam);if(!f.length){toast(tr('Only foot soldiers ride in a ram'));sfx('no');return}
  if(boardRam(f,r)){ping(r.x,r.y,'#7fd4ff');voice('ack',f[0])}};
 /* a ram of yours on the field: the Garrison button then also takes foot soldiers */
 const myRam=()=>units.some(u=>u.type==='ram'&&u.team===0&&!u.dead);
@@ -2697,7 +2735,7 @@ const myRam=()=>units.some(u=>u.type==='ram'&&u.team===0&&!u.dead);
    Both run through the same branches below rather than copies of them. */
 /* the buildings a tap plants a rally flag for: one selected, or every one of a double-tapped kind (they share the flag) */
 const canGround=u=>u.team===0&&!u.dead&&DEFS[u.type].siege;
-function armGround(){if(!selUnits(0).some(canGround))return false;groundPick=!groundPick;if(groundPick){placing=null;garrisonPick=false;toast('Attack ground: tap a spot')}refreshPanel(true);return true}
+function armGround(){if(!selUnits(0).some(canGround))return false;groundPick=!groundPick;if(groundPick){placing=null;garrisonPick=false;toast(tr('Attack ground: tap a spot'))}refreshPanel(true);return true}
 function attackGround(wx,wy){const f=selUnits(0).filter(canGround);if(!f.length)return;
  f.forEach(u=>{u.oq=null;u.order={type:'agnd',x:wx,y:wy,pt:{kind:'pt',x:wx,y:wy}};u.path=null;u.nT=0});ping(wx,wy,'#ff8a7a');sfx('atk')}
 function rallyBlds(){const b=selection[0];
@@ -2711,7 +2749,7 @@ function tap(px,py,mode){
  if(garrisonPick){garrisonPick=false;const g=unitAtScreen(px,py)||entityAt(wx,wy);
   if(g&&g.kind==='bld'&&g.team===0&&SHOOTS[g.type]&&g.done)garrisonInto(g);
   else if(g&&g.kind==='unit'&&g.team===0&&g.type==='ram'&&!g.dead)boardInto(g);
-  else{toast('Garrison cancelled');sfx('no')}
+  else{toast(tr('Garrison cancelled'));sfx('no')}
   refreshPanel(true);return}
  if(placing&&WALL_LINE[placing.type]){const t=wTile([wx,wy]);placing.line=[t,t];placing.pend=true;return}
  /* a mouse gate follows the cursor and turns with R, so a click places it outright */
@@ -2726,7 +2764,7 @@ function tap(px,py,mode){
  if(!cmd&&(sel||!selUnits(0).some(u=>u.type==='vill'))&&e&&e.kind==='sheep'&&e.owner===0&&!e.slain){
   if(sheepSel.length&&!sheepSel.includes(e))sheepSel.push(e);
   else sheepSel=resources.filter(q=>q.kind==='sheep'&&q.owner===0&&!q.dead&&!q.slain&&dist2(q.gx,q.gy,e.gx,e.gy)<9);
-  selection=[];refreshPanel(true);sfx('sel');toast(sheepSel.length+' sheep · '+(DESK?'right-click':'tap')+' where to lead them');return}
+  selection=[];refreshPanel(true);sfx('sel');toast(tr(DESK?'{0} sheep · right-click where to lead them':'{0} sheep · tap where to lead them',sheepSel.length));return}
  if(sel)sheepSel=[];
  else if(sheepSel.length){sheepSel=sheepSel.filter(q=>!q.dead&&!q.slain);
   if(e&&e.kind==='bld'&&e.team===0){leadSheep(0,0,e);return}
@@ -2752,7 +2790,7 @@ function tap(px,py,mode){
  if(!sel&&rb&&e&&(KCT[e.kind]||(e.kind==='bld'&&e.team===0&&e.type==='farm'&&e.done))){
   lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
   rbs.forEach(b=>{b.rally={x:e.gx,y:e.gy};b.rallyRes=e});ping(e.gx,e.gy,'#7fd4ff');sfx('ok');
-  toast(rb.type==='tc'?'New villagers will gather here':(rb.type==='tower'||rb.type==='castle')?'Unloaded units will go here':'Rally point set');
+  toast(tr(rb.type==='tc'?'New villagers will gather here':(rb.type==='tower'||rb.type==='castle')?'Unloaded units will go here':'Rally point set'));
   refreshPanel(true);return}
  if(e){
   if(e.kind==='unit'&&e.team===0){
@@ -2773,21 +2811,21 @@ function tap(px,py,mode){
    else if(!sel&&selection.length&&selection.every(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done)){
     /* towers and Town Centers take a target too: they shoot it whenever it is in reach */
     selection.forEach(b=>b.focus=e);ping(e.x!==undefined?e.x:e.cx,e.y!==undefined?e.y:e.cy,'#ff8a7a');sfx('atk');
-    toast((selection.length>1?'Towers':DEFS[selection[0].type].name)+' targeting '+(e.kind==='bld'?DEFS[e.type].name:'the enemy'));return}
+    toast(tr('{0} targeting {1}',selection.length>1?tr('Towers'):DEFS[selection[0].type].name,e.kind==='bld'?DEFS[e.type].name:tr('the enemy')));return}
    else if(!cmd){selection=[e];sfx('sel')}
    refreshPanel(true);return}
   if(KCT[e.kind]){
    lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
    const v=selUnits(0).filter(u=>u.type==='vill');
    if(v.length&&!sel){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok');voice('ack',v[0])}
-   else{toast(RESNAME[e.kind]+': '+Math.ceil(e.amt)+' remaining');if(sel&&!selAdd)selection=[]}
+   else{toast(tr('{0}: {1} remaining',RESNAME[e.kind],Math.ceil(e.amt)));if(sel&&!selAdd)selection=[]}
    refreshPanel(true);return}
   if(e.kind==='bld'&&e.team===0){
    /* double-tap / double-click a building: every finished building of that kind (AoE2) */
    const bkey='b:'+e.type,bdbl=lastTap.ty===bkey&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-lastTap.y)<50;
    lastTap.ty=bkey;lastTap.t=now;lastTap.x=px;lastTap.y=py;
    const v=selUnits(0).filter(u=>u.type==='vill'),gv=selUnits(0).filter(canGarrison);
-   if(!sel&&!e.done&&v.length){v.forEach(u=>{u.oq=null;assignBuild(u,e)});ping(e.cx,e.cy,'#9fe08a');voice('ack',v[0]);toast('Villagers are helping finish the '+DEFS[e.type].name);sfx('ok')}
+   if(!sel&&!e.done&&v.length){v.forEach(u=>{u.oq=null;assignBuild(u,e)});ping(e.cx,e.cy,'#9fe08a');voice('ack',v[0]);toast(tr('Villagers are helping finish the {0}',DEFS[e.type].name));sfx('ok')}
    else if(!sel&&e.type==='farm'&&e.done&&e.amt>0&&v.length){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok')}
    else if(!cmd){selection=bdbl&&e.done?buildings.filter(b=>!b.dead&&b.done&&b.team===0&&b.type===e.type):[e];sfx('sel')}   /* a left click on your building just selects it */
    refreshPanel(true);return}
@@ -2795,7 +2833,7 @@ function tap(px,py,mode){
  lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
  /* a tower's flag is where its garrison walks to when unloaded */
  const one=rallyBlds();
- if(one.length&&!sel){const b=one[0],rr=resAt(wx,wy);one.forEach(q=>{q.rally={x:wx,y:wy};q.rallyRes=rr});ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast('Unloaded units will go here')}
+ if(one.length&&!sel){const b=one[0],rr=resAt(wx,wy);one.forEach(q=>{q.rally={x:wx,y:wy};q.rallyRes=rr});ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast(tr('Unloaded units will go here'))}
  else{const f=selUnits(0);
   if(f.length&&!sel){orderMove(f,wx,wy);ping(wx,wy,'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
   else if(!cmd&&!(sel&&selAdd))selection=[]}
@@ -2819,7 +2857,7 @@ function doBox(){sheepSel=[];
  else{for(const r of resources){if(r.kind!=='sheep'||r.owner!==0||r.dead||r.slain)continue;
    const[sx,sy]=w2s(r.gx,r.gy),px=(sx-camX)*zoom+cw/2,py=(sy-camY)*zoom+ch/2;
    if(px>=x0&&px<=x1&&py>=y0&&py<=y1)sheepSel.push(r)}
-  if(sheepSel.length){selection=[];sfx('sel');toast(sheepSel.length+' sheep · '+(DESK?'right-click':'tap')+' where to lead them')}
+  if(sheepSel.length){selection=[];sfx('sel');toast(tr(DESK?'{0} sheep · right-click where to lead them':'{0} sheep · tap where to lead them',sheepSel.length))}
   else if(box.ms&&!selAdd)selection=[]}   /* a mouse box over empty ground deselects, like a click */
  selArm=false;refreshPanel(true)}
 
@@ -3013,13 +3051,13 @@ addEventListener('gesturechange',e=>{
 addEventListener('gestureend',e=>{if(!MAC)return;e.preventDefault();pinchGesture=null},{passive:false});
 
 $('selBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!started)return;
- selArm=!selArm;sfx('sel');if(selArm)toast('Drag across the map to select');updateCommandButton()});
+ selArm=!selArm;sfx('sel');if(selArm)toast(tr('Drag across the map to select'));updateCommandButton()});
 function commandSelected(){
  const villagers=selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type==='vill'&&!s.dead);
  /* a building armed: the hammer is the touch Shift -- queue several sites, then the hammer again (or the red X) ends it */
  if(villagers.length&&placing&&!WALL_LINE[placing.type]&&placing.type!=='gate'){
   queueBuild=!queueBuild;sfx('sel');
-  if(queueBuild)toast('Queue: tap each spot, then the hammer when done');else{placing=null;refreshPanel(true)}
+  if(queueBuild)toast(tr('Queue: tap each spot, then the hammer when done'));else{placing=null;refreshPanel(true)}
   updateCommandButton();return}
  if(villagers.length){commandVillagers();refreshPanel(true);return}
  let own=selMil();
@@ -3029,9 +3067,9 @@ function commandSelected(){
   shoot.forEach(b=>{const r2=shootR2(b);let best=null,bd=r2;
    for(const t of [...units,...buildings]){if(t.dead||t.team===0||t.garrisoned||t.kind==='res')continue;const c=closestPoint(t,b.cx,b.cy),d=dist2(c[0],c[1],b.cx,b.cy);if(d<bd){bd=d;best=t}}
    if(best){b.focus=best;n++;ping(best.x!==undefined?best.x:best.cx,best.y!==undefined?best.y:best.cy,'#ff8a7a')}});
-  if(n){sfx('atk')}else toast('No enemy in range');return}
+  if(n){sfx('atk')}else toast(tr('No enemy in range'));return}
  /* nothing selected: the sword picks up the whole army */
- if(!own.length){if(units.some(u=>u.team===0&&u.type!=='vill'&&!u.dead&&!u.garrisoned))selectArmy();else toast('No army yet: train troops in the Barracks');refreshPanel(true);return}
+ if(!own.length){if(units.some(u=>u.team===0&&u.type!=='vill'&&!u.dead&&!u.garrisoned))selectArmy();else toast(tr('No army yet: train troops in the Barracks'));refreshPanel(true);return}
  /* aim from the front: the main company's banner, not the average of every soldier (fresh troops
     back at the Barracks dragged that toward home and turned the charge around) */
  const lead=(mainCompany(0,null,own)||own)[0],bx=lead.x,by=lead.y;
@@ -3041,7 +3079,7 @@ function commandSelected(){
  if(best){const tx=best.x!==undefined?best.x:best.cx,ty=best.y!==undefined?best.y:best.cy;
   own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path=null;u.nT=0;setPath(u,tx+rnd(-1,1),ty+rnd(-1,1))});
   ping(tx,ty,'#ff8a7a');sfx('atk');voice('attack',own[0])}
- else toast('No enemies discovered yet')}
+ else toast(tr('No enemies discovered yet'))}
 $('sword').addEventListener('pointerdown',e=>{
  e.preventDefault();e.stopPropagation();
  if(!started)return;
@@ -3082,7 +3120,7 @@ function updateCommandButton(){
  $('selBtn').classList.toggle('armed',selArm);
  el.classList.toggle('queue',build&&queueBuild);
  if(el.dataset.mode===mode)return;
- el.dataset.mode=mode;el.setAttribute('aria-label',build?'Build or help selected villagers':atk?'Attack with selected units':'Select: drag a box');
+ el.dataset.mode=mode;el.setAttribute('aria-label',tr(build?'Build or help selected villagers':atk?'Attack with selected units':'Select: drag a box'));
  el.innerHTML=mode==='select'
   ?'<svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="14" height="12" rx="1" fill="none" stroke="#f2e4c6" stroke-width="1.8" stroke-dasharray="3 2.2"/><path d="M11 9.5v11l2.9-2.8 2 4.2 2.1-1-2-4.1h4z" fill="#f2f2ee" stroke="#c98b4e" stroke-width="1.2" stroke-linejoin="round"/></svg>'
   :build
@@ -3095,7 +3133,7 @@ function updateCommandButton(){
 const CHARGE_CD=20;
 function chargeReady(u){return time-(u.chargeT??-1e9)>=CHARGE_CD}
 /* the attack in the stats line: a knight with its charge ready shows the one-time bonus, +14 in gold, until it lands */
-function atkStat(u){const a=Math.round(uatk(u)*10)/10;return u.type==='knight'&&chargeReady(u)?`${a}<b class="pchg" title="Charge: the first blow after a 2-tile run">+${a}</b>`:`${a}`}
+function atkStat(u){const a=Math.round(uatk(u)*10)/10;return u.type==='knight'&&chargeReady(u)?`${a}<b class="pchg" title="${tr('Charge: the first blow after a 2-tile run')}">+${a}</b>`:`${a}`}
 function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cur)=>{const d=r1(cur-base);return d>0.05?`${r1(base)}+${d}`:`${r1(cur)}`};
  const I=(d,t,cls)=>`<span class="pst${cls?' '+cls:''}" title="${t}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">${d}</svg>`;
  const HP='<path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/>',
@@ -3105,16 +3143,16 @@ function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cu
   SPD='<path d="M2.5 3.5 7 8l-4.5 4.5M8 3.5 12.5 8 8 12.5" fill="none" stroke="#e6c35c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
  /* No hit-point number: the bar beside these stats already shows it, and the name is gone too
     (owner, 2026-10-21: "we have eyes, we can see if it's a man at arms or crossbow"). */
- const parts=[I(ATK,'Attack')+`<span id="patk">${atkStat(u)}</span></span>`];
- if(D.ranged)parts.push(I(RNG,'Range')+pb(D.rng,urng(u))+'</span>');
- parts.push(I(RLD,'Reload')+r1(ucdr(u))+'s</span>',I(SPD,'Speed','pst-spd')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
+ const parts=[I(ATK,tr('Attack'))+`<span id="patk">${atkStat(u)}</span></span>`];
+ if(D.ranged)parts.push(I(RNG,tr('Range'))+pb(D.rng,urng(u))+'</span>');
+ parts.push(I(RLD,tr('Reload'))+r1(ucdr(u))+'s</span>',I(SPD,tr('Speed'),'pst-spd')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
  if(CAMP&&u.kind==='unit'){
-  if(u.ammo!==undefined)parts.push(`<span class="pst" title="Arrows left">Arrows ${u.ammo}</span>`);
-  if(CAMP.M.morale)parts.push(`<span class="pst pmor" title="Morale: a broken unit routs">Morale ${Math.round((u.mor??1)*100)}%</span>`);
-  if(CAMP.M.fatigue)parts.push(`<span class="pst" title="Fatigue: tired men hit and move slower">Fatigue ${Math.round((u.fat||0)*100)}%</span>`)}
+  if(u.ammo!==undefined)parts.push(`<span class="pst" title="${tr('Arrows left')}">${tr('Arrows')} ${u.ammo}</span>`);
+  if(CAMP.M.morale)parts.push(`<span class="pst pmor" title="${tr('Morale: a broken unit routs')}">${tr('Morale')} ${Math.round((u.mor??1)*100)}%</span>`);
+  if(CAMP.M.fatigue)parts.push(`<span class="pst" title="${tr('Fatigue: tired men hit and move slower')}">${tr('Fatigue')} ${Math.round((u.fat||0)*100)}%</span>`)}
  return `<span class="pstat">${parts.join('')}</span>`}
 /* a building's hit points in the panel, live like a unit's (#phpn) (user, 2026-10-19: "i want to see building hp as well") */
-function bldStats(b){return `<span class="pstat"><span class="pst" title="Hit points"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/></svg><b id="phpn">${Math.max(0,Math.ceil(b.hp))}</b>/${Math.ceil(b.maxhp)}</span></span>`}
+function bldStats(b){return `<span class="pstat"><span class="pst" title="${tr('Hit points')}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/></svg><b id="phpn">${Math.max(0,Math.ceil(b.hp))}</b>/${Math.ceil(b.maxhp)}</span></span>`}
 /* the selection is two or more of the player's buildings of one kind (a double-tap) */
 const sameBlds=()=>selection.length>=1&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.type===selection[0].type);
 let bldDeleteAsk=null;
@@ -3137,16 +3175,16 @@ function refreshPanel(force){
  if(selection.length===1){
   title=first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name;
   stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'?bldStats(first):'')+
-   (first.kind==='bld'&&!first.done?' (building…)':'')+
-   (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?` · ${first.garrison.length}/${first.gcap} garrisoned`:'')+
-   (first.type==='ram'&&first.garrison?` · ${first.garrison.length}/${first.gcap} inside`:'')+
-   (first.type==='farm'&&first.done?` · ${Math.ceil(first.amt)} food`:'')}
- else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:selection.length+' units';
+   (first.kind==='bld'&&!first.done?tr(' (building…)'):'')+
+   (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?tr(' · {0}/{1} garrisoned',first.garrison.length,first.gcap):'')+
+   (first.type==='ram'&&first.garrison?tr(' · {0}/{1} inside',first.garrison.length,first.gcap):'')+
+   (first.type==='farm'&&first.done?tr(' · {0} food',Math.ceil(first.amt)):'')}
+ else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:tr('{0} units',selection.length);
  const showName=first.kind==='bld'||selection.length>1;
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
- if(placing)title=(WALL_LINE[placing.type]?'Drawing ':'Placing ')+DEFS[placing.type].name+(WALL_LINE[placing.type]?': drag across the map':': '+tp+' the map');
- else if(garrisonPick)title='Garrison: '+tp+(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?' a ram, the Town Center, a tower or a castle':' one of your rams'):' the Town Center, a tower or a castle');
+ if(placing)title=WALL_LINE[placing.type]?tr('Drawing {0}: drag across the map',DEFS[placing.type].name):tr('Placing {0}: {1} the map',DEFS[placing.type].name,tr(tp));
+ else if(garrisonPick)title=tr('Garrison: {0} {1}',tr(tp),tr(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?'a ram, the Town Center, a tower or a castle':'one of your rams'):'the Town Center, a tower or a castle'));
  let html='<div class="prow">';
  for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${ICON[k]||''}${n>1?`<i>${n}</i>`:''}</div>`;
  /* Stance and formation sit in the name row, not on a line of their own: a separate row cost 30px
@@ -3155,15 +3193,15 @@ function refreshPanel(force){
  let ctl='';
  if(mil.length){
   const st=stanceOf(mil);
-  ctl=`<div class="pseg" role="radiogroup" aria-label="Stance">`+
-   STANCES.map(k=>`<button data-st="${k}" role="radio" aria-checked="${st===k}" class="${st===k?'on':''}" aria-label="${STANCE_LABEL[k]} stance" title="${STANCE_LABEL[k]}">${STANCE_ICON[k]}</button>`).join('')+
-   `</div><div class="pseg pfm${formMode!=='loose'?' set':''}"><button data-fm="1" aria-label="Formation: ${FORM_LABEL[formMode]}" title="Formation: ${FORM_LABEL[formMode]}">${FORM_ICON[formMode]}</button></div>`}
+  ctl=`<div class="pseg" role="radiogroup" aria-label="${tr('Stance')}">`+
+   STANCES.map(k=>`<button data-st="${k}" role="radio" aria-checked="${st===k}" class="${st===k?'on':''}" aria-label="${tr('{0} stance',STANCE_LABEL[k])}" title="${STANCE_LABEL[k]}">${STANCE_ICON[k]}</button>`).join('')+
+   `</div><div class="pseg pfm${formMode!=='loose'?' set':''}"><button data-fm="1" aria-label="${tr('Formation: {0}',FORM_LABEL[formMode])}" title="${tr('Formation: {0}',FORM_LABEL[formMode])}">${FORM_ICON[formMode]}</button></div>`}
  if(showName||placing||garrisonPick)html+=`<div class="pname">${title}</div>`;
  /* the health bar sits in the row now, not on a line of its own */
  if(selection.length===1){
   const regen=(first.hero||first.leader)&&first.hp<first.maxhp&&time-first.engaged>5;
   html+=`<div class="php inline"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`+
-   (regen?'<i class="preg" title="Recovering">+</i>':'')}
+   (regen?'<i class="preg" title="'+tr('Recovering')+'">+</i>':'')}
  html+=stats+ctl+`<button class="pclose" id="pcx">✕</button></div>`;
  const acts=[];
  if(!enemy){
@@ -3176,14 +3214,14 @@ function refreshPanel(force){
   if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
   if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
-  if(selection.length===1&&first.garrison&&first.garrison.length)acts.push({l:'Unload '+first.garrison.length,s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram */
+  if(selection.length===1&&first.garrison&&first.garrison.length)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram */
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
-   for(const k of['w','f','s'])acts.push({l:'Sell 100 '+RESLABEL[k]+' for '+mktSell(k)+' gold',s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
-   for(const k of['w','f','s'])acts.push({l:'Buy 100 '+RESLABEL[k]+' for '+mktBuy(k)+' gold',s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
+   for(const k of['w','f','s'])acts.push({l:tr('Sell 100 {0} for {1} gold',RESLABEL[k],mktSell(k)),s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
+   for(const k of['w','f','s'])acts.push({l:tr('Buy 100 {0} for {1} gold',RESLABEL[k],mktBuy(k)),s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
   if(selection.length===1&&first.kind==='bld'&&first.team===0){
    const verify=!!bldDeleteAsk&&bldDeleteAsk.ids===String(first.id)&&performance.now()<bldDeleteAsk.until;
    const verb=first.done?'Delete':'Cancel';
-   acts.push({l:(verify?'Confirm ':'')+verb+' '+DEFS[first.type].name,s:(verify?'Confirm ':'')+verb,c:'',t:'bldRemove',
+   acts.push({l:tr((verify?'Confirm ':'')+verb+' {0}',DEFS[first.type].name),s:tr((verify?'Confirm ':'')+verb),c:'',t:'bldRemove',
     ic:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10m-8.5 0 .6 10h5.8l.6-10M7.5 6V3.8h5V6M8.7 8.5v5M11.3 8.5v5" fill="none" stroke="#e8e2d2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'})}
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
@@ -3200,8 +3238,8 @@ function refreshPanel(force){
  /* The commands get a row of their own, and only when there are any: a soldier with nothing to
     build or train is one 22px row, not two. */
  if(acts.length){
-  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" aria-label="${a.l}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${a.s||a.l}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
-  if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">Idle</span></div>'}
+  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
+  if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">'+tr('Idle')+'</span></div>'}
  el.innerHTML=html;tipHide();
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing
     the selection alone left the ghost armed, and the next tap laid a site with no builders. */
@@ -3211,10 +3249,10 @@ function refreshPanel(force){
   btn.onclick=e=>{
    e.stopPropagation();
    if(btn.dataset.fm){formMode=FORMS[(FORMS.indexOf(formMode)+1)%FORMS.length];
-    toast('Formation: '+FORM_LABEL[formMode]);sfx('sel');refreshPanel(true);return}
+    toast(tr('Formation: {0}',FORM_LABEL[formMode]));sfx('sel');refreshPanel(true);return}
    const st=btn.dataset.st;
    setStance(selUnits(0).filter(u=>u.type!=='vill'),st);
-   toast('Stance: '+STANCE_LABEL[st]);sfx('sel')}});
+   toast(tr('Stance: {0}',STANCE_LABEL[st]));sfx('sel')}});
  el.querySelectorAll('.abtn').forEach(btn=>{
   const a=acts[+btn.dataset.i];
   btn.onclick=()=>{
@@ -3222,7 +3260,7 @@ function refreshPanel(force){
    else if(a.t==='ungarrison')ungarrison(selection[0]);
    else if(a.t==='ground')armGround();
    else if(a.t==='stakes')campStakes();
-   else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?'Tap your Town Center, a tower or a castle'+(selUnits(0).some(canRam)&&myRam()?', or a ram':''):'Tap one of your rams')}}
+   else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?(selUnits(0).some(canRam)&&myRam()?tr('Tap your Town Center, a tower or a castle, or a ram'):tr('Tap your Town Center, a tower or a castle')):tr('Tap one of your rams'))}}
    else if(a.t==='trade')tradeMarket(selection[0],a);
    else if(a.t==='bldRemove')requestBuildingRemoval([first]);
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
@@ -3244,8 +3282,10 @@ let hudC={w:-1,f:-1,g:-1,s:-1,p:'',i:-1,a:0,ap:-2};
    nags. Replies to a tap still show each time, but never twice at once. */
 const shownOnce=new Set();
 function notice(msg){if(shownOnce.has(msg))return;shownOnce.add(msg);toast(msg)}
-function toast(msg){const box=$('toasts');
- if(DESK)msg=msg.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click');   /* desktop wording */
+/* desktop wording: touch says tap, mouse says click (the Spanish strings always say "toca" + the thing) */
+function deskWords(s){return LANG==='es'?s.replace(/\bToca\b/g,'Haz clic en').replace(/\btoca\b/g,'haz clic en'):s.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click')}
+function toast(msg){const box=$('toasts');msg=tr(msg);   /* literal English toasts (the mission scripts') are looked up here; composed ones were already translated */
+ if(DESK)msg=deskWords(msg);
  if([...box.children].some(d=>d.textContent===msg&&!d.dataset.gone))return;
  while(box.children.length>2)box.firstChild.remove();
  const d=document.createElement('div');d.className='toast';d.textContent=msg;box.appendChild(d);
@@ -3259,22 +3299,22 @@ function updHUD(){
  if(g!==hudC.g){hudC.g=g;$('plg').innerHTML=ICO.g+'<b>'+g+'</b>'}
  if(s!==hudC.s){hudC.s=s;$('pls').innerHTML=ICO.s+'<b>'+s+'</b>'}
  if(p!==hudC.p){hudC.p=p;$('plp').innerHTML=ICO.p+'<b>'+p+'</b>'}
- if(AGE[0]!==hudC.a){hudC.a=AGE[0];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>Age</span><b>'+(AGE[0]>=3?'III':'II')+'</b><u id="plab"></u>';$('pla').title=AGE[0]>=3?'Castle Age':'Feudal Age';$('pla').classList.toggle('iii',AGE[0]>=3)}
+ if(AGE[0]!==hudC.a){hudC.a=AGE[0];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>'+tr('Age')+'</span><b>'+(AGE[0]>=3?'III':'II')+'</b><u id="plab"></u>';$('pla').title=tr(AGE[0]>=3?'Castle Age':'Feudal Age');$('pla').classList.toggle('iii',AGE[0]>=3)}
  {let aq=null;if(AGE[0]<3)for(const b of buildings)if(!b.dead&&b.team===0&&b.queue.length){const q=b.queue.find(x=>x.type==='age');if(q){aq=q;break}}
   const ap=aq?Math.min(100,Math.max(0,aq.t/aq.total*100)):-1;
-  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?'Advancing to Castle Age ('+Math.floor(ap)+'%)':AGE[0]>=3?'Castle Age':'Feudal Age'}}
- if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">Idle</span><b>'+i+'</b>';
+  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?tr('Advancing to Castle Age ({0}%)',Math.floor(ap)):tr(AGE[0]>=3?'Castle Age':'Feudal Age')}}
+ if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">'+tr('Idle')+'</span><b>'+i+'</b>';
   $('pli').classList.toggle('has',i>0)}}
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
    off screen so it does not yank the camera while you are already looking at them. */
 function selectIdle(){
  const idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
- if(!idle.length){toast('No idle villagers');sfx('no');refreshPanel(true);return}
+ if(!idle.length){toast(tr('No idle villagers'));sfx('no');refreshPanel(true);return}
  const s=idle.reduce((a,u)=>{const p=w2s(u.x,u.y);a[0]+=p[0];a[1]+=p[1];return a},[0,0]);
  s[0]/=idle.length;s[1]/=idle.length;
  const L=camX-cw/(2*zoom),R=camX+cw/(2*zoom),T=camY-ch/(2*zoom),B=camY+ch/(2*zoom);
  if(!(s[0]>L&&s[0]<R&&s[1]>T&&s[1]<B)){camX=s[0];camY=s[1];clampCam()}
- selection=idle;sfx('sel');toast(idle.length+(idle.length===1?' villager idle':' villagers idle'));
+ selection=idle;sfx('sel');toast(tr(idle.length===1?'{0} villager idle':'{0} villagers idle',idle.length));
  refreshPanel(true)}
 
 /* ============ desktop: keys, tooltips, key card ============ */
@@ -3300,9 +3340,9 @@ function updProd(){const el=$('prodBar');if(!el||!DESK)return;
  const bs=buildings.filter(b=>b.team===0&&!b.dead&&b.done&&b.queue.length).sort((p,q)=>p.id-q.id).slice(0,12);
  const sig=bs.map(b=>b.id+':'+b.queue[0].type+':'+b.queue.length).join('|');
  if(sig!==prodSig){prodSig=sig;
-  const nm=t=>t==='age'?'Next age':DEFS[t]?uname(t,0):t;
+  const nm=t=>t==='age'?tr('Next age'):DEFS[t]?uname(t,0):t;
   el.innerHTML=bs.map(b=>{const q=b.queue[0],n=b.queue.length;
-   return `<div class="prod" data-b="${b.id}" title="${DEFS[b.type].name}: ${nm(q.type)}${n>1?`, ${n-1} more queued`:''}">${ICON[q.type]||ICON[b.type]||ICON.house}${n>1?`<i>${n}</i>`:''}<u></u></div>`}).join('');
+   return `<div class="prod" data-b="${b.id}" title="${DEFS[b.type].name}: ${nm(q.type)}${n>1?tr(', {0} more queued',n-1):''}">${ICON[q.type]||ICON[b.type]||ICON.house}${n>1?`<i>${n}</i>`:''}<u></u></div>`}).join('');
   el.querySelectorAll('.prod').forEach(c=>c.onclick=()=>{const b=buildings.find(x=>x.id===+c.dataset.b);if(!b||b.dead)return;
    selection=[b];sheepSel=[];placing=null;garrisonPick=false;groundPick=false;refreshPanel(true);centreOn([b]);sfx('sel')})}
  bs.forEach((b,i)=>{const u=el.children[i]&&el.children[i].querySelector('u'),q=b.queue[0];if(u)u.style.width=Math.min(100,q.t/q.total*100)+'%'})}
@@ -3311,14 +3351,14 @@ function pressAct(K){const i=pActs.findIndex(a=>a.hk===K);if(i<0)return false;
 let idleI=0;
 function cycleIdle(){T.idle=true;
  const idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
- if(!idle.length){toast('No idle villagers');sfx('no');return}
+ if(!idle.length){toast(tr('No idle villagers'));sfx('no');return}
  const u=idle[idleI++%idle.length];selection=[u];sheepSel=[];placing=null;garrisonPick=false;refreshPanel(true);centreOn([u]);sfx('sel');voice('select',u)}
 /* , cycles idle soldiers the way . cycles idle villagers; H selects the Town Center and looks at
    it, again for the next one if there are several (AoE2's "go to Town Center"). */
 let milI=0;
 function cycleIdleMil(){
  const idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.order.type==='idle'&&!u.oq);
- if(!idle.length){toast('No idle soldiers');sfx('no');return}
+ if(!idle.length){toast(tr('No idle soldiers'));sfx('no');return}
  const u=idle[milI++%idle.length];selection=[u];sheepSel=[];placing=null;garrisonPick=false;refreshPanel(true);centreOn([u]);sfx('sel');voice('select',u)}
 function goTC(){const l=buildings.filter(b=>b.team===0&&b.type==='tc'&&!b.dead);if(!l.length)return;
  const i=selection.length===1?l.indexOf(selection[0]):-1,b=l[(i+1)%l.length];
@@ -3329,14 +3369,14 @@ let ownCycle=-1;
 function cycleOwnEntity(back){
  const own=[...units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned),...buildings.filter(b=>b.team===0&&!b.dead)]
   .sort((a,b)=>(a.kind+a.type+a.id).localeCompare(b.kind+b.type+b.id));
- if(!own.length){toast('Nothing of yours on the map');sfx('no');return}
+ if(!own.length){toast(tr('Nothing of yours on the map'));sfx('no');return}
  let i=selection.length===1?own.indexOf(selection[0]):-1;
  if(i<0)i=back?0:-1;
  ownCycle=(i+(back?-1:1)+own.length)%own.length;
  const e=own[ownCycle];selection=[e];sheepSel=[];placing=null;garrisonPick=false;groundPick=false;
  refreshPanel(true);centreOn([e]);sfx('sel');if(e.kind==='unit')voice('select',e)}
 function lookAtSelection(){const l=selection.length?selection:sheepSel.length?sheepSel:[homeTC()];
- if(centreOn(l))sfx('sel');else toast('Nothing to look at')}
+ if(centreOn(l))sfx('sel');else toast(tr('Nothing to look at'))}
 /* Last notification (Space, or Home as in AoE2): where you were last attacked, while it is fresh;
    otherwise Space looks at the selection as before. */
 let lastNote=null,noteToastT=-99;
@@ -3372,7 +3412,7 @@ function destroyBuilding(b){
   if(u.order&&u.order.type==='build'&&u.order.b===b){u.order={type:'idle'};u.path=null;afterBuild(u)}});
  if(refunded&&b.team===0){
   const paid=['w','f','g','s'].filter(k=>refunded[k]).map(k=>refunded[k]+RESLABEL[k]);
-  toast('Construction cancelled'+(paid.length?' · returned '+paid.join(' '):''))}
+  toast(tr('Construction cancelled')+(paid.length?tr(' · returned {0}',paid.join(' ')):''))}
  return true}
 function requestBuildingRemoval(entries){
  const list=[...new Set(entries.filter(s=>s&&s.team===0&&!s.dead&&s.kind==='bld'))];
@@ -3381,8 +3421,8 @@ function requestBuildingRemoval(entries){
  const ids=list.map(b=>b.id).sort((a,b)=>a-b).join('.');
  if(protectedBlds.length&&!(bldDeleteAsk&&bldDeleteAsk.ids===ids&&performance.now()<bldDeleteAsk.until)){
   bldDeleteAsk={ids,until:performance.now()+6000};
-  const what=protectedBlds.map(b=>DEFS[b.type].name).join(' and ');
-  toast(what+' needs confirmation · choose Confirm again');sfx('no');refreshPanel(true);return false}
+  const what=protectedBlds.map(b=>DEFS[b.type].name).join(tr(' and '));
+  toast(tr('{0} needs confirmation · choose Confirm again',what));sfx('no');refreshPanel(true);return false}
  bldDeleteAsk=null;list.forEach(destroyBuilding);
  selection=selection.filter(s=>!s.dead);refreshPanel(true);return true}
 function delSel(all){
@@ -3456,7 +3496,7 @@ addEventListener('keyup',e=>{keys.delete(e.code);if(e.key==='Meta'||e.key==='Con
 function tipHide(){const t=$('tipBox');if(t)t.style.display='none'}
 $('panel').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;
  const b=e.target.closest&&e.target.closest('.abtn'),a=b&&pActs[+b.dataset.i];if(!a){tipHide();return}
- const t=$('tipBox');t.innerHTML='<b>'+a.l+'</b>'+(a.c?'<span>'+costHTML(a.c)+'</span>':'')+(a.hk?'<kbd>'+a.hk+'</kbd>':'')+(a.tip&&a.tip()?'<div class="tipNeed">'+a.tip()+'</div>':'');
+ const t=$('tipBox');t.innerHTML='<b>'+tr(a.l)+'</b>'+(a.c?'<span>'+costHTML(a.c)+'</span>':'')+(a.hk?'<kbd>'+a.hk+'</kbd>':'')+(a.tip&&a.tip()?'<div class="tipNeed">'+a.tip()+'</div>':'');
  t.style.display='block';const r=b.getBoundingClientRect(),w=t.offsetWidth;
  t.style.left=clamp(r.left+r.width/2,w/2+6,cw-w/2-6)+'px';t.style.top=(r.top-6)+'px'});
 $('panel').addEventListener('pointerout',e=>{const r=e.relatedTarget;if(!r||!r.closest||!r.closest('.abtn'))tipHide()});
@@ -3488,7 +3528,7 @@ const KEYMAP=()=>[
  ['','<p>Arrows scroll, not WASD: as in AoE2 those letters are grid keys. If your browser keeps Ctrl/⌘+digit, Shift+digit onto an empty group makes it.</p>']];
 let keyHintPending=false;
 function keyCard(show){const k=$('keyCard'),back=$('keyCardBackdrop');if(show===undefined)show=k.hidden;
- if(show&&!k.innerHTML)k.innerHTML='<h3>Hotkeys<button id="keyX" aria-label="Close">✕</button></h3>'+KEYMAP().map(([a,b])=>a==='#'?`<h4>${b}</h4>`:b.startsWith('<p>')?b:`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ if(show&&!k.innerHTML)k.innerHTML='<h3>'+tr('Hotkeys')+'<button id="keyX" aria-label="'+tr('Close')+'">✕</button></h3>'+KEYMAP().map(([a,b])=>a==='#'?`<h4>${tr(b)}</h4>`:b.startsWith('<p>')?tr(b):`<div><b>${tr(a)}</b><span>${tr(b)}</span></div>`).join('');
  const modal=!!(show&&(!started||over||paused));k.classList.toggle('modal',modal);back.hidden=!modal;
  k.setAttribute('aria-hidden',show?'false':'true');k.hidden=!show;
  if(MAC)syncPointerRegion();
@@ -3610,8 +3650,8 @@ const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
    do the Castle Age's Two-Handed Swordsmen (the men-at-arms' upgrade: a Zweihander, sallet, brigandine, team sleeves). */
 const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander,LSW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longsword;
 function dirSet(u){const s=DIR_UNIT[u.type];
- if(s==='archer'){const n=uname('archer',u.team);if(XBOW_SET&&n==='Crossbowman')return 'crossbow';if(LBOW_SET&&n==='Longbowman')return 'longbow'}
- if(s==='man_at_arms'){const n=uname('swords',u.team);if(TWOH_SET&&n==='Two-Handed Swordsman')return 'two_hander';if(LSW_SET&&n==='Long Swordsman')return 'longsword'}
+ if(s==='archer'){const n=uname('archer',u.team);if(XBOW_SET&&n===tr('Crossbowman'))return 'crossbow';if(LBOW_SET&&n===tr('Longbowman'))return 'longbow'}
+ if(s==='man_at_arms'){const n=uname('swords',u.team);if(TWOH_SET&&n===tr('Two-Handed Swordsman'))return 'two_hander';if(LSW_SET&&n===tr('Long Swordsman'))return 'longsword'}
  return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Siege engines (the Siege Workshop) switch from their canvas placeholders (drawEngine) to baked sets, engine and crew in one sprite
    (art/pipeline/rig_siege.py, run_siege_v1.sh), as soon as a set's manifest is loaded. */
@@ -5381,7 +5421,7 @@ function update(dt){
      if(!PELoad.typeReady(q.type,b.team)&&time-(q.hold??(q.hold=time))<6)q.t=q.total;
      else{b.queue.shift();spawnFrom(b,q.type)}}
     else{q.t=q.total;
-     if(b.team===0)notice('Population limit: build a House')}}}
+     if(b.team===0)notice(tr('Population limit: build a House'))}}}
   if(SHOOTS[b.type]&&b.done){b.cd-=dt;
    if(b.cd<=0){
     /* Targets, in order: the one the player ordered (tap the tower, then an enemy, or the sword),
@@ -5428,7 +5468,7 @@ function update(dt){
  if(pQF&&selection.length===1&&selection[0].kind==='bld'){const b=selection[0];
   if(b.queue.length){const q=b.queue[0];pQF.style.width=(q.t/q.total*100)+'%';
    pQT.textContent=uname(q.type,b.team)+(b.queue.length>1?' +'+(b.queue.length-1):'')}
-  else{pQF.style.width='0%';pQT.textContent='Idle'}}
+  else{pQF.style.width='0%';pQT.textContent=tr('Idle')}}
  refreshPanel();
  updHUD()}
 function frame(ts){
@@ -5467,7 +5507,7 @@ function setPaused(on,bare){
  paused=on;$('pauseOv').classList.toggle('bare',!!(on&&bare));   /* bare: F3/P, no menu card */
  const b=$('ppause');
  b.classList.toggle('on',paused);
- b.innerHTML=ICO_GEAR;b.title='Settings';
+ b.innerHTML=ICO_GEAR;b.title=tr('Settings');
  $('pmMain').style.display='';$('pmConfirm').style.display='none';
  $('pauseOv').style.display=paused?'flex':'none';
  if(MAC)setPointerRegion(!paused&&mouse.in&&document.elementFromPoint(mouse.x,mouse.y)===cv);
@@ -5491,11 +5531,11 @@ function setPaused(on,bare){
    two nations, and CAMP_KEY its per-side progress. */
 const CAMP_KEY={scot:{sco:'pe_camp_sco',eng:'pe_camp_eng'},hyw:{eng:'pe_camp_hyw_eng',fra:'pe_camp_hyw_fra'}};
 const CAMP_NAT={scot:['sco','eng'],hyw:['eng','fra']};
-const CAMP_NAME={scot:'The Wars of Scottish Independence',hyw:'The Hundred Years’ War'};
+const CAMP_NAME={scot:tr('The Wars of Scottish Independence'),hyw:tr('The Hundred Years’ War')};
 const CAMP_YEARS={scot:'1297 – 1314',hyw:'1346 – 1450'};
 const CAMP_ARMS={scot:{sco:'img/herald_scotland.png',eng:'img/herald_lions3.png'},
  hyw:{eng:'img/herald_lions3.png',fra:'img/herald_france.png'}};
-const NAT_NAME={sco:'Scotland',eng:'England',fra:'France'};
+const NAT_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France')};
 const NAT_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'};
 function campMissions(c){return c==='hyw'&&typeof HYW_MISS!=='undefined'?HYW_MISS:MISS}
 function campUnlocked(c,s){try{const n=parseInt(localStorage.getItem(CAMP_KEY[c][s]),10);return n>=1?Math.min(campMissions(c).length,n):1}catch(_){return 1}}
@@ -5789,7 +5829,7 @@ function campCapture(t){
 function campDoCapture(t){
  if(!t||t.captured)return;
  t.captured=true;t.hp=Math.max(1,t.hp);t.order={type:'idle'};t.hold=true;t.path=null;t.route=null;t.rout=0;
- t.name=(t.name||'Commander')+' (captured)';
+ t.name=tr('{0} (captured)',tr(t.name||'Commander'));
  campNote((t.team===0?'Your ':'The enemy ')+(t.captureName||'commander')+' is taken!');
  campCheck()}
 function campMorale(){
@@ -5810,7 +5850,7 @@ function campMorale(){
   u.mor=clamp((u.mor??1)+d,0,Math.max(0.15,cap));
   if(u.mor<0.15){u.rout=time+5;u.hold=false;u.order={type:'move'};u.path=null;u.nT=0;
    const r=rear[u.nat];if(r)setPath(u,r[0],r[1]);
-   if(u.team===0)toast((u.name||uname(u.type,u.team))+' is routing!')}}
+   if(u.team===0)toast(tr('{0} is routing!',tr(u.name||uname(u.type,u.team))))}}
  for(const n of CAMP_NAT[CAMP.camp]){
   const s=soldiersOf(n);CAMP.mor[n]=s.length?s.reduce((a,u)=>a+(u.mor??1),0)/s.length:0;
   /* a rallied company rejoins the battle: it must not come back holding, or campDrive, campRegroup
@@ -5933,7 +5973,7 @@ function campHostBroken(nat){return campPending(nat)===0&&(campBroken(nat)||hero
 function campStakes(){
  if(!CAMP||!CAMP.M.stakes||CAMP.stakes<=0)return;
  const archers=selUnits(0).filter(u=>u.type==='archer');
- if(!archers.length){toast('Select an archer to plant stakes');sfx('no');return}
+ if(!archers.length){toast(tr('Select an archer to plant stakes'));sfx('no');return}
  let placed=0;
  for(const u of archers){
   if(CAMP.stakes<=0)break;
@@ -5946,8 +5986,8 @@ function campStakes(){
   else if(u.face){dx=u.face*0.7071;dy=-u.face*0.7071}   /* no enemy in sight: use his facing */
   const tx=Math.floor(u.x+dx),ty=Math.floor(u.y+dy);
   if(!canPlace(tx,ty,1))continue;
-  const b=mkBuilding(0,'palisade',tx,ty,true);b.name='Stakes';CAMP.stakes--;placed++}
- if(placed){toast(placed+' stakes planted · '+CAMP.stakes+' left');sfx('ok')}else{toast('No room for stakes here');sfx('no')}}
+  const b=mkBuilding(0,'palisade',tx,ty,true);b.name=tr('Stakes');CAMP.stakes--;placed++}
+ if(placed){toast(tr('{0} stakes planted · {1} left',placed,CAMP.stakes));sfx('ok')}else{toast(tr('No room for stakes here'));sfx('no')}}
 
 /* ---- the three missions ---- */
 const MISS=[null,
@@ -6158,6 +6198,13 @@ const MISS=[null,
 /* Bannockburn, Scotland: Sir Robert Keith's light horse rode down the English archers */
 if(HOB_ON)MISS[3].hints.sco.push({t:'Your hobelars are Sir Robert Keith’s light horse. At Bannockburn they rode down the English archers: send them at the bowmen, never at the knights.',tg:()=>({grp:tagged('hob_sco')})});
 
+/* Mission text (name, date, place, history, aftermath, goal, briefing paragraphs) is translated once here, in place. The objective lines, hints
+   and end reasons carry live numbers or are chosen at run time, so they are looked up where they are shown (trn / tr). */
+function trMissions(list){for(const M of list){if(!M)continue;
+ for(const k of['name','date','place','hist','after'])if(M[k])M[k]=tr(M[k]);
+ for(const s of['sco','eng','fra'])if(M[s]){if(M[s].goal)M[s].goal=tr(M[s].goal);if(M[s].brief)M[s].brief=M[s].brief.map(p=>tr(p))}}}
+trMissions(MISS);if(typeof HYW_MISS!=='undefined')trMissions(HYW_MISS);
+
 /* ---- setup, tick, end ---- */
 function campSetup(m,side,camp){
  camp=camp||'scot';
@@ -6209,7 +6256,7 @@ function campTick(){
   let foes=0,friends=0;for(const u of units){if(u.dead||u.garrisoned||u.type==='vill'||u===h)continue;const d=dist2(u.x,u.y,h.x,h.y);if(u.team!==h.team&&d<49)foes++;else if(u.team===h.team&&d<16)friends++}
   const sp=CAMP.M.safe[n];
   if(foes>=3&&foes>friends+1&&!(h.flee>time)&&dist2(h.x,h.y,sp[0],sp[1])>9){h.flee=time+7;h.route=null;h.order={type:'move'};h.path=null;h.nT=0;setPath(h,sp[0],sp[1]);
-   if(once('flee'+n))toast((h.name||'Their commander')+' falls back to safety.')}
+   if(once('flee'+n))toast(tr('{0} falls back to safety.',tr(h.name||'Their commander')))}
   else if(h.flee&&h.flee<time&&h.order.type==='idle'){h.flee=0}}
  campRegen();
  if(!H.on)CAMP.M.tick(t);
@@ -6222,7 +6269,7 @@ let objMin=false,objTouched=false;
 function setObjMin(v){objMin=v;$('objBox').classList.toggle('min',v);campStatus(true)}
 function campStatus(force){
  if(!CAMP)return;const rows=CAMP.M.status(CAMP.t);
- const html=`<h4>OBJECTIVES<span>${CAMP.M.name}</span><b>${objMin?'\u25b8':'\u2013'}</b></h4>`+rows.map((r,i)=>`<div class="${r.ok?'ok':r.bad?'bad':''}${r.hero?' hero':''}${r.sub?' sub':''}" data-h="${r.hero||''}"><i>${r.ok?'✓':r.sub?'·':r.hero?'♔':'◇'}</i>${r.s}</div>`).join('');
+ const html=`<h4>${tr('OBJECTIVES')}<span>${CAMP.M.name}</span><b>${objMin?'\u25b8':'\u2013'}</b></h4>`+rows.map((r,i)=>`<div class="${r.ok?'ok':r.bad?'bad':''}${r.hero?' hero':''}${r.sub?' sub':''}" data-h="${r.hero||''}"><i>${r.ok?'✓':r.sub?'·':r.hero?'♔':'◇'}</i>${trn(r.s)}</div>`).join('');
  if(html===objSig&&!force)return;objSig=html;$('objBox').innerHTML=html}
 $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('h4')){objTouched=true;setObjMin(!objMin);return}
  const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
@@ -6235,28 +6282,28 @@ function campEnd(win,why){
  const asHistory=(M.winner===s)===!!win;
  const opt=campOpt();CAMP.opt=opt;
  const foeN=CAMP_NAT[camp].find(n=>n!==s);
- const stats=`<div class="esGrid"><div><span>Your casualties</span><b>${CAMP.fallen[CAMP.team[s]]}</b></div>
-  <div><span>Your soldiers left</span><b>${soldiersOf(s).length}</b></div>
-  <div><span>Enemy soldiers left</span><b>${soldiersOf(foeN).length}</b></div>
-  <div><span>Time</span><b>${mmss(CAMP.t)}</b></div></div>`+
-  (opt.length?`<div class="esOpt"><b>OPTIONAL OBJECTIVES</b>${opt.map(o=>`<div class="${o.ok?'ok':''}">${o.ok?'✓':'○'} ${o.s}</div>`).join('')}</div>`:'');
+ const stats=`<div class="esGrid"><div><span>${tr('Your casualties')}</span><b>${CAMP.fallen[CAMP.team[s]]}</b></div>
+  <div><span>${tr('Your soldiers left')}</span><b>${soldiersOf(s).length}</b></div>
+  <div><span>${tr('Enemy soldiers left')}</span><b>${soldiersOf(foeN).length}</b></div>
+  <div><span>${tr('Time')}</span><b>${mmss(CAMP.t)}</b></div></div>`+
+  (opt.length?`<div class="esOpt"><b>${tr('OPTIONAL OBJECTIVES')}</b>${opt.map(o=>`<div class="${o.ok?'ok':''}">${o.ok?'✓':'○'} ${trn(o.s)}</div>`).join('')}</div>`:'');
  setTimeout(()=>{
-  $('endTitle').textContent=win?'Victory':'Defeat';
-  $('endSub').textContent=(why||'')+(win&&CAMP.m===campMissions(camp).length-1?' The campaign is won.':'');
+  $('endTitle').textContent=tr(win?'Victory':'Defeat');
+  $('endSub').textContent=trn(why||'')+(win&&CAMP.m===campMissions(camp).length-1?tr(' The campaign is won.'):'');
   $('endStats').innerHTML=stats;$('endStats').style.display='block';
   const ep=$('endEpi');ep.style.display='block';
-  ep.innerHTML=asHistory?'<b>AFTERWARDS</b> · '+M.after:'<b>HISTORY RECORDS</b> · '+M.hist;
-  $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<campMissions(camp).length-1?'':'none';
-  $('againBtn').textContent=win?'Play Again':'Try Again';$('campBackBtn').style.display='';
-  if(CAMP_BOOT&&CAMP_BOOT.direct)$('campBackBtn').textContent='Main Menu';
+  ep.innerHTML=asHistory?'<b>'+tr('AFTERWARDS')+'</b> · '+M.after:'<b>'+tr('HISTORY RECORDS')+'</b> · '+M.hist;
+  $('nextBtn').textContent=tr('Next Mission');$('nextBtn').style.display=win&&CAMP.m<campMissions(camp).length-1?'':'none';
+  $('againBtn').textContent=tr(win?'Play Again':'Try Again');$('campBackBtn').style.display='';
+  if(CAMP_BOOT&&CAMP_BOOT.direct)$('campBackBtn').textContent=tr('Main Menu');
   ep.style.display='none';   /* the outro reads it; the card keeps the numbers */
-  outroShow(win,M,asHistory?'Afterwards':'History records',asHistory?M.after:M.hist);
+  outroShow(win,M,tr(asHistory?'Afterwards':'History records'),asHistory?M.after:M.hist);
   if(MAC)syncPointerRegion();
   if(CAMP.voice)campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
 /* Scenario outro in the manner of the old history-book epilogues: the field stays on screen, dimmed and
    slowly drifting, and the aftermath comes up a sentence at a time before the stats card. */
 function outroShow(win,M,label,text){const ov=$('outroOv');
- $('outroKick').textContent=M.name+' \u00b7 '+M.date;$('outroTitle').textContent=win?'Victory':'Defeat';$('outroLbl').textContent=label;
+ $('outroKick').textContent=M.name+' \u00b7 '+M.date;$('outroTitle').textContent=tr(win?'Victory':'Defeat');$('outroLbl').textContent=label;
  const parts=String(text||'').match(/[^.!?]+[.!?]+(\s|$)/g)||[String(text||'')];let d=900;
  $('outroText').innerHTML=parts.map(p=>{const h='<p style="transition-delay:'+d+'ms">'+p.trim()+'</p>';d+=Math.max(1800,p.length*42);return h}).join('');
  $('outroGo').style.transitionDelay=Math.min(d,2500)+'ms';
@@ -6268,7 +6315,8 @@ $('outroGo').addEventListener('click',()=>{const ov=$('outroOv');ov.classList.re
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
 let campSrc=null;
 function campHush(){if(campSrc){try{campSrc.stop()}catch(_){}campSrc=null}}
-function campSay(key){const e=BANK[key];if(!campVoice||!AC||!sfxG||!e||!e.bufs.length)return false;
+function campSay(key){if(LANG==='es')return false;   /* ES-AUDIO: briefing / victory / defeat narration is English speech; phase 2 plays a Spanish clip for this key */
+ const e=BANK[key];if(!campVoice||!AC||!sfxG||!e||!e.bufs.length)return false;
  campHush();const src=AC.createBufferSource(),g=AC.createGain();src.buffer=e.bufs[0];g.gain.value=e.vol;src.connect(g);g.connect(sfxG);src.start();
  campSrc=src;src.onended=()=>{if(campSrc===src)campSrc=null};voiceT=performance.now()+e.bufs[0].duration*1000;return true}
 /* ---- briefing ---- */
@@ -6276,7 +6324,7 @@ const BF={open:false,said:false};
 function campBrief(){
  const M=CAMP.M,S=M[CAMP.side],camp=CAMP.camp,k=`camp_${CAMP.m}${CAMP.side[0]}_brief`;
  $('bfCrest').src=CAMP_ARMS[camp][CAMP.side];
- $('bfNum').textContent='Mission '+CAMP.m+' of '+(campMissions(camp).length-1)+' · '+NAT_NAME[CAMP.side];
+ $('bfNum').textContent=tr('Mission {0} of {1}',CAMP.m,campMissions(camp).length-1)+' · '+NAT_NAME[CAMP.side];
  $('bfName').textContent=M.name;$('bfDate').textContent=M.date+' · '+M.place;
  $('bfText').innerHTML=S.brief.map(p=>'<p>'+p+'</p>').join('');
  /* timed objectives follow the difficulty's clock */
@@ -6285,17 +6333,17 @@ function campBrief(){
   .replace('within ten minutes','within '+span(deadline(600))).replace('midsummer: 12 minutes','midsummer: '+span(deadline(720)))
   .replace('nightfall: 15 minutes','nightfall: '+span(deadline(900))).replace('30 Scots must fall','~G~ Scots must fall'.replace('~G~',killGoal(30,'sco')))
   .replace('30 English soldiers must fall',killGoal(30,'eng')+' English soldiers must fall');
- $('bfObj').innerHTML=S.obj.map(o=>'<li>'+timed(o)+'</li>').join('');
- $('bfOpt').innerHTML=(S.opt||[]).map(o=>'<li>'+timed(o)+'</li>').join('');
+ $('bfObj').innerHTML=S.obj.map(o=>'<li>'+trn(timed(o))+'</li>').join('');
+ $('bfOpt').innerHTML=(S.opt||[]).map(o=>'<li>'+trn(timed(o))+'</li>').join('');
  $('bfOptWrap').style.display=(S.opt&&S.opt.length)?'':'none';
  bfDiffShow();
  $('briefOv').style.display='flex';BF.open=true;BF.said=false;bfVoiceBtn();
- if(!CAMP.voice){$('bfVoice').style.display='none';$('bfHint').textContent='';return}
+ if(!CAMP.voice||LANG==='es'){$('bfVoice').style.display='none';$('bfHint').textContent='';return}   /* ES-AUDIO: no English narrator in Spanish; the text is the briefing */
  $('bfVoice').style.display='';initAudio();loadBank('camp_'+CAMP.m+CAMP.side[0]);
  const t0=performance.now();
  const tryPlay=()=>{if(!BF.open||BF.said)return;
   if(AC&&AC.state==='running'&&campSay(k)){BF.said=true;$('bfHint').textContent='';return}
-  $('bfHint').textContent=campVoice&&AC&&AC.state!=='running'?'Tap anywhere to hear the narrator':'';
+  $('bfHint').textContent=campVoice&&AC&&AC.state!=='running'?tr('Tap anywhere to hear the narrator'):'';
   if(performance.now()-t0<20000)setTimeout(tryPlay,250)};
  tryPlay()}
 $('briefOv').addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')try{AC.resume()}catch(_){}});
@@ -6341,7 +6389,7 @@ function bfDiffShow(){
   return}
  $('bfDiff').style.display='';$('bfDiff3').style.display='none';
  const d=bfDiffPick||CAMP.diff;$('bfDv').textContent=d;$('bfDm').disabled=d<=1;$('bfDp').disabled=d>=Math.min(10,unlocked);
- $('bfDiff').title=unlocked<10?'Win more skirmish levels to unlock higher difficulties':''}
+ $('bfDiff').title=unlocked<10?tr('Win more skirmish levels to unlock higher difficulties'):''}
 function bfDiffStep(k){const d=clamp((bfDiffPick||CAMP.diff)+k,1,Math.min(10,unlocked));if(d===(bfDiffPick||CAMP.diff))return;
  bfDiffPick=d;campDiffSet('scot',d);bfDiffShow();sfx('sel');clearTimeout(bfDiffT);
  bfDiffT=setTimeout(()=>{if(d===CAMP.diff)return;campHush();location.hash='#camp='+CAMP.m+CAMP.side;location.reload()},650)}
@@ -6358,8 +6406,8 @@ function hintStart(list){H.list=list;H.i=0;H.on=list.length>0;if(!H.on)return;$(
 function hintShow(){const h=H.list[H.i];if(!h){hintEnd();return}H.t0=performance.now();
  {const g=h.tg?h.tg(CAMP.M):null,me=heroOf(CAMP.side),p=g&&(g.w||(g.b&&[g.b.cx,g.b.cy])||(g.grp&&centroid(g.grp)));
   if(p&&me&&!me.dead){const a=w2s(me.x,me.y),b=w2s(p[0],p[1]);camX=(a[0]+b[0])/2;camY=(a[1]+b[1])/2;clampCam();followMute=3}}
- $('hintN').textContent='HINT '+(H.i+1)+' / '+H.list.length;$('hintS').textContent=DESK&&h.dt?h.dt:DESK?h.t.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click'):h.t;
- $('hintNext').textContent=H.i===H.list.length-1?'Fight':'Next'}
+ $('hintN').textContent=tr('HINT {0} / {1}',H.i+1,H.list.length);$('hintS').textContent=DESK&&h.dt?tr(h.dt):DESK?deskWords(tr(h.t)):tr(h.t);
+ $('hintNext').textContent=tr(H.i===H.list.length-1?'Fight':'Next')}
 function hintEnd(){if(!H.on)return;H.on=false;$('hint').hidden=true;document.body.classList.remove('hintOn');if(MAC)syncPointerRegion()}
 $('hintNext').addEventListener('click',e=>{e.stopPropagation();sfx('sel');H.i++;hintShow()});
 function hintTick(){requestAnimationFrame(hintTick);if(!H.on)return;
@@ -6416,12 +6464,12 @@ function drawCampLabels(){
  const L=camX-cw/(2*zoom)-60,R=camX+cw/(2*zoom)+60,T=camY-ch/(2*zoom)-60,Bt=camY+ch/(2*zoom)+60;
  for(const u of units){if(u.dead||u.garrisoned||!campLabeled(u))continue;if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;const[sx,sy]=w2s(u.x,u.y);if(sx<L||sx>R||sy<T||sy>Bt)continue;
   ctx.font=`${u.hero?'800':'700'} ${Math.round((u.hero?9:7.5)*k)}px Palatino,Georgia,serif`;
-  ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3*k;ctx.strokeText(u.name,sx,sy+13*k);
-  ctx.fillStyle=u.hero?'#ffd77a':'#efe3c4';ctx.fillText(u.name,sx,sy+13*k);
+  ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3*k;ctx.strokeText(tr(u.name),sx,sy+13*k);
+  ctx.fillStyle=u.hero?'#ffd77a':'#efe3c4';ctx.fillText(tr(u.name),sx,sy+13*k);
   if(u.hero){ctx.strokeStyle='rgba(255,215,122,.85)';ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(sx,sy+1.5,10,4.6,0,0,7);ctx.stroke()}}
  for(const b of buildings){if(b.dead||!b.name||(FOG&&!fogShows(b)))continue;const[sx,sy]=w2s(b.cx,b.cy);if(sx<L||sx>R||sy<T||sy>Bt)continue;
   ctx.font=`800 ${Math.round(10*k)}px Palatino,Georgia,serif`;const yy=sy-b.hh-26;
-  ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3.2*k;ctx.strokeText(b.name,sx,yy);ctx.fillStyle='#f2e4c6';ctx.fillText(b.name,sx,yy)}}
+  ctx.strokeStyle='rgba(10,8,4,.85)';ctx.lineWidth=3.2*k;ctx.strokeText(tr(b.name),sx,yy);ctx.fillStyle='#f2e4c6';ctx.fillText(tr(b.name),sx,yy)}}
 /* ---- menu ---- */
 function campMenu(view,side,camp){
  const w=$('cmWrap'),lock='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
@@ -6431,33 +6479,33 @@ function campMenu(view,side,camp){
  /* the mission list is the data's length, not a fixed three: the Hundred Years' War gained a
     fourth battle (Formigny) and a hard-coded [1,2,3] would have hidden it */
  const ms=[];for(let m=1;m<M.length;m++)if(M[m])ms.push(m);
- w.innerHTML=`<div class="cmHead"><img src="${CAMP_ARMS[camp][side]}" alt=""><div><b>Play as ${NAT_NAME[side]}</b><small>${CAMP_NAME[camp]}</small></div></div><div class="cmList">`+
-   ms.map(m=>{const X=M[m],lk=m>un,done=m<un;return `<button class="cmRow${lk?' lock':''}" data-m="${m}" aria-label="Mission ${m}: ${X.name}${lk?' (locked)':''}"><span class="n">${m}</span><span class="t"><b>${X.name}</b><small>${X.date} · ${X[side].goal}</small></span><span class="st">${lk?lock:done?'✓':''}</span></button>`}).join('')+
-   `</div><button class="cmBack" id="cmBack">‹ Back</button>`;
+ w.innerHTML=`<div class="cmHead"><img src="${CAMP_ARMS[camp][side]}" alt=""><div><b>${tr('Play as {0}',NAT_NAME[side])}</b><small>${CAMP_NAME[camp]}</small></div></div><div class="cmList">`+
+   ms.map(m=>{const X=M[m],lk=m>un,done=m<un;return `<button class="cmRow${lk?' lock':''}" data-m="${m}" aria-label="${tr('Mission {0}',m)}: ${X.name}${lk?tr(' (locked)'):''}"><span class="n">${m}</span><span class="t"><b>${X.name}</b><small>${X.date} · ${X[side].goal}</small></span><span class="st">${lk?lock:done?'✓':''}</span></button>`}).join('')+
+   `</div><button class="cmBack" id="cmBack">‹ ${tr('Back')}</button>`;
   w.querySelectorAll('.cmRow').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('lock')){sfx('no');return}sfx('sel');campGo(camp,+b.dataset.m,side)}));
   $('cmBack').onclick=()=>{sfx('sel');campMenu('sides',null,camp)}}
  else if(view==='sides'){
   const A=CAMP_NAT[camp],intro=camp==='hyw'
-   ?'Four battles that decided a kingdom: Crécy, Poitiers, Agincourt and Formigny. Lead England or France, and see whether you can change history.'
-   :'Three battles that decided a kingdom: Stirling Bridge, Falkirk and Bannockburn. Lead either side, and see whether you can change history.';
-  const sub=camp==='hyw'?{eng:'Edward III, the Black Prince, Henry V, Kyriell',fra:'Philip VI, John II, d’Albret, Clermont'}
-   :{sco:'Wallace and the Bruce',eng:'Surrey and the Edwards'};
-  w.innerHTML=`<div class="cmCrests"><img src="${CAMP_ARMS[camp][A[0]]}" alt=""><span>against</span><img src="${CAMP_ARMS[camp][A[1]]}" alt=""></div>
+   ?tr('Four battles that decided a kingdom: Crécy, Poitiers, Agincourt and Formigny. Lead England or France, and see whether you can change history.')
+   :tr('Three battles that decided a kingdom: Stirling Bridge, Falkirk and Bannockburn. Lead either side, and see whether you can change history.');
+  const sub=camp==='hyw'?{eng:tr('Edward III, the Black Prince, Henry V, Kyriell'),fra:tr('Philip VI, John II, d’Albret, Clermont')}
+   :{sco:tr('Wallace and the Bruce'),eng:tr('Surrey and the Edwards')};
+  w.innerHTML=`<div class="cmCrests"><img src="${CAMP_ARMS[camp][A[0]]}" alt=""><span>${tr('against')}</span><img src="${CAMP_ARMS[camp][A[1]]}" alt=""></div>
    <div class="cmTitle">${CAMP_NAME[camp]}</div><div class="cmYears">${CAMP_YEARS[camp]}</div>
    <p class="cmIntro">${intro}</p>
-   <div class="cmSides">${A.map(s=>`<button class="cmSide" data-s="${s}"><img src="${CAMP_ARMS[camp][s]}" alt=""><span><b>Play as ${NAT_NAME[s]}</b><small>${sub[s]} · ${won(camp,s)}/${campMissions(camp).length-1} won</small></span></button>`).join('')}</div>
-   <button class="cmBack" id="cmBack">‹ Campaigns</button>`;
+   <div class="cmSides">${A.map(s=>`<button class="cmSide" data-s="${s}"><img src="${CAMP_ARMS[camp][s]}" alt=""><span><b>${tr('Play as {0}',NAT_NAME[s])}</b><small>${sub[s]} · ${tr('{0}/{1} won',won(camp,s),campMissions(camp).length-1)}</small></span></button>`).join('')}</div>
+   <button class="cmBack" id="cmBack">‹ ${tr('Campaigns')}</button>`;
   w.querySelectorAll('.cmSide').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('list',b.dataset.s,camp)}));
   $('cmBack').onclick=()=>{sfx('sel');campMenu('card')}}
  else{
   w.innerHTML=`<div class="cmCrests"><img src="img/herald_scotland.png" alt=""><span>·</span><img src="img/herald_france.png" alt=""></div>
-   <div class="cmTitle">Historical Campaigns</div><div class="cmYears">1297 – 1450</div>
-   <p class="cmIntro">Two wars, seven battles. Lead either side and see whether you can change history.</p>
+   <div class="cmTitle">${tr('Historical Campaigns')}</div><div class="cmYears">1297 – 1450</div>
+   <p class="cmIntro">${tr('Two wars, seven battles. Lead either side and see whether you can change history.')}</p>
    <div class="cmCamps">
-    <button class="cmCamp" data-c="scot"><img src="img/herald_scotland.png" alt=""><span><b>The Wars of Scottish Independence</b><small>Stirling Bridge · Falkirk · Bannockburn</small><em>Scotland or England · ${won('scot','sco')+won('scot','eng')}/${(campMissions('scot').length-1)*2} won</em></span></button>
-    <button class="cmCamp" data-c="hyw"><img src="img/herald_france.png" alt=""><span><b>The Hundred Years’ War</b><small>Crécy · Poitiers · Agincourt · Formigny</small><em>England or France · ${won('hyw','eng')+won('hyw','fra')}/${(campMissions('hyw').length-1)*2} won</em></span></button>
+    <button class="cmCamp" data-c="scot"><img src="img/herald_scotland.png" alt=""><span><b>${CAMP_NAME.scot}</b><small>${tr('Stirling Bridge · Falkirk · Bannockburn')}</small><em>${tr('Scotland or England')} · ${tr('{0}/{1} won',won('scot','sco')+won('scot','eng'),(campMissions('scot').length-1)*2)}</em></span></button>
+    <button class="cmCamp" data-c="hyw"><img src="img/herald_france.png" alt=""><span><b>${CAMP_NAME.hyw}</b><small>${tr('Crécy · Poitiers · Agincourt · Formigny')}</small><em>${tr('England or France')} · ${tr('{0}/{1} won',won('hyw','eng')+won('hyw','fra'),(campMissions('hyw').length-1)*2)}</em></span></button>
    </div>
-   <button class="cmBack" id="cmBack">‹ Back to the title</button>`;
+   <button class="cmBack" id="cmBack">‹ ${tr('Back to the title')}</button>`;
   w.querySelectorAll('.cmCamp').forEach(b=>b.addEventListener('click',()=>{sfx('sel');campMenu('sides',null,b.dataset.c)}));
   $('cmBack').onclick=()=>{sfx('sel');$('campOv').style.display='none';$('startOv').style.display=''}}
  $('campOv').style.display='flex';$('startOv').style.display='none'}
@@ -6501,7 +6549,7 @@ function applyLevel(n){
   const u=mkUnit(1,'vill',s[0]+0.5,s[1]+0.5);
   const r=findResByKind(['tree','tree','berry','berry','gold','boar','tree','berry','stone'][i],s[0],s[1],16);
   if(r)setGather(u,r)}
- $('plv').style.display='none';$('pmLevel').textContent='Level '+n+' \u00b7 '+LV.name}
+ $('plv').style.display='none';$('pmLevel').textContent=tr('Level {0}',n)+' \u00b7 '+LV.name}
 if(!CAMP)applyLevel(level);
 /* Sandbox for local testing only (file://, never the website): index.html#sandbox[=fra|eng|sco] starts a skirmish as
    that civ (default France) against England, already in the Castle Age, with unlimited resources and one of every
@@ -6552,8 +6600,8 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  vs.addEventListener('pointerup',()=>vs.blur());vs.addEventListener('pointercancel',()=>vs.blur());
  vm.addEventListener('input',()=>{volMusic=+vm.value;try{localStorage.setItem('pe_vol_music',volMusic)}catch(_){}applyVolumes();preview()});
  vm.addEventListener('pointerup',()=>vm.blur());vm.addEventListener('pointercancel',()=>vm.blur());
- $('pmMusic').textContent='Music: '+(musicOn?'On':'Off');
- $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Leave this battle?';return}PET.flush();location.hash='menu';location.reload()});
+ $('pmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');
+ $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Leave this battle?');return}PET.flush();location.hash='menu';location.reload()});
  $('pmResign').addEventListener('click',()=>{$('pmMain').style.display='none';$('pmConfirm').style.display=''});
  $('pmResignNo').addEventListener('click',()=>{$('pmMain').style.display='';$('pmConfirm').style.display='none'});
  $('pmResignYes').addEventListener('click',()=>{setPaused(false);end(false,true)});
@@ -6577,19 +6625,19 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
   /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
-  PELoad.gate(wantTut?'Learn to Play':'Skirmish',()=>{
+  PELoad.gate(tr(wantTut?'Learn to Play':'Skirmish'),()=>{
    PET.ev('start',{lv:picked,tut:!!wantTut,civ:myCiv,foe:foeCiv});
    $('startOv').style.display='none';started=true;nativeGameActivity(true);if(MAC)setPointerRegion(document.elementFromPoint(mouse.x,mouse.y)===cv);sfx('horn');if(wantTut)tutStart();if(DESK)keyHintOnce()})});   /* the tutorial is optional now: only Learn to Play starts it */
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
     fighting swaps in its usual foe. Each name shows the colour that civ will wear in that matchup. */
- const FOE_DEF={sco:'eng',eng:'sco',fra:'eng'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'},ARMS_TXT={sco:'Lion Rampant',eng:'Three Lions',fra:'Fleur-de-lis'};
+ const FOE_DEF={sco:'eng',eng:'sco',fra:'eng'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis')};
  function drawSides(){
   document.querySelectorAll('.sideBtn').forEach(b=>{const c=b.dataset.civ,col=teamColour(c,c===myCiv?foeCiv:c===foeCiv?FOE_DEF[c]:foeCiv);
-   b.classList.toggle('on',c===myCiv);b.dataset.col=col;b.querySelector('small').textContent=(col==='red'?'Red':'Blue')+' · '+ARMS_TXT[c]});
-  $('foeRow').innerHTML='<span class="sideLbl">Against</span>'+['sco','eng','fra'].filter(c=>c!==myCiv).map(c=>
-   `<button class="foeBtn${c===foeCiv?' on':''}" data-civ="${c}" data-col="${teamColour(c,myCiv)}" aria-label="Against ${CIV_NAME[c]}"><img src="${PICK_ARMS[c]}" alt="">${CIV_NAME[c]}</button>`).join('')}
+   b.classList.toggle('on',c===myCiv);b.dataset.col=col;b.querySelector('small').textContent=tr(col==='red'?'Red':'Blue')+' · '+ARMS_TXT[c]});
+  $('foeRow').innerHTML='<span class="sideLbl">'+tr('Against')+'</span>'+['sco','eng','fra'].filter(c=>c!==myCiv).map(c=>
+   `<button class="foeBtn${c===foeCiv?' on':''}" data-civ="${c}" data-col="${teamColour(c,myCiv)}" aria-label="${tr('Against {0}',CIV_NAME[c])}"><img src="${PICK_ARMS[c]}" alt="">${CIV_NAME[c]}</button>`).join('')}
  function pickCivs(a,b){if(a!==myCiv||b!==foeCiv)sfx('sel');setCivs(a,b);
   try{localStorage.setItem('pe_civ',a);localStorage.setItem('pe_foe',b);localStorage.setItem('pe_side',a==='eng'?'1':'0')}catch(_){}drawSides();PELoad.warm()}
  document.querySelectorAll('.sideBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const c=b.dataset.civ;pickCivs(c,c===foeCiv?FOE_DEF[c]:foeCiv)}));
@@ -6600,9 +6648,9 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   $('lvRow').innerHTML='';
   LEVELS.forEach((L,i)=>{const n=i+1,b=document.createElement('button');
    const lk=n>unlocked;b.className='lvBtn'+(n===picked?' sel':'')+(lk?' lock':'');
-   b.innerHTML=lk?ICO_LOCK:n;b.setAttribute('aria-label','Level '+n+(lk?' (locked)':''));
+   b.innerHTML=lk?ICO_LOCK:n;b.setAttribute('aria-label',tr('Level {0}',n)+(lk?tr(' (locked)'):''));
    b.addEventListener('click',()=>{if(lk)return;picked=n;sfx('sel');drawLevels()});$('lvRow').appendChild(b)});
-  $('lvName').textContent='Level '+picked+' · '+LEVELS[picked-1].name}
+  $('lvName').textContent=tr('Level {0}',picked)+' · '+LEVELS[picked-1].name}
  drawLevels();
  const again=n=>{try{localStorage.setItem('pe_level_next',n);localStorage.setItem('pe_sk_open','1')}catch(_){}location.hash='menu';location.reload()};   /* #menu: a bare reload would boot the campaign */
  $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,CAMP.m,CAMP.side):again(level));
@@ -6619,6 +6667,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    per step from audio/narr_bank.js (make_voices.py, narrator voice), keyed narrator_sNN by index. */
 const TUT_KEY='pe_tutorial_done';
 let tutVoice=true;try{tutVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
+if(LANG==='es')tutVoice=false;   /* ES-AUDIO: no narration to wait for or toggle until Spanish clips exist */
 function tutDue(){try{return localStorage.getItem(TUT_KEY)!=='1'}catch(_){return false}}
 const myVills=()=>units.filter(u=>u.team===0&&u.type==='vill'&&!u.dead&&!u.garrisoned);
 const selV=()=>selUnits(0).filter(u=>u.type==='vill');
@@ -6729,13 +6778,13 @@ function tutEnd(skipped){if(!T.on)return;T.on=false;narrStop();PET.ev('tut_end',
 const scrOf=(wx,wy,lift)=>{const[sx,sy]=w2s(wx,wy);return[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2-lift*zoom]};
 function tutDraw(){
  const s=TUT[T.i];if(!s)return;
- const st=DESK&&s.dt?s.dt:s.t;let txt=typeof st==='function'?st():st;
- if(DESK)txt=txt.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click');
- const lbl='LESSON '+(T.i+1)+' / '+TUT.length+(T.doneT?'  \u2713 DONE':'');
+ const st=DESK&&s.dt?s.dt:s.t;let txt=tr(typeof st==='function'?st():st);
+ if(DESK)txt=deskWords(txt);
+ const lbl=tr('LESSON {0} / {1}',T.i+1,TUT.length)+(T.doneT?tr('  \u2713 DONE'):'');
  if(txt!==T.txt||lbl!==T.lbl){T.txt=txt;T.lbl=lbl;$('tutS').textContent=txt;$('tutN').textContent=lbl}
  /* Next is always offered; it lights up once the step is done (or is just information) */
  const nx=$('tutNext'),late=!s.next&&!T.doneT;
- nx.style.display='';nx.classList.toggle('late',late);nx.textContent=T.i===TUT.length-1?'Begin':'Next';
+ nx.style.display='';nx.classList.toggle('late',late);nx.textContent=tr(T.i===TUT.length-1?'Begin':'Next');
  const tgf=DESK&&s.dtg||s.tg,g=tgf?tgf():null,ring=$('tutRing');let r=null;
  if(g&&g.el){const b=g.el.getBoundingClientRect();if(b.width)r=[b.left-5,b.top-5,b.width+10,b.height+10,false]}
  else if(g){let pts=[],pad=24*zoom+6;
@@ -6782,13 +6831,15 @@ requestAnimationFrame(tutTick);
 let narrSrc=null,narrEndT=0;   /* narrEndT: wall-clock end of the line, so a suspended context can never hold a step */
 function narrStop(){narrEndT=0;if(narrSrc){try{narrSrc.stop()}catch(_){}narrSrc=null}}
 function narrPlay(i){
+ if(LANG==='es')return false;   /* ES-AUDIO: tutorial narration is English speech; phase 2 plays a Spanish clip for TUT[i].v */
  const e=TUT[i]&&BANK['narrator_'+TUT[i].v];
  if(!tutVoice||!AC||!sfxG||!e||!e.bufs.length)return false;
  narrStop();const src=AC.createBufferSource(),g=AC.createGain();src.buffer=e.bufs[0];g.gain.value=e.vol;
  src.connect(g);g.connect(sfxG);src.start();narrSrc=src;src.onended=()=>{if(narrSrc===src)narrSrc=null};
  voiceT=narrEndT=performance.now()+e.bufs[0].duration*1000;return true}
 const ICO_SPK='<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path fill="#e3c27a" d="M4 9h4l5-4v14l-5-4H4z"/>';
-function tutVoiceBtn(){$('tutVoice').innerHTML=ICO_SPK+(tutVoice
+function tutVoiceBtn(){if(LANG==='es'){$('tutVoice').style.display='none';return}   /* ES-AUDIO */
+ $('tutVoice').innerHTML=ICO_SPK+(tutVoice
  ?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#e3c27a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
  :'<path d="m16 9 5 6m0-6-5 6" stroke="#e3c27a" stroke-width="1.8" stroke-linecap="round"/></svg>')}
 /* Next on a step that only arms the following one (tap House) skips that follow-up too */
@@ -6809,10 +6860,16 @@ $('sword').addEventListener('pointerdown',()=>{if(selV().length)T.sword=true});
 {const fb=$('pmFull'),de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,
   cur=()=>document.fullscreenElement||document.webkitFullscreenElement,ex=()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document);
  if(req&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){fb.hidden=false;
-  const lbl=()=>{fb.textContent=cur()?'Exit full screen':'Full screen'};lbl();
+  const lbl=()=>{fb.textContent=tr(cur()?'Exit full screen':'Full screen')};lbl();
   document.addEventListener('fullscreenchange',lbl);document.addEventListener('webkitfullscreenchange',lbl);
   fb.addEventListener('click',()=>{try{cur()?ex():req.call(de)}catch(_){}sfx('sel')})}}
-{const b=$('pmTel');if(PET.has){b.hidden=false;const l=()=>{b.textContent='Share anonymous stats: '+(PET.enabled()?'On':'Off')};l();
+/* Language: one control on the main menu and one in the pause menu. It reloads into the main menu (a match cannot be half-translated), so the
+   pause menu asks twice, like Main menu does. Shown as the current language; a tap switches to the other. */
+{const lbl=langLbl,other=LANG==='es'?'en':'es';
+ $('langBtn').textContent=lbl();$('pmLang').textContent=lbl();
+ $('langBtn').addEventListener('click',()=>setLang(other));
+ $('pmLang').addEventListener('click',()=>{const b=$('pmLang');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Switch language and leave this battle?');return}setLang(other)})}
+{const b=$('pmTel');if(PET.has){b.hidden=false;const l=()=>{b.textContent=tr(PET.enabled()?'Share anonymous stats: On':'Share anonymous stats: Off')};l();
   b.addEventListener('click',()=>{PET.set(!PET.enabled());l();sfx('sel')})}}
 /* After a match the feedback card opens by itself: at most three times per install, never again once sent. */
 const PET_F={hit:0,sel:0};   /* first-session funnel: first selection, first blow */
@@ -6823,9 +6880,9 @@ function fbAuto(){if(!PET.has||!window.fbOpen)return;let n=0;try{if(localStorage
 /* Feedback: stars + quick reasons + optional note, posted to the stats Worker only when the player presses Send. */
 {const FB_TAGS=['Intro too long','Too slow to start','Confusing','Too hard','Too easy','Boring','Bugs or crashes','Looks off'];
  const ov=$('fbOv'),stars=$('fbStars'),tags=$('fbTags'),msg=$('fbMsg');let rating=0,src='',pausedBefore=false;
- for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='\u2605';b.setAttribute('aria-label',i+' star');
+ for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='\u2605';b.setAttribute('aria-label',tr('{0} star',i));
   b.addEventListener('click',()=>{rating=i;[...stars.children].forEach((c,j)=>c.classList.toggle('on',j<i));sfx('sel')});stars.appendChild(b)}
- FB_TAGS.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.dataset.t=t;b.addEventListener('click',()=>{b.classList.toggle('on');sfx('sel')});tags.appendChild(b)});
+ FB_TAGS.forEach(t=>{const b=document.createElement('button');b.textContent=tr(t);b.dataset.t=t;   /* the English tag is what is sent */b.addEventListener('click',()=>{b.classList.toggle('on');sfx('sel')});tags.appendChild(b)});
  const close=()=>{ov.style.display='none';if(src==='pause'&&!pausedBefore)setPaused(false)};
  window.fbOpen=s=>{src=s;pausedBefore=paused;rating=0;msg.value='';[...stars.children,...tags.children].forEach(c=>c.classList.remove('on'));
   $('fbAsk').hidden=false;$('fbThanks').hidden=true;ov.style.display='flex';PET.ev('fb_open',{s})};
@@ -6847,15 +6904,15 @@ function fbAuto(){if(!PET.has||!window.fbOpen)return;let n=0;try{if(localStorage
  $('mmSoon').addEventListener('click',ask);$('nfCancel').addEventListener('click',close);
  const done=t=>{$('nfAsk').hidden=true;$('nfThanks').textContent=t;$('nfThanks').hidden=false;setTimeout(close,1800)};
  const valid=()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim());
- $('nfSend').addEventListener('click',()=>{if(!valid()){say('Please enter a valid email.');return}
-  if(!ok.checked){say('Tick the box to confirm.');return}
-  PET.notify(mail.value.trim().toLowerCase(),1).then(()=>{try{localStorage.setItem('pe_notify','1')}catch(_){}done('Done. We will be in touch.')}).catch(()=>say('Could not send. Check your connection and try again.'))});
- $('nfRemove').addEventListener('click',()=>{if(!valid()){say('Type the email to remove, then press this again.');return}
-  PET.notify(mail.value.trim().toLowerCase(),0).then(()=>{try{localStorage.removeItem('pe_notify')}catch(_){}done('Removed.')}).catch(()=>say('Could not send. Try again.'))})}
+ $('nfSend').addEventListener('click',()=>{if(!valid()){say(tr('Please enter a valid email.'));return}
+  if(!ok.checked){say(tr('Tick the box to confirm.'));return}
+  PET.notify(mail.value.trim().toLowerCase(),1).then(()=>{try{localStorage.setItem('pe_notify','1')}catch(_){}done(tr('Done. We will be in touch.'))}).catch(()=>say(tr('Could not send. Check your connection and try again.')))});
+ $('nfRemove').addEventListener('click',()=>{if(!valid()){say(tr('Type the email to remove, then press this again.'));return}
+  PET.notify(mail.value.trim().toLowerCase(),0).then(()=>{try{localStorage.removeItem('pe_notify')}catch(_){}done(tr('Removed.'))}).catch(()=>say(tr('Could not send. Try again.')))})}
 $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
- if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Restart match & replay?';return}
+ if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Restart match & replay?');return}
  try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_tut_full','1');localStorage.setItem('pe_tut_go','1');localStorage.setItem('pe_level_next',level)}catch(_){}location.hash='menu';location.reload()});
-$('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent='Replay tutorial'});
+$('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent=tr('Replay tutorial');const l=$('pmLang');delete l.dataset.ask;l.textContent=langLbl()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY is a later const */
