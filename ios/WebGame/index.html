@@ -39,9 +39,18 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 #mainMenu .howLink{margin-top:4px;align-self:flex-start}
 #skSetup #campBtn,#skSetup #tutBtn{display:none}
 @media (max-height:420px){#mainMenu{gap:6px;margin-top:8px}.mmCard{padding:7px 14px 8px}.mmCard b{font-size:16px}.mmCard span{font-size:12px;margin-top:2px}}
-/* Direct boot: the field stays covered until the soldiers' sprites have decoded. */
-#bootVeil{position:fixed;inset:0;z-index:29;background:#0b0f08;transition:opacity .6s}#bootVeil.gone{opacity:0;pointer-events:none}
-.directBoot #bootVeil{display:block}
+/* Loading screen (PELoad): covers the field until the sprites the match opens on are in. The dark card and its
+   progress line are plain CSS so they paint with the page; the three.js scene (loading3d.js) fades in over it only
+   when there is still loading left to cover. A direct boot shows it from first paint (class set in the head script). */
+#loadOv{position:fixed;inset:0;z-index:45;display:none;background:#0b0f08 radial-gradient(ellipse at 50% 62%,#1c160d 0%,#0b0f08 62%);transition:opacity .45s;touch-action:none;overflow:hidden}
+.directBoot #loadOv,#loadOv.on{display:block}
+#loadOv.out{opacity:0;pointer-events:none}
+#loadOv canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}#loadOv canvas.on{opacity:1}
+#loadHud{position:absolute;left:0;right:0;top:calc(16px + env(safe-area-inset-top));padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left));text-align:center;pointer-events:none;
+ font-family:Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif;color:#e3c27a}
+#loadName{font-size:15px;letter-spacing:.24em;text-transform:uppercase;text-shadow:0 1px 6px #000;min-height:19px;opacity:0;transition:opacity .5s}#loadName.on{opacity:.92}
+#loadBar{width:min(190px,40vw);height:2px;margin:9px auto 0;background:rgba(227,194,122,.16);border-radius:1px;overflow:hidden}
+#loadBar i{display:block;height:100%;width:100%;background:#e3c27a;transform:scaleX(0);transform-origin:0 50%;transition:transform .18s linear}
 /* First battle: one line of setup over the live map. */
 #firstLine{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:min(520px,calc(100vw - 2*max(56px,env(safe-area-inset-left))));
  padding:10px 22px 11px;border-radius:12px;background:rgba(10,12,7,.78);border:1px solid rgba(227,194,122,.4);color:#efe8d6;text-align:center;font-family:Palatino,'Palatino Linotype',Georgia,serif;opacity:0;transition:opacity 1s;pointer-events:none}
@@ -563,6 +572,9 @@ if(!location.hash&&!/[?&]title\b/.test(location.search)){try{const L=localStorag
  const mt=/^(scot|hyw):(sco|eng|fra):([1-9])$/.exec(L.getItem('pe_last_camp')||'');
  if(mt&&((mt[1]==='scot'&&mt[2]!=='fra')||(mt[1]==='hyw'&&mt[2]!=='sco')))d={camp:mt[1],s:mt[2],m:+mt[3]};
  d.first=first;d.direct=true;window.PE_DIRECT=d;document.documentElement.classList.add('campBoot','directBoot')}catch(_){}}
+/* The loading card is up from first paint on a direct boot. If the game script never gets as far as taking it
+   over (PELoad sets PE_LOAD_UP), drop it rather than leave a dark screen. */
+setTimeout(()=>{if(!window.PE_LOAD_UP)document.documentElement.classList.remove('directBoot')},9000);
 /* Anonymous usage telemetry (PET). Live: PET_URL points at the stats Worker (empty makes it inert and hides the
    toggle). Events carry a random install id (never a device id), no personal data, no IP
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
@@ -610,7 +622,7 @@ const PET=(()=>{
 <div id="tut" hidden><div id="tutRing"></div>
  <div id="tutCap"><div id="tutTxt" aria-live="polite"><small id="tutN"></small><span id="tutS"></span></div><button class="tutBtn" id="tutNext">Next</button></div>
  <div id="tutBar"><button class="tutBtn" id="tutVoice" aria-label="Narration on or off"></button><button class="tutBtn" id="tutSkip">Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-<div id="bootVeil" hidden></div>
+<div id="loadOv"><div id="loadHud"><div id="loadName"></div><div id="loadBar"><i></i></div></div></div>
 <div id="firstLine" hidden></div>
 <div id="outroOv"><div id="outroCol"><div id="outroKick"></div><div id="outroTitle"></div><div id="outroLbl"></div><div id="outroText"></div><button class="bigbtn" id="outroGo">Continue</button></div></div>
 <div id="fbOv"><div id="fbCard">
@@ -1162,7 +1174,8 @@ function loadTrack(k,cb){
  const sc=document.createElement('script');sc.src='audio/'+(k==='march'?'music_march.js':'music_'+k+'.js');
  sc.onload=()=>{sc.remove();go()};sc.onerror=()=>{sc.remove();cb(null)};document.head.appendChild(sc)}
 function initMusic(){if(!AC||musicG)return;musicG=AC.createGain();musicG.gain.value=0;musicG.connect(AC.destination)}
-function musicWant(){if(!started)return CAMP||!titleMusic?null:'noble';return time-lastFight<25?'march':calmNext}
+function musicWant(){if(!started)return CAMP||!titleMusic||PELoad.busy()?null:'noble';   /* silent under the loading card's drums */
+ return time-lastFight<25?'march':calmNext}
 function musicFade(sec,rest){
  if(!musicSrc)return;const src=musicSrc,t=AC.currentTime;musicSrc=null;musicCur=null;
  musicG.gain.cancelScheduledValues(t);musicG.gain.setValueAtTime(musicG.gain.value,t);musicG.gain.linearRampToValueAtTime(0,t+sec);
@@ -3476,7 +3489,8 @@ function touchClip(k,a){
 function clipFrame(k,ph){
  const a=ANIM[k];
  if(!a)return null;
- if(!a.frames){a.ready=false;a.frames=a.keys.map(key=>{if(!SPR[key]){const im=new Image();im.src='sprites/'+(SPRM[key]?SPRM[key][0]:key+'.png');SPR[key]=im}return SPR[key]})}
+ if(!a.frames){a.ready=false;a.frames=a.keys.map(key=>{if(!SPR[key]){const im=new Image();im.onerror=()=>{im._err=1;a.failed=true};   /* a missing file: PELoad stops waiting for the clip, the unit keeps its vector figure */
+   im.src='sprites/'+(SPRM[key]?SPRM[key][0]:key+'.png');SPR[key]=im}return SPR[key]})}
  if(a.dir)touchClip(k,a);
  if(!a.ready){if(!a.frames.length||!a.frames.every(f=>f.complete&&f.naturalWidth))return null;a.ready=true}
  const n=a.frames.length,i=a.loop?((ph%n)+n)%n:Math.max(0,Math.min(n-1,ph));
@@ -3514,7 +3528,7 @@ function teamAnim(set,team,clip,d){
  const mc=col!=='blue'&&TINT_ON&&m&&m.clips&&m.clips[`${clip}_d${d}`];
  r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:ANIM[own]?{k:own,a:ANIM[own],mc:null}:null;
  if(r)TANIM.set(ck,r);return r}
-function maskImg(file){let i=TMASKI[file];if(!i){i=new Image();i.src='sprites/'+file;TMASKI[file]=i}return i.complete&&i.naturalWidth?i:null}
+function maskImg(file){let i=TMASKI[file];if(!i){i=new Image();i.onerror=()=>{i._err=1};i.src='sprites/'+file;TMASKI[file]=i}return i.complete&&i.naturalWidth?i:null}
 function makePatch(img,bb,mi,rc,cut=true){
  const t0=performance.now(),fx=bb[0],fy=bb[1],w=bb[2],h=bb[3];
  if(!TSO)TSO=document.createElement('canvas');
@@ -3550,11 +3564,17 @@ function tintedFrame(f,t){
  keepPatch(pk,v,bb[2]*bb[3]*4);
  if(!t.warmed){t.warmed=true;queueTint(t)}   /* warm the rest of this clip once; never re-queue on an LRU eviction */
  return v}
+/* One frame's patch, made now whatever the budget (PELoad: the first idle frame of every facing, so a red soldier
+   always has a frame to be drawn with). False while the mask or the frame is not in yet. */
+function tintOne(t,i){const a=t.a,bb=t.mc.bb[i];if(!bb||!bb[2])return true;
+ const pk=a.keys[i]+'|'+t.rc.id;if(TPATCH.has(pk))return true;
+ const mi=maskImg(t.mc.file);if(!mi||!a.frames)return false;
+ keepPatch(pk,{img:a.frames[i],key:a.keys[i],i,p:makePatch(a.frames[i],bb,mi,t.rc),pb:bb},bb[2]*bb[3]*4);return true}
 /* Background tinting: whole clips, a few ms per tick, so a new red unit or a turn never waits. */
 function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
-(function tintTick(){
+function tintPump(budget){   /* PELoad runs it with a larger budget while the loading card is up */
  const t0=performance.now();let idle=0;
- while(TQ.length&&performance.now()-t0<TINT_BUDGET){
+ while(TQ.length&&performance.now()-t0<budget){
   const t=TQ[0],a=t.a;
   if(!a.frames)clipFrame(t.k,0);
   const mi=maskImg(t.mc.file);
@@ -3564,16 +3584,9 @@ function queueTint(t){if(TQK.has(t))return;TQK.add(t);TQ.push(t)}
   for(let i=0;i<a.keys.length;i++){const bb=t.mc.bb[i];if(!bb||!bb[2])continue;
    const pk=a.keys[i]+'|'+t.rc.id;if(TPATCH.has(pk))continue;
    keepPatch(pk,{img:a.frames[i],key:a.keys[i],i,p:makePatch(a.frames[i],bb,mi,t.rc),pb:bb},bb[2]*bb[3]*4);
-   if(performance.now()-t0>=TINT_BUDGET){done=false;break}}
-  if(done){TQ.shift();TQK.delete(t)}}
- setTimeout(tintTick,TQ.length?30:250)})();
-/* Pre-warm: idle and walk of the everyday unit sets in red, idle first, while the title is up. Only these four now: warming
-   every masked set decoded hundreds of MB before the first move (see FRAME_CAP); the rest tint when they first appear. */
-const PREWARM=['villager_m','villager_f','man_at_arms','archer'];
-setTimeout(()=>{if(!TINT_ON)return;
- for(const c of ['idle','walk'])for(const set of PREWARM){
-  for(let d=0;d<8;d++){const t=teamAnim(set,1,c,d);
-   if(t&&t.mc){t.warmed=true;queueTint(t)}}}},600);
+   if(performance.now()-t0>=budget){done=false;break}}
+  if(done){TQ.shift();TQK.delete(t)}}}
+(function tintTick(){tintPump(TINT_BUDGET);setTimeout(tintTick,TQ.length?30:250)})();
 /* Buildings (the castle's flags): a whole tinted copy of the sprite, the patch laid on 'source-atop'
    so the flags' soft cut-out edges keep exactly their alpha. Drawn in place of the base. */
 function bldTinted(key,team){
@@ -3590,17 +3603,204 @@ window.PE_TINT={stats:()=>({patches:TPATCH.size,mb:+(TSTAT.bytes/1e6).toFixed(2)
  avgMs:TSTAT.tints?+(TSTAT.ms/TSTAT.tints).toFixed(3):0,peakMs:+TSTAT.peak.toFixed(2),totalMs:+TSTAT.ms.toFixed(1),
  queued:TQ.length,evicted:TSTAT.evicted,on:TINT_ON})};
 const PRELOADED=new Set();
-/* Warm the walk and idle facings of every unit set while the intro film and title screen are up,
-   a few at a time so the page stays responsive; turning in the first battle then never waits.
-   Work clips stay lazy: a villager alone has ~2,000 frames, too many to decode up front. */
-(function warmFacings(){
- const jobs=[];for(const set of ['villager_m','villager_f','man_at_arms','archer'])for(const team of [0,1]){PRELOADED.add(set+team);
-  for(const c of ['idle','walk'])for(let k=0;k<8;k++)jobs.push([set,team,c,k])}
- const step=()=>{for(let n=0;n<6&&jobs.length;n++){const j=jobs.shift();dirFrame(j[0],j[1],j[2],j[3],0)}if(jobs.length)setTimeout(step,40)};
- setTimeout(step,300)})();
+/* ============ loading screen (PELoad) ============
+   The directional unit frames load lazily (clipFrame), and a soldier drawn before his frames arrived used to show
+   the old vector figure, so battles opened on cartoon soldiers that popped into the real sprites. Now every match
+   start goes through PELoad.gate(): the direct boot (firstBattle), Begin on a briefing card (campStart), and
+   skirmish Begin, which Learn to Play also presses. The gate reads the units standing on the field, asks for all
+   eight facings of idle, walk and attack (chop for villagers) of every set among them, and lets the match begin
+   only when every one of those frames is in and every red facing has a team-colour patch to be drawn with.
+   While it waits the loading card (#loadOv) covers the field and nothing is rendered under it: plain CSS at
+   once, then, if the load is still going after SCENE_AT ms, the three.js scene (loading3d.js with
+   vendor/three.min.js, fetched only then), with synthesized war drums throughout. If everything is already in
+   (the menu or the briefing was up long enough: PELoad.warm) the gate calls straight through and shows nothing.
+   - "In" is clipFrame's own test (complete, with a width). A frame that is in draws at once, because canvas
+     drawImage decodes on the spot. Forcing all ~1,500 through img.decode() first was measured at +1.2 to 1.5 s
+     before every battle and would hold some 300 MB decoded at once (see FRAME_CAP), so it is not done.
+   - Red frames: the gate makes the first idle frame's patch for each facing itself (tintOne), queues the rest,
+     and waits up to BONUS ms more only when this device can finish them in about that time; otherwise they are
+     made behind the match as before (TINT_BUDGET), and a red soldier stands on a frame he has until the next
+     one is ready (dirSprite).
+   - Budget: the gate never asks for more than A_CAP decoded bytes (60% of FRAME_CAP); it queues idle for every set,
+     then walk, then attack, so an over-large army gives up attack clips first (those fall back to idle when drawn).
+   - After the match starts the rest loads quietly: the sets a mission's reinforcements will bring (M.echelons and the
+     campSpawnWave calls in the mission's script), the death clips, and any set that enters a production queue.
+     A trained unit waits in its building until its set is in (PELoad.typeReady, at most 6 s).
+   - A frame file that fails to load (error event) marks its clip failed: it counts as done, so a missing file can
+     never hold the card, and a unit of a missing set is drawn with the vector figure for good (it is never lost).
+     The card also gives up when no frame has arrived for STALL ms, or after HARD ms in all, and starts the match.
+   - Past the gate, a unit whose frames are still on their way (a set nobody could predict) is held undrawn rather
+     than shown as the vector figure, for at most HOLD ms, and every such draw is counted (stat.hidden): it should
+     stay at 0 and the tests assert it (ma_tel/ls/load_test.py on the Spark). */
+const PELoad=(()=>{
+ const A_CAP=480e6,ALL_CAP=560e6,STALL=8000,HARD=45000,HOLD=6000,LIM=400,BONUS=500,SCENE_AT=700;
+ const root=document.documentElement,ov=$('loadOv'),barI=ov.querySelector('#loadBar i'),nameEl=$('loadName');
+ const jobs=[],byT=new Map(),counted=new Set();let queued=0;
+ const stat={hidden:0,standin:0,shows:0,last:null};
+ let open=false,cover=root.classList.contains('directBoot'),bgT=0,hideT=0;
+ window.PE_LOAD_UP=true;
+ /* ---- what a unit type draws with ---- */
+ const setsOf=(type,team)=>{const o=[];
+  if(DIR_UNIT[type]==='villager')o.push('villager_m','villager_f');
+  else{const s=dirSet({type,team});if(s)o.push(s)}
+  if(type==='mlong'){const f=dirSet({type:'archer',team});if(f)o.push(f);o.push('pony')}   /* dismounted: his civ's foot archer beside the pony */
+  return o};
+ const clips=(set,team,c)=>{const o=[];for(let d=0;d<8;d++){const t=teamAnim(set,team,c,d)||(c==='attack'&&teamAnim(set,team,'chop',d));if(t)o.push(t)}return o};
+ /* the unit types a mission's script brings on later: its echelons, and the campSpawnWave literals in its functions */
+ function waves(){const o=[],M=CAMP&&CAMP.M;if(!M)return o;
+  try{for(const e of M.echelons||[])for(const w of e.units||[])o.push([w[0],CAMP.team[e.nat]]);
+   let src='';for(const k in M)if(typeof M[k]==='function')src+=M[k];
+   const re=/campSpawnWave\(\s*'(\w+)'\s*,\s*\[((?:\s*\[[^\]]*\]\s*,?)+)\]/g;let m;
+   while((m=re.exec(src))){const team=CAMP.team[m[1]];for(const w of m[2].matchAll(/\[\s*'(\w+)'/g))o.push([w[1],team])}}catch(_){}
+  return o.filter(w=>DEFS[w[0]]&&(w[1]===0||w[1]===1))}
+ /* [A, B]: A is what the match opens on (the gate waits for it), B follows in the background */
+ function plan(){
+  const sa=new Map(),sb=new Map(),put=(m,type,team)=>{for(const s of setsOf(type,team))m.set(s+'|'+team,[s,team])};
+  for(const u of units)if(!u.dead)put(sa,u.type,u.team);
+  if(CAMP){for(const[type,team]of waves())put(sb,type,team)}
+  else{put(sa,'vill',0);put(sa,'vill',1)}   /* a skirmish trains villagers of either sex from the first second */
+  for(const k of sa.keys())sb.delete(k);
+  const A=[],B=[];
+  for(const c of['idle','walk','attack'])for(const[s,team]of sa.values())A.push(...clips(s,team,c));
+  for(const c of['idle','walk','attack'])for(const[s,team]of sb.values())B.push(...clips(s,team,c));
+  for(const[s,team]of sa.values())B.push(...clips(s,team,'death'));
+  return[A,B]}
+ /* ---- jobs: one per clip and colour ---- */
+ function job(t,cap){
+  let j=byT.get(t);if(j)return j;
+  const a=t.a,k=t.k;let b=0;
+  if(!counted.has(k)&&!FRAMES_LRU.has(k)){b=a.bytes||(a.bytes=clipBytes(a));if(FRAME_STAT.bytes+queued+b>cap)return null;counted.add(k);queued+=b}
+  j={t,a,n:a.keys.length,b,on:false,fr:false,done:false,got:0,tint:!!t.mc,must:!!t.mc&&/_idle_d\d$/.test(k),t0:false,td:!t.mc,tq:false,ev:0};if(t.mc)maskImg(t.mc.file);byT.set(t,j);jobs.push(j);return j}
+ const tinted=t=>{for(let i=0;i<t.a.keys.length;i++){const bb=t.mc.bb[i];if(bb&&bb[2]&&!TPATCH.has(t.a.keys[i]+'|'+t.rc.id))return false}return true};
+ function begin(j){if(j.on)return;j.on=true;queued-=j.b;clipFrame(j.t.k,0)}
+ /* Start up to lim clips and see how far each has got: fr = every frame is in (clipFrame's own test) or its file is missing,
+    t0 = a red idle clip's first frame has its team-colour patch, td = all of a red clip's patches are made, done = fr and td. */
+ function poll(list,lim){
+  let fly=0;
+  for(const j of list){if(j.done)continue;
+   const a=j.a;
+   if(!j.fr){
+    if(!j.on){if(fly>=lim)continue;begin(j)}
+    if(!a.frames){j.fr=j.td=j.done=true;continue}   /* let go again by the frame budget (FRAME_CAP): it reloads when it is drawn */
+    let n=0;for(const im of a.frames)if(im._err||im.complete&&im.naturalWidth)n++;
+    j.got=n;if(n<j.n){fly++;continue}
+    j.fr=true;if(a.failed)j.td=true}
+   if(!j.td){
+    if(!a.frames){j.td=j.done=true;continue}
+    const mi=TMASKI[j.t.mc.file],bad=mi&&mi._err;
+    if(j.must&&!j.t0)j.t0=bad||tintOne(j.t,0);
+    if(!j.tq){j.tq=true;j.t.warmed=true;queueTint(j.t);j.ev=TSTAT.evicted}
+    if(!bad&&TSTAT.evicted===j.ev&&!tinted(j.t))continue;
+    j.td=true}
+   j.done=true}}
+ function bg(){bgT=0;
+  if(!open)poll(jobs,started?4:8);
+  if(open||jobs.some(j=>!j.done))bgT=setTimeout(bg,open?400:started?150:60)}
+ const bgKick=()=>{if(!bgT)bgT=setTimeout(bg,30)};
+ /* ---- war drums: synthesized, on the music volume; silent until the audio context may run ---- */
+ const STEP=210,PAT=[[0,0,1,0],[3,1,.5,0],[4,0,.62,0],[6,1,.85,0],[8,0,1,0],[10,1,.5,1],[11,0,.45,1],[12,1,.9,0],[14,0,.55,0],[15,1,.42,1]];   /* [sixteenth, stick, force, near the rim] */
+ const DR={on:false,g:null,bus:null,nz:null,p0:0,i:0,hits:0};
+ const drumVol=()=>musicOn?0.6*volMusic/70:0;
+ function drumsStart(){DR.on=true;DR.p0=performance.now()+420;DR.i=0;
+  try{initAudio();if(!AC)return;const p=AC.resume&&AC.resume();if(p&&p.catch)p.catch(()=>{});
+   const sr=AC.sampleRate,g=AC.createGain(),bus=AC.createGain(),wet=AC.createGain(),cv=AC.createConvolver();
+   const nz=AC.createBuffer(1,Math.floor(sr*0.25),sr),nd=nz.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+   const ir=AC.createBuffer(2,Math.floor(sr*1.3),sr);   /* an open field at night: a short dark tail */
+   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){lp+=((Math.random()*2-1)-lp)*0.18;d[i]=lp*Math.pow(1-i/d.length,3.2)}}
+   cv.buffer=ir;wet.gain.value=0.55;g.gain.value=drumVol();
+   bus.connect(g);bus.connect(cv);cv.connect(wet);wet.connect(g);g.connect(AC.destination);
+   DR.g=g;DR.bus=bus;DR.nz=nz}catch(_){DR.g=null}}
+ function drumHit(at,f,rim){
+  const f0=rim?230:150,f1=rim?150:68,d=rim?0.22:0.6;
+  for(const[mul,lvl,dec,type]of[[1,1,d,'sine'],[2.02,0.3,d*0.4,'triangle']]){const o=AC.createOscillator(),g=AC.createGain();
+   o.type=type;o.frequency.setValueAtTime(f0*mul,at);o.frequency.exponentialRampToValueAtTime(f1*mul,at+(rim?0.05:0.1));
+   g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(f*lvl,at+0.005);g.gain.exponentialRampToValueAtTime(0.0001,at+dec);
+   o.connect(g);g.connect(DR.bus);o.start(at);o.stop(at+dec+0.05)}
+  const n=AC.createBufferSource(),ng=AC.createGain(),lp=AC.createBiquadFilter();n.buffer=DR.nz;lp.type='lowpass';lp.frequency.value=rim?3200:1100;
+  ng.gain.setValueAtTime(f*(rim?0.45:0.3),at);ng.gain.exponentialRampToValueAtTime(0.0001,at+(rim?0.05:0.1));
+  n.connect(lp);lp.connect(ng);ng.connect(DR.bus);n.start(at);n.stop(at+0.14)}
+ function drumsTick(){if(!DR.on)return;
+  const now=performance.now(),run=!!(DR.g&&AC&&AC.state==='running'&&drumVol()>0);
+  if(DR.g)try{DR.g.gain.value=drumVol()}catch(_){}
+  for(;;){const e=PAT[DR.i%PAT.length],bt=DR.p0+(Math.floor(DR.i/PAT.length)*16+e[0])*STEP;if(bt>now+180)break;DR.i++;
+   if(run&&bt>now-40)try{drumHit(AC.currentTime+Math.max(0,(bt-now)/1000),e[2],e[3]);DR.hits++}catch(_){}}}
+ function drumsStop(){DR.on=false;const g=DR.g;DR.g=DR.bus=DR.nz=null;if(!g||!AC)return;
+  try{const t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+0.45)}catch(_){}
+  setTimeout(()=>{try{g.disconnect()}catch(_){}},1900)}
+ ov.addEventListener('pointerdown',()=>{try{initAudio();if(AC&&AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}}catch(_){}});
+ /* ---- the three.js scene: only where WebGL exists, only while the card is up ---- */
+ const S3={state:0,h:null};
+ function glOK(){if(/[?&]load3d=0\b/.test(location.search))return false;   /* ?load3d=0: the plain card, as on a device without WebGL */
+  try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;
+  const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(_){return false}}
+ function scene3d(){if(S3.state||!glOK())return;S3.state=1;
+  const go=()=>{if(!open||S3.h)return;try{S3.h=window.PE_LOAD3D.start(ov,{step:STEP,pat:PAT,p0:()=>DR.p0,arms:CAMP?CAMP.side:myCiv})}catch(_){S3.h=null}};
+  const need=[];if(!window.THREE)need.push('vendor/three.min.js');if(!window.PE_LOAD3D)need.push('loading3d.js');
+  const next=()=>{if(!need.length){go();return}const sc=document.createElement('script');sc.src=need.shift();sc.onload=next;sc.onerror=()=>{};document.head.appendChild(sc)};
+  next()}
+ function stop3d(){if(S3.h){try{S3.h.stop()}catch(_){}S3.h=null}S3.state=0}
+ /* ---- the card ---- */
+ const frac=need=>{let a=0,b=0;for(const j of need){b+=j.n;a+=j.fr?j.n:j.got}return b?a/b:1};
+ const ready=j=>j.fr&&(j.td||j.t0||!j.must);   /* what the card waits for: every frame in, and a team-colour patch for each red facing */
+ function hide(){cover=false;clearTimeout(hideT);
+  if(getComputedStyle(ov).display==='none')return;
+  ov.classList.add('out');
+  hideT=setTimeout(()=>{ov.classList.remove('on','out');ov.style.display='none';root.classList.remove('directBoot');nameEl.classList.remove('on');barI.style.transform='';stop3d()},520)}
+ function gate(title,cb){
+  if(open)return;
+  const[A,B]=plan(),need=[];for(const t of A){const j=job(t,A_CAP);if(j)need.push(j)}
+  const kb=new Map();for(const j of need)kb.set(j.t.k,[j.n,j.a.bytes||(j.a.bytes=clipBytes(j.a))]);   /* red and blue share their base frames */
+  let frames=0,bytes=0;for(const[n,b]of kb.values()){frames+=n;bytes+=b}
+  const after=()=>{for(const t of B)job(t,ALL_CAP);bgKick()};
+  poll(need,LIM);
+  if(need.every(ready)){stat.last={shown:false,ms:0,frames,mb:Math.round(bytes/1e6),late:false,scene:false};hide();after();cb();return}
+  open=true;cover=true;stat.shows++;clearTimeout(hideT);
+  const t0=performance.now();let lastN=-1,lastT=t0,best=0,rdy=0,rest=-1;
+  nameEl.textContent=title||'';nameEl.classList.add('on');
+  ov.style.display='';ov.classList.remove('out');ov.classList.add('on');
+  try{campHush()}catch(_){}                                         /* the briefing's narrator stops for the drums */
+  try{if(musicSrc)musicFade(0.5,0.3)}catch(_){}                     /* and so does the title music (musicWant holds it off) */
+  drumsStart();bgKick();
+  setTimeout(()=>{if(open&&frac(need)<0.5)scene3d()},SCENE_AT);   /* a short load never pays for three.js: the plain card covers it */
+  const tick=()=>{
+   poll(need,LIM);tintPump(8);drumsTick();
+   const now=performance.now(),n=need.reduce((s,j)=>s+(j.fr?j.n:j.got)+(j.t0?1:0),0);if(n!==lastN){lastN=n;lastT=now}
+   best=Math.max(best,frac(need));barI.style.transform='scaleX('+best.toFixed(3)+')';
+   const ok=need.every(ready),late=!ok&&(now-lastT>STALL||now-t0>HARD);
+   if(ok&&!rdy)rdy=now;
+   /* ready: start, unless the rest of the red clips' patches can be made in about BONUS ms as well (a fast device);
+      otherwise they finish behind the match, a few ms a frame, and a red soldier holds a frame for the moment one is missing */
+   if(ok&&rest<0){rest=0;for(const j of need)if(!j.td)rest+=j.n;rest*=TSTAT.tints>8?TSTAT.ms/TSTAT.tints:1}   /* ms of tinting left, at this device's pace */
+   if(!late&&!(ok&&(rest>BONUS/2||now-rdy>=BONUS||need.every(j=>j.done)))){setTimeout(tick,16);return}
+   open=false;barI.style.transform='scaleX(1)';
+   stat.last={shown:true,at:Math.round(now),ms:Math.round(now-t0),tintMs:rdy?Math.round(now-rdy):0,frames,mb:Math.round(bytes/1e6),late,scene:!!S3.h,missing:need.filter(j=>j.a.failed).length};
+   drumsStop();hide();after();cb()};
+  tick()}
+ /* background warm-up while a menu or a briefing card is up, so Begin usually passes straight through */
+ function warm(){try{const[A,B]=plan();for(const t of A)job(t,A_CAP);for(const t of B)job(t,ALL_CAP);bgKick()}catch(_){}}
+ /* a set first met in play (dirSprite, a production queue): idle and walk at once, attack behind them */
+ function want(set,team,now){
+  for(const c of['idle','walk','attack'])for(const t of clips(set,team,c)){const j=job(t,Infinity);if(now&&c!=='attack')begin(j)}
+  bgKick()}
+ function typeReady(type,team){let ok=true;
+  for(const s of setsOf(type,team))for(const c of['idle','walk'])for(const t of clips(s,team,c)){const j=job(t,Infinity);
+   if(!j.done&&!t.a.failed){ok=false;begin(j)}}
+  if(!ok)bgKick();return ok}
+ const failed=(set,team,d)=>{const t=teamAnim(set,team,'idle',d);return!t||!!t.a.failed};
+ /* production queues: fetch a unit's set while it trains; an age-up changes the sets of the sword and archer lines */
+ setInterval(()=>{if(!started||over)return;
+  for(const b of buildings){if(b.dead||!b.queue)continue;
+   for(const q of b.queue){if(q._w)continue;q._w=1;
+    try{if(q.type==='age'){AGE[b.team]++;try{for(const ty of['swords','archer'])for(const s of setsOf(ty,b.team))want(s,b.team)}finally{AGE[b.team]--}}
+     else for(const s of setsOf(q.type,b.team))want(s,b.team)}catch(_){}}}},1000);
+ return{gate,warm,want,typeReady,failed,stat,HOLD,busy:()=>open,cover:()=>cover,clear:hide,plan,
+  info:()=>({open,cover,drums:{on:DR.on,hits:DR.hits,ac:AC?AC.state:'none',vol:drumVol()},scene:S3.h?S3.h.frames():-1,jobs:jobs.length,done:jobs.filter(j=>j.done).length,stat,frames:PE_FRAMES(),tint:PE_TINT.stats()}),
+  waveCheck:()=>{let src='';const M=CAMP&&CAMP.M;if(M)for(const k in M)if(typeof M[k]==='function')src+=M[k];
+   return{calls:(src.match(/campSpawnWave\(/g)||[]).length,read:(src.match(/campSpawnWave\(\s*'(\w+)'\s*,\s*\[((?:\s*\[[^\]]*\]\s*,?)+)\]/g)||[]).length,types:waves().map(w=>w.join(':'))}}}})();
+window.PELoad=PELoad;
 function dirSprite(u){
- const set=dirSet(rideSet(u));if(!set){u._dir=false;u._dirWait=false;return null}
- {const pk=set+u.team;if(!PRELOADED.has(pk)){PRELOADED.add(pk);for(const c of ['idle','walk'])for(let k=0;k<8;k++)dirFrame(set,u.team,c,k,0)}}
+ const set=dirSet(rideSet(u));if(!set){u._dir=false;u._hold=false;return null}
+ {const pk=set+u.team;if(!PRELOADED.has(pk)){PRELOADED.add(pk);PELoad.want(set,u.team,true)}}
  trackHeading(u);
  const d=dirIndex(u.hd),def=DEFS[u.type],tc=TEAM_COL[u.team]||'blue';
  const has=c=>{const t=teamAnim(set,u.team,c,d);return t&&t.a};
@@ -3635,13 +3835,16 @@ function dirSprite(u){
  /* A facing's frames load on first use; until they arrive keep the last frame shown instead of
     dropping to the vector stand-in for a frame (units seemed to change skin as they turned). */
  if(f)u._lastF=f;else if(u._lastF)f=u._lastF;
- /* Nothing decoded yet for this facing (first seconds after opening the game): borrow the nearest facing
-    that has arrived, and failing that draw nothing for a moment. The vector stand-in used to flash here, so
-    every battle opened on cartoon soldiers that then turned into the real sprites. After 8 s of waiting
-    (a sprite file that will never load) the stand-in is allowed again so the unit is never lost. */
- if(!f)for(const k of [1,7,2,6,3,5,4]){const t=teamAnim(set,u.team,'idle',(d+k)%8);if(t&&t.a){f=dirFrame(set,u.team,'idle',(d+k)%8,0);if(f)break}}
- if(f)u._dirT0=0;else if(!u._dirT0)u._dirT0=performance.now();
- u._dirWait=!f&&performance.now()-u._dirT0<8000;
+ /* a frame whose team-colour patch is not made yet, on a soldier not drawn before: the same facing, standing (PELoad
+    made the first idle frame's patch for every facing) */
+ if(!f&&has('idle')){f=dirFrame(set,u.team,'idle',d,Math.floor((time+u.id*0.37)*has('idle').fps))||dirFrame(set,u.team,'idle',d,0);if(f)u._lastF=f}
+ /* Still nothing: this set's frames are not in. PELoad.gate loads every set on the field before a match shows, and a
+    trained unit waits for its set, so this is only a set nobody could predict (or a frame budget eviction). The unit
+    is held undrawn for at most PELoad.HOLD ms of play (counted: PELoad.stat.hidden); a set whose file failed to load,
+    or that never arrives, gets the vector figure so the unit is never lost. (One missing facing of a set that is
+    otherwise in: the soldier keeps the last frame he was drawn with, above.) */
+ if(f||!started)u._dirT0=0;else if(!u._dirT0)u._dirT0=performance.now();
+ u._hold=!f&&!PELoad.failed(set,u.team,d)&&(!started||performance.now()-u._dirT0<PELoad.HOLD);   /* behind a menu or a briefing: held until the match starts */
  u._dir=!!f;return f}
 /* Directional sprites are baked at a fixed 2x scale; 144px idle cells draw 35.75px tall
    (1.25x the original 28.6, so units read clearly next to the buildings). */
@@ -4266,7 +4469,7 @@ function drawUnit(u){
  if(isEngine(u)){const de=dirSprite(u);   /* a baked engine with its crew; its bar sits above the roof / the posts */
   if(de){drawDirFrame(de,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
    if(showHP(u))drawBar(sx,sy-HP_ENGINE,22,u.hp/u.maxhp);return}
-  if(!u._dirWait)drawEngine(u,sx,sy);return}
+  if(u._hold){if(started)PELoad.stat.hidden++}else drawEngine(u,sx,sy);return}
  if(u.dism&&!u.garrisoned)drawPony(u,sx,sy);
  const ds=dirSprite(u);
  if(ds){
@@ -4278,7 +4481,8 @@ function drawUnit(u){
    ctx.beginPath();ctx.arc(sx,sy-9,6,0,7);ctx.fill();ctx.globalAlpha=1}
   if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:u.type==='hob'||onPony(u)?HP_HOB:33)*(u.big||1),u.type==='knight'||u.type==='hob'||onPony(u)?20:16,u.hp/u.maxhp);
   return}
- if(u._dirWait)return;   /* sprites still decoding: no vector stand-in (see dirSprite) */
+ if(u._hold){if(started)PELoad.stat.hidden++;return}   /* frames on their way (see dirSprite): never the vector figure for a set that is merely loading */
+ if(DIR_UNIT[u.type]&&started)PELoad.stat.standin++;
  ctx.save();ctx.translate(sx,sy-bob);ctx.scale(u.face*1.12,1.12);
  ctx.lineJoin='round';ctx.lineCap='round';
  const sw=u.moving?Math.sin(u.anim*2.6)*2.2:0;
@@ -4950,7 +5154,10 @@ function update(dt){
   if(b.queue.length){const q=b.queue[0];q.t+=dt;
    if(q.t>=q.total){
     if(q.type==='age'){b.queue.shift();advanceAge(b.team)}
-    else if(popOf(b.team)<popCap[b.team]){b.queue.shift();spawnFrom(b,q.type)}
+    else if(popOf(b.team)<popCap[b.team]){
+     /* the unit steps out once its sprites are in (they were asked for when it was queued): never as the vector figure */
+     if(!PELoad.typeReady(q.type,b.team)&&time-(q.hold??(q.hold=time))<6)q.t=q.total;
+     else{b.queue.shift();spawnFrom(b,q.type)}}
     else{q.t=q.total;
      if(b.team===0)notice('Population limit: build a House')}}}
   if(SHOOTS[b.type]&&b.done){b.cd-=dt;
@@ -5015,7 +5222,8 @@ function frame(ts){
  if(hitStopT>0){world=dt*0.25;hitStopT=Math.max(0,hitStopT-dt)}
  const t0=performance.now();
  if(started&&!over&&!paused){time+=world;update(world)}
- const t1=performance.now();render();PERF.f(ts,t1-t0,performance.now()-t1)}
+ const t1=performance.now();if(!PELoad.cover())render();   /* nothing is drawn under the loading card */
+ PERF.f(ts,t1-t0,performance.now()-t1)}
 /* Performance probe: every 2 s, frame rate, the slowest frame, and update/render cost go to the
    native log (devicectl --console streams it to the Mac). Costs a few additions per frame. */
 const PERF={n:0,up:0,rd:0,worst:0,last:0,t0:0,sil:0,silMax:0,
@@ -5889,7 +6097,9 @@ function campBegin(){
    {t:'Tap the ground to march there. Tap an enemy to attack.',dt:'Right-click the ground to march there. Right-click an enemy to attack.',tg:()=>({grp:mine()})},
    ...(CAMP.M.hints[S]||[]).slice(0,1)])},7800);return}
  hintStart(hs)}
-$('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
+/* Begin on the briefing card: through the loading gate (it passes straight through when the card was up long enough) */
+function campStart(){if(BF.open)PELoad.gate(CAMP.M.name,campBegin)}
+$('bfGo').addEventListener('click',e=>{e.stopPropagation();campStart()});
 /* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
 let bfDiffPick=0,bfDiffT=0;
 function bfDiffShow(){
@@ -5910,7 +6120,7 @@ $('bfDiff3').addEventListener('click',e=>{const b=e.target.closest('button');if(
  const d=+b.dataset.d;if(d===(bfDiffPick||CAMP.diff))return;
  bfDiffPick=d;campDiffSet('hyw',d);bfDiffShow();sfx('sel');clearTimeout(bfDiffT);
  bfDiffT=setTimeout(()=>{if(d===CAMP.diff)return;campHush();location.hash='#camp=hyw'+CAMP.m+CAMP.side;location.reload()},650)});
-$('bfSkip').addEventListener('click',e=>{e.stopPropagation();campBegin()});
+$('bfSkip').addEventListener('click',e=>{e.stopPropagation();campStart()});
 /* ---- coach marks ---- */
 const H={on:false,i:0,list:[],t0:0};
 function hintStart(list){H.list=list;H.i=0;H.on=list.length>0;if(!H.on)return;$('hint').hidden=false;document.body.classList.add('hintOn');hintShow()}
@@ -6026,7 +6236,7 @@ window.PE_CAMP={win:()=>campEnd(true,'(debug) forced win'),lose:()=>campEnd(fals
   heroes:Object.fromEntries(Object.entries(CAMP.heroes).map(([k,h])=>[k,h&&{name:h.name,team:h.team,hp:h.hp,dead:!!h.dead,captured:!!h.captured}])),fallen:CAMP.fallen.slice(),
   mor:CAMP.mor,opt:campOpt(),stakes:CAMP.stakes,startN:CAMP.startN,
   treb:{...TREB},obj:$('objBox').innerText,unlocked:{scot:{sco:campUnlocked('scot','sco'),eng:campUnlocked('scot','eng')},hyw:{eng:campUnlocked('hyw','eng'),fra:campUnlocked('hyw','fra')}}},
- skip:s=>{if(CAMP)CAMP.t+=s},begin:()=>campBegin(),capture:n=>{const h=heroOf(n);if(h)campDoCapture(h)},opt:()=>campOpt()};
+ skip:s=>{if(CAMP)CAMP.t+=s},begin:()=>campStart(),capture:n=>{const h=heroOf(n);if(h)campDoCapture(h)},opt:()=>campOpt()};
 
 /* ============ init ============ */
 function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;
@@ -6070,7 +6280,7 @@ if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener
  try{localStorage.setItem(TUT_KEY,'1')}catch(_){}
  const io=$('introOv');if(io)io.style.display='none';
  setCivs(civ0,foe);$('startBtn').click();
- setTimeout(()=>{try{tutEnd()}catch(_){};try{keyCard(false)}catch(_){}
+ const sb=()=>{if(!started){setTimeout(sb,100);return}try{tutEnd()}catch(_){};try{keyCard(false)}catch(_){}
   advanceAge(0);
   const fill=()=>{for(const k of['w','f','g','s'])res[0][k]=99999};fill();setInterval(fill,1000);
   const tc=buildings.find(b=>b.team===0&&b.type==='tc');
@@ -6078,7 +6288,7 @@ if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener
   for(const type of want){const sz=DEFS[type].size;let done=false;
    for(let r=4;r<22&&!done;r++)for(let k=0;k<32&&!done;k++){const a=k/32*6.283,x=Math.round(tc.cx+Math.cos(a)*r-sz/2),y=Math.round(tc.cy+Math.sin(a)*r-sz/2);
     if(canPlace(x-1,y-1,sz+2)){mkBuilding(0,type,x,y,true);done=true}}}
-  recalcPop();refreshPanel(true);toast('Sandbox: Castle Age, unlimited resources, every building')},700)},400));
+  recalcPop();refreshPanel(true);toast('Sandbox: Castle Age, unlimited resources, every building')};setTimeout(sb,700)},400));
 /* fine primary pointer and no touch points: start with the desktop layout (see setDesk) */
 try{if(matchMedia('(pointer:fine)').matches&&!navigator.maxTouchPoints)setDesk(true)}catch(_){}
 selection=CAMP?[]:units.filter(u=>u.team===0);
@@ -6125,10 +6335,13 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   try{const L=localStorage;if(L.getItem('pe_sk_open')){L.removeItem('pe_sk_open');show(true)}
    if(L.getItem('pe_tut_go')){L.removeItem('pe_tut_go');setTimeout(()=>$('tutBtn').click(),400)}}catch(_){}}
  $('startBtn').addEventListener('click',()=>{
+  if(started||PELoad.busy())return;
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
-  PET.ev('start',{lv:picked,tut:!!wantTut,civ:myCiv,foe:foeCiv});
-  $('startOv').style.display='none';started=true;sfx('horn');if(wantTut)tutStart();if(DESK)keyHintOnce()});   /* the tutorial is optional now: only Learn to Play starts it */
+  /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
+  PELoad.gate(wantTut?'Learn to Play':'Skirmish',()=>{
+   PET.ev('start',{lv:picked,tut:!!wantTut,civ:myCiv,foe:foeCiv});
+   $('startOv').style.display='none';started=true;sfx('horn');if(wantTut)tutStart();if(DESK)keyHintOnce()})});   /* the tutorial is optional now: only Learn to Play starts it */
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
@@ -6140,7 +6353,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   $('foeRow').innerHTML='<span class="sideLbl">Against</span>'+['sco','eng','fra'].filter(c=>c!==myCiv).map(c=>
    `<button class="foeBtn${c===foeCiv?' on':''}" data-civ="${c}" data-col="${teamColour(c,myCiv)}" aria-label="Against ${CIV_NAME[c]}"><img src="${PICK_ARMS[c]}" alt="">${CIV_NAME[c]}</button>`).join('')}
  function pickCivs(a,b){if(a!==myCiv||b!==foeCiv)sfx('sel');setCivs(a,b);
-  try{localStorage.setItem('pe_civ',a);localStorage.setItem('pe_foe',b);localStorage.setItem('pe_side',a==='eng'?'1':'0')}catch(_){}drawSides()}
+  try{localStorage.setItem('pe_civ',a);localStorage.setItem('pe_foe',b);localStorage.setItem('pe_side',a==='eng'?'1':'0')}catch(_){}drawSides();PELoad.warm()}
  document.querySelectorAll('.sideBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const c=b.dataset.civ;pickCivs(c,c===foeCiv?FOE_DEF[c]:foeCiv)}));
  $('foeRow').addEventListener('click',e=>{const b=e.target.closest('.foeBtn');if(!b)return;e.stopPropagation();pickCivs(myCiv,b.dataset.civ)});
  drawSides();
@@ -6398,17 +6611,16 @@ PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY i
 requestAnimationFrame(frame);
 /* First battle: no briefing card. One line of setup over the live map, then three short hints. */
 function firstBattle(){const M=CAMP.M,S=M[CAMP.side],el=$('firstLine');
- el.innerHTML='<b>'+M.name+'</b><i>'+M.date+'</i><span>'+S.goal+'</span>';el.hidden=false;
- requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>el.classList.remove('on'),7000);setTimeout(()=>{el.hidden=true},8200);
  const wake=()=>{try{initAudio();if(AC&&AC.resume)AC.resume()}catch(_){}};addEventListener('pointerdown',wake,{once:true,capture:true});
  if(CAMP_BOOT.first)PET.ev('first',{m:CAMP.m});
- const veil=$('bootVeil'),t0=performance.now();veil.hidden=false;
- const go=()=>{const wait=units.some(u=>!u.dead&&u._dirWait),seen=units.some(u=>u._dir);
-  if((wait||!seen)&&performance.now()-t0<6000){setTimeout(go,120);return}
-  veil.classList.add('gone');setTimeout(()=>{veil.style.display='none'},700);BF.open=true;campBegin()};
- setTimeout(go,250)}
-if(CAMP){if(CAMP_BOOT.direct)firstBattle();else campBrief()}
-else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
+ /* the loading card (up since first paint) comes off once the armies' sprites are in; the setup line starts then */
+ PELoad.gate(M.name,()=>{
+  el.innerHTML='<b>'+M.name+'</b><i>'+M.date+'</i><span>'+S.goal+'</span>';el.hidden=false;
+  requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>el.classList.remove('on'),7000);setTimeout(()=>{el.hidden=true},8200);
+  BF.open=true;campBegin()})}
+if(CAMP){if(CAMP_BOOT.direct)firstBattle();else{PELoad.clear();campBrief();PELoad.warm()}}
+else{PELoad.clear();setTimeout(PELoad.warm,300)}   /* menus: fetch the opening sprites behind them, so Begin passes straight through */
+if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
 </body>
 </html>
