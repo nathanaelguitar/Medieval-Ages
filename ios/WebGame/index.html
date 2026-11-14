@@ -1331,8 +1331,8 @@ function setMuted(on,post=true){
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
- /* ES-AUDIO: the voice, narrator and campaign banks are English speech. Not fetched in Spanish; phase 2 loads generated Spanish banks here. */
- if(LANG==='es'&&/^(voice|narr|camp_)/.test(name))return;
+ /* ES-AUDIO: the base voice, Early Scots, narrator and campaign banks are English speech. Not fetched in Spanish (voice_fr, Old French, still is); phase 2 loads generated Spanish banks here. */
+ if(LANG==='es'&&/^(voice$|voice_sco|narr|camp_)/.test(name))return;
  if(!sfxG){sfxG=AC.createGain();sfxG.gain.value=0.85*volSfx/70;sfxG.connect(audioGateG||AC.destination)}
  const sc=document.createElement('script');sc.src='audio/'+name+'_bank.js';
  sc.onload=()=>{const b=(window.PE_AUDIO||{})[name];if(!b)return;
@@ -1356,9 +1356,11 @@ function playAt(k,wx,wy,vol=1){
    turn into a crowd. */
 let voiceT=0;
 function voice(set,u){
- if(LANG==='es')return;   /* ES-AUDIO: unit voice lines are English speech; phase 2 swaps in Spanish clips */
  if(!u||u.team!==0)return;const now=performance.now();if(now<voiceT)return;
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
+ /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (phase 2 plays Spanish clips here).
+    France's Old French set (voice_fr) is not English and keeps playing. */
+ if(LANG==='es'){if(cv==='fr'&&playS(v+'_fr_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
  if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
 function tone(type,f0,f1,dur,vol,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(masterG);o.start(t);o.stop(t+dur+0.02)}
@@ -1924,7 +1926,7 @@ function damage(t,amt,fromTeam,src){if(!PET_F.hit&&started&&!over&&time>1){PET_F
     (+14, after the bonus table, so it is not multiplied by it), then the charge needs CHARGE_CD seconds to come back
     (user, 2026-10-19: it was x2 on every new target and too deadly). */
  if(src&&src.kind==='unit'&&src.type==='knight'){if((src.runD||0)>=2&&chargeReady(src)){const c=uatk(src);amt+=c;src.chargeT=time;
-   if(t.kind==='unit'&&(t.team===0||fromTeam===0))texts.push({x:t.x,y:t.y,str:'Charge! +'+Math.round(c),plain:true,t:0,col:'#ffd27a'})}src.runD=0}
+   if(t.kind==='unit'&&(t.team===0||fromTeam===0))texts.push({x:t.x,y:t.y,str:tr('Charge! +{0}',Math.round(c)),plain:true,t:0,col:'#ffd27a'})}src.runD=0}
  /* Brace: three or more friends within 3 tiles, standing still, blunt a horseman's blow (x0.35). Pikemen
     brace by trade; campaign units flagged brace:true (Wallace in Falkirk's rings) brace too. Brace works
     against mounted units only (knights, and anything flagged mounted), never against foot or arrows, so
@@ -2092,7 +2094,7 @@ function combat(u,t,dt){
    /* Agincourt's archers carry a finite quiver (CAMP.M.ammo). Empty, they hold their ground and
       cannot shoot until they refill at the baggage train. */
    if(u.ammo!==undefined&&u.ammo<=0){u.cd=1;
-    if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:'Out of arrows',plain:true,t:0,col:'#ffb070'})}
+    if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:tr('Out of arrows'),plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
    if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}
@@ -2479,7 +2481,7 @@ function updUnit(u,dt){
  if(stakeAt.size&&u.moving&&(DEFS[u.type].mounted||u.mounted)&&!u.dism){const sb=stakeAt.get(Math.floor(u.y)*MAP+Math.floor(u.x));
   if(sb&&!sb.dead&&sb.done&&sb.team!==u.team){u.runD=0;
    if(time-(u.stakeT||-9)>=STAKE_CD){u.stakeT=time;damage(u,STAKE_DMG,sb.team,null);
-    if(u.team===0||sb.team===0)texts.push({x:u.x,y:u.y,str:'Stakes!',plain:true,t:0,col:'#ffb070'})}}}
+    if(u.team===0||sb.team===0)texts.push({x:u.x,y:u.y,str:tr('Stakes!'),plain:true,t:0,col:'#ffb070'})}}}
  u.lx=u.x;u.ly=u.y;
  if(u.stuck>1.3){u.stuck=0;
   if(u.path){u.retries++;
@@ -3238,7 +3240,7 @@ function refreshPanel(force){
  /* The commands get a row of their own, and only when there are any: a soldier with nothing to
     build or train is one 22px row, not two. */
  if(acts.length){
-  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
+  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
   if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">'+tr('Idle')+'</span></div>'}
  el.innerHTML=html;tipHide();
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing
@@ -5586,7 +5588,7 @@ function elevSlow(u){
 const P=(u,v)=>[(v+u)/2,(v-u)/2];
 function braced(t){const o=t.order;if(t.moving||!(o.type==='idle'||(o.type==='attack'&&o.auto)))return false;let n=0;   /* only men holding their ground: not on an ordered charge */
  for(const o of units)if(o!==t&&!o.dead&&o.team===t.team&&o.type!=='vill'&&!o.garrisoned&&!isEngine(o)&&dist2(o.x,o.y,t.x,t.y)<9&&++n>=3){
-  if(time>(window.brT||0)&&(t.team===0||selection.length)){window.brT=time+4;texts.push({x:t.x,y:t.y,str:'Braced',plain:true,t:0,col:'#cfe3ff'})}
+  if(time>(window.brT||0)&&(t.team===0||selection.length)){window.brT=time+4;texts.push({x:t.x,y:t.y,str:tr('Braced'),plain:true,t:0,col:'#cfe3ff'})}
   return true}
  return false}
 /* ---- map building ---- */
@@ -6676,6 +6678,7 @@ const nB=t=>buildings.filter(b=>b.team===0&&b.type===t&&!b.dead).length;
 const homeTC=()=>buildings.find(b=>b.team===0&&b.type==='tc'&&!b.dead);
 const myRax=()=>buildings.filter(b=>b.team===0&&b.type==='barracks'&&!b.dead).pop();
 const abtn=t=>document.querySelector('#panel .abtn[data-t'+t+']');
+const abtnA=a=>document.querySelector('#panel .abtn[data-a="'+a+'"]');   /* by action id: the data-t label is translated for the units */
 const nearR=k=>{const tc=homeTC();return tc?findResByKind(k,tc.cx,tc.cy,40):null};
 const selIs=t=>selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0&&selection[0].type===t;
 /* "Select a villager first" -- ring the villagers until one is selected, then the real target. */
@@ -6731,7 +6734,7 @@ const TUT=[
  /* unloading gets its own step (v: its own narration clip, added after the first 25) */
  {v:'s25',t:()=>{const tc=homeTC();return tc&&!tc.garrison.length?'Everyone is out again.':selIs('tc')?'Tap Unload to bring them out. They walk to its flag.':'To bring them out, tap the Town Center, then Unload.'},
   dt:()=>{const tc=homeTC();return tc&&!tc.garrison.length?'Everyone is out again.':selIs('tc')?'Click Unload, or press G, to bring them out. They walk to its flag.':'To bring them out, click the Town Center (or press H), then Unload.'},
-  tg:()=>{const tc=homeTC();return tc&&tc.garrison.length&&selIs('tc')?{el:abtn('^="Unload"')}:{b:homeTC()}},next:1,
+  tg:()=>{const tc=homeTC();return tc&&tc.garrison.length&&selIs('tc')?{el:abtnA('ungarrison')}:{b:homeTC()}},next:1,
   ok:()=>{const tc=homeTC();return T.garr&&tc&&!tc.garrison.length},
   out:()=>{const tc=homeTC();if(tc&&tc.garrison.length)releaseGarrison(tc)}},
  {t:'The Idle button finds villagers with nothing to do.',tg:()=>({el:$('pli')}),next:1,ok:()=>T.idle,dt:'The Idle button, or the . key, finds villagers with nothing to do (the , key: idle soldiers).'},
@@ -6740,7 +6743,7 @@ const TUT=[
   tg:()=>vOr({el:abtn('="Barracks"')}),dtg:()=>vOr({el:pgBtn('Barracks','military')}),ok:()=>nB('barracks')>T.base.rax},
  {t:()=>{const b=myRax();return !b?'Build a Barracks first.':!b.done?'Your builders are raising the Barracks…':selIs('barracks')?'Train Men-at-Arms (food, gold) or Archers (wood, gold).':'Tap the Barracks to train soldiers.'},
   dt:()=>{const b=myRax();return !b?'Build a Barracks first.':!b.done?'Your builders are raising the Barracks…':selIs('barracks')?'Train Men-at-Arms (Q: food, gold) or Archers (W: wood, gold).':'Click the Barracks to train soldiers.'},
-  tg:()=>{const b=myRax();return !b?null:b.done&&selIs('barracks')?{el:abtn('="Man-at-Arms"')}:{b}},
+  tg:()=>{const b=myRax();return !b?null:b.done&&selIs('barracks')?{el:abtnA('swords')}:{b}},
   ok:()=>buildings.some(b=>b.team===0&&b.type==='barracks'&&b.queue.length)||army().length>0},
  /* the rally flag: where fresh soldiers gather (with none they join the army's banner) */
  {v:'s26',t:()=>selIs('barracks')?'Now tap open ground: the flag marks where new soldiers gather.':'Tap the Barracks, then tap the ground to plant its rally flag.',
