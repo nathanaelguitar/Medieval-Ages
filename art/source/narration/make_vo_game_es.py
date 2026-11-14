@@ -6,7 +6,8 @@ Voice and method = the Spanish Shorts (art/source/promo/hyw/make_vo_hyw_es.py, s
 Chatterbox Multilingual (language_id="es") with the English narrator's grave reference, seseo by construction, names
 respelled as a Latin American narrator says them; the best of N takes per SENTENCE is picked on a Whisper large-v3
 transcript match + wav2vec2 phone check (no [th], no English vowels) + pitch + pace. Sentences are joined into each clip
-with fixed pauses (as art/source/campaign/make_vo_campaign.py), loudness-normalised to -18 LUFS, AAC mono 64 kb/s.
+with fixed pauses (as art/source/campaign/make_vo_campaign.py), loudness-normalised to -18 LUFS, MP3 mono 24 kHz 48 kb/s (decodes in every browser engine and on iOS/Android WebViews, so the
+banks can be tested headless; the English camp banks are AAC, which Playwright's engines cannot decode).
 
 Script source: the tutorial clips read the Spanish of the step's on-screen caption (ios/WebGame/lang_es.js, touch variant;
 digits and the cross sign spelled out) so voice and text agree; the briefing clips read the Spanish brief lines from
@@ -214,7 +215,7 @@ def match(tx, ln):
 def asr(out):
     from faster_whisper import WhisperModel
     wm = WhisperModel("large-v3", device="cpu", compute_type="int8")
-    for jp in sorted((out / "cand").glob("*.json")):
+    for jp in sorted((out / "cand").glob("*.json"), reverse=bool(os.environ.get("ASR_REV"))):
         meta = json.loads(jp.read_text())
         if "asr" in meta: continue
         segs, _ = wm.transcribe(str(jp.with_suffix(".wav")), language="es", beam_size=5)
@@ -265,7 +266,7 @@ def pick(out):
         for x in c[:3]:
             rep.append(f"   {score(x):5.2f} t{x['take']} ex{x['exaggeration']} {x['dur']:.2f}s f0 {x['f0']:.0f} th{x['theta']} en{x['eng']} m{x['match']:.2f} :: {x['asr']}")
         rep.append(f"      ipa: {m['ipa']}")
-    # assemble: sentences -> clips (pauses, loudnorm -18 LUFS / -2 dBTP, AAC mono 64k like the camp banks)
+    # assemble: sentences -> clips (pauses, loudnorm -18 LUFS / -2 dBTP, MP3 mono 24 kHz 48k)
     narr, camp = {}, {}
     for clip, ids in CLIPS.items():
         if any(i not in picks for i in ids): rep.append(f"clip {clip}: missing sentences"); continue
@@ -275,9 +276,9 @@ def pick(out):
             parts += [w, np.zeros(int((PAUSE_DATE if i.endswith("_date") else PAUSES[clip]) * sr), np.float32)]
         full = np.concatenate(parts[:-1]); full = full / (np.abs(full).max() + 1e-9) * 0.708
         tmp = out / "pick" / f"_{clip}.wav"; sf.write(tmp, full, sr, subtype="PCM_16")
-        wav = out / "pick" / f"{clip}.wav"; m4a = out / "clips" / f"{clip}.m4a"
+        wav = out / "pick" / f"{clip}.wav"; m4a = out / "clips" / f"{clip}.mp3"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-af", "loudnorm=I=-18:TP=-2:LRA=11", "-ar", str(sr), str(wav)], check=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(m4a)], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "48k", str(m4a)], check=True)
         tmp.unlink()
         ent = {"files": [m4a.name], "volume": 1.0}
         if clip.startswith("narrator_"): narr[clip] = ent
@@ -295,13 +296,13 @@ def verify(out):
     wm = WhisperModel("large-v3", device="cpu", compute_type="int8")
     rep, bad = [], 0
     for clip, ids in CLIPS.items():
-        wav = out / "pick" / f"{clip}.wav"
+        wav = out / "clips" / f"{clip}.mp3"          # the shipped file
         if not wav.exists(): continue
         segs, _ = wm.transcribe(str(wav), language="es", beam_size=5)
         tx = " ".join(s.text.strip() for s in segs)
         scripts = [" ".join(LINES[i][0] for i in ids)] + [" ".join(LINES[i][1][1] for i in ids), " ".join(SENT[i] for i in ids)]
         r = max(difflib.SequenceMatcher(None, norm(tx), norm(x)).ratio() for x in scripts)
-        d = sf.info(wav).duration; flag = "" if r >= 0.85 else "  <-- CHECK"; bad += r < 0.85
+        d = sf.info(out / 'pick' / f'{clip}.wav').duration; flag = "" if r >= 0.85 else "  <-- CHECK"; bad += r < 0.85
         rep.append(f"{clip:14s} {d:5.1f}s match {r:.2f}{flag}\n    script: {' '.join(SENT[i] for i in ids)}\n    heard : {tx}")
     rep.append(f"{bad} clip(s) below 0.85")
     (out / "verify.txt").write_text("\n".join(rep) + "\n"); print("\n".join(rep))
