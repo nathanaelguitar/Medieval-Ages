@@ -135,7 +135,8 @@
     self.webGame=[OEMacWebGame new];
     [self.webGame setIntroActive:YES];
     [self.webGame startInView:self.window.contentView];
-    [self playIntro];
+    /* The intro film is gone (2026-11), as on iPhone: the app opens straight on the game. playIntro is kept unused. */
+    [self.webGame introFinished];
     [NSApp activateIgnoringOtherApps:YES];
 }
 
