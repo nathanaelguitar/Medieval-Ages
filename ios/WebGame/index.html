@@ -3784,7 +3784,7 @@ const PELoad=(()=>{
   bgKick()}
  function typeReady(type,team){let ok=true;
   for(const s of setsOf(type,team))for(const c of['idle','walk'])for(const t of clips(s,team,c)){const j=job(t,Infinity);
-   if(!j.done&&!t.a.failed){ok=false;begin(j)}}
+   if(!ready(j)&&!t.a.failed){ok=false;begin(j)}}
   if(!ok)bgKick();return ok}
  const failed=(set,team,d)=>{const t=teamAnim(set,team,'idle',d);return!t||!!t.a.failed};
  /* production queues: fetch a unit's set while it trains; an age-up changes the sets of the sword and archer lines */
@@ -6098,7 +6098,8 @@ function campBegin(){
    ...(CAMP.M.hints[S]||[]).slice(0,1)])},7800);return}
  hintStart(hs)}
 /* Begin on the briefing card: through the loading gate (it passes straight through when the card was up long enough) */
-function campStart(){if(BF.open)PELoad.gate(CAMP.M.name,campBegin)}
+function campStart(){if(!BF.open)return;BF.said=true;campHush();   /* the narrator does not start (or go on) under the loading card's drums */
+ PELoad.gate(CAMP.M.name,campBegin)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campStart()});
 /* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
 let bfDiffPick=0,bfDiffT=0;
