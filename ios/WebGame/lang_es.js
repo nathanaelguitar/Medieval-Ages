@@ -968,5 +968,12 @@ window.ES=Object.assign(window.ES||{},{
 "The French centre comes up.":"Llega el centro francés.",
 "The French reserve enters the field.":"La reserva francesa entra en el campo.",
 "The French rearguard comes up.":"Llega la retaguardia francesa.",
-"Richemont’s relief force arrives!":"¡Llega la fuerza de socorro de Richemont!"
+"Richemont’s relief force arrives!":"¡Llega la fuerza de socorro de Richemont!",
+"btn::Hombre de armas":"H. de armas",
+"btn::Espadachín de espada larga":"Espadachín",
+"btn::Espadachín de dos manos":"Espadachín",
+"btn::Arquero de arco largo":"Arco largo",
+"btn::Ballestero montado":"B. montado",
+"btn::Arquero montado de arco largo":"A. montado",
+"btn::Caballero montado":"Caballero"
 });
