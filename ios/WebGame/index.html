@@ -28,6 +28,33 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .pmSlider{display:flex;align-items:center;gap:10px;margin:10px 2px 2px;font-size:13px;font-weight:700;color:#d9d1bd}
 .pmSlider span{width:46px;text-align:left}
 .pmSlider input{flex:1;accent-color:#d9b36a;height:28px;touch-action:pan-x}
+/* Main page: three ways in. Campaign leads; skirmish setup opens from its card. */
+#mainMenu{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin-top:16px;width:min(380px,48vw)}
+.mmCard{text-align:left;padding:11px 16px 12px;border-radius:12px;border:1px solid rgba(227,194,122,.32);background:rgba(10,14,9,.72);color:#efe8d6;font-family:Palatino,'Palatino Linotype',Georgia,serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:manipulation}
+.mmCard b{display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:.05em;color:#ecd29a}
+.mmCard i{font:700 10px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#241a08;background:#d9b36a;border-radius:9px;padding:4px 8px}
+.mmCard span{display:block;margin-top:4px;font-size:13px;font-style:italic;color:#d9d1bd;line-height:1.3}
+.mmCard.mmRec{border-color:#c9a253;background:linear-gradient(rgba(60,44,14,.82),rgba(18,16,8,.82))}
+.mmCard:active{transform:scale(.98)}
+#mainMenu .howLink{margin-top:4px;align-self:flex-start}
+#skSetup #campBtn,#skSetup #tutBtn{display:none}
+@media (max-height:420px){#mainMenu{gap:6px;margin-top:8px}.mmCard{padding:7px 14px 8px}.mmCard b{font-size:16px}.mmCard span{font-size:12px;margin-top:2px}}
+/* First battle: one line of setup over the live map. */
+#firstLine{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:min(520px,calc(100vw - 2*max(56px,env(safe-area-inset-left))));
+ padding:10px 22px 11px;border-radius:12px;background:rgba(10,12,7,.78);border:1px solid rgba(227,194,122,.4);color:#efe8d6;text-align:center;font-family:Palatino,'Palatino Linotype',Georgia,serif;opacity:0;transition:opacity 1s;pointer-events:none}
+#firstLine.on{opacity:1}#firstLine b{display:block;font-size:20px;letter-spacing:.08em;color:#e3c27a}#firstLine i{display:block;font-size:12px;color:#cfc6ad;margin:1px 0 4px}#firstLine span{font-size:14px}
+/* Outro: aftermath text over the dimmed field. The column stays clear of the notch and the home bar. */
+#outroOv{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;box-sizing:border-box;overflow-y:auto;
+ padding:max(16px,env(safe-area-inset-top)) max(40px,calc(env(safe-area-inset-right) + 16px)) max(16px,env(safe-area-inset-bottom)) max(40px,calc(env(safe-area-inset-left) + 16px));
+ background:linear-gradient(rgba(8,10,6,.5),rgba(8,10,6,.86));color:#efe8d6;text-align:center;font-family:Palatino,'Palatino Linotype',Georgia,serif}
+body.outroOn #hud{visibility:hidden}
+#outroCol{max-width:560px;margin:auto}
+#outroKick{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#cfc6ad}
+#outroTitle{margin:2px 0 6px;font-size:clamp(28px,8vh,44px);letter-spacing:.1em;color:#e3c27a;font-weight:800;text-shadow:0 3px 14px rgba(0,0,0,.8)}
+#outroLbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#c99c4f;margin-bottom:6px}
+#outroText p{margin:0 0 7px;font-size:clamp(14px,4.2vh,17px);line-height:1.42;font-style:italic;opacity:0;transform:translateY(6px);transition:opacity 1.2s,transform 1.2s;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+#outroOv.on #outroText p{opacity:1;transform:none}
+#outroGo{margin-top:10px;opacity:0;transition:opacity .8s}#outroOv.on #outroGo{opacity:1}
 /* Feedback card: stars, quick reasons, one optional text box. */
 #fbOv{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,10,5,.6)}
 #fbCard{width:min(420px,92vw);max-height:94vh;overflow:auto;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,11,.97);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.6);color:#efe8d6;text-align:center;font-family:inherit}
@@ -523,6 +550,11 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <script>
 /* A campaign mission starts from a reload carrying #camp=<mission><side>: hide the title before first paint. */
 if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoot');
+/* First launch ever: straight into a battle (Stirling Bridge as Scotland), no title, no briefing. Only for an
+   install with no sign of earlier play; ?title or pe_first_run='1' opts out. Decided here so the title never flashes. */
+if(!location.hash&&!/[?&]title\b/.test(location.search)){try{const L=localStorage;
+ if(L.getItem('pe_first_run')!=='1'){const old=['pe_tutorial_done','pe_level_unlocked','pe_intro_seen','pe_camp_sco','pe_camp_eng','pe_camp_hyw_eng','pe_camp_hyw_fra'].some(k=>L.getItem(k)!==null);
+  L.setItem('pe_first_run','1');if(!old){window.PE_FIRST=true;document.documentElement.classList.add('campBoot')}}}catch(_){}}
 /* Anonymous usage telemetry (PET). Live: PET_URL points at the stats Worker (empty makes it inert and hides the
    toggle). Events carry a random install id (never a device id), no personal data, no IP
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
@@ -570,6 +602,8 @@ const PET=(()=>{
 <div id="tut" hidden><div id="tutRing"></div>
  <div id="tutCap"><div id="tutTxt" aria-live="polite"><small id="tutN"></small><span id="tutS"></span></div><button class="tutBtn" id="tutNext">Next</button></div>
  <div id="tutBar"><button class="tutBtn" id="tutVoice" aria-label="Narration on or off"></button><button class="tutBtn" id="tutSkip">Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+<div id="firstLine" hidden></div>
+<div id="outroOv"><div id="outroCol"><div id="outroKick"></div><div id="outroTitle"></div><div id="outroLbl"></div><div id="outroText"></div><button class="bigbtn" id="outroGo">Continue</button></div></div>
 <div id="fbOv"><div id="fbCard">
   <div class="pmTitle">Tell us honestly</div>
   <div id="fbAsk">
@@ -605,20 +639,26 @@ const PET=(()=>{
    <button class="pmBtn" id="pmResignNo">Keep fighting</button>
   </div>
  </div></div>
-<div id="introOv"><video id="introVid" src="intro.mp4" playsinline webkit-playsinline preload="auto"></video>
- <button id="introSkip" hidden>Skip<svg viewBox="0 0 12 12" width="10" height="10" style="margin-left:7px;vertical-align:-1px"><path d="M2.5 2.2 6.3 6l-3.8 3.8M6.2 2.2 10 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div id="wallBar" class="ui" hidden><button id="wallOk">&#10003; Build</button><button id="wallRedo">&#8634; Redraw</button><button id="wallRot" hidden>&#8635; Rotate</button></div>
 <div id="startOv" class="ov ui">
  <div class="hero">
   <h1 class="title">MEDIEVAL<span>AGES</span></h1>
   <p class="tag">Build a village. Raise an army. Hold the realm.</p>
+  <div id="mainMenu">
+   <button class="mmCard mmRec" id="mmCamp"><b>Campaign<i>Recommended</i></b><span>Jump into historical battles and command your army.</span></button>
+   <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
+   <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
+   <button class="howLink" id="fbBtn" hidden>Feedback</button>
+  </div>
+  <div id="skSetup" style="display:none">
   <div id="lvRow"></div><div id="lvName"></div>
   <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
    <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
    <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
    <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
    <div id="foeRow"></div></div>
-  <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="howLink" id="fbBtn" hidden>Feedback</button></div>
+  <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="howLink" id="skBack">Back</button></div>
+  </div>
  </div>
 </div>
 <div id="endOv" class="ov ui" style="display:none">
@@ -1688,7 +1728,7 @@ function updArrow(a,dt){
  a.life-=dt;if(a.life<=0)a.dead=true}
 /* How far a unit fighting on its own initiative may stray from its post. */
 const leash=u=>u.leash||(u.type==='treb'?40:u.team===0?4.5:9);
-function damage(t,amt,fromTeam,src){
+function damage(t,amt,fromTeam,src){if(!PET_F.hit&&started&&!over){PET_F.hit=1;PET.ev('contact',{t:Math.round(time),m:CAMP?CAMP.m:0,c:CAMP?CAMP.camp:'sk'})}
  if(t.dead||t.captured||t.hp<=0)return;
  if(t.animal){hurtGame(t,amt,src);return}
  /* Return fire. A soldier that is idle, or marching with no unit to fight, turns on whoever hit
@@ -1807,7 +1847,8 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
  if(win&&level>=2)setTimeout(()=>{if($('endOv').style.display==='flex'){
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
   if(h)try{h.postMessage(level)}catch(_){}}},1500);
- setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';$('endOv').style.display='flex'},900)}
+ setTimeout(()=>{$('endTitle').textContent=win?'Victory':'Defeat';$('endSub').textContent=win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.';$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=win?'Play Again':'Try Again';$('endOv').style.display='flex';
+  if(!(win&&level>=2&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview))fbAuto()},900)}
 /* A trebuchet picks the unit with the most enemies in a splash around it (a clump), never one that would
    put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
 function trebTarget(u){
@@ -5011,6 +5052,7 @@ function campBootRead(){
  else if((mt=/^#campmenu=(hyw|scot):(sco|eng|fra)$/.exec(h)))r={camp:mt[1],menu:mt[2]};
  else if((mt=/^#campmenu=(sco|eng|fra)$/.exec(h)))r={camp:'scot',menu:mt[1]};
  else if((mt=/^#campmenu=(hyw|scot|card)$/.exec(h)))r={camp:mt[1]==='hyw'?'hyw':'scot',menu:mt[1]==='card'?'card':mt[1]};
+ if(!r&&window.PE_FIRST)return{camp:'scot',m:1,s:'sco',first:true};   /* decided in the head script */
  if(r){window.PE_SKIP_INTRO=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}
  return r}
 /* tiles are indexed tiles[y*MAP+x]; every caller must use the same axis order or the mud test
@@ -5749,8 +5791,21 @@ function campEnd(win,why){
   ep.innerHTML=asHistory?'<b>AFTERWARDS</b> · '+M.after:'<b>HISTORY RECORDS</b> · '+M.hist;
   $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<campMissions(camp).length-1?'':'none';
   $('againBtn').textContent=win?'Play Again':'Try Again';$('campBackBtn').style.display='';
-  $('endOv').style.display='flex';
+  if(CAMP_BOOT&&CAMP_BOOT.first)$('campBackBtn').textContent='Main Menu';
+  ep.style.display='none';   /* the outro reads it; the card keeps the numbers */
+  outroShow(win,M,asHistory?'Afterwards':'History records',asHistory?M.after:M.hist);
   if(CAMP.voice)campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
+/* Scenario outro in the manner of the old history-book epilogues: the field stays on screen, dimmed and
+   slowly drifting, and the aftermath comes up a sentence at a time before the stats card. */
+function outroShow(win,M,label,text){const ov=$('outroOv');
+ $('outroKick').textContent=M.name+' \u00b7 '+M.date;$('outroTitle').textContent=win?'Victory':'Defeat';$('outroLbl').textContent=label;
+ const parts=String(text||'').match(/[^.!?]+[.!?]+(\s|$)/g)||[String(text||'')];let d=900;
+ $('outroText').innerHTML=parts.map(p=>{const h='<p style="transition-delay:'+d+'ms">'+p.trim()+'</p>';d+=Math.max(1800,p.length*42);return h}).join('');
+ $('outroGo').style.transitionDelay=Math.min(d,2500)+'ms';
+ ov.style.display='flex';document.body.classList.add('outroOn');try{keyCard(false)}catch(_){}requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add('on')));
+ const drift=()=>{if(ov.style.display==='none')return;camX+=0.18;try{clampCam()}catch(_){}requestAnimationFrame(drift)};drift()}
+$('outroGo').addEventListener('click',()=>{const ov=$('outroOv');ov.classList.remove('on');document.body.classList.remove('outroOn');ov.style.display='none';sfx('sel');
+ $('endOv').style.display='flex';fbAuto()});
 /* ---- narration ---- */
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
 let campSrc=null;
@@ -5800,13 +5855,18 @@ function campBegin(){
     its civ key -- France is civ 'fra' but speaks 'fr' (CIV.fra.voice) -- so ask civ() for it.
     England has no voice key and keeps the Middle English set. */
  {const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}
- started=true;sfx('horn');if(DESK)keyHintOnce();
+ started=true;sfx('horn');if(DESK&&!(CAMP_BOOT&&CAMP_BOOT.first))keyHintOnce();
  /* the scouting hint only when this side actually has light horse: it used to fire for every
     mission, so an English player at Crecy was told to send out hobelars he had never been given */
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON&&tagged('hob_'+S).length?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
  /* these two are the English side's tools, so they only coach a player who is England */
  if(CAMP.M.stakes&&CAMP.team.eng===0)hs.unshift({t:'Select your archers and use Stakes to plant a field in front of them. Stakes hurt horsemen and cancel their charge.',tg:()=>({grp:units.filter(u=>u.team===0&&u.type==='archer')})});
  if(CAMP.M.ammo&&CAMP.team.eng===0)hs.unshift({t:'Your archers carry a fixed number of arrows. When the quivers empty, send them back to the baggage train to refill.',tg:()=>({w:CAMP.M.baggage})});
+ PET.ev('camp_start',{c:CAMP.camp,m:CAMP.m,s:CAMP.side});
+ if(CAMP_BOOT&&CAMP_BOOT.first){const mine=()=>units.filter(u=>!u.dead&&u.team===0);
+  setTimeout(()=>{if(!over)hintStart([{t:'These are your men. Tap the Select button, then drag a box around them.',dt:'These are your men. Drag a box around them to select them.',tg:()=>selection.length||DESK?{grp:mine()}:{el:$('selBtn')}},
+   {t:'Tap the ground to march there. Tap an enemy to attack.',dt:'Right-click the ground to march there. Right-click an enemy to attack.',tg:()=>({grp:mine()})},
+   ...(CAMP.M.hints[S]||[]).slice(0,1)])},7800);return}
  hintStart(hs)}
 $('bfGo').addEventListener('click',e=>{e.stopPropagation();campBegin()});
 /* the difficulty line: the armies are built for it, so a change reloads the mission into its briefing (debounced) */
@@ -5836,7 +5896,7 @@ function hintStart(list){H.list=list;H.i=0;H.on=list.length>0;if(!H.on)return;$(
 function hintShow(){const h=H.list[H.i];if(!h){hintEnd();return}H.t0=performance.now();
  {const g=h.tg?h.tg(CAMP.M):null,me=heroOf(CAMP.side),p=g&&(g.w||(g.b&&[g.b.cx,g.b.cy])||(g.grp&&centroid(g.grp)));
   if(p&&me&&!me.dead){const a=w2s(me.x,me.y),b=w2s(p[0],p[1]);camX=(a[0]+b[0])/2;camY=(a[1]+b[1])/2;clampCam();followMute=3}}
- $('hintN').textContent='HINT '+(H.i+1)+' / '+H.list.length;$('hintS').textContent=DESK?h.t.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click'):h.t;
+ $('hintN').textContent='HINT '+(H.i+1)+' / '+H.list.length;$('hintS').textContent=DESK&&h.dt?h.dt:DESK?h.t.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click'):h.t;
  $('hintNext').textContent=H.i===H.list.length-1?'Fight':'Next'}
 function hintEnd(){if(!H.on)return;H.on=false;$('hint').hidden=true;document.body.classList.remove('hintOn')}
 $('hintNext').addEventListener('click',e=>{e.stopPropagation();sfx('sel');H.i++;hintShow()});
@@ -6033,12 +6093,17 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  /* Tutorial on the title screen: start a match with the lesson running, whether or not it was
     done before. It always teaches on level 1. */
  let wantTut=false;
- $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;tutWantFull=true;picked=1;$('startBtn').click()});
+ $('tutBtn').addEventListener('click',e=>{e.stopPropagation();wantTut=true;tutWantFull=false;picked=1;$('startBtn').click()});   /* the short course; Replay in the pause menu gives the full one */
+ {const show=sk=>{$('mainMenu').style.display=sk?'none':'';$('skSetup').style.display=sk?'':'none'};
+  $('mmCamp').addEventListener('click',()=>{PET.ev('menu',{st:'camp'});PET.flush();$('campBtn').click()});
+  $('mmSkir').addEventListener('click',()=>{PET.ev('menu',{st:'skirmish'});sfx('sel');show(true)});
+  $('mmLearn').addEventListener('click',()=>{PET.ev('menu',{st:'learn'});$('tutBtn').click()});
+  $('skBack').addEventListener('click',()=>{sfx('sel');show(false)})}
  $('startBtn').addEventListener('click',()=>{
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
-  PET.ev('start',{lv:picked,tut:!!(wantTut||tutDue()),civ:myCiv,foe:foeCiv});
-  $('startOv').style.display='none';started=true;sfx('horn');if(wantTut||tutDue())tutStart();if(DESK)keyHintOnce()});
+  PET.ev('start',{lv:picked,tut:!!wantTut,civ:myCiv,foe:foeCiv});
+  $('startOv').style.display='none';started=true;sfx('horn');if(wantTut)tutStart();if(DESK)keyHintOnce()});   /* the tutorial is optional now: only Learn to Play starts it */
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
@@ -6066,7 +6131,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  const again=n=>{try{localStorage.setItem('pe_level_next',n)}catch(_){}location.reload()};
  $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,CAMP.m,CAMP.side):again(level));
  $('nextBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,Math.min(campMissions(CAMP.camp).length-1,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
- $('campBackBtn').addEventListener('click',()=>campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
+ $('campBackBtn').addEventListener('click',()=>CAMP_BOOT&&CAMP_BOOT.first?location.reload():campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
  $('campBtn').addEventListener('click',e=>{e.stopPropagation();sfx('sel');campMenu('card')});
 /* ============ first-play tutorial ============
    Runs once, the first time Begin is pressed (pe_tutorial_done), or again from the gear menu. Each
@@ -6272,6 +6337,12 @@ $('sword').addEventListener('pointerdown',()=>{if(selV().length)T.sword=true});
   fb.addEventListener('click',()=>{try{cur()?ex():req.call(de)}catch(_){}sfx('sel')})}}
 {const b=$('pmTel');if(PET.has){b.hidden=false;const l=()=>{b.textContent='Share anonymous stats: '+(PET.enabled()?'On':'Off')};l();
   b.addEventListener('click',()=>{PET.set(!PET.enabled());l();sfx('sel')})}}
+/* After a match the feedback card opens by itself: at most three times per install, never again once sent. */
+const PET_F={hit:0,sel:0};   /* first-session funnel: first selection, first blow */
+setInterval(()=>{if(!PET_F.sel&&started&&!over&&selection.length){PET_F.sel=1;PET.ev('order',{t:Math.round(time),m:CAMP?CAMP.m:0,c:CAMP?CAMP.camp:'sk'})}},1000);
+function fbAuto(){if(!PET.has||!window.fbOpen)return;let n=0;try{if(localStorage.getItem('pe_fb_sent')==='1')return;n=parseInt(localStorage.getItem('pe_fb_auto'),10)||0;
+  if(n>=3)return;localStorage.setItem('pe_fb_auto',String(n+1))}catch(_){}
+ setTimeout(()=>{if($('endOv').style.display==='flex'&&$('fbOv').style.display!=='flex')window.fbOpen('post')},2200)}
 /* Feedback: stars + quick reasons + optional note, posted to the stats Worker only when the player presses Send. */
 {const FB_TAGS=['Intro too long','Too slow to start','Confusing','Too hard','Too easy','Boring','Bugs or crashes','Looks off'];
  const ov=$('fbOv'),stars=$('fbStars'),tags=$('fbTags'),msg=$('fbMsg');let rating=0,src='',pausedBefore=false;
@@ -6284,6 +6355,7 @@ $('sword').addEventListener('pointerdown',()=>{if(selV().length)T.sword=true});
  $('fbCancel').addEventListener('click',close);
  $('fbSend').addEventListener('click',()=>{const t=[...tags.children].filter(c=>c.classList.contains('on')).map(c=>c.dataset.t);
   if(!rating&&!t.length&&!msg.value.trim()){close();return}
+  try{localStorage.setItem('pe_fb_sent','1')}catch(_){}
   PET.post('/feedback',{rating,tags:t,msg:msg.value.trim().slice(0,500),src,lv:level,started:!!started,tut:!!T.on});
   $('fbAsk').hidden=true;$('fbThanks').hidden=false;setTimeout(close,1600)});
  ['pmFb','fbBtn','fbEnd'].forEach(id=>{const b=$(id);if(b&&PET.has)b.hidden=false});
@@ -6298,37 +6370,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.re
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY is a later const */
 requestAnimationFrame(frame);
-if(CAMP)campBrief();
+/* First battle: no briefing card. One line of setup over the live map, then three short hints. */
+function firstBattle(){const M=CAMP.M,S=M[CAMP.side],el=$('firstLine');
+ el.innerHTML='<b>'+M.name+'</b><i>'+M.date+'</i><span>'+S.goal+'</span>';el.hidden=false;
+ requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>el.classList.remove('on'),7000);setTimeout(()=>{el.hidden=true},8200);
+ const wake=()=>{try{initAudio();if(AC&&AC.resume)AC.resume()}catch(_){}};addEventListener('pointerdown',wake,{once:true,capture:true});
+ PET.ev('first',{m:CAMP.m});BF.open=true;campBegin()}
+if(CAMP){if(CAMP_BOOT.first)firstBattle();else campBrief()}
 else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
-</script>
-<script>
-/* Intro film. Skip is offered from the first frame. If the web
-   view refuses to autoplay with sound (a desktop browser), it plays muted rather than stalling. */
-(()=>{const ov=document.getElementById('introOv'),v=document.getElementById('introVid'),
-  skip=document.getElementById('introSkip');
- if(window.OE_NATIVE_INTRO){ov.remove();return}   /* the iOS app plays it with AVPlayer */
- if(window.PE_SKIP_INTRO){ov.remove();return}      /* a reload into the campaign: the film was just seen */
- let seen=false;try{seen=localStorage.getItem('pe_intro_seen')==='1';localStorage.setItem('pe_intro_seen','1')}catch(e){}
- if(seen){ov.remove();return}   /* once, ever: marked seen as it starts, skipped or not */
- const L=m=>{try{window.webkit.messageHandlers.oelog.postMessage('intro: '+m)}catch(e){}};
- L('load hidden='+document.hidden+' seen='+seen+' state='+document.visibilityState);
- ['loadedmetadata','canplay','playing','pause','stalled','waiting'].forEach(n=>v.addEventListener(n,()=>L(n+' t='+v.currentTime.toFixed(1))));
- v.addEventListener('error',()=>L('error '+(v.error&&v.error.code)+' '+(v.error&&v.error.message)));
- let done=false;
- const finish=full=>{if(done)return;done=true;setTimeout(startTitleMusic,300);L('finish full='+full+' t='+v.currentTime.toFixed(1));
-  PET.ev('intro',{skip:full?0:1,t:Math.round(v.currentTime)});
-  v.pause();ov.classList.add('gone');setTimeout(()=>{ov.remove()},900)};
- skip.hidden=false;   /* offered from the first frame */
- skip.addEventListener('click',e=>{e.stopPropagation();finish(false)});
- v.addEventListener('ended',()=>finish(true));
- v.addEventListener('error',()=>finish(false));
- /* Only roll while the app is on screen: a launch from Xcode or a locked phone used to play the
-    whole film unseen. Backgrounding pauses it; coming back resumes. */
- const start=()=>{if(done)return;const p=v.play();
-  if(p&&p.catch)p.catch(e=>{L('play rejected '+e);v.muted=true;v.play().catch(e2=>{L('muted play rejected '+e2);finish(false)})})};
- document.addEventListener('visibilitychange',()=>{if(done)return;if(document.hidden)v.pause();else start()});
- if(!document.hidden)start();
-})();
 </script>
 </body>
 </html>

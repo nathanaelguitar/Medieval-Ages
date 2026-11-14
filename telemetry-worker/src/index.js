@@ -1,7 +1,7 @@
 // Anonymous gameplay-funnel collector. Stores nothing about the sender's network: the request IP and
 // headers are never read or logged. Body is text/plain JSON from navigator.sendBeacon (no CORS preflight).
 const MAX_BODY = 8192, MAX_EVENTS = 40;
-const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open']);
+const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order']);
 const TAGS = new Set(['Intro too long', 'Too slow to start', 'Confusing', 'Too hard', 'Too easy', 'Boring', 'Bugs or crashes', 'Looks off']);
 const str = (v, n) => String(v ?? '').slice(0, n);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);

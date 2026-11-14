@@ -24,7 +24,7 @@
     self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     self.webGame=[OEWebGame new];
     [self.webGame startInView:self.view];
-    [self playIntro];
+    /* The intro film is gone (2026-11): the app opens straight on the game. playIntro is kept unused. */
 }
 /* The intro film plays natively over the web view. WebKit refuses to autoplay video while the
    phone is in Low Power Mode (NotAllowedError even when muted), which silently skipped the

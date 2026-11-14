@@ -137,10 +137,7 @@ class MainActivity : ComponentActivity() {
             introHandled = true
             /* The film shows once, ever: marked seen as soon as it starts, skipped or not. Skip is offered
                from the first frame. */
-            if (!prefs.getBoolean(KEY_INTRO_SEEN, false)) {
-                prefs.edit().putBoolean(KEY_INTRO_SEEN, true).apply()
-                intro = IntroFilm(true).also { it.show() }
-            }
+            // The intro film is gone (2026-11): the app opens straight on the game. IntroFilm is kept unused.
         }
     }
 
