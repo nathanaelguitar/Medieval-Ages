@@ -1,15 +1,61 @@
-# TestFlight / App Store build
+# App Store builds
 
-Slim target: only `ios/main.m`, `ios/OEWebGame.m`, the web bundle (`ios/WebGame`, shipped as
-`open-empire-mobile`) and the asset catalog. No SDL, no OpenEmpire engine, no 0 A.D. models.
+The release project has two native hosts for the same `ios/WebGame` bundle:
 
-    cd release && xcodegen                      # regenerates MedievalAges.xcodeproj
+- `MedievalAges` is the iPhone/iPad host.
+- `MedievalAgesMac` is a native macOS AppKit/WebKit host. It uses a normal resizable Mac window,
+  desktop cursor controls and keyboard shortcuts; it does not run in iPhone compatibility mode.
+
+The web game and its 212 MB of assets are stored once and referenced through
+`open-empire-mobile -> ../ios/WebGame`. There is no Git submodule and no duplicate game source.
+
+## Generate and test
+
+    cd release
+    xcodegen
+
+Open `MedievalAges.xcodeproj` and run the `MedievalAgesMac` scheme. The Mac target requires macOS
+13 or later. Both targets use `com.nathanaelguitar.medievalages` so Apple can offer the iPhone and
+Mac apps as one universal purchase.
+
+Mac controls:
+
+- Left click selects; drag a box to select multiple units.
+- Right click issues the contextual move, gather, attack, build or rally order.
+- Arrow keys or the screen edge pan. Trackpad scrolling pans the map.
+- Pinch or Command/Ctrl+scroll zooms.
+- The visible command grid keeps its AoE2 letter shortcuts.
+- `Tab`/`Shift+Tab` cycle owned units and buildings.
+- `K` selects the army, `L` looks at the selection, and `N` or `F2` gives the army an attack order.
+- `?` or `F1` opens the complete controls card. The Game menu exposes Pause, Select Army,
+  Look at Selection and Attack Nearest Enemy.
+
+## iPhone and iPad archive
+
     xcodebuild -project MedievalAges.xcodeproj -scheme MedievalAges -configuration Release \
-      -destination 'generic/platform=iOS' -archivePath /tmp/MA.xcarchive archive
-    xcodebuild -exportArchive -archivePath /tmp/MA.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath /tmp/ipa
-    xcrun altool --upload-app -f "/tmp/ipa/Medieval Ages.ipa" -t ios --apiKey $KEY_ID --apiIssuer $ISSUER
+      -destination 'generic/platform=iOS' -archivePath /tmp/MA-ios.xcarchive archive
+    xcodebuild -exportArchive -archivePath /tmp/MA-ios.xcarchive \
+      -exportOptionsPlist ExportOptions.plist -exportPath /tmp/ipa
+    xcrun altool --upload-app -f "/tmp/ipa/Medieval Ages.ipa" -t ios \
+      --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
 
-Bump `CURRENT_PROJECT_VERSION` in `project.yml` for every upload. Bundle ID
-`com.nathanaelguitar.medievalages`, profile "Medieval Ages App Store 2026-10-10" (created via the
-App Store Connect API; the Xcode account path cannot sign). The dev build in `build-ios/`
+Bump `CURRENT_PROJECT_VERSION` in `project.yml` for every upload. The iPhone profile is
+`Medieval Ages App Store 2026-10-10`; it is created through the App Store Connect API because the
+Xcode account path cannot sign that target here. The dev build in `build-ios/`
 (`com.nathanaelguitar.openempire`) is a separate app on the phone.
+
+## Mac archive
+
+Before archiving, enable macOS for the existing App Store Connect app and create a Mac App Store
+distribution provisioning profile for `com.nathanaelguitar.medievalages`. Keep Universal Purchase
+enabled so customers who own the iPhone app receive the Mac app.
+
+    xcodebuild -project MedievalAges.xcodeproj -scheme MedievalAgesMac -configuration Release \
+      -destination 'generic/platform=macOS' -archivePath /tmp/MA-mac.xcarchive archive
+    xcodebuild -exportArchive -archivePath /tmp/MA-mac.xcarchive \
+      -exportOptionsPlist ExportOptionsMac.plist -exportPath /tmp/mac-pkg
+
+Use an `ExportOptionsMac.plist` with `method = app-store-connect`, the App Store distribution
+certificate and that Mac profile. Release builds use the checked-in
+`Medieval Ages Mac App Store 2026-11-01` profile, the unified Apple Distribution certificate and
+the Mac Installer Distribution certificate. Debug builds use automatic development signing.

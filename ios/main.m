@@ -43,6 +43,7 @@
     v.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     v.backgroundColor=UIColor.blackColor;
     self.introPlayer=[AVPlayer playerWithURL:url];
+    self.introPlayer.muted=[NSUserDefaults.standardUserDefaults boolForKey:@"pe_muted"];
     /* AVPlayer manages the idle timer itself while video plays and hands it back "on" when the film
        ends, which undid the game's keep-awake; the app owns the idle timer instead. */
     self.introPlayer.preventsDisplaySleepDuringVideoPlayback=NO;

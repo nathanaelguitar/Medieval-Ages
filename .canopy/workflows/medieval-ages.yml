@@ -1,0 +1,65 @@
+name: Medieval Ages
+on: [push, pull_request]
+
+jobs:
+  portable:
+    runs-on: local
+    timeout-minutes: 15
+    steps:
+      - name: Portable C and Python regression checks
+        run: ./scripts/test.sh
+      - name: Python campaign tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Inline game JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_script = False
+                  self.attrs = {}
+                  self.buffer = []
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.in_script = True
+                      self.attrs = dict(attrs)
+                      self.buffer = []
+
+              def handle_data(self, data):
+                  if self.in_script:
+                      self.buffer.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.in_script:
+                      if not self.attrs.get("src"):
+                          self.scripts.append("".join(self.buffer))
+                      self.in_script = False
+                      self.attrs = {}
+                      self.buffer = []
+
+          count = 0
+          for path in Path("ios/WebGame").glob("*.html"):
+              parser = InlineScripts()
+              parser.feed(path.read_text())
+              for script in parser.scripts:
+                  count += 1
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as handle:
+                      handle.write(script)
+                      temp_path = handle.name
+                  subprocess.run(["node", "--check", temp_path], check=True)
+          print(f"{count} inline JavaScript blocks passed node --check")
+          PY
+      - name: Address and undefined-behavior sanitizers
+        run: |
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g \
+            -Iportable portable/OETouch.c portable/OEClock.c portable/OEAssets.c \
+            tests/test_portable.c -lm -o /tmp/oe-sanitizer-tests
+          /tmp/oe-sanitizer-tests
