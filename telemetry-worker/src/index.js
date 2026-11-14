@@ -1,5 +1,6 @@
 // Anonymous gameplay-funnel collector. Stores nothing about the sender's network: the request IP and
 // headers are never read or logged. Body is text/plain JSON from navigator.sendBeacon (no CORS preflight).
+import { admin } from './admin.js';
 const MAX_BODY = 8192, MAX_EVENTS = 40;
 const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order']);
 const TAGS = new Set(['Intro too long', 'Too slow to start', 'Confusing', 'Too hard', 'Too easy', 'Boring', 'Bugs or crashes', 'Looks off']);
@@ -44,6 +45,8 @@ export default {
   async fetch(req, env) {
     const cors = { 'access-control-allow-origin': '*' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' } });
+    const pth = new URL(req.url).pathname;
+    if (pth.startsWith('/admin')) { const a = await admin(req, env, pth); if (a) return a; }
     if (req.method !== 'POST') return new Response('ok', { status: 200, headers: cors });
     const text = await req.text();
     if (text.length > MAX_BODY) return new Response('too large', { status: 413, headers: cors });
