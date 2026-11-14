@@ -759,7 +759,7 @@ window.ES=Object.assign(window.ES||{},{
 "Duke of Normandy":"Duque de Normandía",
 "Duke of Bourbon":"Duque de Borbón",
 "The French attack through the vineyard lanes.":"Los franceses atacan por los caminos del viñedo.",
-"The southern battle joins in.":"Entra en combate la batalla del sur.",
+"The southern battle joins in.":"Entra en combate la división del sur.",
 "The English centre gives ground. The French press into the gap.":"El centro inglés cede terreno. Los franceses presionan por la brecha.",
 "The English reserve moves through the woods.":"La reserva inglesa avanza por el bosque.",
 "The Black Prince’s reserve rides around the French flank.":"La reserva del Príncipe Negro cabalga rodeando el flanco francés.",

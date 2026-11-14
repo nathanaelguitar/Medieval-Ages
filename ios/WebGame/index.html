@@ -20,7 +20,7 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 #pauseOv{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,10,5,.42);backdrop-filter:blur(1.5px);z-index:11;cursor:pointer}
 /* Settings menu: opening it pauses the board. Resign sits behind a confirm step so a stray tap
    cannot end a match. */
-#pauseCard{min-width:220px;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,11,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#efe8d6;text-align:center;cursor:default}
+#pauseCard{min-width:220px;max-height:calc(100% - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,11,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#efe8d6;text-align:center;cursor:default}
 .pmTitle{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;color:#e6dcc4}
 .pmBtn{display:block;width:100%;margin:7px 0 0;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#efe8d6;font-weight:700;font-size:15px;line-height:1;font-family:inherit;cursor:pointer;touch-action:manipulation}
 .pmBtn:active{transform:scale(.97)}
@@ -38,6 +38,7 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .mmCard.mmRec{border-color:#c9a253;background:linear-gradient(rgba(60,44,14,.82),rgba(18,16,8,.82))}
 .mmCard:active{transform:scale(.98)}
 #mainMenu .howLink{margin-top:4px;align-self:flex-start}
+#mainMenu .mmLinks{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center}#mainMenu .mmLinks .howLink{margin-top:4px}   /* Feedback and Language share one row: the menu is already tall on a landscape phone */
 #skSetup #campBtn,#skSetup #tutBtn{display:none}
 @media (max-height:420px){#mainMenu{gap:6px;margin-top:8px}.mmCard{padding:7px 14px 8px}.mmCard b{font-size:16px}.mmCard span{font-size:12px;margin-top:2px}}
 /* Loading screen (PELoad): covers the field until the sprites the match opens on are in. The dark card and its
@@ -755,8 +756,7 @@ const PET=(()=>{
    <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
    <button class="mmCard mmSoon" id="mmSoon" hidden><b>Coming soon</b><span>Spain and more civilizations, plus online multiplayer. Tap to be told first.</span></button>
-   <button class="howLink" id="fbBtn" hidden>Feedback</button>
-   <button class="howLink" id="langBtn"></button>
+   <div class="mmLinks"><button class="howLink" id="fbBtn" hidden>Feedback</button><button class="howLink" id="langBtn"></button></div>
   </div>
   </div>
   <div class="heroSetup" id="skSetup" style="display:none">
