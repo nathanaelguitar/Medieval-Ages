@@ -169,7 +169,9 @@ def norm(s):
 SENT, CLIPS, PAUSES = build()
 LINES = {k: (tts(v), glosses(v)) for k, v in SENT.items()}
 GRID = [(0.6, 0.3, 0.7), (0.5, 0.3, 0.7), (0.55, 0.3, 0.75)]
-TARGET_F0 = None
+# manual picks after reading the first report (take number): 3s_b2 t5 said "guarmision" (m for n), 3e_b3 t2 has a stutter
+# ("corta y camino, y pantan..."), 3_date t5 said "Bannerburn"; the pinned takes are clean in the transcript and the phones
+PIN = {"3s_b2": 4, "3e_b3": 3, "3_date": 0}
 
 
 def refs(out):
@@ -258,10 +260,12 @@ def pick(out):
         words = len(text.split())
         def score(m):
             pace = m["dur"] / words
-            s = 3 * m["match"] - abs(np.log(max(m["f0"], 1) / tf0[m["ref"]])) * 4 - max(0, 0.38 - pace) * 6 - max(0, pace - 0.52) * 4
+            s = 8 * m["match"] - abs(np.log(max(m["f0"], 1) / tf0[m["ref"]])) * 4 - max(0, 0.38 - pace) * 6 - max(0, pace - 0.52) * 4
             s -= 3 * m["theta"] + 1.5 * m["eng"] + 3 * max(0, m.get("gap", 0) - 0.9) + (3 if m["match"] < 0.8 else 0)
             return s
-        c.sort(key=lambda m: -score(m)); m = c[0]; picks[ln] = m
+        c.sort(key=lambda m: -score(m)); m = c[0]
+        if ln in PIN: m = [x for x in c if x["take"] == PIN[ln]][0]; rep.append(f"{ln}: PINNED t{PIN[ln]}")
+        picks[ln] = m
         rep.append(f"{ln}: {text}")
         for x in c[:3]:
             rep.append(f"   {score(x):5.2f} t{x['take']} ex{x['exaggeration']} {x['dur']:.2f}s f0 {x['f0']:.0f} th{x['theta']} en{x['eng']} m{x['match']:.2f} :: {x['asr']}")
@@ -292,7 +296,7 @@ def pick(out):
 def verify(out):
     """large-v3 transcript of every ASSEMBLED clip against its script (the shipped audio, not the candidates)."""
     from faster_whisper import WhisperModel
-    import soundfile as sf
+    import wave
     wm = WhisperModel("large-v3", device="cpu", compute_type="int8")
     rep, bad = [], 0
     for clip, ids in CLIPS.items():
@@ -302,7 +306,7 @@ def verify(out):
         tx = " ".join(s.text.strip() for s in segs)
         scripts = [" ".join(LINES[i][0] for i in ids)] + [" ".join(LINES[i][1][1] for i in ids), " ".join(SENT[i] for i in ids)]
         r = max(difflib.SequenceMatcher(None, norm(tx), norm(x)).ratio() for x in scripts)
-        d = sf.info(out / 'pick' / f'{clip}.wav').duration; flag = "" if r >= 0.85 else "  <-- CHECK"; bad += r < 0.85
+        wf = wave.open(str(out / 'pick' / f'{clip}.wav')); d = wf.getnframes() / wf.getframerate(); flag = "" if r >= 0.85 else "  <-- CHECK"; bad += r < 0.85
         rep.append(f"{clip:14s} {d:5.1f}s match {r:.2f}{flag}\n    script: {' '.join(SENT[i] for i in ids)}\n    heard : {tx}")
     rep.append(f"{bad} clip(s) below 0.85")
     (out / "verify.txt").write_text("\n".join(rep) + "\n"); print("\n".join(rep))
