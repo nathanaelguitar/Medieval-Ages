@@ -550,11 +550,16 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <script>
 /* A campaign mission starts from a reload carrying #camp=<mission><side>: hide the title before first paint. */
 if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoot');
-/* First launch ever: straight into a battle (Stirling Bridge as Scotland), no title, no briefing. Only for an
-   install with no sign of earlier play; ?title or pe_first_run='1' opts out. Decided here so the title never flashes. */
+/* Every launch goes straight into a campaign battle, no title and no briefing: a new player gets Stirling
+   Bridge as Scotland, a returning one the mission they were on (pe_last_camp = camp:side:mission). #menu or
+   ?title shows the main page instead. Decided here so the title never flashes. */
 if(!location.hash&&!/[?&]title\b/.test(location.search)){try{const L=localStorage;
- if(L.getItem('pe_first_run')!=='1'){const old=['pe_tutorial_done','pe_level_unlocked','pe_intro_seen','pe_camp_sco','pe_camp_eng','pe_camp_hyw_eng','pe_camp_hyw_fra'].some(k=>L.getItem(k)!==null);
-  L.setItem('pe_first_run','1');if(!old){window.PE_FIRST=true;document.documentElement.classList.add('campBoot')}}}catch(_){}}
+ const first=L.getItem('pe_first_run')!=='1'&&!['pe_tutorial_done','pe_level_unlocked','pe_intro_seen','pe_camp_sco','pe_camp_eng','pe_camp_hyw_eng','pe_camp_hyw_fra','pe_last_camp'].some(k=>L.getItem(k)!==null);
+ L.setItem('pe_first_run','1');
+ let d={camp:'scot',s:'sco',m:Math.max(1,parseInt(L.getItem('pe_camp_sco'),10)||1)};
+ const mt=/^(scot|hyw):(sco|eng|fra):([1-9])$/.exec(L.getItem('pe_last_camp')||'');
+ if(mt&&((mt[1]==='scot'&&mt[2]!=='fra')||(mt[1]==='hyw'&&mt[2]!=='sco')))d={camp:mt[1],s:mt[2],m:+mt[3]};
+ d.first=first;d.direct=true;window.PE_DIRECT=d;document.documentElement.classList.add('campBoot')}catch(_){}}
 /* Anonymous usage telemetry (PET). Live: PET_URL points at the stats Worker (empty makes it inert and hides the
    toggle). Events carry a random install id (never a device id), no personal data, no IP
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
@@ -631,6 +636,7 @@ const PET=(()=>{
     <a class="pmBtn pmLink" id="pmPrivacy" href="https://medieval-ages.pages.dev/privacy" target="_blank" rel="noopener">Privacy Policy</a>
     <a class="pmBtn pmLink" id="pmSupport" href="https://medieval-ages.pages.dev/support" target="_blank" rel="noopener">Support</a>
    </div>
+   <button class="pmBtn" id="pmMenu">Main menu</button>
    <button class="pmBtn pmDanger" id="pmResign">Resign</button>
   </div>
   <div id="pmConfirm" style="display:none">
@@ -645,7 +651,7 @@ const PET=(()=>{
   <h1 class="title">MEDIEVAL<span>AGES</span></h1>
   <p class="tag">Build a village. Raise an army. Hold the realm.</p>
   <div id="mainMenu">
-   <button class="mmCard mmRec" id="mmCamp"><b>Campaign<i>Recommended</i></b><span>Jump into historical battles and command your army.</span></button>
+   <button class="mmCard mmRec" id="mmCamp"><b>Campaign</b><span>Jump into historical battles and command your army.</span></button>
    <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
    <button class="howLink" id="fbBtn" hidden>Feedback</button>
@@ -5052,7 +5058,8 @@ function campBootRead(){
  else if((mt=/^#campmenu=(hyw|scot):(sco|eng|fra)$/.exec(h)))r={camp:mt[1],menu:mt[2]};
  else if((mt=/^#campmenu=(sco|eng|fra)$/.exec(h)))r={camp:'scot',menu:mt[1]};
  else if((mt=/^#campmenu=(hyw|scot|card)$/.exec(h)))r={camp:mt[1]==='hyw'?'hyw':'scot',menu:mt[1]==='card'?'card':mt[1]};
- if(!r&&window.PE_FIRST)return{camp:'scot',m:1,s:'sco',first:true};   /* decided in the head script */
+ if(!r&&window.PE_DIRECT){const d=window.PE_DIRECT;if(d.camp==='hyw'&&typeof HYW_MISS==='undefined'){d.camp='scot';d.s='sco';d.m=1}
+  d.m=Math.min(d.m,campMissions(d.camp).length-1);return d}   /* decided in the head script */
  if(r){window.PE_SKIP_INTRO=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}
  return r}
 /* tiles are indexed tiles[y*MAP+x]; every caller must use the same axis order or the mud test
@@ -5774,6 +5781,7 @@ $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('
 function campEnd(win,why){
  if(over||!CAMP)return;over=true;sfx(win?'done':'crash');hintEnd();campHush();PET.ev('camp_end',{win:!!win,c:CAMP.camp,m:CAMP.m,s:CAMP.side,t:Math.round(time)});
  const M=CAMP.M,s=CAMP.side,camp=CAMP.camp;
+ if(win&&CAMP.m<campMissions(camp).length-1)try{localStorage.setItem('pe_last_camp',camp+':'+s+':'+(CAMP.m+1))}catch(_){}
  if(win&&CAMP.m+1>campUnlocked(camp,s))try{localStorage.setItem(CAMP_KEY[camp][s],String(CAMP.m+1))}catch(_){}
  const asHistory=(M.winner===s)===!!win;
  const opt=campOpt();CAMP.opt=opt;
@@ -5791,7 +5799,7 @@ function campEnd(win,why){
   ep.innerHTML=asHistory?'<b>AFTERWARDS</b> · '+M.after:'<b>HISTORY RECORDS</b> · '+M.hist;
   $('nextBtn').textContent='Next Mission';$('nextBtn').style.display=win&&CAMP.m<campMissions(camp).length-1?'':'none';
   $('againBtn').textContent=win?'Play Again':'Try Again';$('campBackBtn').style.display='';
-  if(CAMP_BOOT&&CAMP_BOOT.first)$('campBackBtn').textContent='Main Menu';
+  if(CAMP_BOOT&&CAMP_BOOT.direct)$('campBackBtn').textContent='Main Menu';
   ep.style.display='none';   /* the outro reads it; the card keeps the numbers */
   outroShow(win,M,asHistory?'Afterwards':'History records',asHistory?M.after:M.hist);
   if(CAMP.voice)campSay(`camp_${CAMP.m}${s[0]}_${win?'win':'lose'}`)},900)}
@@ -5863,6 +5871,7 @@ function campBegin(){
  if(CAMP.M.stakes&&CAMP.team.eng===0)hs.unshift({t:'Select your archers and use Stakes to plant a field in front of them. Stakes hurt horsemen and cancel their charge.',tg:()=>({grp:units.filter(u=>u.team===0&&u.type==='archer')})});
  if(CAMP.M.ammo&&CAMP.team.eng===0)hs.unshift({t:'Your archers carry a fixed number of arrows. When the quivers empty, send them back to the baggage train to refill.',tg:()=>({w:CAMP.M.baggage})});
  PET.ev('camp_start',{c:CAMP.camp,m:CAMP.m,s:CAMP.side});
+ try{localStorage.setItem('pe_last_camp',CAMP.camp+':'+CAMP.side+':'+CAMP.m)}catch(_){}
  if(CAMP_BOOT&&CAMP_BOOT.first){const mine=()=>units.filter(u=>!u.dead&&u.team===0);
   setTimeout(()=>{if(!over)hintStart([{t:'These are your men. Tap the Select button, then drag a box around them.',dt:'These are your men. Drag a box around them to select them.',tg:()=>selection.length||DESK?{grp:mine()}:{el:$('selBtn')}},
    {t:'Tap the ground to march there. Tap an enemy to attack.',dt:'Right-click the ground to march there. Right-click an enemy to attack.',tg:()=>({grp:mine()})},
@@ -6084,6 +6093,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  vs.addEventListener('change',()=>sfx('sel'));                       /* a blip to hear the new level */
  vm.addEventListener('input',()=>{volMusic=+vm.value;try{localStorage.setItem('pe_vol_music',volMusic)}catch(_){}applyVolumes();preview()});
  $('pmMusic').textContent='Music: '+(musicOn?'On':'Off');
+ $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Leave this battle?';return}PET.flush();location.hash='menu';location.reload()});
  $('pmResign').addEventListener('click',()=>{$('pmMain').style.display='none';$('pmConfirm').style.display=''});
  $('pmResignNo').addEventListener('click',()=>{$('pmMain').style.display='';$('pmConfirm').style.display='none'});
  $('pmResignYes').addEventListener('click',()=>{setPaused(false);end(false,true)});
@@ -6098,7 +6108,10 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   $('mmCamp').addEventListener('click',()=>{PET.ev('menu',{st:'camp'});PET.flush();$('campBtn').click()});
   $('mmSkir').addEventListener('click',()=>{PET.ev('menu',{st:'skirmish'});sfx('sel');show(true)});
   $('mmLearn').addEventListener('click',()=>{PET.ev('menu',{st:'learn'});$('tutBtn').click()});
-  $('skBack').addEventListener('click',()=>{sfx('sel');show(false)})}
+  $('skBack').addEventListener('click',()=>{sfx('sel');show(false)});
+  /* coming back from Play Again / Next Level opens the skirmish setup; Replay tutorial starts the course */
+  try{const L=localStorage;if(L.getItem('pe_sk_open')){L.removeItem('pe_sk_open');show(true)}
+   if(L.getItem('pe_tut_go')){L.removeItem('pe_tut_go');setTimeout(()=>$('tutBtn').click(),400)}}catch(_){}}
  $('startBtn').addEventListener('click',()=>{
   initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
@@ -6128,10 +6141,11 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    b.addEventListener('click',()=>{if(lk)return;picked=n;sfx('sel');drawLevels()});$('lvRow').appendChild(b)});
   $('lvName').textContent='Level '+picked+' · '+LEVELS[picked-1].name}
  drawLevels();
- const again=n=>{try{localStorage.setItem('pe_level_next',n)}catch(_){}location.reload()};
+ const again=n=>{try{localStorage.setItem('pe_level_next',n);localStorage.setItem('pe_sk_open','1')}catch(_){}location.hash='menu';location.reload()};   /* #menu: a bare reload would boot the campaign */
  $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,CAMP.m,CAMP.side):again(level));
  $('nextBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,Math.min(campMissions(CAMP.camp).length-1,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
- $('campBackBtn').addEventListener('click',()=>CAMP_BOOT&&CAMP_BOOT.first?location.reload():campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
+ const toMenu=()=>{location.hash='menu';location.reload()};
+ $('campBackBtn').addEventListener('click',()=>CAMP_BOOT&&CAMP_BOOT.direct?toMenu():campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
  $('campBtn').addEventListener('click',e=>{e.stopPropagation();sfx('sel');campMenu('card')});
 /* ============ first-play tutorial ============
    Runs once, the first time Begin is pressed (pe_tutorial_done), or again from the gear menu. Each
@@ -6364,7 +6378,7 @@ function fbAuto(){if(!PET.has||!window.fbOpen)return;let n=0;try{if(localStorage
  $('fbEnd').addEventListener('click',()=>window.fbOpen('end'))}
 $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
  if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Restart match & replay?';return}
- try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_tut_full','1');localStorage.setItem('pe_level_next',level)}catch(_){}location.reload()});
+ try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_tut_full','1');localStorage.setItem('pe_tut_go','1');localStorage.setItem('pe_level_next',level)}catch(_){}location.hash='menu';location.reload()});
 $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent='Replay tutorial'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
@@ -6375,8 +6389,8 @@ function firstBattle(){const M=CAMP.M,S=M[CAMP.side],el=$('firstLine');
  el.innerHTML='<b>'+M.name+'</b><i>'+M.date+'</i><span>'+S.goal+'</span>';el.hidden=false;
  requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>el.classList.remove('on'),7000);setTimeout(()=>{el.hidden=true},8200);
  const wake=()=>{try{initAudio();if(AC&&AC.resume)AC.resume()}catch(_){}};addEventListener('pointerdown',wake,{once:true,capture:true});
- PET.ev('first',{m:CAMP.m});BF.open=true;campBegin()}
-if(CAMP){if(CAMP_BOOT.first)firstBattle();else campBrief()}
+ if(CAMP_BOOT.first)PET.ev('first',{m:CAMP.m});BF.open=true;campBegin()}
+if(CAMP){if(CAMP_BOOT.direct)firstBattle();else campBrief()}
 else if(CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
 </body>
