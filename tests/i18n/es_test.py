@@ -19,7 +19,7 @@ def english(label,text):
     hits=sorted({m.group(0).lower() for m in EN_WORDS.finditer(text)})
     check('no English words in '+label,not hits,hits)
 errs=[];posts=[]
-INIT="window.PE_TRLOG=new Set();window.__bt=[];const ob=navigator.sendBeacon&&navigator.sendBeacon.bind(navigator);navigator.sendBeacon=(u,b)=>{try{b.text().then(t=>window.__bt.push(t)).catch(()=>{})}catch(e){}return ob?ob(u,b):true}"
+INIT="window.PE_TRLOG=new Set();window.__bt=[];const OB=window.Blob;window.Blob=function(parts,o){try{if(o&&o.type==='text/plain'&&typeof parts[0]==='string')window.__bt.push(parts[0])}catch(e){}return new OB(parts,o)};window.Blob.prototype=OB.prototype"
 async def boot(ctx,hash_=''):
     pg=await ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     async def route(r):
@@ -108,6 +108,15 @@ async def main():
             english('tutorial lesson %d'%(i+1),await txt(pg,'#tutN')+' '+await txt(pg,'#tutS')+' '+await txt(pg,'#tutNext'))
             if i==0: check('tutorial narration toggle hidden in Spanish',not await pg.is_visible('#tutVoice'))
             await pg.click('#tutNext'); await pg.wait_for_timeout(500)
+        await pg.close()
+        # ---- feedback tags: shown in Spanish, but the English tag is what is sent ----
+        pg=await boot(ctx3,'#menu'); await pg.wait_for_timeout(2500); posts.clear()
+        await pg.evaluate("fbOpen('title')"); await pg.wait_for_timeout(300)
+        tagtxt=[await t.inner_text() for t in await pg.query_selector_all('#fbTags button')]
+        check('feedback tags are Spanish on screen',any('difícil' in t.lower() for t in tagtxt),tagtxt)
+        await pg.click('#fbTags button[data-t="Too hard"]'); await pg.click('#fbStars button:nth-child(4)'); await pg.click('#fbSend'); await pg.wait_for_timeout(500)
+        fbp=[x[1] for x in posts if x[0].endswith('/feedback')]
+        check('feedback post carries the English tag, not the Spanish label',bool(fbp) and '"Too hard"' in fbp[0] and 'difícil' not in fbp[0].lower(),fbp[:1])
         await pg.close()
         # ---- 4. layouts ----
         CLIP="(()=>{const bad=[];for(const el of document.querySelectorAll('body *')){const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||!el.offsetParent&&cs.position!=='fixed')continue;const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;if(!/^(CANVAS|IMG|svg|path|DIV)$/.test(el.tagName)||el.children.length===0&&el.textContent.trim()){if(r.right>innerWidth+1||r.left<-1)bad.push(el.id||el.className||el.tagName);else if((cs.overflowX==='hidden'||cs.textOverflow==='ellipsis')&&el.scrollWidth>el.clientWidth+1&&el.textContent.trim())bad.push('clipped:'+(el.id||el.className||el.tagName))}}return [...new Set(bad)].slice(0,8)})()"
