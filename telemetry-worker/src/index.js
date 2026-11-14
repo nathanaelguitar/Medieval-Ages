@@ -15,7 +15,8 @@ export function toRows(b) {
     const p = x.p && typeof x.p === 'object' ? x.p : {};
     out.push([iid, sid, str(b.plat, 8), str(b.v, 16), num(b.day), x.e, num(x.t),
       // st: step index / end state / civ / mission; x: second detail (foe, camp, skip flag)
-      str(p.st ?? p.i ?? p.win ?? p.civ ?? p.m ?? '', 24), str(p.foe ?? p.c ?? p.s ?? p.skip ?? '', 24),
+      // an error keeps its whole message (and line): 24 characters could not locate one
+      x.e === 'err' ? str(p.m, 400) : str(p.st ?? p.i ?? p.win ?? p.civ ?? p.m ?? '', 24), x.e === 'err' ? str(p.l, 24) : str(p.foe ?? p.c ?? p.s ?? p.skip ?? '', 24),
       num(p.lv), num(p.t), num(p.d), num(b.w), num(b.h), num(b.dpr)]);
   }
   return out;
