@@ -756,7 +756,7 @@ const PET=(()=>{
    <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
    <button class="mmCard mmSoon" id="mmSoon" hidden><b>Coming soon</b><span>Spain and more civilizations, plus online multiplayer. Tap to be told first.</span></button>
-   <div class="mmLinks"><button class="howLink" id="fbBtn" hidden>Feedback</button><button class="howLink" id="langBtn"></button></div>
+   <div class="mmLinks"><button class="howLink" id="fbBtn" hidden>Feedback</button><button class="howLink" id="langBtn"></button><button class="howLink" id="mmMusic"></button></div>
   </div>
   </div>
   <div class="heroSetup" id="skSetup" style="display:none">
@@ -1304,7 +1304,7 @@ addEventListener('pointerdown',()=>{if(!started&&!titleMusic&&!document.getEleme
 function setMusic(on){
  musicOn=on;try{localStorage.setItem('pe_music',on?'on':'off')}catch(_){}
  if(!on)musicFade(1,0);else musicRestUntil=0;
- $('pmMusic').textContent=tr(on?'Music: On':'Music: Off')}
+ $('pmMusic').textContent=tr(on?'Music: On':'Music: Off');{const m=$('mmMusic');if(m)m.textContent=tr(on?'Music: On':'Music: Off')}}
 function setMuteUI(){
  const on='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="M12.4 6.3c1.8 1.2 1.8 6.2 0 7.4M14.8 3.9c3.4 2.4 3.4 9.8 0 12.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
  const off='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="m13 7 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
@@ -1995,7 +1995,7 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
  if(win&&level>=2)setTimeout(()=>{if($('endOv').style.display==='flex'){
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
   if(h)try{h.postMessage(level)}catch(_){}}},1500);
- setTimeout(()=>{$('endTitle').textContent=tr(win?'Victory':'Defeat');$('endSub').textContent=tr(win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.');$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=tr(win?'Play Again':'Try Again');if(MAC)setPointerRegion(false);$('endOv').style.display='flex';
+ setTimeout(()=>{$('endTitle').textContent=tr(win?'Victory':'Defeat');$('endSub').textContent=tr(win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.');$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=tr(win?'Play Again':'Try Again');$('campBackBtn').textContent=tr('Main Menu');$('campBackBtn').style.display='';if(MAC)setPointerRegion(false);$('endOv').style.display='flex';
   if(!(win&&level>=2&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview))fbAuto()},900)}
 /* A trebuchet picks the unit with the most enemies in a splash around it (a clump), never one that would
    put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
@@ -6592,6 +6592,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.openURL;
   if(h){e.preventDefault();h.postMessage(a.href)}}));
  $('pmMusic').addEventListener('click',()=>setMusic(!musicOn));
+ $('mmMusic').addEventListener('click',()=>{setMusic(!musicOn);sfx('sel')});
  $('muteBtn').addEventListener('click',()=>setMuted(!muted));
  $('pmMute').addEventListener('click',()=>setMuted(!muted));
  setMuteUI();
@@ -6606,7 +6607,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  vs.addEventListener('pointerup',()=>vs.blur());vs.addEventListener('pointercancel',()=>vs.blur());
  vm.addEventListener('input',()=>{volMusic=+vm.value;try{localStorage.setItem('pe_vol_music',volMusic)}catch(_){}applyVolumes();preview()});
  vm.addEventListener('pointerup',()=>vm.blur());vm.addEventListener('pointercancel',()=>vm.blur());
- $('pmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');
+ $('pmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');$('mmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');
  $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Leave this battle?');return}PET.flush();location.hash='menu';location.reload()});
  $('pmResign').addEventListener('click',()=>{$('pmMain').style.display='none';$('pmConfirm').style.display=''});
  $('pmResignNo').addEventListener('click',()=>{$('pmMain').style.display='';$('pmConfirm').style.display='none'});
@@ -6662,7 +6663,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  $('againBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,CAMP.m,CAMP.side):again(level));
  $('nextBtn').addEventListener('click',()=>CAMP?campGo(CAMP.camp,Math.min(campMissions(CAMP.camp).length-1,CAMP.m+1),CAMP.side):again(Math.min(LEVELS.length,level+1)));
  const toMenu=()=>{location.hash='menu';location.reload()};
- $('campBackBtn').addEventListener('click',()=>CAMP_BOOT&&CAMP_BOOT.direct?toMenu():campMenuGo(CAMP?CAMP.camp:'scot',CAMP?CAMP.side:'sco'));
+ $('campBackBtn').addEventListener('click',()=>!CAMP||(CAMP_BOOT&&CAMP_BOOT.direct)?toMenu():campMenuGo(CAMP.camp,CAMP.side));   /* a tutorial or skirmish end card has no campaign to go back to: Main Menu */
  $('campBtn').addEventListener('click',e=>{e.stopPropagation();sfx('sel');campMenu('card')});
 /* ============ first-play tutorial ============
    Runs once, the first time Begin is pressed (pe_tutorial_done), or again from the gear menu. Each
