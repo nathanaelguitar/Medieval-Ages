@@ -21,8 +21,8 @@ android {
         applicationId = "com.nathanaelguitar.medievalages"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10100
-        versionName = "1.1"
+        versionCode = 10200
+        versionName = "1.2"
     }
 
     /* Registered unconditionally so a release build without the keystore fails with
