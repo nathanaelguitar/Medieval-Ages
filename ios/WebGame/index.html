@@ -1977,13 +1977,15 @@ function kill(t){
   else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
  else{playAt('building_collapse',t.cx,t.cy,0.8);if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
-  shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash');if(t.type==='tc')checkEnd()}}
+  /* the heavy shake and crash belong to YOUR buildings falling (and to the defeat itself, see end/campEnd); the enemy's falling, which is how you win, stays calm */
+  if(t.team===0){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);
+  if(t.type==='tc')checkEnd()}}
 function checkEnd(){if(over||CAMP)return;
  if(!buildings.some(b=>!b.dead&&b.team===1&&b.type==='tc'))end(true);
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
 function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arms.':'');return}
- if(over)return;over=true;nativeGameActivity(false);sfx(win?'done':'crash');PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
+ if(over)return;over=true;nativeGameActivity(false);sfx(win?'done':'crash');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
  const hasNext=win&&level<LEVELS.length;
  /* Rating prompt (native, once per app version): only after a win on level 2 or later, ~1.5 s after the
@@ -6279,7 +6281,7 @@ $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('
  const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
  const h=heroOf(d.dataset.h);if(!h||h.dead||(FOG&&!fogShows(h)))return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
 function campEnd(win,why){
- if(over||!CAMP)return;over=true;nativeGameActivity(false);sfx(win?'done':'crash');hintEnd();campHush();PET.ev('camp_end',{win:!!win,c:CAMP.camp,m:CAMP.m,s:CAMP.side,t:Math.round(time)});
+ if(over||!CAMP)return;over=true;nativeGameActivity(false);sfx(win?'done':'crash');if(!win)shake=Math.max(shake,9);hintEnd();campHush();PET.ev('camp_end',{win:!!win,c:CAMP.camp,m:CAMP.m,s:CAMP.side,t:Math.round(time)});
  const M=CAMP.M,s=CAMP.side,camp=CAMP.camp;
  if(win&&CAMP.m<campMissions(camp).length-1)try{localStorage.setItem('pe_last_camp',camp+':'+s+':'+(CAMP.m+1))}catch(_){}
  if(win&&CAMP.m+1>campUnlocked(camp,s))try{localStorage.setItem(CAMP_KEY[camp][s],String(CAMP.m+1))}catch(_){}
