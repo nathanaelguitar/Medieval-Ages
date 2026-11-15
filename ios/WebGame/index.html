@@ -6365,7 +6365,7 @@ function campBegin(){
     its civ key -- France is civ 'fra' but speaks 'fr' (CIV.fra.voice) -- so ask civ() for it.
     England has no voice key and keeps the Middle English set. */
  {const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}
- started=true;nativeGameActivity(true);sfx('horn');if(MAC)syncPointerRegion();if(DESK&&!(CAMP_BOOT&&CAMP_BOOT.first))keyHintOnce();
+ started=true;nativeGameActivity(true);if(MAC)syncPointerRegion();if(DESK&&!(CAMP_BOOT&&CAMP_BOOT.first))keyHintOnce();
  /* the scouting hint only when this side actually has light horse: it used to fire for every
     mission, so an English player at Crecy was told to send out hobelars he had never been given */
  const S=CAMP.side,hs=[...(CAMP.M.hints[S]||[]),...(HOB_ON&&tagged('hob_'+S).length?[{t:'The fog hides what your men cannot see. Your hobelars, light horse, see furthest: send them ahead to scout, and pull them back from a real fight.',tg:()=>({grp:tagged('hob_'+S)})}]:[]),{t:'Your objectives. Tap the ♔ line to find your commander; lose him and the battle is lost. Tap OBJECTIVES to fold them away.',tg:()=>{if(objMin)setObjMin(false);return{el:$('objBox')}}}];
@@ -6631,7 +6631,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
   PELoad.gate(tr(wantTut?'Learn to Play':'Skirmish'),()=>{
    PET.ev('start',{lv:picked,tut:!!wantTut,civ:myCiv,foe:foeCiv});
-   $('startOv').style.display='none';started=true;nativeGameActivity(true);if(MAC)setPointerRegion(document.elementFromPoint(mouse.x,mouse.y)===cv);sfx('horn');if(wantTut)tutStart();if(DESK)keyHintOnce()})});   /* the tutorial is optional now: only Learn to Play starts it */
+   $('startOv').style.display='none';started=true;nativeGameActivity(true);if(MAC)setPointerRegion(document.elementFromPoint(mouse.x,mouse.y)===cv);if(wantTut)tutStart();if(DESK)keyHintOnce()})});   /* the tutorial is optional now: only Learn to Play starts it */
  /* Level buttons: locked ones are inert. `picked` is applied when Begin is pressed. */
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
