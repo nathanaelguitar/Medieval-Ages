@@ -13,8 +13,8 @@ set -e
 VIEWS=${VIEWS:-front back left right}
 declare -A ANG=([front]=0 [back]=180 [left]=90 [right]=270)
 T=~/trellis2; M=~/medieval; HY=~/hunyuan3d/.venv/bin/python
-SRC_OF() { case $1 in archer) echo $M/art/source/archer/gen;; pike) echo $M/art/source/pikeman/gen;; crossbow) echo $M/art/source/crossbow/gen;; rider) echo $M/art/source/knight/gen;; hobrider) echo $M/art/source/hobelar/gen;; xbrider|lbrider) echo $M/art/source/mounted/gen;; jnrider) echo $M/art/source/jinete/gen;; villager_*) echo $M/art/source/villager/gen;; esac; }
-PFX_OF() { case $1 in archer|pike|crossbow) echo "";; rider|hobrider) echo "rider_";; xbrider) echo "xb_";; lbrider) echo "lb_";; jnrider) echo "jn_";; villager_m) echo "male_";; villager_f) echo "female_";; esac; }
+SRC_OF() { case $1 in archer) echo $M/art/source/archer/gen;; pike) echo $M/art/source/pikeman/gen;; crossbow) echo $M/art/source/crossbow/gen;; rider) echo $M/art/source/knight/gen;; hobrider) echo $M/art/source/hobelar/gen;; xbrider|lbrider) echo $M/art/source/mounted/gen;; jnrider) echo $M/art/source/jinete/gen;; hcrider) echo $M/art/source/hand_cannoneer/gen;; villager_*) echo $M/art/source/villager/gen;; esac; }
+PFX_OF() { case $1 in archer|pike|crossbow|hcrider) echo "";; rider|hobrider) echo "rider_";; xbrider) echo "xb_";; lbrider) echo "lb_";; jnrider) echo "jn_";; villager_m) echo "male_";; villager_f) echo "female_";; esac; }
 # Castle Age infantry (run_longbow_v1.sh, run_maa_v5.sh, run_two_hander_v1.sh): the Longbowman, the 12th-century man-at-arms
 # (Feudal) and the Two-Handed Swordsman; no prefix
 INF_SRC() { case $1 in longbow) echo $M/art/source/longbow/gen;; maa5) echo $M/art/source/man_at_arms_v5/gen;; twohand) echo $M/art/source/two_hander/gen;; longsword) echo $M/art/source/longsword/gen;; esac; }

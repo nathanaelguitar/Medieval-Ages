@@ -832,8 +832,8 @@ def build_prop(kind, name, size=None, opts=None):
     if kind == "handcannon":                 # the Mounted Hand Cannoneer's espingarda (Spain's unique unit): origin at the
         # right hand on the stock, local +Y forward to the muzzle, +X across, +Z the top. Modelled on a handgonne
         # reference sheet (agy / Gemini 4 Neon): a short blackened forged-iron barrel with a flared muzzle, two shrunk-on
-        # rings and a rear socket collar, a touch-hole pan on top, socketed into a long slim walnut stock that drops
-        # into a curved butt. No brass. Drawn larger than life so it reads at ~30 px; dark non-metallic iron (a
+        # rings and a rear socket collar, a touch-hole pan on top, socketed onto a long straight walnut tiller
+        # (no curve). No brass. Drawn larger than life so it reads at ~30 px; dark non-metallic iron (a
         # metallic grey picks up the sky fill and reads blue).
         L = size or 1.7
         y1 = 0.67 * L; Lt = 0.97 * L                                              # muzzle, total length
@@ -847,11 +847,8 @@ def build_prop(kind, name, size=None, opts=None):
         _tube(bm, [Vector((0, y0 - 0.05, z0)), Vector((0, y0 + 0.05, z0))], [0.2, 0.2], 1, sides=8)   # rear socket collar
         yp = y1 - 0.292 * Lt
         _tube(bm, [Vector((0, yp - 0.05, z0 + 0.13)), Vector((0, yp + 0.05, z0 + 0.13))], [0.08, 0.08], 1, sides=6)   # touch-hole pan
-        yr = -0.30 * L                                                              # butt end
-        yb = y0 - 0.30 * L
-        stock = [Vector((0, y0 + 0.05, z0)), Vector((0, yb, z0)), Vector((0, (yb + yr) / 2, z0 - 0.02)),
-                 Vector((0, yr + 0.06, z0 - 0.12)), Vector((0, yr, z0 - 0.27))]
-        _tube(bm, stock, [0.085, 0.08, 0.085, 0.11, 0.13], 0, sides=6)              # the walnut stock and its curved butt
+        yr = -0.30 * L                                                              # butt end: a plain STRAIGHT tiller (no curve), as on the period engraving
+        _tube(bm, [Vector((0, y0 + 0.05, z0)), Vector((0, yr, z0))], [0.085, 0.085], 0, sides=6)   # the straight walnut tiller
         return _prop_object(name, bm, ["walnut", "barrel", "barrel"])
     if kind == "greatsword":                 # the Two-Handed Swordsman's Zweihander (Castle Age): origin at the
         # right hand on the grip just below the guard, blade along local +Y, the long two-hand grip and the pommel
