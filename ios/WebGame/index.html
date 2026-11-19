@@ -909,11 +909,11 @@ const DEFS={
     he gets down (u.dism: `dismount` s before the first arrow, combat()), then shoots with the Longbowman's range and rate (the archer line, ARCH: 5.5 + England's archerRng 1 + 1 for the age = 7.5; 1.5 s); to move he
     gets back up first (`remount` s standing, remount()). Dismounted he is drawn as the foot Longbowman (the archer set, rideSet()) with his riderless
     pony beside him (drawPony, manifest_pony.js), his shots are a man's on foot (no brace), and that pause is when hobelars and knights catch him. */
- mhc:{name:'Mounted Hand Cannoneer',hp:75,atk:20,rng:4,cdr:3.4,spd:3.2,ranged:true,gun:true,cost:{w:70,g:90},t:14,minAge:3,at:'stable',mounted:true,kite:2.2},   /* Spain's unique unit (CIV spa mshoot),
-    Castle Age, the Stable: a horseman with a hand cannon (the espingarda, a handgonne on a short stock), shot from the saddle. NOT the archer line (ARCH): it
+ mhc:{name:'Mounted Hand Cannoneer',hp:75,atk:20,rng:4,cdr:3.4,spd:3.2,ranged:true,gun:true,cost:{w:70,g:90},t:14,minAge:3,at:'stable',mounted:true,dismount:0.8,remount:0.6},   /* Spain's unique unit (CIV spa mshoot),
+    Castle Age, the Stable: a horseman with a hand cannon (the espingarda, a handgonne on a short stock), rides to the fight and DISMOUNTS TO SHOOT like the Mounted Longbowman (dismount/remount, drawn on foot as the archer set beside his pony). NOT the archer line (ARCH): it
     does not take the crossbow's attack or reload but its own, a heavy ball on a slow load (20 per 3.4 s, 5.9 dps against the crossbowman's 4.5),
     range 4 in the Castle Age (+1 an age in urng()). The ball ignores mail and plate: BONUS x1.5 against knights and men-at-arms (not x3 as an archer's bolt
-    is against infantry). It rides away from foot closing within `kite` tiles while it loads, like the Mounted Crossbowman, and turns to shoot again. The
+    is against infantry). The
     shot is flat and fast with a puff of powder smoke (spawnArrow kind 'shot'), and the report is synthesised (gunShot()). Until it has its own baked set it
     wears the Mounted Crossbowman's (DIR_UNIT.mhc). */
  jn:{name:'Jinete',hp:70,atk:6,rng:4,cdr:1.5,spd:3.3,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* the Nasrid javelin
@@ -3700,7 +3700,7 @@ if((window.POCKET_EMPIRES_SPRITES||{}).bombard)DIR_UNIT.cannon='bombard';
   Longbowman also needs the riderless pony he leaves standing while he shoots. Dismounted he is drawn as his civ's foot archer (rideSet). */
 for(const t of ['mxbow','mlong','jn'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
 if(DIR_UNIT.mxbow)DIR_UNIT.mhc=window.POCKET_EMPIRES_SPRITES.mhc?'mhc':'mxbow';   /* the hand cannoneer rides the crossbowman's set until its own is baked */
-const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony,jn:!!DIR_UNIT.jn,mhc:!!DIR_UNIT.mhc};
+const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony,jn:!!DIR_UNIT.jn,mhc:!!DIR_UNIT.mhc&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony};
 const rideSet=u=>u.dism?{type:'archer',team:u.team}:u;
 const onPony=u=>(u.type==='mxbow'||u.type==='mlong'||u.type==='jn'||u.type==='mhc')&&!u.dism;
 /* the riderless pony beside a dismounted Mounted Longbowman: facing the way he rode in, a little behind him and to one side */
@@ -3922,7 +3922,7 @@ const PELoad=(()=>{
  const setsOf=(type,team)=>{const o=[];
   if(DIR_UNIT[type]==='villager')o.push('villager_m','villager_f');
   else{const s=dirSet({type,team});if(s)o.push(s)}
-  if(type==='mlong'){const f=dirSet({type:'archer',team});if(f)o.push(f);o.push('pony')}   /* dismounted: his civ's foot archer beside the pony */
+  if(type==='mlong'||type==='mhc'){const f=dirSet({type:'archer',team});if(f)o.push(f);o.push('pony')}   /* dismounted: his civ's foot archer beside the pony */
   return o};
  const clips=(set,team,c)=>{const o=[];for(let d=0;d<8;d++){const t=teamAnim(set,team,c,d)||(c==='attack'&&teamAnim(set,team,'chop',d));if(t)o.push(t)}return o};
  /* the unit types a mission's script brings on later: its echelons, and the campSpawnWave literals in its functions */

@@ -555,7 +555,7 @@ PROP_MATS = {"wood": ((0.42, 0.27, 0.13, 1), 0.0, 0.7), "iron": ((0.36, 0.36, 0.
              # blue on both teams
              "ash_lt": ((0.50, 0.36, 0.20, 1), 0.0, 0.7),
              "steel_lt": ((0.78, 0.77, 0.74, 1), 0.3, 0.38),
-             "barrel": ((0.045, 0.045, 0.05, 1), 0.0, 0.6), "brass": ((0.42, 0.30, 0.09, 1), 0.0, 0.55),
+             "barrel": ((0.12, 0.115, 0.11, 1), 0.0, 0.6), "walnut": ((0.16, 0.075, 0.04, 1), 0.0, 0.6), "brass": ((0.42, 0.30, 0.09, 1), 0.0, 0.55),
              # team cloth on procedural props (lance pennon, heater shield face): blue as baked; bake_sprites.py
              # sets each team's colour from the object's team_rgb property
              "team": ((0.03, 0.07, 0.30, 1), 0.0, 0.8)}
@@ -830,23 +830,29 @@ def build_prop(kind, name, size=None, opts=None):
         _tube(bm, loop, [0.035] * len(loop), 1, sides=5)
         return _prop_object(name, bm, ["ash_lt", "steel_lt", "string"])
     if kind == "handcannon":                 # the Mounted Hand Cannoneer's espingarda (Spain's unique unit): origin at the
-        # right hand on the stock, local +Y forward to the muzzle, +X across, +Z the top. A short, thick iron barrel
-        # bedded in a straight wooden stock, hooped with brass bands, a swelled muzzle, a breech plug and a touch-hole
-        # pan. Drawn larger than life (~1.1 m barrel) so it reads at ~30 px, in a dark non-metallic iron (a metallic grey
-        # picks up the sky fill and reads blue, as the crossbow's steel did).
+        # right hand on the stock, local +Y forward to the muzzle, +X across, +Z the top. Modelled on a handgonne
+        # reference sheet (agy / Gemini 4 Neon): a short blackened forged-iron barrel with a flared muzzle, two shrunk-on
+        # rings and a rear socket collar, a touch-hole pan on top, socketed into a long slim walnut stock that drops
+        # into a curved butt. No brass. Drawn larger than life so it reads at ~30 px; dark non-metallic iron (a
+        # metallic grey picks up the sky fill and reads blue).
         L = size or 1.7
-        yb0, yb1 = 0.05, 0.05 + 0.62 * L                                          # barrel rear / muzzle
-        _box(bm, 0, (-0.30 * L + 0.55 * L) / 2, 0, 0.15, 0.85 * L, 0.17, 0)       # the stock, butt to under the barrel
-        _box(bm, 0, -0.30 * L + 0.07, -0.02, 0.2, 0.14, 0.24, 0)                   # a deeper butt
+        y1 = 0.67 * L; Lt = 0.97 * L                                              # muzzle, total length
+        y0 = y1 - 0.365 * Lt                                                       # barrel rear (the socket collar)
         z0 = 0.15
-        pts = [Vector((0, yb0, z0)), Vector((0, (yb0 + yb1) / 2, z0)), Vector((0, yb1 - 0.1, z0)), Vector((0, yb1, z0))]
-        _tube(bm, pts, [0.14, 0.15, 0.17, 0.21], 1, sides=8)                       # barrel, flaring to the muzzle
-        _tube(bm, [Vector((0, yb0 - 0.1, z0)), Vector((0, yb0 + 0.04, z0))], [0.11, 0.16], 1, sides=8)   # breech plug
-        for f in (0.28, 0.52, 0.76):                                               # brass hoops
-            _box(bm, 0, yb0 + f * (yb1 - yb0), z0, 0.34, 0.07, 0.34, 2)
-        _box(bm, 0, yb0 + 0.2, z0 + 0.17, 0.1, 0.12, 0.07, 2)                      # touch-hole pan
-        _box(bm, 0, yb0 - 0.02, z0 - 0.11, 0.08, 0.34, 0.07, 0)                    # trigger/serpentine lever bracket
-        return _prop_object(name, bm, ["wood", "barrel", "brass"])
+        pts = [Vector((0, y0, z0)), Vector((0, y1 - 0.06 * L, z0)), Vector((0, y1 - 0.03 * L, z0)), Vector((0, y1, z0))]
+        _tube(bm, pts, [0.15, 0.14, 0.17, 0.24], 1, sides=8)                       # barrel, flaring to the muzzle
+        for f in (0.106, 0.220):                                                   # shrunk-on rings
+            y = y1 - f * Lt
+            _tube(bm, [Vector((0, y - 0.04, z0)), Vector((0, y + 0.04, z0))], [0.19, 0.19], 1, sides=8)
+        _tube(bm, [Vector((0, y0 - 0.05, z0)), Vector((0, y0 + 0.05, z0))], [0.2, 0.2], 1, sides=8)   # rear socket collar
+        yp = y1 - 0.292 * Lt
+        _tube(bm, [Vector((0, yp - 0.05, z0 + 0.13)), Vector((0, yp + 0.05, z0 + 0.13))], [0.08, 0.08], 1, sides=6)   # touch-hole pan
+        yr = -0.30 * L                                                              # butt end
+        yb = y0 - 0.30 * L
+        stock = [Vector((0, y0 + 0.05, z0)), Vector((0, yb, z0)), Vector((0, (yb + yr) / 2, z0 - 0.02)),
+                 Vector((0, yr + 0.06, z0 - 0.12)), Vector((0, yr, z0 - 0.27))]
+        _tube(bm, stock, [0.085, 0.08, 0.085, 0.11, 0.13], 0, sides=6)              # the walnut stock and its curved butt
+        return _prop_object(name, bm, ["walnut", "barrel", "barrel"])
     if kind == "greatsword":                 # the Two-Handed Swordsman's Zweihander (Castle Age): origin at the
         # right hand on the grip just below the guard, blade along local +Y, the long two-hand grip and the pommel
         # toward -Y, the edges along local X (so `edge` = where the edge cuts), the flats facing local Z.
