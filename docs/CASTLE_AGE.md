@@ -436,3 +436,15 @@ All of it is in `art/source/castle_age/`. The prompts are in `prompts/` and the 
 - `longbowman_turntable.png`: an aketon, a haubergeon, a kettle hat, a yew longbow in the left hand and a buckler.
   - Stocky, short-legged proportions, and uneven rotation. Not needed for production: the Longbowman reuses the archer sprites.
 - `castle_source_codex.png` → `med_castle.png` (+ `_red`, `_mask`, `.json`): the strongest piece, ready for phase 1 step 1.
+
+## Spain and the Mounted Hand Cannoneer (user, 2026-11-18)
+
+Spain (`spa`) is the French civ in every number: knights x1.5 vs archers (and vs mounted shooters), Crossbowmen at the Castle Age from `CIV._all`. What changes is the voice (Castilian, the `voice_es` bank: `vill_m_es` / `vill_f_es` / `soldier_es`, made by `art/pipeline/make_voices.py`, Chatterbox Multilingual `language_id="es"`, Kokoro seeds `em_alex` / `ef_dora` / `em_santa`) and one unique unit: the Stable trains the **Mounted Hand Cannoneer** (`mhc`) in place of the Mounted Crossbowman (`CIV.spa.mshoot`).
+
+- Stats: 75 hp, 20 per shot every 3.4 s (5.9 dps, the crossbowman's 4.5), range 4 (+1 an age, `urng`), speed 3.2, 70 wood + 90 gold, 14 s, hotkey E. Not the archer line (`ARCH`): the civ's crossbow bonuses do not apply to it.
+- The ball ignores armour: `BONUS.mhc` x1.5 against knights and men-at-arms. Hobelars run it down (x2) and Spain's knights x1.5 like any mounted shooter.
+- It kites like the Mounted Crossbowman (rides away from foot closing within `kite` tiles while it loads). The shot is a flat, fast ball (`spawnArrow` kind `shot`, 19 tiles/s) with powder smoke and a synthesised report (`gunShot()`: there is no gun sample in the sfx bank).
+- Colours: Spain wears red unless it meets England (blue); France wears blue unless it meets Scotland (`teamColour`), so France v Spain is blue v red.
+- Art: the Mounted Crossbowman's rider on the hobelar's garron with a procedural hand-cannon prop (`rig_body.py` kind `handcannon`, `art/pipeline/run_hand_cannoneer_v1.sh`), baked as `mhc`. Until `sprites/manifest_mhc.js` exists the unit wears the crossbowman's set (`DIR_UNIT.mhc`).
+- Banner: `img/herald_spain.png`, Castile and Leon quartered (castle on red, purple lion rampant on silver), built from the France banner's cloth and the Scotland lion recoloured.
+- Skirmish only: the campaigns stay Scotland / England and England / France. `tests/test_spain.py` covers colours, the picker, the Stable, the shot and the AI.

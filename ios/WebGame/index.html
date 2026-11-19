@@ -755,7 +755,7 @@ const PET=(()=>{
    <button class="mmCard mmRec" id="mmCamp"><b>Campaign</b><span>Jump into historical battles and command your army.</span></button>
    <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
-   <button class="mmCard mmSoon" id="mmSoon" hidden><b>Coming soon</b><span>Spain and more civilizations, plus online multiplayer. Tap to be told first.</span></button>
+   <button class="mmCard mmSoon" id="mmSoon" hidden><b>Coming soon</b><span>More civilizations and online multiplayer. Tap to be told first.</span></button>
    <div class="mmLinks"><button class="howLink" id="fbBtn" hidden>Feedback</button><button class="howLink" id="langBtn"></button><button class="howLink" id="mmMusic"></button></div>
   </div>
   </div>
@@ -764,7 +764,8 @@ const PET=(()=>{
    <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
     <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
     <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
-    <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button></div>
+    <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button>
+    <button class="sideBtn" data-civ="spa" data-col="red" aria-label="Spain, Castle and Lion"><img src="img/herald_spain.png" alt=""><span><b>Spain</b><small>Red &middot; Castle and Lion</small></span></button></div>
     <div id="foeRow"></div></div>
    <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="howLink" id="skBack">Back</button><button class="soundToggle" id="muteBtn" aria-label="Mute all sound" aria-pressed="false"></button></div>
   </div>
@@ -805,6 +806,7 @@ const PET=(()=>{
 <script src="sprites/manifest_knight.js"></script>
 <script src="sprites/manifest_hobelar.js"></script>
 <script src="sprites/manifest_mxbow.js"></script>
+<script src="sprites/manifest_mhc.js"></script>
 <script src="sprites/manifest_mlong.js"></script>
 <script src="sprites/manifest_pony.js"></script>
 <script src="sprites/manifest_jn.js"></script>
@@ -907,6 +909,13 @@ const DEFS={
     he gets down (u.dism: `dismount` s before the first arrow, combat()), then shoots with the Longbowman's range and rate (the archer line, ARCH: 5.5 + England's archerRng 1 + 1 for the age = 7.5; 1.5 s); to move he
     gets back up first (`remount` s standing, remount()). Dismounted he is drawn as the foot Longbowman (the archer set, rideSet()) with his riderless
     pony beside him (drawPony, manifest_pony.js), his shots are a man's on foot (no brace), and that pause is when hobelars and knights catch him. */
+ mhc:{name:'Mounted Hand Cannoneer',hp:75,atk:20,rng:4,cdr:3.4,spd:3.2,ranged:true,gun:true,cost:{w:70,g:90},t:14,minAge:3,at:'stable',mounted:true,kite:2.2},   /* Spain's unique unit (CIV spa mshoot),
+    Castle Age, the Stable: a horseman with a hand cannon (the espingarda, a handgonne on a short stock), shot from the saddle. NOT the archer line (ARCH): it
+    does not take the crossbow's attack or reload but its own, a heavy ball on a slow load (20 per 3.4 s, 5.9 dps against the crossbowman's 4.5),
+    range 4 in the Castle Age (+1 an age in urng()). The ball ignores mail and plate: BONUS x1.5 against knights and men-at-arms (not x3 as an archer's bolt
+    is against infantry). It rides away from foot closing within `kite` tiles while it loads, like the Mounted Crossbowman, and turns to shoot again. The
+    shot is flat and fast with a puff of powder smoke (spawnArrow kind 'shot'), and the report is synthesised (gunShot()). Until it has its own baked set it
+    wears the Mounted Crossbowman's (DIR_UNIT.mhc). */
  jn:{name:'Jinete',hp:70,atk:6,rng:4,cdr:1.5,spd:3.3,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* the Nasrid javelin
  skirmisher (docs/CASTLE_AGE.md "Light cavalry"), dev/test roster: the Stable button shows once its set loads (MS_ON.jn), any civ, Castle Age. A
  dappled barb with a rider in a wrapped skull cap and aketon, an oval adarga on the left arm and javelins at the right thigh. He hurls overhand
@@ -972,8 +981,11 @@ const AGE=[2,2];
 const CIV={
  eng:{archerRng:[1,1],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
  sco:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']},
- fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']}};
-const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France')};
+ fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']},
+ /* Spain (spa; added 2026-11-18): the French civ in every number (knights x1.5 vs archers, Crossbowmen at III from CIV._all) with Castilian voices
+    (voice_es bank) and one unique unit: its Stable trains the Mounted Hand Cannoneer in place of the Mounted Crossbowman (mshoot). */
+ spa:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['es','es'],mshoot:['mhc','mhc']}};
+const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France'),spa:tr('Spain')};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range 5.5 -> 6.5 (the age's +1), HP 50 -> 55. Longbow = range
    and rate, crossbow = punch. England overrides all of it. */
@@ -993,6 +1005,8 @@ CIV.eng.mshoot=['mlong','mlong'];CIV._all.mshoot=['mxbow','mxbow'];
 for(const k in DEFS)DEFS[k].name=tr(DEFS[k].name);
 for(const c in CIV)for(const k of['archerName','swordsName'])if(CIV[c][k])CIV[c][k]=CIV[c][k].map(n=>tr(n));
 for(const r of CIV.fra.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5});
+for(const r of CIV.spa.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5,mhc:1.5});   /* Spain's knights run down its own kind of shooter too, and the foe's */
+for(const r of CIV.fra.bonus)r.knight.mhc=1.5;   /* France against a Spanish gunner */
 function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
 /* the man-at-arms line by age (CIV._all swords*); campaign missions keep plain men-at-arms */
 function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
@@ -1016,7 +1030,8 @@ function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||(type
    Siege (docs/CASTLE_AGE.md): the ram x10 vs buildings, the springald's bolt x0.2 vs buildings. */
 const BONUS={archer:{swords:3,pike:1.5},swords:{pike:1.5},pike:{knight:3},ram:{bld:10},springald:{bld:0.2},mangonel:{ram:1.5},cannon:{bld:2.0}};   /* the mangonel is good against buildings (bld 2.5) and rams (user, 2026-10-19) */
 /* Mounted shooters are archers on horses: the archer's bonus against infantry; hobelars run them down (x2). */
-Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},jn:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2,jn:2}});
+BONUS.mhc={swords:1.5,knight:1.5};
+Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},jn:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2,jn:2,mhc:2}});
 /* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
 const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
 /* foot soldiers that can ride in a ram (user, 2026-10-18): men-at-arms, pikemen, archers; not cavalry, not villagers */
@@ -1068,6 +1083,7 @@ const ICON={
  trade:'<svg viewBox="0 0 20 20"><path d="M4 7h10m0 0-2.6-2.6M14 7l-2.6 2.6" fill="none" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M16 13H6m0 0 2.6-2.6M6 13l2.6 2.6" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/></svg>'};
 ICON.mxbow='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M1.5 4.5h7M3 1.8C5 2.6 5 6.4 3 7.2" stroke="#c89b52" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
 ICON.mlong='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M3 1.5c3.4 1.6 3.4 8.4 0 10M3 1.5v10" stroke="#c89b52" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+ICON.mhc='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M1.5 5.2h8.4" stroke="#aeb6bd" stroke-width="2.1" stroke-linecap="round"/><path d="M9.4 5.2l2.4 1.8" stroke="#c89b52" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.6" cy="2.3" r="1.2" fill="#8a9098"/></svg>';
 ICON.jn='<svg viewBox="0 0 20 20"><path d="M4.5 17.5c.3-3 1.4-5.3 3.4-6.6L6.6 7.2l2.6.8 2-3.5 1.4 2.4c2 .6 3.2 2.3 3.2 4.6 0 2.7-1.6 4.4-1.6 6.9z" fill="#e8e2d2"/><circle cx="10.6" cy="8.6" r=".9" fill="#5b4a33"/><path d="M2.5 15.5 15.5 3.5M15.5 3.5l2.3-.7M15.5 3.5l.7 2.3" stroke="#c89b52" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
 const FORM=[[0,0]];for(let r=1;r<=4;r++){const n=r*6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;FORM.push([Math.cos(a)*r*0.9,Math.sin(a)*r*0.9])}}
 /* ---- formations and stances (owner, 2026-10-20) ----
@@ -1170,7 +1186,7 @@ const keys=new Set();
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
-HK.mxbow='E';HK.mlong='E';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
+HK.mxbow='E';HK.mlong='E';HK.mhc='E';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
@@ -1331,7 +1347,7 @@ function setMuted(on,post=true){
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
- /* ES-AUDIO: the base voice and Early Scots unit banks are English speech and are not fetched in Spanish (voice_fr, Old French, still is).
+ /* ES-AUDIO: the base voice and Early Scots unit banks are English speech and are not fetched in Spanish (voice_fr, Old French, and voice_es, Castilian, still are).
     The narrator and campaign narration banks have Spanish twins, audio/es_<name>_bank.js (same sound keys), fetched instead of the English ones. */
  if(LANG==='es'&&/^(voice$|voice_sco)/.test(name))return;
  const file=LANG==='es'&&/^(narr|camp_)/.test(name)?'es_'+name:name;
@@ -1362,7 +1378,7 @@ function voice(set,u){
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */
- if(LANG==='es'){if(cv==='fr'&&playS(v+'_fr_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
+ if(LANG==='es'){if((cv==='fr'||cv==='es')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
  if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
 function tone(type,f0,f1,dur,vol,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(masterG);o.start(t);o.stop(t+dur+0.02)}
@@ -1772,11 +1788,11 @@ function spawnArrow(src,target,dmg,kind){
     or Town Center), flies a visible arc that rises more on long shots, and lands at the target's
     body. Ground travel stays a straight line so hits and homing are unchanged; the height is only
     drawn. Slower than before so the eye can follow it. */
- const d0=Math.hypot(c[0]-sx0,c[1]-sy0)||1,bld=src.kind==='bld',jav=kind==='jav';
+ const d0=Math.hypot(c[0]-sx0,c[1]-sy0)||1,bld=src.kind==='bld',jav=kind==='jav',shot=kind==='shot';
  const ox=(c[0]-sx0)/d0*(bld?0:0.3),oy=(c[1]-sy0)/d0*(bld?0:0.3);   /* start at the bow, not the feet */
- arrows.push({kind:jav?'jav':undefined,x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:9,dmg,team:src.team,life:3,dead:false,
-  trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):jav?22:20,h1:target.kind==='bld'?18:jav?12:14,
-  arc:jav?Math.min(18,5+d0*1.8):Math.min(46,8+d0*3.6),trail:[]})}
+ arrows.push({kind:jav?'jav':shot?'shot':undefined,x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:shot?19:9,dmg,team:src.team,life:3,dead:false,
+  trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):jav?22:shot?19:20,h1:target.kind==='bld'?18:jav?12:shot?15:14,
+  arc:shot?Math.min(5,1+d0*0.6):jav?Math.min(18,5+d0*1.8):Math.min(46,8+d0*3.6),trail:[]})}
 /* Trebuchet stone. A lobbed shot to a ground point: it does not home, so a unit that walks out of the
    marked ring is missed, and it splashes where it lands. Everything within `splash` of the point takes the
    unit's damage (less toward the rim), buildings take it times `bld`, and a shot that lands on its own side
@@ -1796,6 +1812,22 @@ function spawnBolt(src,target,dmg){
    shot to the aim point, hurting every unit it passes within `lane` of (less toward the edge), then
    bursts with `splash` at the end. An enemy building in the way takes the ball times `bld` and stops
    it. The gun's own side takes half, as with the mangonel's stone. */
+/* The hand cannon's report and powder smoke. There is no gun sample in the sfx bank, so the bang is synthesised: a burst of noise with a
+   fast decay over a short low thump, a little different each time. Only heard when the muzzle is on screen, like playAt. */
+let gunNoise=null;
+function gunShot(src,c){
+ const sx0=src.x,sy0=src.y,[sx,sy]=w2s(sx0,sy0),dx=c[0]-sx0,dy=c[1]-sy0,dl=Math.hypot(dx,dy)||1;
+ for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,vx:Math.cos(a)*sp+dx/dl*14,vy:Math.sin(a)*sp*0.5-rnd(4,12),g:-6,life:0,max:rnd(0.7,1.3),r:rnd(2.6,4.6),col:'rgba(214,210,200,.55)'})}
+ parts.push({x:sx+dx/dl*8,y:sy-14,vx:0,vy:0,g:0,life:0,max:0.09,r:4.2,col:'#ffd98a'});
+ const[px,py]=[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2];
+ if(!AC||!sfxG||px<-80||px>cw+80||py<-80||py>ch+80)return;
+ try{
+  if(!gunNoise){const n=Math.floor(AC.sampleRate*0.5),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;gunNoise=b}
+  const t=AC.currentTime,v=Math.min(1,0.5+zoom*0.35)*0.7,ns=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  ns.buffer=gunNoise;ns.playbackRate.value=0.85+Math.random()*0.3;f.type='lowpass';f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(380,t+0.28);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.34);ns.connect(f);f.connect(g);g.connect(sfxG);ns.start(t,Math.random()*0.1,0.4);
+  const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+0.16);
+  og.gain.setValueAtTime(v*0.9,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(og);og.connect(sfxG);o.start(t);o.stop(t+0.22)}catch(_){}}
 function spawnCannon(src,gx,gy){
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
  arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
@@ -2101,7 +2133,7 @@ function combat(u,t,dt){
     if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:tr('Out of arrows'),plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){spawnArrow(u,t,uatk(u),'shot');gunShot(u,c)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
@@ -3232,7 +3264,7 @@ function refreshPanel(force){
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
-  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
+  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':civ(0,'mshoot')==='mhc'?'M. Cannon':'M. Crossbow',c:civ(0,'mshoot')==='mhc'?'70w 90g':'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -3527,7 +3559,7 @@ const KEYMAP=()=>[
  ['#','Command grid · AoE2 positions'],
  ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market'],
  ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Archer Stakes <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle <kbd>E</kbd> Stable <kbd>R</kbd> Siege Workshop (Castle Age) · <kbd>T</kbd> Garrison (a ram takes 4 foot soldiers)'],
- ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · Stable (Castle Age; build <kbd>W</kbd> <kbd>E</kbd>) <kbd>Q</kbd> Hobelar <kbd>W</kbd> Mounted Knight <kbd>E</kbd> Mounted Crossbowman (England: Mounted Longbowman) · Siege Workshop <kbd>Q</kbd> Ram <kbd>W</kbd> Mangonel <kbd>E</kbd> Springald · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
+ ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · Stable (Castle Age; build <kbd>W</kbd> <kbd>E</kbd>) <kbd>Q</kbd> Hobelar <kbd>W</kbd> Mounted Knight <kbd>E</kbd> Mounted Crossbowman (England: Mounted Longbowman; Spain: Mounted Hand Cannoneer) · Siege Workshop <kbd>Q</kbd> Ram <kbd>W</kbd> Mangonel <kbd>E</kbd> Springald · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
  ['#','Game'],
  ['Pause','<kbd>P</kbd> pause · <kbd>F10</kbd> menu (or the Game menu) · <kbd>⌘</kbd><kbd>P</kbd> pause or resume · <kbd>⌘</kbd><kbd>/</kbd> this card'],
  ['Esc','Closes the menu, cancels a placement, leaves a build page, then deselects'],
@@ -3667,9 +3699,10 @@ if((window.POCKET_EMPIRES_SPRITES||{}).bombard)DIR_UNIT.cannon='bombard';
 /* The mounted shooters (run_mounted_v1.sh) are trainable only once their sets are loaded (MS_ON: the Stable button and the AI); the Mounted
   Longbowman also needs the riderless pony he leaves standing while he shoots. Dismounted he is drawn as his civ's foot archer (rideSet). */
 for(const t of ['mxbow','mlong','jn'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
-const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony,jn:!!DIR_UNIT.jn};
+if(DIR_UNIT.mxbow)DIR_UNIT.mhc=window.POCKET_EMPIRES_SPRITES.mhc?'mhc':'mxbow';   /* the hand cannoneer rides the crossbowman's set until its own is baked */
+const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony,jn:!!DIR_UNIT.jn,mhc:!!DIR_UNIT.mhc};
 const rideSet=u=>u.dism?{type:'archer',team:u.team}:u;
-const onPony=u=>(u.type==='mxbow'||u.type==='mlong'||u.type==='jn')&&!u.dism;
+const onPony=u=>(u.type==='mxbow'||u.type==='mlong'||u.type==='jn'||u.type==='mhc')&&!u.dism;
 /* the riderless pony beside a dismounted Mounted Longbowman: facing the way he rode in, a little behind him and to one side */
 function drawPony(u,sx,sy){
  const hd=u.disHd??u.hd??0,d=dirIndex(hd),t=teamAnim('pony',u.team,'idle',d);if(!t)return;
@@ -4414,16 +4447,16 @@ let standardHits=[];
 const armsImg=src=>{const im=new Image();im.src=src;return im};
 /* Arms by civ. France's standards draw a single gold lis (herald_france_lis.png) three times, two over
    one, on the team-colour cloth (drawStandards); their full banner (herald_france.png) is the picker's. */
-const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png')};
+const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png'),spa:armsImg('img/herald_spain.png')};
 const ARMS=[CIV_ARMS.sco,CIV_ARMS.eng];
 /* Civ and banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that);
    setCivs(player, foe) sets each team's civ (TEAM_CIV) and its colour set / arms. Only blue and red
    sprite sets are baked, so the colours stay two: England is always red, Scotland always blue, and the
-   France takes whichever the foe leaves (blue against England, red against Scotland).
+   France takes whichever the foe leaves (blue against England, red against Scotland); Spain likewise (red against Scotland, France or itself-free, blue against England).
    setSide(c) is the old two-banner call the campaign uses: 0 = Scotland vs England, 1 = England vs Scotland. */
 let sideC=0,myCiv='sco',foeCiv='eng';
 /* The colour a civ wears against a given foe: the one place to change once any team colour can be tinted. */
-function teamColour(c,foe){return c==='eng'?'red':c==='sco'?'blue':foe==='sco'?'red':'blue'}
+function teamColour(c,foe){return c==='eng'?'red':c==='sco'?'blue':c==='spa'?(foe==='eng'?'blue':'red'):foe==='sco'?'red':'blue'}   /* France: blue unless it meets Scotland; Spain: red unless it meets England (so France v Spain is blue v red) */
 function setCivs(a,b){myCiv=a;foeCiv=b;const ca=teamColour(a,b)==='red'?1:0;sideC=ca;
  for(let t=0;t<2;t++){const k=t?1-ca:ca;TEAM_CIV[t]=t?b:a;TEAMC[t]=SIDE_C[k];TEAMR[t]=SIDE_R[k];ARMS[t]=CIV_ARMS[TEAM_CIV[t]];TEAM_COL[t]=k?'red':'blue';TEAMSEL[t]=SIDE_SEL[k];TEAMFILL[t]=SIDE_FILL[k];TEAMPING[t]=SIDE_PING[k]}}
 function setSide(c){setCivs(c?'eng':'sco',c?'sco':'eng')}
@@ -5206,6 +5239,14 @@ function render(){
    ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(x+ux*5,y+uy*5);ctx.lineTo(x-uy*2.2,y+ux*2.2);ctx.lineTo(x+uy*2.2,y-ux*2.2);ctx.closePath();ctx.fill();
    ctx.strokeStyle='#c9b48a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx-uy*2.6,by+ux*2.6);ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx+uy*2.6,by-ux*2.6);ctx.stroke();
    continue}
+  if(a.kind==='shot'){
+   /* the hand cannon's ball: a small dark lead ball on a flat line with a thin grey wake, nothing like an arrow */
+   const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>6)tr.shift()}
+   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle='rgba(200,198,190,'+(0.34*k)+')';ctx.lineWidth=2.2*k;
+    ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
+   ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(g[0],g[1],2.6,1.1,0,0,7);ctx.fill();
+   ctx.fillStyle='#2b2d31';ctx.beginPath();ctx.arc(x,y,2.1,0,7);ctx.fill();ctx.fillStyle='#8d9199';ctx.beginPath();ctx.arc(x-0.6,y-0.7,0.8,0,7);ctx.fill();
+   continue}
   if(a.kind==='jav'){
    /* The jinete's javelin is deliberately unlike an arrow: a long ash shaft, a broad iron leaf head,
      and a leather grip at the butt with no fletching. Its flatter arc and short wake keep it readable
@@ -5283,7 +5324,7 @@ function render(){
    of sight is dimmed, in sight is clear. Enemy units are drawn, labelled, bannered, listed on the minimap and pickable
    only in sight; enemy buildings once seen stay as last seen. The AI keeps its scripted knowledge. */
 const SIGHT={vill:4,swords:5,pike:5,archer:6,knight:6,hob:9,treb:5,ram:4,mangonel:6,springald:6,cannon:7},BSIGHT={tower:8,castle:9,gate:5,stonewall:3},FOG_R=4;
-SIGHT.mxbow=7;SIGHT.mlong=7;SIGHT.jn=7;
+SIGHT.mxbow=7;SIGHT.mlong=7;SIGHT.jn=7;SIGHT.mhc=7;
 /* A unit sees at least as far as it can shoot. The fixed table above is shorter than a Castle Age
    longbow's reach (5.5 base +1 England +1 age = 7.5, and +1.75 more on the Crecy ridge), so archers
    were loosing arrows at men standing in the dark. The +0.5 covers the fog's soft rim: fogSees()
@@ -6629,7 +6670,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    if(L.getItem('pe_tut_go')){L.removeItem('pe_tut_go');setTimeout(()=>$('tutBtn').click(),400)}}catch(_){}}
  $('startBtn').addEventListener('click',()=>{
   if(started||PELoad.busy())return;
-  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');if(TEAM_CIV[0]==='fra')loadBank('voice_fr');   /* only the player's units speak */
+  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
   /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
   PELoad.gate(tr(wantTut?'Learn to Play':'Skirmish'),()=>{
@@ -6639,11 +6680,11 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
     fighting swaps in its usual foe. Each name shows the colour that civ will wear in that matchup. */
- const FOE_DEF={sco:'eng',eng:'sco',fra:'eng'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis')};
+ const FOE_DEF={sco:'eng',eng:'sco',fra:'eng',spa:'fra'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png',spa:'img/herald_spain.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis'),spa:tr('Castle and Lion')};
  function drawSides(){
   document.querySelectorAll('.sideBtn').forEach(b=>{const c=b.dataset.civ,col=teamColour(c,c===myCiv?foeCiv:c===foeCiv?FOE_DEF[c]:foeCiv);
    b.classList.toggle('on',c===myCiv);b.dataset.col=col;b.querySelector('small').textContent=tr(col==='red'?'Red':'Blue')+' · '+ARMS_TXT[c]});
-  $('foeRow').innerHTML='<span class="sideLbl">'+tr('Against')+'</span>'+['sco','eng','fra'].filter(c=>c!==myCiv).map(c=>
+  $('foeRow').innerHTML='<span class="sideLbl">'+tr('Against')+'</span>'+['sco','eng','fra','spa'].filter(c=>c!==myCiv).map(c=>
    `<button class="foeBtn${c===foeCiv?' on':''}" data-civ="${c}" data-col="${teamColour(c,myCiv)}" aria-label="${tr('Against {0}',CIV_NAME[c])}"><img src="${PICK_ARMS[c]}" alt="">${CIV_NAME[c]}</button>`).join('')}
  function pickCivs(a,b){if(a!==myCiv||b!==foeCiv)sfx('sel');setCivs(a,b);
   try{localStorage.setItem('pe_civ',a);localStorage.setItem('pe_foe',b);localStorage.setItem('pe_side',a==='eng'?'1':'0')}catch(_){}drawSides();PELoad.warm()}

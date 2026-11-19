@@ -215,6 +215,51 @@ FR_SOLDIER_LINES = {
     ],
 }
 
+# Castilian Spanish (c. 1200-1500, the Cantar de mio Cid to the Reconquista) for the Spanish side.  Chatterbox Multilingual
+# (language_id="es"); Kokoro has Spanish seeds (ef_dora, em_alex, em_santa).  The wording is the plain, period-flavoured Castilian a modern
+# listener follows ("vos", "mandad", Santiago y cierra, Espana): not Old Spanish orthography, which a TTS would misread.
+ES_VILL_LINES = {
+    "select": [
+        ("¿Señor?", "¿Señor?", "lord?"),
+        ("¿Qué mandáis?", "¿Qué mandáis?", "what do you command?"),
+        ("¿Mi señor?", "¿Mi señor?", "my lord?"),
+        ("¿Sí?", "¿Sí?", "yes?"),
+    ],
+    "ack": [
+        ("Sí, señor.", "Sí, señor.", "yes, lord."),
+        ("De buen grado.", "De buen grado.", "gladly."),
+        ("A vuestras órdenes.", "A vuestras órdenes.", "at your orders."),
+        ("Así lo haré, señor.", "Así lo haré, señor.", "so I shall, lord."),
+        ("Voy allá.", "Voy allá.", "I go there."),
+        ("Como vos mandéis.", "Como vos mandéis.", "as you command."),
+        ("Ahora mismo, señor.", "Ahora mismo, señor.", "right now, lord."),
+        ("Se hará.", "Se hará.", "it shall be done."),
+    ],
+    "work": [
+        ("Al bosque.", "Al bosque.", "to the wood."),
+        ("Voy a talar.", "Voy a talar.", "I go to fell."),
+        ("A los campos.", "A los campos.", "to the fields."),
+    ],
+}
+ES_SOLDIER_LINES = {
+    "select": [
+        ("¡Mi señor!", "¡Mi señor!", "my lord!"),
+        ("¡Listo!", "¡Listo!", "ready!"),
+        ("¡Señor!", "¡Señor!", "lord!"),
+        ("¡Mandad!", "¡Mandad!", "command!"),
+    ],
+    "attack": [
+        ("¡Santiago!", "¡Santiago!", "saint james!"),
+        ("¡Santiago y cierra, España!", "¡Santiago y cierra, España!", "saint james and at them, spain!"),
+        ("¡A ellos!", "¡A ellos!", "at them!"),
+        ("¡Por el rey!", "¡Por el rey!", "for the king!"),
+        ("¡Adelante!", "¡Adelante!", "forward!"),
+        ("¡Matadlos!", "¡Matadlos!", "kill them!"),
+        ("¡A las armas!", "¡A las armas!", "to arms!"),
+        ("¡Dios nos ayude!", "¡Dios nos ayude!", "god help us!"),
+    ],
+}
+
 # (exaggeration, cfg_weight, temperature) grid per set kind
 GRID_CALM = [(0.5, 0.5, 0.8), (0.7, 0.4, 0.8)]
 GRID_ALERT = [(0.6, 0.4, 0.8), (0.8, 0.3, 0.8)]
@@ -310,6 +355,22 @@ VOICES["soldier_fr"] = dict(
     shout_texts=["Monjoie ! Ferez, baron ! Sor eus ! Oc\u00efez les tous !",
                  "Por le roi ! As armes ! Avant, et taillez-les en pi\u00e8ces !"])
 
+VOICES["vill_m_es"] = dict(
+    kokoro="em_alex", lang="e", mtl="es", lines=ES_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="La cosecha está recogida y los graneros están llenos. Arreglaremos la cerca del campo del norte "
+              "antes de las lluvias, luego bajaremos las ovejas de la colina y iremos a ver el molino.")
+VOICES["vill_f_es"] = dict(
+    kokoro="ef_dora", lang="e", mtl="es", lines=ES_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="El pan está cocido y el agua sacada. Lleva los cubos hasta el río y ten cuidado con los "
+              "gansos de la puerta, que te morderán los dedos si los dejas.")
+VOICES["soldier_es"] = dict(
+    kokoro="em_santa", lang="e", mtl="es", lines=ES_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Mantened la línea y alzad los escudos. El enemigo vendrá a la puerta antes del alba, "
+              "y cuando venga lo recibiremos con acero. Nadie huye. Nadie se rinde.",
+    shout_texts=["¡Santiago! ¡Santiago y cierra, España! ¡A ellos! ¡Matadlos a todos!",
+                 "¡Por el rey! ¡A las armas! ¡Adelante, y hacedlos pedazos!"])
+
 PICKS_PER_LINE = {"select": 1, "ack": 2, "work": 1, "attack": 2}
 VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
           "vill_m": {"select": 0.8, "ack": 0.8, "work": 0.8},
@@ -318,6 +379,7 @@ VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
 for _v in ("vill_m", "vill_f", "soldier"):
     VOLUME[_v + "_sco"] = VOLUME[_v]
     VOLUME[_v + "_fr"] = VOLUME[_v]
+    VOLUME[_v + "_es"] = VOLUME[_v]
 
 
 def log(*a):

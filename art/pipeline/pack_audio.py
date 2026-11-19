@@ -55,7 +55,7 @@ def entries(node):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "voice_sco", "voice_fr", "narr", "camp", "es_narr", "es_camp"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "voice", "voice_sco", "voice_fr", "voice_es", "narr", "camp", "es_narr", "es_camp"):
         sys.exit(__doc__)
     bank, man_path = sys.argv[1], os.path.abspath(sys.argv[2])
     if bank in ("camp", "es_camp"):
