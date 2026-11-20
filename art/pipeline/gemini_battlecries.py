@@ -87,6 +87,23 @@ SAY = {
 }
 
 
+# One styled direction per charged cry (what is being shouted, the feeling, the physical delivery): a specific prompt per cry gets a far better
+# take than one generic "shout this" line, and the free/paid quota is spent on few, well-aimed requests.
+CRY_STYLE = {
+    ("soldier_es", 0): "one thunderous, full-chested war cry of a Castilian soldier invoking Saint James as he charges, hoarse and raw, "
+                       "almost religious in its fervour, triumphant, a single shout carrying across a battlefield",
+    ("soldier_es", 1): "the legendary Spanish charge cry, building from a roar on 'Santiago' into a ringing, defiant shout on 'cierra, España', "
+                       "fierce and exalted, shouted to hundreds of men at once",
+    ("soldier_es", 3): "a loud, proud, hard shout of loyalty to the king, deep chest voice, disciplined fury, one cry",
+    ("soldier_es", 5): "a savage, snarling command bellowed at the top of the lungs, 'kill them', hoarse with rage, short and brutal",
+    ("soldier_es", 7): "a desperate yet fierce prayer roared as the lines collide, 'God help us', voice cracking with emotion and courage",
+    ("soldier_de", 0): "the Landsknecht rally shout for the emperor, booming and almost gleeful, a hardened mercenary roaring his pride and loyalty",
+    ("soldier_de", 3): "a thunderous, proud shout of loyalty to the emperor, deep chest voice, disciplined fury, one cry",
+    ("soldier_de", 7): "a deep, roaring, almost fanatical shout of faith, 'God is with us', solemn power and fury as the lines meet",
+    ("soldier_de", 8): "the short, ferocious Teutonic hunting-and-battle cry, a sharp explosive 'Sa-sa!', wild, eager and bloodthirsty",
+}
+
+
 # Owner (2026-11-20): only the CHARGED cries need Gemini (a custom designed voice, never the prebuilt ones): religious words and anything
 # about the king or emperor, plus the Teutonic Sassa!. Plain action cries (A ellos, Adelante, Matadlos, Vorwaerts, Drauf, Stecht ...)
 # stay on the local Chatterbox takes. Indices follow SAY above.
@@ -242,6 +259,8 @@ def main():
     ap.add_argument("--min-score", type=float, default=0.75, help="Whisper match a take needs to become a game file")
     ap.add_argument("--no-pick", action="store_true", help="only generate takes and write audition clips; leave the game files alone")
     ap.add_argument("--no-gen", action="store_true", help="skip the API; just score / pick the takes on disk")
+    ap.add_argument("--only", default="", help="comma list of cry indices to render (default all); --charged renders the CHARGED table")
+    ap.add_argument("--charged", action="store_true")
     ap.add_argument("--gap", type=float, default=21.0, help="seconds between requests (free-tier rate limit)")
     a = ap.parse_args()
 
@@ -261,14 +280,17 @@ def main():
         tag += "Lt"
     if a.engine == "prebuilt" and "2.5" in a.model:
         tag = a.gemini_voice + ("Pro" if "pro" in a.model else "Fl")
+    only = set(CHARGED.get(a.voice, [])) if a.charged else {int(x) for x in a.only.split(",") if x.strip()}
     for i, text in enumerate(say):
+        if only and i not in only:
+            continue
         for t in range(0 if a.no_gen else a.takes):
             p = cand / f"{a.voice}_attack_{i}_{tag}{t}.wav"
             if p.exists():
                 continue
             try:
                 if a.engine != "prebuilt":
-                    style = DESIGN[a.voice]["style"] if design else STYLE[a.voice]
+                    style = CRY_STYLE.get((a.voice, i)) or (DESIGN[a.voice]["style"] if design else STYLE[a.voice])
                     w, SR_ = tts_design(key, text, style, voice_id, a.model)
                 else:
                     w = tts(key, persona + text, a.gemini_voice, a.model if "2.5" in a.model else MODEL)
