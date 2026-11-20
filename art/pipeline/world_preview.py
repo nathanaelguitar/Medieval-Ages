@@ -39,7 +39,7 @@ def load(bundle):
     nodes = json.load(open(os.path.join(bundle, "nodes.json"), encoding="utf-8"))
     geo = json.load(open(os.path.join(bundle, "geo.json"), encoding="utf-8"))
     lb = zlib.decompress(open(os.path.join(bundle, "lanes.z"), "rb").read())
-    nv, ne = np.frombuffer(lb[:4], "<u2")
+    nv, ne = (int(v) for v in np.frombuffer(lb[:4], "<u2"))   # python ints: uint16 scalars overflow in the slice maths
     verts = np.frombuffer(lb[4:4 + nv * 4], "<u2").reshape(-1, 2)
     edges = np.frombuffer(lb[4 + nv * 4:4 + nv * 4 + ne * 4], "<u2").reshape(-1, 2)
     return man, L, nodes, geo, verts, edges
@@ -169,6 +169,9 @@ def main():
     render(man, L, nodes, geo, verts, edges, (0, 0, W, H), 3, 40).save(os.path.join(a.out, "preview_overworld.png"), optimize=True)
     render(man, L, nodes, geo, verts, edges, (cx0, cy0, cx1, cy1), 8, 70).save(os.path.join(a.out, "preview_fr_en.png"), optimize=True)
     render(man, L, nodes, geo, verts, edges, (cx0, cy0, cx1, cy1), 6, 25, lanes=True).save(os.path.join(a.out, "preview_lanes.png"), optimize=True)
+    # the east frontier: last ~110 columns, Baltic to the Balkans
+    ey0 = int(max(0, math.floor(cell(30, 57)[1]))); ey1 = int(min(H, math.ceil(cell(23, 41)[1])))
+    render(man, L, nodes, geo, verts, edges, (max(0, W - 110), ey0, W, ey1), 8, 40).save(os.path.join(a.out, "preview_east_edge.png"), optimize=True)
     print("previews written to", a.out, "crop", (cx0, cy0, cx1, cy1))
 
 

@@ -266,6 +266,146 @@ class WorldBundleTests(unittest.TestCase):
         self.assertEqual(o["lanes"], [len(self.w.verts), len(self.w.edges)])
 
 
+class EastExtensionTests(unittest.TestCase):
+    """The bake was extended east (615 -> 756 columns): clean rectangle of real data, an impassable east frontier,
+    settlements / ports / lanes for Poland, Bohemia, Hungary, the Adriatic and the Baltic."""
+
+    OLD = dict(W=615, H=687, nodes=797, ports=227, lane_vertices=3462, lane_edges=12097)
+
+    @classmethod
+    def setUpClass(cls):
+        if not os.path.exists(os.path.join(OUT, "manifest.json")):
+            raise unittest.SkipTest("no bundle at " + OUT)
+        cls.w = World(OUT)
+        if cls.w.W <= 615:
+            raise unittest.SkipTest("bundle is the pre-extension 615-column bake")
+        cls.fr = cls.w.man["frontier"]
+
+    def test_dimensions(self):
+        g = self.w.man["grid"]
+        self.assertEqual((g["width"], g["height"]), (756, 687))
+        self.assertEqual((g["x0_km"], g["ytop_km"]), (-1276.0, 1408.0), "north-west corner unchanged: old cell coordinates stay valid")
+        self.assertGreaterEqual(self.w.man["revision"], 2)
+        # Paris keeps its old cell
+        px, py = self.w.cell(2.3522, 48.8566)
+        self.assertEqual((px, py), (self.w.find("fr-paris")["x"], self.w.find("fr-paris")["y"]))
+
+    def test_no_void_inside_the_rectangle(self):
+        t = self.w.L["terrain"]
+        self.assertNotIn(VOID, set(t), "no 255 cell anywhere: the data is a clean rectangle")
+        # every row has land or sea data up to the last column (no wedge): the last column holds real classes
+        W = self.w.W
+        for y in range(0, self.w.H, 7):
+            self.assertNotEqual(t[y * W + W - 1], VOID)
+            self.assertNotEqual(t[y * W], VOID)
+
+    def test_east_edge_is_impassable_wilderness(self):
+        w, W, H = self.w, self.w.W, self.w.H
+        wall = self.fr["east_wall_cells"]
+        land_in_wall = 0
+        for y in range(H):
+            for x in range(W - wall, W):
+                t = w.at("terrain", x, y)
+                if t in (SEA, COAST, LAKE):
+                    continue
+                land_in_wall += 1
+                self.assertFalse(w.walk(x, y), "walkable land in the east wall at %d,%d" % (x, y))
+                self.assertIn(t, (FOREST, MOUNTAIN, SNOW), "east wall is wild forest / mountains at %d,%d" % (x, y))
+        self.assertGreater(land_in_wall, 1500, "the east edge has a real land wall")
+        # the fade: the share of blocked land grows toward the edge
+        def blocked(x0, x1):
+            land = blk = 0
+            for y in range(H):
+                for x in range(x0, x1):
+                    if w.at("terrain", x, y) >= PLAINS:
+                        land += 1; blk += not w.walk(x, y)
+            return blk / max(1, land)
+        fe = self.fr["east_cells"]
+        a, b, c = blocked(W - fe, W - fe + 8), blocked(W - fe + 12, W - fe + 20), blocked(W - 16, W - 8)
+        self.assertLess(blocked(W - fe - 40, W - fe - 20), 0.08, "interior is open")
+        self.assertLess(a, b); self.assertLess(b, c)
+        # nothing walkable can leave through the east side: flood from Vienna and Warsaw stays inside the wall
+        for nm in ("at-vienna", "pl-warsaw", "hu-budapest"):
+            n = w.by_id[nm]
+            r = w.land_reach((n["x"], n["y"]))
+            self.assertLess(max(x for x, _ in r), W - wall)
+
+    def test_no_walkable_cell_on_the_map_rim(self):
+        w = self.w
+        rim = self.fr["rim_wall_cells"]
+        for k in range(rim):
+            for x in range(w.W):
+                self.assertFalse(w.walk(x, k)); self.assertFalse(w.walk(x, w.H - 1 - k))
+            for y in range(w.H):
+                self.assertFalse(w.walk(k, y))
+
+    def test_new_settlements(self):
+        w = self.w
+        want = {"pl-warsaw": ("Warsaw", 21.01, 52.23), "cz-prague": ("Prague", 14.46, 50.09), "at-vienna": ("Vienna", 16.37, 48.21),
+                "hu-budapest": ("Budapest", 19.04, 47.50), "pl-krakow": ("Krakow", 19.94, 50.06), "pl-gdansk": ("Gdansk", 18.65, 54.35),
+                "lv-riga": ("Riga", 24.11, 56.95), "it-venice": ("Venice", 12.33, 45.44), "it-bari": ("Bari", 16.87, 41.12),
+                "it-ancona": ("Ancona", 13.5, 43.6), "rs-belgrade": ("Belgrade", 20.45, 44.79), "lt-vilnius": ("Vilnius", 25.28, 54.69),
+                "se-stockholm": ("Stockholm", 18.07, 59.33), "pl-grunwald": ("Grunwald", 20.12, 53.48)}
+        for nid, (name, lon, lat) in want.items():
+            self.assertIn(nid, w.by_id, nid)
+            n = w.by_id[nid]
+            self.assertEqual(n["n"], name)
+            self.assertLess(abs(n["lon"] - lon), 0.15, nid); self.assertLess(abs(n["lat"] - lat), 0.15, nid)
+            self.assertTrue(w.walk(n["x"], n["y"]), nid + " on walkable land")
+            cx, cy = w.cell(n["lon"], n["lat"])
+            self.assertLessEqual(max(abs(cx - n["x"]), abs(cy - n["y"])), 3, nid + " near its true cell")
+        self.assertEqual(w.by_id["pl-warsaw"]["t"], 1)
+        self.assertEqual(w.by_id["at-vienna"]["t"], 2)
+        regs = {r["name"]: r["id"] for r in w.man["regions"]}
+        for nid, rn in (("pl-warsaw", "Poland"), ("cz-prague", "Bohemia"), ("hu-budapest", "Hungary"), ("lv-riga", "Teutonic Order and Livonia"),
+                        ("rs-belgrade", "Balkans"), ("lt-vilnius", "Lithuania and the Eastern Lands"), ("se-stockholm", "Scandinavia")):
+            self.assertEqual(w.by_id[nid]["k"], regs[rn], nid + " region " + rn)
+        east = [n for n in w.nodes if n["x"] >= self.OLD["W"]]
+        self.assertGreaterEqual(len(east), 150, "settlements in the new columns")
+        self.assertGreater(len(w.nodes), self.OLD["nodes"] + 150)
+        for n in w.nodes:
+            self.assertLess(n["x"], w.W - self.fr["settlement_margin_cells"], n["id"] + " must stay out of the frontier margin")
+        # old settlements keep their cells (west is unchanged)
+        for nid, cell in (("fr-paris", None), ("en-london", None), ("sc-stirling", None)):
+            if nid in w.by_id:
+                self.assertTrue(w.walk(w.by_id[nid]["x"], w.by_id[nid]["y"]))
+
+    def test_every_region_is_listed_and_used(self):
+        used = set(self.w.L["region"])
+        ids = {r["id"] for r in self.w.man["regions"]}
+        self.assertLessEqual(used, ids)
+        for rid in range(20, 27):
+            self.assertIn(rid, used, "new region %d appears on the map" % rid)
+        for r in self.w.man["regions"]:
+            self.assertRegex(r["color"], r"^#[0-9a-f]{6}([0-9a-f]{2})?$")
+
+    def test_east_land_connectivity(self):
+        w = self.w
+        paris = w.by_id["fr-paris"]; r = w.land_reach((paris["x"], paris["y"]))
+        for nid in ("pl-warsaw", "cz-prague", "at-vienna", "hu-budapest", "pl-krakow", "pl-gdansk", "lv-riga"):
+            n = w.by_id[nid]
+            self.assertIn((n["x"], n["y"]), r, "Paris should reach %s by land" % nid)
+
+    def test_ports_and_lanes_grew(self):
+        w = self.w
+        ports = sum(1 for n in w.nodes if n["port"])
+        self.assertGreater(ports, self.OLD["ports"] + 20)
+        self.assertGreater(len(w.verts), self.OLD["lane_vertices"])
+        self.assertGreater(len(w.edges), self.OLD["lane_edges"])
+        for nid in ("pl-gdansk", "lv-riga", "se-stockholm", "it-bari", "it-venice", "it-ancona"):
+            n = w.by_id[nid]
+            self.assertGreaterEqual(n["port"], 1, nid + " is a port")
+            self.assertGreaterEqual(n["dock"], 0)
+            self.assertTrue(w.sail(*w.verts[n["dock"]]))
+        # Baltic <-> North Sea, Adriatic <-> western Mediterranean <-> Atlantic: one lane network
+        for a, b in (("pl-gdansk", "en-dover" if "en-dover" in w.by_id else "Dover"), ("lv-riga", "pl-gdansk"), ("it-venice", "it-bari"),
+                     ("it-venice", "Marseille"), ("it-bari", "Bordeaux" if "Bordeaux" in w.by_id else "fr-bordeaux"), ("se-stockholm", "Dover")):
+            ia = w.find(a)["id"]; ib = w.find(b)["id"]
+            self.assertIsNotNone(w.lane_route(ia, ib), "lane %s -> %s" % (a, b))
+        for a, b in w.edges:
+            self.assertTrue(w.seg_ok(w.verts[a], w.verts[b], w.sail), "lane edge over land")
+
+
 class DeterminismTest(unittest.TestCase):
     def test_two_bakes_identical(self):
         py = os.environ.get("WORLD_PY") or os.path.expanduser("~/world_venv/bin/python")

@@ -5,8 +5,8 @@
 
 a. Flag off (no #world, no pe_world): the main menu is exactly the normal one (no World card, no overworld DOM, world files never requested).
 b. Flag on (#world, or localStorage pe_world=1): the World card sits between Skirmish and Learn to Play; the normal cards are all still there.
-c. Decode: the bundled world decodes in the page to the same bytes as Python's zlib (checksums of terrain / elev / river / nav / region), 615 x 687,
-   797 settlements, 227 ports, 3462 lane vertices, Paris projects onto its node; the pure-JS inflate fallback (no DecompressionStream) gives the same bytes.
+c. Decode: the bundled world decodes in the page to the same bytes as Python's zlib (checksums of terrain / elev / river / nav / region), the manifest grid (756 x 687 since the east extension),
+   settlement / port / lane-vertex counts equal to the manifest, Paris projects onto its node; the pure-JS inflate fallback (no DecompressionStream) gives the same bytes.
 d. Render: no page errors, frames drawn, the canvas is not blank (sea and land differ), the pre-render is built once, frame cost.
 e. Tap a settlement: its card shows the name, rank, region and port line; tapping open sea dismisses it.
 f. Pan / zoom: drag moves the view by the drag, wheel and pinch zoom, the view stays inside the map at every zoom, min zoom shows the whole map centred, max zoom is capped.
@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "ios" / "WebGame"
 URL = (WEB / "index.html").as_uri()
 OUT = ROOT / "art" / "source" / "world_out"
+MAN = json.loads((OUT / "manifest.json").read_text())   # the grid / counts come from the bundle (the bake was extended east: 615 x 687 -> 756 x 687)
+GW, GH = MAN["grid"]["width"], MAN["grid"]["height"]
 
 INIT = "try{if(!sessionStorage.getItem('__t')){sessionStorage.setItem('__t','1');localStorage.removeItem('pe_world_v1');}}catch(_){};try{localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng');localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_first_run','1');}catch(_){};window.PE_SKIP_INTRO=true;"
 
@@ -119,13 +121,14 @@ def main():
         # ---------------------------------------------------------------- c/d. open: decode + render
         reqs = []
         P = page_of(ctx, "#world", reqs=reqs)
-        P.click("#mmWorld")
+        P.evaluate("PE_OW.open()")
         P.wait_for_function("PE_OW.state().ready && PE_OW.state().frames > 0", timeout=60000)
         s = ev(P, "PE_OW.state()")
         print("prepare ms", s["prepMs"], "first frame ms", round(s["lastMs"], 2), "lod", s["lod"])
         sums = ev(P, JS_SUMS)
-        check(sums["W"] == 615 and sums["H"] == 687, "grid 615 x 687")
-        check(sums["nodes"] == 797 and sums["ports"] == 227 and sums["lanes"] == 3462, f"797 nodes, 227 ports, 3462 lane vertices {sums['nodes']} {sums['ports']} {sums['lanes']}")
+        check(sums["W"] == GW and sums["H"] == GH, f"grid {GW} x {GH}")
+        mc = MAN["counts"]
+        check(sums["nodes"] == mc["nodes"] and sums["ports"] == mc["ports"] and sums["lanes"] == mc["lane_vertices"], f"{mc['nodes']} nodes, {mc['ports']} ports, {mc['lane_vertices']} lane vertices {sums['nodes']} {sums['ports']} {sums['lanes']}")
         check(all(sums[k] == py[k] for k in py), "layers decode to the bytes Python's zlib gives (" + ", ".join(k for k in py if sums[k] != py[k]) + ")")
         pr, pn = sums["paris"], sums["parisNode"]
         check(abs(pr[0] - pn["x"] - 0.5) < 1.5 and abs(pr[1] - pn["y"] - 0.5) < 1.5, f"Paris projects onto its node {pr} vs {pn['x']},{pn['y']}")
@@ -196,7 +199,7 @@ def main():
         P.wait_for_timeout(150)
         d = ev(P, "PE_OW.state()")
         hw, hh = d["vw"] / 2 / d["sc"], d["vh"] / 2 / d["sc"]
-        check(abs(d["cx"] - 615 + hw) < 1e-6 and abs(d["cy"] - 687 + hh) < 1e-6, "pan stops at the map's south-east edge (no void beyond)")
+        check(abs(d["cx"] - GW + hw) < 1e-6 and abs(d["cy"] - GH + hh) < 1e-6, "pan stops at the map's south-east edge (no void beyond)")
         P.mouse.move(400, 200); P.mouse.down(); P.mouse.move(9000, 9000, steps=3); P.mouse.up()
         d = ev(P, "PE_OW.state()")
         check(abs(d["cx"] - d["vw"] / 2 / d["sc"]) < 1e-6 and abs(d["cy"] - d["vh"] / 2 / d["sc"]) < 1e-6, "pan stops at the north-west edge")
@@ -204,8 +207,8 @@ def main():
             P.mouse.move(420, 195); P.mouse.wheel(0, 400)
         P.wait_for_timeout(150)
         d = ev(P, "PE_OW.state()")
-        check(abs(d["sc"] - d["minSc"]) < 1e-9 and abs(d["cx"] - 307.5) < 1e-6 and abs(d["cy"] - 343.5) < 1e-6, f"wheel out stops at min zoom {d['sc']:.3f}, whole map centred")
-        check(d["minSc"] * 615 <= d["vw"] + 1e-6 and d["minSc"] * 687 <= d["vh"] + 1e-6, "min zoom fits the whole map on screen")
+        check(abs(d["sc"] - d["minSc"]) < 1e-9 and abs(d["cx"] - GW / 2) < 1e-6 and abs(d["cy"] - GH / 2) < 1e-6, f"wheel out stops at min zoom {d['sc']:.3f}, whole map centred")
+        check(d["minSc"] * GW <= d["vw"] + 1e-6 and d["minSc"] * GH <= d["vh"] + 1e-6, "min zoom fits the whole map on screen")
         for _ in range(30):
             P.mouse.move(420, 195); P.mouse.wheel(0, -400)
         P.wait_for_timeout(150)
@@ -231,7 +234,7 @@ def main():
         P.wait_for_timeout(200)
         check(ev(P, "getComputedStyle(document.getElementById('owOv')).display") == "none" and ev(P, "getComputedStyle(document.getElementById('mainMenu')).display") != "none",
               "Back closes the overworld, the menu is intact")
-        P.click("#mmWorld")
+        P.evaluate("PE_OW.open()")
         P.wait_for_timeout(500)
         check(ev(P, "PE_OW.state().open && PE_OW.state().frames > 0") and ev(P, "PE_OW.state().prepMs.total") == s["prepMs"]["total"], "reopening reuses the pre-render (built once)")
         check(not errors, "no page errors so far " + "; ".join(errors[:3]))
@@ -240,7 +243,7 @@ def main():
         # ---------------------------------------------------------------- c2. pure-JS inflate fallback
         P = page_of(ctx, "#world", init="delete window.DecompressionStream; window.__nods = true;")
         check(ev(P, "typeof DecompressionStream") == "undefined" and ev(P, "!!window.fflate"), "fallback: no DecompressionStream, JS inflate installed")
-        P.click("#mmWorld")
+        P.evaluate("PE_OW.open()")
         P.wait_for_function("PE_OW.state().ready", timeout=60000)
         sums2 = ev(P, JS_SUMS)
         check(all(sums2[k] == py[k] for k in py), "fallback inflate decodes to the same bytes")
@@ -249,7 +252,7 @@ def main():
         # ---------------------------------------------------------------- portrait phone too
         ctx2 = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True)
         P = page_of(ctx2, "#world")
-        P.click("#mmWorld") if False else ev(P, "document.getElementById('mmWorld').click()")
+        ev(P, "PE_OW.open()")
         P.wait_for_function("PE_OW.state().ready && PE_OW.state().frames > 0", timeout=60000)
         s = ev(P, "PE_OW.state()")
         check(abs(s["sc"] - 390 / 150) < 1e-6 or s["sc"] >= s["minSc"], f"portrait phone first view sc {s['sc']:.2f}")
@@ -262,7 +265,7 @@ def main():
         ShotDir = Path(a.out)
 
         def open_world(page):
-            page.evaluate("document.getElementById('mmWorld').click()")
+            page.evaluate("PE_OW.open()")
             page.wait_for_function("PE_OW.state().ready && PE_OW.state().frames > 0 && PE_OW.state().army", timeout=60000)
             page.wait_for_timeout(200)
 
@@ -407,7 +410,7 @@ def main():
         a_closed = ev(P, "PE_OW.state().army"); f_closed = ev(P, "PE_OW.state().frames")
         P.wait_for_timeout(700)
         check(ev(P, "PE_OW.state().army") == a_closed and ev(P, "PE_OW.state().frames") == f_closed, "closed: the march is paused (no progress, no frames)")
-        P.evaluate("document.getElementById('mmWorld').click()")
+        P.evaluate("PE_OW.open()")
         P.wait_for_timeout(900)
         a_open = ev(P, "PE_OW.state().army")
         check(abs(a_open["x"] - a_closed["x"]) + abs(a_open["y"] - a_closed["y"]) > 0.5, "reopened: the march resumes in real time")

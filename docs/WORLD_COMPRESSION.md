@@ -200,6 +200,8 @@ Built directly on `docs/SHIPS.md` (`Nef`, `Galley`, `Cog`, `Caravel`, `Carrack`;
 
 ### 2.7 The East Frontier (No Black Borders)
 
+> **Status (2026-11-20): implemented as bake revision 2** (756 x 687, no void, impassable east frontier; see `docs/OPEN_WORLD_DATA.md`). The grid edge is a vertical line in projected km (lon ~22 E in the south to ~33 E in the north-east), so the Black Sea and Crimea are not in range.
+
 **Problem in the current bake (`art/source/world_out/`):**
 The Copernicus DEM rectangle stops at **`lon = 16°E`**, creating `67,422` `VOID` cells (`terrain === 255`) that slice diagonally right through Poland (Szczecin), Czechia (Prague), Austria (Graz), Slovenia (Ljubljana), Croatia (Šibenik), and Calabria. Walking east from Cologne or Prague hits a hard geometric void wall inside Central Europe.
 

@@ -21,12 +21,26 @@ from shapely.geometry import LineString, shape as shp_shape
 
 SEED = 1415  # Agincourt
 FORMAT_VERSION = 1
+BAKE_REVISION = 2  # 1: Western Europe 615x687; 2: extended east to 756x687, no void, east frontier
 
 # ----------------------------------------------------------------------------- projection
 R_EARTH = 6371.0088  # km, spherical
 LCC = dict(lat0=48.0, lon0=3.0, lat1=42.0, lat2=56.0)
-# data rectangle we have DEM coverage for; cells outside it are VOID
-LON_MIN, LON_MAX, LAT_MIN, LAT_MAX = -11.0, 16.0, 36.0, 60.0
+# Playable window for settlements (lon/lat). The east edge is the grid itself (see GRID below).
+LON_MIN, LON_MAX, LAT_MIN, LAT_MAX = -11.0, 40.0, 36.0, 60.0
+# Everything inside this lon/lat box is read from Natural Earth / the DEM; it contains the whole grid rectangle,
+# so no cell is ever void (the old bake cut the data at lon 16 E and left a diagonal void wedge).
+DATA_BOX = (-25.0, 30.0, 40.0, 66.0)  # lon min, lat min, lon max, lat max
+# Fixed grid rectangle (Lambert km). The north-west corner is unchanged since the first bake, so every earlier cell
+# coordinate stays valid; the grid only grew to the east (615 -> 756 columns, lon ~25-33 E at the edge).
+GRID = dict(x0=-1276.0, ytop=1408.0, W=756, H=687)
+OLD_W = 615  # width of the first bake (the random fields below keep their old draws for x < OLD_W)
+# East frontier: land fades into impassable wilderness over this many cells; the other edges get a thin rim.
+FRONTIER_EAST = 36
+FRONTIER_RIM = 10
+FRONTIER_WALL_E = 10      # fully blocked band at the east edge (cells)
+FRONTIER_WALL_RIM = 3     # fully blocked band at the north/south/west edges
+NODE_MARGIN = 36          # no settlements closer than this to the east edge
 
 
 class Lcc:
@@ -94,11 +108,22 @@ REGIONS = [
     (17, "Italian States", "ITA", "#4a8f8f"),
     (18, "Other Lands", "OTH", "#8a8a7a"),
     (19, "Savoy", "SAV", "#b0443f"),
+    (20, "Bohemia", "BOH", "#8e5aa8"),
+    (21, "Poland", "POL", "#c8323c"),
+    (22, "Hungary", "HUN", "#3f8a4f"),
+    (23, "Teutonic Order and Livonia", "TEU", "#5b5b5b"),
+    (24, "Lithuania and the Eastern Lands", "LIT", "#6d8f3a"),
+    (25, "Balkans", "BAL", "#b9772e"),
+    (26, "Scandinavia", "SCA", "#3a78b5"),
 ]
 ADM0_KING = {
-    "GBR": 1, "IRL": 4, "FRA": 5, "ESP": 12, "PRT": 15, "DEU": 16, "AUT": 16, "CHE": 16, "CZE": 16, "LIE": 16,
+    "GBR": 1, "IRL": 4, "FRA": 5, "ESP": 12, "PRT": 15, "DEU": 16, "AUT": 16, "CHE": 16, "LIE": 16,
     "ITA": 17, "SMR": 17, "VAT": 17, "MLT": 17, "BEL": 10, "NLD": 10, "LUX": 10, "AND": 13, "MCO": 11,
     "JEY": 6, "GGY": 6, "IMN": 1, "GIB": 12, "SGS": 0,
+    # east extension (stylized c. 1415, from modern borders)
+    "CZE": 20, "POL": 21, "HUN": 22, "SVK": 22, "HRV": 22, "EST": 23, "LVA": 23, "LTU": 24, "BLR": 24, "UKR": 24,
+    "RUS": 24, "MDA": 24, "SRB": 25, "BIH": 25, "MNE": 25, "ALB": 25, "MKD": 25, "BGR": 25, "GRC": 25, "ROU": 25,
+    "KOS": 25, "SVN": 16, "DNK": 26, "SWE": 26, "NOR": 26, "FIN": 26,
 }
 FR_NORMANDY = {"Normandie"}
 FR_BRITTANY_DEPT = {"Loire-Atlantique"}
@@ -166,7 +191,9 @@ PREFIX_BY_KING = {1: "en", 2: "wl", 3: "sc", 4: "ni"}
 PREFIX_A3 = {"FRA": "fr", "ESP": "es", "PRT": "pt", "DEU": "de", "ITA": "it", "IRL": "ie", "BEL": "be", "NLD": "nl",
              "LUX": "lu", "CHE": "ch", "AUT": "at", "CZE": "cz", "DNK": "dk", "POL": "pl", "AND": "ad", "MCO": "mc",
              "GBR": "en", "JEY": "je", "GGY": "gg", "IMN": "im", "DZA": "dz", "TUN": "tn", "MAR": "ma", "SVN": "si",
-             "SVK": "sk", "HUN": "hu", "HRV": "hr", "LIE": "li", "SWE": "se", "NOR": "no", "SGP": "xx"}
+             "SVK": "sk", "HUN": "hu", "HRV": "hr", "LIE": "li", "SWE": "se", "NOR": "no", "SGP": "xx",
+             "BLR": "by", "LTU": "lt", "LVA": "lv", "EST": "ee", "UKR": "ua", "ROU": "ro", "SRB": "rs", "BIH": "ba",
+             "MNE": "me", "ALB": "al", "MKD": "mk", "BGR": "bg", "GRC": "gr", "MDA": "md", "RUS": "ru", "FIN": "fi"}
 
 # ----------------------------------------------------------------------------- hand-authored data
 # Mountain passes kept open through the SNOW class. Each is a polyline of (lat, lon) from one valley to the other.
@@ -238,6 +265,31 @@ CURATED = [
 ]
 CURATED = [c for c in CURATED if c[3] != 9]  # drop placeholder
 
+# East extension (lon >= 16 E, plus a few eastern places the first bake lacked): medieval towns and sites of Poland,
+# Bohemia, Hungary, the Adriatic, the Baltic and Sweden. (name, lat, lon, tier, id prefix). Names are English forms.
+EAST_CURATED = [
+    ("Warsaw", 52.2297, 21.0122, 1, "pl"), ("Krakow", 50.0647, 19.9450, 2, "pl"), ("Gdansk", 54.3520, 18.6466, 3, "pl"),
+    ("Poznan", 52.4064, 16.9252, 3, "pl"), ("Wroclaw", 51.1079, 17.0385, 3, "pl"), ("Torun", 53.0138, 18.5984, 4, "pl"),
+    ("Gniezno", 52.5348, 17.5826, 4, "pl"), ("Lublin", 51.2465, 22.5684, 3, "pl"), ("Malbork", 54.0356, 19.0283, 4, "pl"),
+    ("Grunwald", 53.4833, 20.1167, 4, "pl"), ("Plock", 52.5463, 19.7065, 4, "pl"), ("Sandomierz", 50.6826, 21.7489, 4, "pl"),
+    ("Elblag", 54.1522, 19.4088, 4, "pl"), ("Konigsberg", 54.7104, 20.4522, 3, "ru"), ("Lviv", 49.8397, 24.0297, 3, "ua"),
+    ("Kutna Hora", 49.9484, 15.2681, 4, "cz"), ("Brno", 49.1951, 16.6068, 3, "cz"), ("Olomouc", 49.5938, 17.2509, 4, "cz"),
+    ("Vienna", 48.2082, 16.3738, 2, "at"), ("Bratislava", 48.1486, 17.1077, 3, "sk"), ("Kosice", 48.7164, 21.2611, 4, "sk"),
+    ("Budapest", 47.4979, 19.0402, 2, "hu"), ("Esztergom", 47.7928, 18.7406, 4, "hu"), ("Szekesfehervar", 47.1860, 18.4221, 4, "hu"),
+    ("Pecs", 46.0727, 18.2323, 4, "hu"), ("Debrecen", 47.5316, 21.6273, 3, "hu"), ("Szeged", 46.2530, 20.1414, 4, "hu"),
+    ("Mohacs", 45.9930, 18.6828, 4, "hu"), ("Gyor", 47.6875, 17.6504, 4, "hu"),
+    ("Split", 43.5081, 16.4402, 4, "hr"), ("Dubrovnik", 42.6507, 18.0944, 4, "hr"), ("Kotor", 42.4247, 18.7712, 4, "me"),
+    ("Belgrade", 44.7866, 20.4489, 2, "rs"), ("Novi Sad", 45.2671, 19.8335, 4, "rs"), ("Sarajevo", 43.8563, 18.4131, 4, "ba"),
+    ("Durres", 41.3231, 19.4414, 4, "al"), ("Shkoder", 42.0683, 19.5126, 4, "al"),
+    ("Bari", 41.1171, 16.8719, 3, "it"), ("Brindisi", 40.6327, 17.9418, 4, "it"), ("Taranto", 40.4644, 17.2470, 4, "it"),
+    ("Lecce", 40.3515, 18.1750, 4, "it"), ("Otranto", 40.1476, 18.4903, 4, "it"),
+    ("Riga", 56.9496, 24.1052, 3, "lv"),
+    ("Vilnius", 54.6872, 25.2797, 3, "lt"), ("Kaunas", 54.8985, 23.9036, 4, "lt"), ("Klaipeda", 55.7033, 21.1443, 4, "lt"),
+    ("Trakai", 54.6378, 24.9343, 4, "lt"),
+    ("Stockholm", 59.3293, 18.0686, 2, "se"), ("Visby", 57.6348, 18.2948, 4, "se"), ("Kalmar", 56.6634, 16.3568, 4, "se"),
+    ("Uppsala", 59.8586, 17.6389, 3, "se"),
+]
+
 # Named forests / open plains used to bias the forest-prone class: (lat, lon, radius km, bias)
 FOREST_BIAS = [
     (49.9, 5.3, 60, 1.6), (48.1, 8.2, 50, 1.6), (44.2, -1.0, 70, 1.4), (53.2, -1.1, 25, 1.4),
@@ -265,7 +317,7 @@ SPACING_BIG_KM = 12.0   # for cities >= 1M
 PORT_HINT = {"London", "Southampton", "Portsmouth", "Plymouth", "Hull", "Bristol", "Rouen", "Bordeaux", "Lisbon",
              "Nantes", "Boulogne-sur-Mer", "Dieppe", "Harfleur", "Caen", "Ipswich", "Newcastle upon Tyne", "Santander",
              "Sevilla", "Seville", "Gloucester", "Chester", "Lancaster", "Berwick", "Aberdeen", "Glasgow", "Norwich",
-             "Cardiff", "Antwerpen", "Rotterdam", "Hamburg", "Bremen", "Bruges", "Ghent", "Lubeck"}
+             "Cardiff", "Stockholm", "Konigsberg", "Antwerpen", "Rotterdam", "Hamburg", "Bremen", "Bruges", "Ghent", "Lubeck"}
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -291,7 +343,7 @@ def read_shp(src, layer):
 
 
 def bbox_hits(b, pad=0.5):
-    return b[2] > LON_MIN - pad and b[0] < LON_MAX + pad and b[3] > LAT_MIN - pad and b[1] < LAT_MAX + pad
+    return b[2] > DATA_BOX[0] - pad and b[0] < DATA_BOX[2] + pad and b[3] > DATA_BOX[1] - pad and b[1] < DATA_BOX[3] + pad
 
 
 def project_geom(g, proj):
@@ -299,35 +351,28 @@ def project_geom(g, proj):
 
 
 def clip_project(geom, proj, seg=0.05, pad=1.0):
-    g = shapely.clip_by_rect(geom, LON_MIN - pad, LAT_MIN - pad, LON_MAX + pad, LAT_MAX + pad)
+    g = shapely.clip_by_rect(geom, DATA_BOX[0] - pad, DATA_BOX[1] - pad, DATA_BOX[2] + pad, DATA_BOX[3] + pad)
     if g.is_empty:
         return None
     g = shapely.segmentize(g, seg)
-    return project_geom(g, proj)
+    g = project_geom(g, proj)
+    # keep only what touches the grid (plus a margin): the lon/lat clip box is larger than the grid rectangle
+    x1, ymin = GRID["x0"] + GRID["W"] * 4.0, GRID["ytop"] - GRID["H"] * 4.0
+    g = shapely.clip_by_rect(g, GRID["x0"] - 8, ymin - 8, x1 + 8, GRID["ytop"] + 8)
+    return None if g.is_empty else g
 
 
 class Grid:
     def __init__(self, proj, cs):
         self.proj, self.cs = proj, cs
-        ex, ey = [], []
-        t = np.linspace(0, 1, 2001)
-        for lo, la in ((LON_MIN + (LON_MAX - LON_MIN) * t, np.full_like(t, LAT_MIN)),
-                       (LON_MIN + (LON_MAX - LON_MIN) * t, np.full_like(t, LAT_MAX)),
-                       (np.full_like(t, LON_MIN), LAT_MIN + (LAT_MAX - LAT_MIN) * t),
-                       (np.full_like(t, LON_MAX), LAT_MIN + (LAT_MAX - LAT_MIN) * t)):
-            x, y = proj.fwd(lo, la); ex.append(x); ey.append(y)
-        ex, ey = np.concatenate(ex), np.concatenate(ey)
-        self.x0 = math.floor(ex.min() / cs) * cs
-        self.ytop = math.ceil(ey.max() / cs) * cs
-        self.W = int(math.ceil((ex.max() - self.x0) / cs))
-        self.H = int(math.ceil((self.ytop - ey.min()) / cs))
+        self.x0, self.ytop = GRID["x0"], GRID["ytop"]
+        self.W, self.H = GRID["W"], GRID["H"]
         ii, jj = np.meshgrid(np.arange(self.W), np.arange(self.H))
         self.cx = self.x0 + (ii + 0.5) * cs
         self.cy = self.ytop - (jj + 0.5) * cs
         self.lon, self.lat = proj.inv(self.cx, self.cy)
-        self.outrect = ~((self.lon >= LON_MIN) & (self.lon <= LON_MAX) & (self.lat >= LAT_MIN) & (self.lat <= LAT_MAX))
-        # NE polygons are clipped to the rectangle padded by 1 degree: beyond that nothing is known (void)
-        self.void = ~((self.lon >= LON_MIN - 1) & (self.lon <= LON_MAX + 1) & (self.lat >= LAT_MIN - 1) & (self.lat <= LAT_MAX + 1))
+        self.void = np.zeros((self.H, self.W), bool)   # kept for the pipeline; the grid is a clean rectangle of real data
+        self.outrect = np.zeros((self.H, self.W), bool)
 
     def cell_of(self, lon, lat):
         x, y = self.proj.fwd(lon, lat)
@@ -360,6 +405,9 @@ def dem_stats(src, grid):
     ssum = np.zeros(H * W); cnt = np.zeros(H * W)
     smax = np.full(H * W, -1e9, dtype=np.float32); smin = np.full(H * W, 1e9, dtype=np.float32)
     files = sorted(glob.glob(os.path.join(src, "dem", "Copernicus_DSM_COG_30_*_DEM.tif")))
+    # east/north/south extension tiles live in their own directory (same product, fetched later); same tile name never twice
+    seen = {os.path.basename(f) for f in files}
+    files += [f for f in sorted(glob.glob(os.path.join(src, "dem_east", "Copernicus_DSM_COG_30_*_DEM.tif"))) if os.path.basename(f) not in seen]
     have = set()
     for f in files:
         have.add(tile_ll(f))
@@ -630,8 +678,8 @@ def build_all(src, cs):
     # every absent 1-degree tile must contain (almost) no land
     absent_land = 0
     latf = np.floor(grid.lat).astype(int); lonf = np.floor(grid.lon).astype(int)
-    for la in range(int(LAT_MIN), int(LAT_MAX)):
-        for lo in range(int(LON_MIN), int(LON_MAX)):
+    for la in range(int(math.floor(grid.lat.min())), int(math.ceil(grid.lat.max()))):
+        for lo in range(int(math.floor(grid.lon.min())), int(math.ceil(grid.lon.max()))):
             if (la, lo) not in tiles:
                 absent_land += int((is_land & (latf == la) & (lonf == lo)).sum())
     log("land cells in absent DEM tiles:", absent_land)
@@ -675,8 +723,12 @@ def build_all(src, cs):
     t[carved & (t == SNOW)] = MOUNTAIN
     log("pass cells", int(carved.sum()))
 
+    # --- frontier: the east edge (and a thin rim on the other edges) fades into impassable wilderness
+    blocked = frontier(t, is_land, W, H)
+    log("frontier blocked land cells", int(blocked.sum()))
+
     # --- navigation: walkable / sailable (large water bodies only)
-    walk = is_land & (t != SNOW)
+    walk = is_land & (t != SNOW) & ~blocked
     sail0 = is_sea
     lab, nlab = ndi.label(sail0)  # 4-connected: ships cannot squeeze through diagonal corners
     sizes = np.bincount(lab.ravel())
@@ -801,6 +853,35 @@ def build_all(src, cs):
                 emax=emax, have_tiles=len(tiles), forest=int((t == FOREST).sum()))
 
 
+def frontier(t, is_land, W, H):
+    """Edit terrain classes in place and return the mask of impassable land cells.
+
+    East: over FRONTIER_EAST cells the land turns into primeval forest / ridges, with impassable thickets and
+    bogs growing denser until the last FRONTIER_WALL_E columns are fully blocked. N / S / W: a thin rim
+    (FRONTIER_RIM cells fading, FRONTIER_WALL_RIM fully blocked) so no walkable terrain is cut by the map edge.
+    Blocked cells keep a natural class (forest, hills become mountains, mountains stay) with the walk bit cleared.
+    """
+    rng = np.random.default_rng(SEED + 7)
+    xs = np.arange(W)[None, :]; ys = np.arange(H)[:, None]
+    de = (W - 1 - xs) + 0 * ys
+    drim = np.minimum(np.minimum(ys, H - 1 - ys), xs)
+    w = np.maximum(np.clip(1.0 - de / FRONTIER_EAST, 0, 1), np.clip(1.0 - drim / FRONTIER_RIM, 0, 1))
+    n1 = ndi.gaussian_filter(rng.standard_normal((H, W)), 3.0); n1 /= n1.std()
+    n2 = ndi.gaussian_filter(rng.standard_normal((H, W)), 1.6); n2 /= n2.std()
+    blocked = ((w + 0.40 * n1 > 0.60) | (de < FRONTIER_WALL_E) | (drim < FRONTIER_WALL_RIM)) & is_land
+    wild = is_land & (t == PLAINS) & (w > 0.0) & (w + 0.25 * n2 > 0.30)
+    t[wild] = FOREST
+    t[blocked & (t == PLAINS)] = FOREST
+    t[blocked & (t == HILLS)] = MOUNTAIN
+    return blocked
+
+
+def in_play(x_km, y_km, grid):
+    """True when a settlement may sit here: not in the east frontier margin and not in the rim of the other edges."""
+    cx, cy = (x_km - grid.x0) / grid.cs, (grid.ytop - y_km) / grid.cs
+    return FRONTIER_RIM <= cx < grid.W - NODE_MARGIN and FRONTIER_RIM <= cy < grid.H - FRONTIER_RIM
+
+
 def pick_settlements(src, grid, proj, t, nav, region, a1_map, a1_names, riv, sail, d_sail):
     H, W = grid.H, grid.W
     walk = (nav & NAV_WALK) > 0
@@ -811,7 +892,7 @@ def pick_settlements(src, grid, proj, t, nav, region, a1_map, a1_names, riv, sai
     for sr in read_shp(src, "populated_places").iterShapeRecords():
         r = sr.record.as_dict()
         lon, lat = r["LONGITUDE"], r["LATITUDE"]
-        if not (LON_MIN < lon < LON_MAX and LAT_MIN < lat < LAT_MAX):
+        if not (LON_MIN < lon < LON_MAX and LAT_MIN < lat < LAT_MAX) or not in_play(*(float(v) for v in proj.fwd(lon, lat)), grid):
             continue
         pop = int(r["POP_MAX"] or 0)
         if pop < 4000 and not r["ADM0CAP"]:
@@ -821,14 +902,18 @@ def pick_settlements(src, grid, proj, t, nav, region, a1_map, a1_names, riv, sai
     used_ne = set()
     # curated first (inherit NE population if a NE place lies within 12 km)
     ke = []
-    for (name, lat, lon, tier) in CURATED:
+    for cu in CURATED + EAST_CURATED:
+        name, lat, lon, tier = cu[:4]
         x, y = proj.fwd(lon, lat)
+        if not in_play(float(x), float(y), grid):
+            continue
         pop = 0
         for i, p in enumerate(ne):
             px, py = proj.fwd(p[3], p[2])
             if math.hypot(px - x, py - y) < 12 and i not in used_ne and (slug(p[1]) == slug(name) or math.hypot(px - x, py - y) < 6):
                 pop = max(pop, p[4]); used_ne.add(i)
-        cand.append(dict(name=name, lat=lat, lon=lon, tier=tier, pop=pop, cur=1, a3=None, x=float(x), y=float(y)))
+        cand.append(dict(name=name, lat=lat, lon=lon, tier=tier, pop=pop, cur=1, a3=None, x=float(x), y=float(y),
+                         pre=cu[4] if len(cu) > 4 else None))
         ke.append((x, y))
     kept = list(cand)
     for i, p in enumerate(ne):
@@ -854,7 +939,10 @@ def pick_settlements(src, grid, proj, t, nav, region, a1_map, a1_names, riv, sai
                     gn.append((f[1], f[2], lat, lon, pop, f[8]))
         gn.sort(key=lambda p: (-p[4], p[1], p[3]))
         gx = proj.fwd(np.array([p[3] for p in gn]), np.array([p[2] for p in gn]))
+        gn_ok = [in_play(float(gx[0][i]), float(gx[1][i]), grid) for i in range(len(gn))]
         for i, p in enumerate(gn):
+            if not gn_ok[i]:
+                continue
             x, y = float(gx[0][i]), float(gx[1][i])
             gap = SPACING_BIG_KM if p[4] >= 1_000_000 else SPACING_KM
             if any(math.hypot(x - k["x"], y - k["y"]) < gap for k in kept):
@@ -903,7 +991,9 @@ def pick_settlements(src, grid, proj, t, nav, region, a1_map, a1_names, riv, sai
             pre = PREFIX_A3.get(n["a3"])
         if pre is None:
             pre = {5: "fr", 6: "fr", 7: "fr", 8: "fr", 9: "fr", 11: "fr", 19: "fr", 10: "be", 12: "es", 13: "es", 14: "es",
-                   15: "pt", 16: "de", 17: "it", 4: "ie", 18: "xx"}.get(kid, "xx")
+                   15: "pt", 16: "de", 17: "it", 4: "ie", 18: "xx", 20: "cz", 21: "pl", 22: "hu", 23: "ee", 24: "xx",
+                   25: "xx", 26: "se"}.get(kid, "xx")
+        pre = n.get("pre") or pre
         base = pre + "-" + slug(n.get("asc") or n["name"])
         i = base; c = 2
         while i in ids:
@@ -952,8 +1042,15 @@ def make_ports_and_lanes(nodes, grid, sail, riv, d_sail):
 
 def forest_score(t, grid, riv, nav, nodes, emean, dist_land, rng):
     H, W = t.shape
-    n1 = ndi.gaussian_filter(rng.standard_normal((H, W)), 2.5)
-    n2 = ndi.gaussian_filter(rng.standard_normal((H, W)), 7.0)
+    # white noise: the first OLD_W columns keep exactly the draws of the first bake (same seed, same order), the
+    # extension columns come after, so the forest pattern of the west is unchanged apart from the filter reach.
+    wn = []
+    for _ in range(2):
+        a = rng.standard_normal((H, OLD_W)); wn.append(a)
+    for k in range(2):
+        wn[k] = np.concatenate([wn[k], rng.standard_normal((H, W - OLD_W))], axis=1)
+    n1 = ndi.gaussian_filter(wn[0], 2.5)
+    n2 = ndi.gaussian_filter(wn[1], 7.0)
     n1 /= n1.std(); n2 /= n2.std()
     s = 0.65 * n1 + 0.75 * n2
     lat = grid.lat
@@ -969,7 +1066,9 @@ def forest_score(t, grid, riv, nav, nodes, emean, dist_land, rng):
     for n in nodes:
         clear[max(0, n["y"] - 1):n["y"] + 2, max(0, n["x"] - 1):n["x"] + 2] = True
     elig = (t == PLAINS) & ~clear
-    thr = np.percentile(s[elig & (lat > 44)], 70)  # ~30% of northern lowlands wooded
+    # threshold from the original western rectangle only, so the extension does not shift the west's forest share
+    ref = elig & (lat > 44) & (grid.lon >= -11) & (grid.lon <= 16) & (lat <= 60) & (np.arange(W)[None, :] < OLD_W)
+    thr = np.percentile(s[ref], 70)  # ~30% of northern lowlands wooded
     t[elig & (s > thr)] = FOREST
 
 
@@ -1015,9 +1114,15 @@ def pack(world, out, cs, inline=True):
     meta["lanes"] = dict(file="lanes.z", raw=len(lb), sha1=hashlib.sha1(bytes(lb)).hexdigest(), vertices=len(verts), edges=len(edges))
     manifest = {
         "format": FORMAT_VERSION,
+        "revision": BAKE_REVISION,
         "name": "medieval-ages-overworld",
         "grid": dict(width=W, height=H, cell_km=cs, x0_km=round(grid.x0, 3), ytop_km=round(grid.ytop, 3),
-                     lon_range=[LON_MIN, LON_MAX], lat_range=[LAT_MIN, LAT_MAX]),
+                     lon_range=[LON_MIN, 25.0], lat_range=[LAT_MIN, LAT_MAX],
+                     note="lon/lat are the nominal playable window; the grid is a rectangle in projected km (east edge is lon ~22-33 E "
+                          "from south to north) and every cell holds real data (no void)"),
+        "frontier": dict(east_cells=FRONTIER_EAST, east_wall_cells=FRONTIER_WALL_E, rim_cells=FRONTIER_RIM,
+                         rim_wall_cells=FRONTIER_WALL_RIM, settlement_margin_cells=NODE_MARGIN,
+                         note="land in the frontier is wilderness; blocked cells have terrain forest or mountains and nav bit 1 clear"),
         "projection": dict(type="lambert_conformal_conic_spherical", R_km=R_EARTH, lat0=LCC["lat0"], lon0=LCC["lon0"],
                            lat1=LCC["lat1"], lat2=LCC["lat2"]),
         "layers": meta,

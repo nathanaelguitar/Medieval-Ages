@@ -10,7 +10,7 @@ geodata and how the client reads it. Nothing here touches `ios/WebGame/index.htm
 | Data | Licence | Used for |
 | --- | --- | --- |
 | Natural Earth 10m (land, lakes, rivers_lake_centerlines, rivers_europe supplement, admin_0, admin_1, populated_places) | Public domain | coast, lakes, rivers, kingdom buckets, settlements |
-| Copernicus DEM GLO-90 (1-degree COG tiles, lat 36..60, lon -11..16) | Free, attribution required | elevation, slope, relief, terrain classes |
+| Copernicus DEM GLO-90 (1-degree COG tiles: 483 for the first bake, lon -11..16, plus 303 east-extension tiles, see below) | Free, attribution required | elevation, slope, relief, terrain classes |
 | GeoNames cities5000 | CC BY 4.0, attribution required | small-town density (Natural Earth alone gives ~1 town per 10,000 km2) |
 
 Credits text for the app (also in `manifest.json` `attribution`):
@@ -18,6 +18,19 @@ Credits text for the app (also in `manifest.json` `attribution`):
 > Map data: Natural Earth (public domain). Contains modified Copernicus DEM GLO-90 data (c) DLR e.V. 2010-2014
 > and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA;
 > all rights reserved. Town positions and populations from GeoNames (geonames.org), CC BY 4.0.
+
+### East extension (bake revision 2, 2026-11-20)
+
+The bake was extended east from 615 to 756 columns and the void wedge removed. New inputs, nothing else changed:
+
+| Data | Source | Licence | Where |
+| --- | --- | --- | --- |
+| 303 more Copernicus DEM GLO-90 tiles (every 1-degree tile touching the new grid that exists: Poland, Baltics, Belarus, Ukraine, Carpathians, Balkans, Scandinavia, N Africa) | `https://copernicus-dem-90m.s3.amazonaws.com/<tile>/<tile>.tif` (public AWS Open Data copy of the ESA/Copernicus product; no account) | same as above (free, attribution required) | `art/source/world/dem_east/` (new directory, not committed, 1.1 GB; ocean tiles do not exist and return 404) |
+| Natural Earth 10m land, lakes, rivers, admin_0, populated_places | already in `art/source/world/ne/`, now read over the whole grid | public domain | |
+| GeoNames cities5000 | already in `art/source/world/geonames/` | CC BY 4.0 | |
+
+The tiles are only read as GeoTIFF rasters by rasterio; nothing downloaded is executed. The attribution text above already covers them.
+Tile rule: every 1-degree tile touching the grid rectangle that is not already in `dem/`.
 
 The kingdom/duchy regions are stylized for gameplay (derived from modern admin boundaries) and are
 not historically exact.
@@ -46,7 +59,8 @@ timestamps. Two runs give identical bytes (tested).
   (about one per 25-40 km radius) and the whole Dover strait (8 cells) reads at a glance. 4 km keeps
   Channel crossings and river valleys visible while the whole map stays under 0.4 MB compressed. An army marching
   25 km/day moves about 6 cells/day.
-* Grid: 615 x 687 cells (2460 x 2748 km). Cell `(i, j)`: `i` east, `j` south, row-major, `j = 0` is the northern row.
+* Grid: **756 x 687 cells** (3024 x 2748 km). Revision 2 added 141 columns on the east; the north-west corner (`x0`, `ytop`) is unchanged, so every cell
+  coordinate of the first bake (615 x 687) is still valid (`manifest.revision` = 2). Cell `(i, j)`: `i` east, `j` south, row-major, `j = 0` is the northern row.
   Cell centre in km: `x = x0 + (i + 0.5) * 4`, `y = ytop - (j + 0.5) * 4`, with `x0 = -1276`, `ytop = 1408`
   (also in `manifest.grid`).
 * Forward (lon, lat degrees to km), `phi/lambda` radians:
@@ -62,9 +76,12 @@ cell_x = (x - x0) / 4        cell_y = (ytop - y) / 4          (floor for the int
 
 * Inverse: `dy = rho0 - y; rho = hypot(x, dy); theta = atan2(x, dy); phi = 2 atan((R F / rho)^(1/n)) - pi/2; lambda = lambda0 + theta/n`.
   `world_decode.js` implements both (`project`, `unproject`); the test checks JS against Python.
-* The data rectangle is lon -11..16, lat 36..60 (Copernicus tile coverage). Land outside it has no elevation and is
-  class VOID (fog). Sea outside it is real sea (Natural Earth, padded 1 degree) so Gibraltar stays open; beyond
-  the padding is VOID. Consequence: the Adriatic is cut from the western seas (the Otranto strait is outside the rectangle).
+* **The grid is a clean rectangle of real data: there is no void (255) cell.** The first bake only had DEM tiles for lon -11..16 / lat 36..60, and the
+  grid's bounding box in projected km stuck out of that lon/lat rectangle, leaving a diagonal void wedge (67,422 cells through Poland, Bohemia, Austria,
+  the Adriatic, Calabria). Now DEM tiles cover the whole rectangle (lat ~34..64 on the north and south edges; the east edge is a vertical line in
+  projected km, lon 22 E at the Ionian Sea to 33 E in the north-east) and the Natural Earth polygons are clipped to a lon/lat box that contains the grid.
+  Class 255 stays in the class table for compatibility but is never emitted. Settlements are still only placed inside lat 36..60.
+  The Adriatic is now linked to the western seas through Otranto.
 
 ## Bundle files (`art/source/world_out/`)
 
@@ -77,7 +94,7 @@ cell_x = (x - x0) / 4        cell_y = (ytop - y) / 4          (floor for the int
 | `geo.json` | river polylines and lake polygons for drawing |
 | `world_inline.js` | optional: everything above as `window.MA_WORLD = {...}` (base64) so it loads from `file://` with no fetch |
 
-Size (bytes, without `world_inline.js`): about 386 KB; the inline script adds about 458 KB. The caps are 3 MB
+Size (bytes, without `world_inline.js`): about 575 KB (was 386 KB); the inline script adds about 681 KB (was 458 KB), 1,256 KB in all (was 843 KB). The caps are 3 MB
 for France+England and 8 MB for everything; the whole map fits both (checked by the tests).
 
 ### Decoding
@@ -141,11 +158,25 @@ Rivers do not block movement by themselves; crossing penalties are up to the cli
 | 7 | Brittany | | 17 | Italian States |
 | 8 | Aquitaine (Guyenne, Gascony, Poitou) | | 18 | Other Lands |
 | 9 | Burgundy (duchy, Franche-Comte) | | 19 | Savoy |
-| 10 | Burgundian Low Countries | | | |
+| 10 | Burgundian Low Countries | | 20 | Bohemia (Czechia) |
+| 21 | Poland | | 22 | Hungary (HUN SVK HRV) |
+| 23 | Teutonic Order and Livonia (EST LVA) | | 24 | Lithuania and the Eastern Lands (LTU BLR UKR RUS MDA) |
+| 25 | Balkans (SRB BIH MNE ALB MKD BGR GRC ROU) | | 26 | Scandinavia (DNK SWE NOR FIN) |
 
 Built from Natural Earth admin_0 and admin_1 (England/Wales/Scotland from `geonunit`, French departments and regions,
 Spanish autonomous communities); land cells no polygon covers take the nearest region. Roussillon is Aragon, Alsace and
 Lorraine are Imperial, Savoie and Piedmont are Savoy. Colours and short codes are in `manifest.regions`.
+
+### East frontier (no black edges)
+
+Land near the east edge fades into impassable wilderness (`frontier()` in `world_bake.py`, constants in `manifest.frontier`): over the last 36 columns a smooth
+noise field plus a ramp turns open ground into primeval forest and ridges, with impassable thickets and bogs (`nav & 1` cleared) growing denser
+toward the edge; the last 10 columns are fully blocked. Blocked cells keep a natural class (plains become forest, hills become mountains, mountains and
+snow stay) with the walk bit cleared, so **walk code must keep reading `nav & 1`, not the terrain class** (forest and mountains near the edge can be
+impassable). Sea is untouched (ships-only water meets the edge in the Ionian/Aegean and Baltic, like the Atlantic edges). The other three edges get a thin
+land rim (10 cells fading, 3 fully blocked) so no walkable terrain is cut by the map edge (Norway/Sweden at the top, the Atlas at the bottom). No settlement
+is placed in the east margin (36 cells) or the rim. The Carpathian arc and Dinaric/Balkan ranges are real DEM mountains; the Belarus lowlands and the Baltic
+hinterland dissolve into the forest wall.
 
 ### Mountain passes
 
@@ -194,4 +225,4 @@ waypoint per 8x8 block, port docks, and a few bridge vertices where a strait is 
   for England, France and a few others.
 * Natural Earth rivers are the large ones only (328 lines, 7203 major-river cells); small streams are absent.
 * Coast and shallows are one 4 km ring: there is no bathymetry.
-* The Adriatic is not linked to the western lanes (outside the data rectangle). Ports there are in a separate lane component.
+* The top edge cuts Estonia and the Gulf of Finland (grid top is lat ~58 at 25 E: the north-west corner was kept so old cell coordinates stay valid).
