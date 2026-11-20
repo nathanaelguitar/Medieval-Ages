@@ -411,7 +411,7 @@
     if (!el.prompt) return;
     var n = S.open && S.ready ? nearestSettlement() : null;
     S.promptId = n ? n.id : null;
-    el.prompt.style.display = n ? '' : 'none'; if (n) el.prompt.textContent = T('Enter {0}', n.n);
+    el.prompt.style.display = n && el.card.hidden ? '' : 'none'; if (n) el.prompt.textContent = T('Enter {0}', n.n);
     if (S.sel) { var sn = S.ids[S.sel], ok = !!(sn && n && n.id === sn.id); el.enter.style.display = ok ? '' : 'none'; }
   }
   function profileOf(n) {                 // what the ground round the settlement is like (9 x 9 cells), for the village's terrain
@@ -654,15 +654,15 @@
   /* ---- info card ---- */
   function showCard(n) {
     S.sel = n ? n.id : null;
-    if (!n) { el.card.hidden = true; dirty(); return; }
+    if (!n) { el.card.hidden = true; syncEnter(); dirty(); return; }
     var regs = S.w.manifest.regions, rn = '';
     for (var i = 0; i < regs.length; i++) if (regs[i].id === n.k) rn = regs[i].name;
     var prov = n.t > 1 && S.w.admin1 && S.w.admin1[n.a] && S.w.admin1[n.a] !== n.n ? S.w.admin1[n.a] : '';   // great cities show the region only (no borough names)
     el.cName.textContent = n.n;
     el.cSub.textContent = T(RANK[n.t] || 'Town') + (rn ? ' · ' + rn : '') + (prov ? ' · ' + prov : '');
     el.cPort.textContent = n.port ? T(n.port === 2 ? 'River port: ships can dock here.' : 'Seaport: ships can dock here.') : '';
-    el.cPort.style.display = n.port ? '' : 'none'; syncEnter();
-    el.card.hidden = false; dirty();
+    el.cPort.style.display = n.port ? '' : 'none';
+    el.card.hidden = false; syncEnter(); dirty();
   }
   function hit(px, py) {
     var best = null, bd = 26 * 26;

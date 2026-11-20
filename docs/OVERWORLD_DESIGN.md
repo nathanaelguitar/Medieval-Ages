@@ -110,3 +110,11 @@
 - Rules: encounters are placed deterministically from the world seed (same road, same finds), visible on approach, optional where possible, never
   a fail state (a lost skirmish costs some troops or gold, never the game: see the defeat rule), and never required to progress.
 - Tuning lives in the same table as gold density (encounter chance per cell walked, scaled by distance from home, bandit strength tiers).
+
+## Walk view is complete on its own (owner, 2026-11-20)
+- The open world must be fully playable without ever opening the map: World opens into the zoomed-in follow-army walk view, a small "Whole map" / "Follow army" button flips views (default follow), and a non-blocking "Enter <name>" prompt appears when the army is within a few cells of a discovered settlement (tap to enter, ignore to keep walking). Back from a village returns to the walk view at the same spot. The map style (Go, Send army) stays as the alternative.
+- Entering a settlement (slice 3): village.js opens a 56x56 village on the skirmish engine, seeded by the settlement id and the terrain round its cell; saved per settlement in SaveV1 slot `pe_save_v1:s<id>`; a quiet neighbour only where a rival realm holds the place; no attacks in the grace period (TUNE.graceMin).
+- Refinement (owner, 2026-11-20): bandits are on DEFENSIVE stance. They do not chase or ambush; they guard their spot, so picking a fight with them is
+  the player's choice. They may sit on the road, so sometimes a fight is the only way through (a way around may exist: more reason for the walk
+  view to show them early). You can always disengage and walk away. If you lose your army you walk back to base and raise a new one (troops are
+  expensive, so it hurts, but it is never a game over: see the defeat and stranded rules).

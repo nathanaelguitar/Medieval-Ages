@@ -214,7 +214,7 @@
   function css() {
     if (doc.getElementById('vlCss')) return;
     var st = doc.createElement('style'); st.id = 'vlCss';
-    st.textContent = '#vlBack{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:35;display:none;font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.86);border:1px solid #c9a253;border-radius:10px;padding:8px 13px;cursor:pointer;touch-action:manipulation}#vlBack.on{display:block}';
+    st.textContent = '#vlBack{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(54px + env(safe-area-inset-top));z-index:35;display:none;font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.86);border:1px solid #c9a253;border-radius:10px;padding:8px 13px;cursor:pointer;touch-action:manipulation}#vlBack.on{display:block}';
     doc.head.appendChild(st);
   }
   function backBtn() {

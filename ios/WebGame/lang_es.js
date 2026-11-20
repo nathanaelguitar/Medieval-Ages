@@ -3,6 +3,7 @@
    Keys "btn::X" are the short label under a command-bar icon (trx). Audit: tests/i18n/es_audit.cjs. */
 window.ES=Object.assign(window.ES||{},{
 "World":"Mundo",
+"Enter":"Entrar","Enter {0}":"Entrar en {0}","Back to world":"Volver al mundo","The army must be at the settlement.":"El ejército debe estar en la población.","Could not enter {0}.":"No se pudo entrar en {0}.",
 "Survey the lands of Western Europe, from Scotland to Castile.":"Recorre las tierras de Europa occidental, de Escocia a Castilla.",
 "Loading the map...":"Cargando el mapa...",
 "The map could not be loaded.":"No se pudo cargar el mapa.",
