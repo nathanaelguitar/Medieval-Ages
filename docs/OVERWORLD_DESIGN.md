@@ -68,3 +68,12 @@
   no villager who could found one (a villager alive plus enough wood for the cheapest production building, about 50 wood), you are
   stranded and treated as defeated: nothing you can do would get you back. Same card, same "Want to try a different civ?" offer.
   Soldiers alone do not save you. A villager with the wood does. (Skirmish and campaign keep their current end rules.)
+
+## Town Centers: unlimited from the Castle Age (owner, 2026-11-19)
+- Before the Castle Age you have your one starting Town Center. From the Castle Age you can build as many Town Centers as you like (normal cost,
+  built by villagers anywhere on land you can reach), so expanding to a new site, mine or settlement is always possible.
+- Each Town Center is a production building, trains villagers, raises the pop cap, shoots, and shelters units, so losing the original one is
+  no longer the end (skirmish end rule: defeat when your LAST Town Center falls once multiple are allowed; see below).
+- Open world: a new Town Center is how you found/claim a village on ground that is free; it ties in with the stranded rule (50 wood + a villager).
+- Engine work (not done yet): add Town Center to the Castle Age build list for the player and the AI; change checkEnd() (index.html) to
+  "no Town Centers left" instead of "the first one"; AI to expand sparingly; keep the one-TC start; test the skirmish win/loss still triggers.

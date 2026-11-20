@@ -7,7 +7,16 @@
  * and a 3 px per cell level); a frame is one drawImage of the visible part plus the settlement dots and labels, and frames are
  * drawn only when the view changed. Drag to pan, pinch / wheel / buttons to zoom, tap a settlement for its card.
  *
+ * Slice 2 (docs/OVERWORLD_DESIGN.md): one ARMY marker (a banner in the civ colour, sprite pre-rendered once), two play styles on one world
+ * state. Walk (follow-army): drag to steer, or tap land and the army auto-walks (A* over the land nav layer, straightened); the camera
+ * follows. Map (whole map): pan / zoom freely; a discovered settlement's card has Go (the CAMERA jumps, the army stays) and Send army.
+ * A tap across water walks to the nearest port, sails the sea lanes to the port nearest the target, then walks on (no menu). Settlements
+ * start hidden and are discovered when the army comes within the sight radius; undiscovered ground is dimmed by one pre-rendered fog layer
+ * (1 px per cell, rebuilt only when the army crosses half a cell or a place is found, one drawImage per frame). State (army, discovered ids,
+ * civ) lives in localStorage 'pe_world_v1'. Marches run in real time only while the screen is open. All knobs are in TUNE below.
+ *
  *   window.PE_OW  open() close() isOpen() whenReady() state() setView(cx,cy,sc) screenOf(id) enabled()
+ *                 orderTo(cx,cy) sendArmy(id) goTo(id) setFollow(bool) advance(sec) reveal(ids|'all') tune
  */
 (function (root) {
   'use strict';
@@ -17,7 +26,22 @@
     try { return root.localStorage.getItem('pe_world') === '1'; } catch (_) {}
     return false;
   }
-  function T(s) { return typeof root.tr === 'function' ? root.tr(s) : s; }
+  function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
+
+  /* ---- tuning (peaceful start, docs/OVERWORLD_DESIGN.md): distances in map cells (1 cell = 4 km), times in seconds ---- */
+  var TUNE = {
+    sight: 14,            // the army discovers settlements this close (about 56 km)
+    startSight: 26,       // the home region is discovered this far around the start settlement
+    walkSpeed: 3,         // cells per second; the same in Walk and Map style (a march across the Channel coast takes about a minute)
+    sailMul: 2.2,         // ships cover the sea lanes this much faster than the army walks
+    followZoom: 120,      // follow view shows about this many cells across the screen
+    graceMin: 45,         // minutes with no attacks on the home region (read by the RTS / AI slice, not used by the map yet)
+    saveMs: 1500          // while marching, save the world state at most this often
+  };
+  var STATE_KEY = 'pe_world_v1';
+  /* quiet start settlement per civ (small towns, away from the contested coasts) and the banner colour of the civ */
+  var HOME = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos' };
+  var CIVCOL = { sco: '#2f6fd0', eng: '#c4372d', fra: '#2a54b8', spa: '#b8322a' };
 
   /* ---- zlib inflate fallback for WebViews without DecompressionStream (iOS 15 .. 16.3); world_decode.js picks up window.fflate ---- */
   function unzlibSync(src) {
@@ -100,7 +124,9 @@
   var MAXSC = 16;
 
   var S = { ready: false, loading: null, open: false, w: null, cv: null, ctx: null, vw: 0, vh: 0, dpr: 1, cx: 0, cy: 0, sc: 1, minSc: 0.5,
-            dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null };
+            dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null,
+            army: null, civ: 'sco', disc: {}, path: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
+            fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null };
   var el = {};
 
   function loadScript(src) {
@@ -183,11 +209,260 @@
       var cc = cellColours(S.w); await yieldTick();
       var l1 = await renderLod(S.w, cc, 1), l3 = await renderLod(S.w, cc, 3);
       S.lods = [l1, l3]; S.ids = {}; for (var i = 0; i < S.w.nodes.length; i++) S.ids[S.w.nodes[i].id] = S.w.nodes[i];
+      S.comp = landComponents(S.w);
       S.prepMs = { decode: tDec, total: Date.now() - t0 };
       S.ready = true;
     })();
     try { await S.loading; } catch (e) { S.err = String(e && e.message || e); S.loading = null; throw e; }
   }
+
+  /* ---- army world: land navigation, sea lanes, discovery, fog, persistence ---- */
+  var NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+  function walkable(i) { return (S.w.nav[i] & 1) !== 0; }
+  function walkAt(x, y) { return S.w.isWalk(Math.floor(x), Math.floor(y)); }
+  function landComponents(w) {        // connected land (same move rule as the path finder: diagonals never cut a blocked corner)
+    var W = w.W, H = w.H, n = W * H, comp = new Int32Array(n), q = new Int32Array(n), id = 0, i, h, t, k;
+    for (i = 0; i < n; i++) {
+      if (comp[i] || !(w.nav[i] & 1)) continue;
+      id++; comp[i] = id; h = 0; t = 0; q[t++] = i;
+      while (h < t) {
+        var c = q[h++], cx = c % W, cy = (c - cx) / W;
+        for (k = 0; k < 8; k++) {
+          var nx = cx + NB[k][0], ny = cy + NB[k][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          var j = ny * W + nx; if (comp[j] || !(w.nav[j] & 1)) continue;
+          if (NB[k][2] > 1 && (!(w.nav[cy * W + nx] & 1) || !(w.nav[ny * W + cx] & 1))) continue;
+          comp[j] = id; q[t++] = j;
+        }
+      }
+    }
+    return comp;
+  }
+  function clearLine(x0, y0, x1, y1) {
+    var d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 0.35));
+    for (var i = 1; i <= n; i++) if (!walkAt(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+    return true;
+  }
+  function astar(sx, sy, tx, ty) {    // cells (ints) -> [{x,y}] cell centres, or null
+    var w = S.w, W = w.W, n = W * w.H, g = new Float32Array(n).fill(1e9), par = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+    var hf = [], hi = [];
+    function push(f, i) { var k = hf.length; hf.push(f); hi.push(i); while (k > 0) { var p = (k - 1) >> 1; if (hf[p] <= f) break; hf[k] = hf[p]; hi[k] = hi[p]; k = p; } hf[k] = f; hi[k] = i; }
+    function pop() {
+      var top = hi[0], lf = hf.pop(), li = hi.pop(), m = hf.length;
+      if (m) { var k = 0; for (;;) { var c = 2 * k + 1; if (c >= m) break; if (c + 1 < m && hf[c + 1] < hf[c]) c++; if (hf[c] >= lf) break; hf[k] = hf[c]; hi[k] = hi[c]; k = c; } hf[k] = lf; hi[k] = li; }
+      return top;
+    }
+    function hh(x, y) { var dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + 0.4142 * Math.min(dx, dy); }
+    var s = sy * W + sx, t = ty * W + tx; g[s] = 0; push(hh(sx, sy), s);
+    while (hf.length) {
+      var c = pop(); if (done[c]) continue; done[c] = 1; if (c === t) break;
+      var cx = c % W, cy = (c - cx) / W;
+      for (var k = 0; k < 8; k++) {
+        var nx = cx + NB[k][0], ny = cy + NB[k][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= w.H) continue;
+        var j = ny * W + nx; if (done[j] || !walkable(j)) continue;
+        if (NB[k][2] > 1 && (!walkable(cy * W + nx) || !walkable(ny * W + cx))) continue;
+        var ng = g[c] + NB[k][2]; if (ng < g[j]) { g[j] = ng; par[j] = c; push(ng + hh(nx, ny), j); }
+      }
+    }
+    if (!done[t]) return null;
+    var out = []; for (var q = t; q !== -1; q = par[q]) out.push({ x: (q % W) + 0.5, y: Math.floor(q / W) + 0.5 });
+    return out.reverse();
+  }
+  function walkPath(fx, fy, tx, ty) { // exact start point, target cell -> straightened waypoints (start excluded), or null
+    var cells = astar(Math.floor(fx), Math.floor(fy), tx, ty); if (!cells) return null;
+    var pts = [{ x: fx, y: fy }].concat(cells.slice(1)); pts[pts.length - 1] = { x: tx + 0.5, y: ty + 0.5 };
+    var out = [], i = 0, last = pts.length - 1;
+    while (i < last) {
+      var j = i + 1; while (j < last && clearLine(pts[i].x, pts[i].y, pts[j + 1].x, pts[j + 1].y)) j++;
+      out.push({ x: pts[j].x, y: pts[j].y }); i = j;
+    }
+    return out;
+  }
+  function laneGraph() {
+    if (S.adj) return S.adj;
+    var L = S.w.lanes, adj = []; for (var i = 0; i < L.vx.length; i++) adj.push([]);
+    for (i = 0; i < L.ea.length; i++) {
+      var a = L.ea[i], b = L.eb[i], d = Math.hypot(L.vx[a] - L.vx[b], L.vy[a] - L.vy[b]); adj[a].push([b, d]); adj[b].push([a, d]);
+    }
+    return (S.adj = adj);
+  }
+  function dijkstra(src) {            // all sea-lane distances from one vertex (3.4k vertices: cheap)
+    var adj = laneGraph(), n = adj.length, dist = new Float64Array(n).fill(Infinity), par = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+    dist[src] = 0;
+    for (;;) {
+      var u = -1, bd = Infinity; for (var i = 0; i < n; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; u = i; }
+      if (u < 0) break; done[u] = 1;
+      for (var e = 0; e < adj[u].length; e++) { var v = adj[u][e][0], nd = bd + adj[u][e][1]; if (nd < dist[v]) { dist[v] = nd; par[v] = u; } }
+    }
+    return { dist: dist, par: par };
+  }
+  function portList() { if (!S.ports) S.ports = S.w.nodes.filter(function (n) { return n.port > 0 && n.dock >= 0; }); return S.ports; }
+  function seaRoute(fx, fy, tx, ty) { // walk to the port nearest the army, sail to the (reachable) port nearest the target, walk on
+    var w = S.w, W = w.W, ca = S.comp[Math.floor(fy) * W + Math.floor(fx)], ct = S.comp[ty * W + tx], ports = portList();
+    var A = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ca; }).sort(function (a, b) { return Math.hypot(a.x + .5 - fx, a.y + .5 - fy) - Math.hypot(b.x + .5 - fx, b.y + .5 - fy); }).slice(0, 8);
+    var B = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ct; }).sort(function (a, b) { return Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty); }).slice(0, 8);
+    for (var i = 0; i < A.length; i++) {
+      var dj = dijkstra(A[i].dock);
+      for (var j = 0; j < B.length; j++) {
+        if (!isFinite(dj.dist[B[j].dock])) continue;
+        var walk1 = walkPath(fx, fy, A[i].x, A[i].y), walk2 = walkPath(B[j].x + .5, B[j].y + .5, tx, ty); if (!walk1 || !walk2) continue;
+        var vs = [], v = B[j].dock; while (v !== -1) { vs.push(v); v = dj.par[v]; } vs.reverse();
+        var pts = walk1.slice(), L = w.lanes;
+        for (var q = 0; q < vs.length; q++) pts.push({ x: L.vx[vs[q]] + .5, y: L.vy[vs[q]] + .5, s: 1 });
+        pts.push({ x: B[j].x + .5, y: B[j].y + .5, s: 1 }); pts = pts.concat(walk2);
+        return { pts: pts, from: A[i], to: B[j] };
+      }
+    }
+    return null;
+  }
+
+  function startMotion() { S.last = 0; dirty(); }
+  function orderTo(cx, cy) {          // one-tap march; returns {ok, reason, route}
+    if (!S.army || !S.ready) return { ok: false, reason: 'notready' };
+    var w = S.w, W = w.W;
+    if (S.sailing) { toast(T('The army is at sea.')); return { ok: false, reason: 'sailing' }; }
+    if (!w.isWalk(cx, cy)) { toast(T('Armies march on land only.')); return { ok: false, reason: 'water' }; }
+    var a = S.army, ai = Math.floor(a.y) * W + Math.floor(a.x), ti = cy * W + cx, pts = null, route = 'walk';
+    if (S.comp[ai] === S.comp[ti]) pts = walkPath(a.x, a.y, cx, cy);
+    else {
+      var sr = seaRoute(a.x, a.y, cx, cy);
+      if (sr) { pts = sr.pts; route = 'sail'; toast(T('The army sails from {0} to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
+    }
+    if (!pts || !pts.length) { toast(T('No way across from here.')); return { ok: false, reason: 'noroute' }; }
+    S.path = { pts: pts, i: 0 }; S.steer = false; S.route = route; if (route === 'walk') S.routeInfo = null;
+    startMotion(); return { ok: true, route: route };
+  }
+  function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); return orderTo(n.x, n.y); }
+  function goTo(id) {                  // jump the CAMERA only; the army stays where it is
+    var n = S.ids[id]; if (!n || !S.disc[id]) return null;
+    S.follow = false; S.cx = n.x + 0.5; S.cy = n.y + 0.5; S.sc = Math.max(S.sc, 3); clampView(); syncFollowBtn(); showCard(null); dirty(); return state();
+  }
+  function setFollow(on) {
+    on = !!on; if (!S.w) { S.follow = on; return; }
+    if (on) { S.follow = true; S.sc = Math.max(S.minSc, Math.min(MAXSC, S.followSc || S.vw / TUNE.followZoom)); if (S.army) { S.cx = S.army.x; S.cy = S.army.y; } }
+    else { S.follow = false; S.sc = S.minSc; S.cx = S.w.W / 2; S.cy = S.w.H / 2; }
+    clampView(); syncFollowBtn(); dirty();
+  }
+
+  /* ---- discovery and fog ---- */
+  function toast(msg) {
+    if (!el.toast) return; el.toast.textContent = msg; el.toast.classList.add('on');
+    clearTimeout(S.toastT); S.toastT = setTimeout(function () { el.toast.classList.remove('on'); }, 2600);
+  }
+  function discoverNear(r, quiet) {
+    var a = S.army, nodes = S.w.nodes, found = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i]; if (S.disc[n.id]) continue;
+      if (Math.hypot(n.x + 0.5 - a.x, n.y + 0.5 - a.y) <= r) { S.disc[n.id] = 1; found.push(n); }
+    }
+    if (found.length && !quiet) {
+      var now = performance.now();
+      for (i = 0; i < found.length; i++) S.pulses.push({ x: found[i].x + 0.5, y: found[i].y + 0.5, t0: now });
+      toast(T('Discovered {0}', found[0].n) + (found.length > 1 ? ' +' + (found.length - 1) : ''));
+    }
+    if (found.length) { buildFogBase(); S.fogAt = null; if (!quiet) saveState(); }
+    return found.length;
+  }
+  function holeAt(c, x, y, r) {
+    var g = c.createRadialGradient(x, y, r * 0.55, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+  }
+  function buildFogBase() {            // dim layer (1 px per cell) with a light hole round every discovered settlement
+    var w = S.w; if (!S.fogBase) { S.fogBase = doc.createElement('canvas'); S.fogBase.width = w.W; S.fogBase.height = w.H; S.fog = doc.createElement('canvas'); S.fog.width = w.W; S.fog.height = w.H; }
+    var c = S.fogBase.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w.W, w.H);
+    c.fillStyle = 'rgba(8,12,8,.58)'; c.fillRect(0, 0, w.W, w.H); c.globalCompositeOperation = 'destination-out';
+    for (var id in S.disc) { var n = S.ids[id]; if (n) holeAt(c, n.x + 0.5, n.y + 0.5, TUNE.sight * 0.8); }
+  }
+  function buildFog() {                // base + the hole round the army; rebuilt only when the army moved half a cell
+    var a = S.army; if (!S.fogBase) buildFogBase();
+    if (S.fogAt && Math.hypot(S.fogAt[0] - a.x, S.fogAt[1] - a.y) < 0.5) return;
+    var c = S.fog.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, S.w.W, S.w.H); c.drawImage(S.fogBase, 0, 0);
+    c.globalCompositeOperation = 'destination-out'; holeAt(c, a.x, a.y, TUNE.sight * 1.1); S.fogAt = [a.x, a.y];
+  }
+
+  /* ---- persistence ---- */
+  function loadState() {
+    try { var o = JSON.parse(root.localStorage.getItem(STATE_KEY)); if (o && o.v === 1 && HOME[o.civ] && isFinite(o.x) && isFinite(o.y) && Array.isArray(o.disc)) return o; } catch (_) {}
+    return null;
+  }
+  function saveState() {
+    if (!S.army) return; var p = S.sailing && S.lastLand ? S.lastLand : S.army; S.saveAt = performance.now();
+    try { root.localStorage.setItem(STATE_KEY, JSON.stringify({ v: 1, civ: S.civ, x: +p.x.toFixed(2), y: +p.y.toFixed(2), disc: Object.keys(S.disc) })); } catch (_) {}
+  }
+  function initWorld() {
+    if (S.army) return;
+    var st = loadState(), civ = null; try { civ = root.localStorage.getItem('pe_civ'); } catch (_) {}
+    if (!HOME[civ]) civ = 'sco';
+    S.disc = {};
+    if (st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y))) {
+      S.civ = st.civ; S.army = { x: st.x, y: st.y };
+      for (var i = 0; i < st.disc.length; i++) if (S.ids[st.disc[i]]) S.disc[st.disc[i]] = 1;
+      discoverNear(TUNE.sight, true);
+    } else {
+      S.civ = civ; var h = S.ids[HOME[civ]]; S.army = { x: h.x + 0.5, y: h.y + 0.5 };
+      discoverNear(TUNE.startSight, true); S.disc[h.id] = 1; buildFogBase();
+    }
+    S.lastLand = { x: S.army.x, y: S.army.y }; S.sailing = false; buildSprites(); buildFog(); saveState();
+  }
+  function reveal(ids) {               // test / debug hook: mark settlements discovered ('all' or a list of ids)
+    var list = ids === 'all' ? S.w.nodes.map(function (n) { return n.id; }) : ids || [];
+    for (var i = 0; i < list.length; i++) if (S.ids[list[i]]) S.disc[list[i]] = 1;
+    buildFogBase(); S.fogAt = null; buildFog(); saveState(); dirty();
+  }
+
+  /* ---- the army marker: banner sprites pre-rendered once (2x), one drawImage per frame ---- */
+  function buildSprites() {
+    var col = CIVCOL[S.civ] || '#2f6fd0';
+    function mk(boat) {
+      var cv = doc.createElement('canvas'); cv.width = 64; cv.height = 84; var c = cv.getContext('2d'); c.scale(2, 2);
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(15, 38, 9, 3, 0, 0, 6.2832); c.fill();
+      if (boat) { c.fillStyle = '#5a3d1e'; c.strokeStyle = '#1b1408'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(3, 32); c.lineTo(27, 32); c.lineTo(23, 38); c.lineTo(7, 38); c.closePath(); c.fill(); c.stroke(); }
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      c.strokeStyle = '#1b1408'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(14, boat ? 32 : 36); c.lineTo(14, 5); c.stroke();
+      c.strokeStyle = '#d9bb7a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(14, boat ? 32 : 36); c.lineTo(14, 5); c.stroke();
+      c.beginPath(); c.moveTo(15, 6); c.lineTo(29, 8.5); c.lineTo(25, 14); c.lineTo(29, 19.5); c.lineTo(15, 19.5); c.closePath();
+      c.lineWidth = 3.4; c.strokeStyle = '#f6efd8'; c.stroke(); c.fillStyle = col; c.fill(); c.lineWidth = 1.2; c.strokeStyle = '#111'; c.stroke();
+      c.fillStyle = '#f1cf7a'; c.beginPath(); c.arc(14, 4.5, 2.2, 0, 6.2832); c.fill(); c.stroke();
+      return cv;
+    }
+    S.spr = [mk(false), mk(true)];
+  }
+
+  /* ---- simulation: one step of dt seconds (march, steer, discover, follow) ---- */
+  function steerStep(dt) {
+    var a = S.army, p = S.steerP; if (!p) return false;
+    var tx = S.cx + (p[0] - S.vw / 2) / S.sc, ty = S.cy + (p[1] - S.vh / 2) / S.sc, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    if (d < 0.25) return false;
+    var mv = Math.min(d, TUNE.walkSpeed * dt), base = Math.atan2(dy, dx), tries = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5];
+    for (var i = 0; i < tries.length; i++) {
+      var an = base + tries[i], nx = a.x + Math.cos(an) * mv, ny = a.y + Math.sin(an) * mv;
+      if (walkAt(nx, ny) && walkAt((a.x + nx) / 2, (a.y + ny) / 2)) { a.x = nx; a.y = ny; return true; }
+    }
+    return false;
+  }
+  function step(dt) {
+    var a = S.army, moved = false, arrived = false;
+    if (S.steer) moved = steerStep(dt);
+    else if (S.path) {
+      var rem = dt;
+      while (rem > 1e-9 && S.path) {
+        var p = S.path.pts[S.path.i], sp = TUNE.walkSpeed * (p.s ? TUNE.sailMul : 1), dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), can = sp * rem;
+        S.sailing = !!p.s;
+        if (d <= can) { a.x = p.x; a.y = p.y; rem -= d / sp; if (++S.path.i >= S.path.pts.length) { S.path = null; S.sailing = false; arrived = true; } }
+        else { a.x += dx / d * can; a.y += dy / d * can; rem = 0; }
+        moved = true;
+      }
+    }
+    if (!moved) return;
+    if (!S.sailing && walkAt(a.x, a.y)) S.lastLand = { x: a.x, y: a.y };
+    discoverNear(TUNE.sight, false); buildFog();
+    if (S.follow) { S.cx = a.x; S.cy = a.y; clampView(); }
+    if (arrived || performance.now() - S.saveAt > TUNE.saveMs) saveState();
+  }
+  function advance(sec) {              // run the simulation without the frame loop (tests, and a future app-closed catch-up)
+    var n = Math.ceil(sec / 0.05), dt = sec / Math.max(1, n); for (var i = 0; i < n; i++) step(dt);
+    saveState(); dirty(); return state();
+  }
+  function moving() { return !!(S.path || (S.steer && S.steerP)); }
 
   /* ---- view ---- */
   function clampView() {
