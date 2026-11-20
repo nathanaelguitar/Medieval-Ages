@@ -23,3 +23,12 @@
   is closed (capped, like other idle gains). No cargo or price menus.
 - Carts and cogs can be raided on the way (a reason to escort or to hold the road); a lost one costs only its build price.
 - Needs an ally with a Market (carts) or Port (cogs); allied AI settlements and friends' settlements both count. Cog needs the ship rules in docs/SHIPS.md.
+
+## Diplomacy (owner, 2026-11-19; supersedes the earlier "no diplomacy" call)
+- As easy as Age of Empires: ONE small panel listing each other player/realm with a three-way stance toggle: Enemy / Neutral / Ally. Nothing else
+  (no treaties, tribute screens, negotiations or timers).
+- Ally: shared sight (their settlements count as discovered), trade routes allowed (carts/cogs), their armies do not fight yours, friends
+  can co-defend a siege. Neutral: no fighting, no trade, no shared sight. Enemy: at war; the default for AI realms and for anyone attacking you.
+- Anyone can set their own stance freely; an Ally stance counts only when both sides set Ally (shown as a small "mutual" tick). Breaking an
+  alliance takes effect at once and tells the other side.
+- AI realms answer with simple rules (mutual enemies, proximity, strength) and never nag; a first-time player is not asked to manage this.
