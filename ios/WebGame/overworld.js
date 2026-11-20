@@ -61,7 +61,8 @@
     offers: 3, squad: 4, markup: 1.6, resValue: { g: 1, f: 0.5, w: 0.5, s: 0.75 },   // price of a squad = squad x (DEFS cost in gold terms) x markup
     pool: [['swords', 'archer', 'pike'], ['swords', 'archer', 'pike', 'hob'], ['swords', 'archer', 'pike', 'hob', 'knight']],   // offer pool by distance tier
     tierD: [110, 230],                                // tier 1 from this distance from home, tier 2 from the second
-    touchMerc: 1.8, leaveMerc: 3.2                    // the prompt opens inside touchMerc and closes (or re-arms) outside leaveMerc
+    touchMerc: 1.8, leaveMerc: 3.2,                   // the prompt opens inside touchMerc and closes (or re-arms) outside leaveMerc
+    home: { capGameS: 1800, offlineScale: 0.2, offlineCapS: 21600, march: 1, toastMin: 6, minAwayS: 2, nodeR: 14 }   // roam home village (home.js): sleeping chunks are caught up by game seconds (cap), the app closed counts wall seconds x scale (cap); the marching party walks at march x its slowest unit's speed
   };
   var STATE_KEY = 'pe_world_v1';
   /* quiet start settlement per civ (small towns, away from the contested coasts) and the banner colour of the civ */

@@ -188,7 +188,7 @@
   function steer() {
     if (!R.goal) return; var st = PW.state(), g = walkGroup(), gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, done = 0, hop = MAP >= 90 ? 30 : 20;
     /* a command the player gives (build, gather, attack, a move of his own) always wins over the long walk: the walk is cancelled, never fought */
-    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg) { R.why = { id: g[k].id, type: o.type, n: g.length, t: time }; R.cancelGoal('Walk cancelled: new orders'); return; } }
+    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg) { R.cancelGoal('Walk cancelled: new orders'); return; } }
     /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
     if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
       if (!R.gw || R.gw.goal !== R.goal) R.gw = { goal: R.goal, t: time, d: dd + st.ox * 0 };

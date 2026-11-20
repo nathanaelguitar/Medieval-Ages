@@ -14,7 +14,7 @@ d. Walking from one city to another in the game view passes several window shift
 e. Persistence: a house built at home survives a reload (slot 'roam' + sidecar; never the Continue slot), the window origin, the dormant Town Center
    and the stock are restored, scenery is re-created, and walking home wakes the Town Center and the house.
 f. One economy: gold mined by a villager lands in the home stock, and the Map's treasury chip IS that stock (and addGold writes it).
-g. The Map button opens the overview (the army marker at the roam position, no Enter prompt), Back returns to roam, and a sent army makes the group walk.
+g. A tap on the minimap opens the overview (the army marker at the roam position, no Enter prompt), Back returns to roam, and a sent army makes the group walk.
 h. The east frontier (beyond the baked data) is impassable wilderness, never water; the west is sea. No page errors.
 Screenshots in --out: roam_home.png, roam_city.png, roam_walk.png, roam_map.png.
 """
@@ -187,10 +187,12 @@ def main():
             check(pair["b"]["name"] in fin["label"], "the HUD says where we are")
 
         # ------------------------------------------------------------------ e. persistence of what was built at home
-        ev("PE_ROAM.go(PE_ROAM.info().home.x, PE_ROAM.info().home.y)")
-        for i in range(60):
-            ev("PE_ROAM.ff(150)")
-            if ev("PE_ROAM.info().goal") is None: break
+        for attempt in range(6):          # the hop steering can stop at a coast (a walk that cannot progress stops by itself, test_roam_goal): ask again from where it stopped
+            ev("PE_ROAM.go(PE_ROAM.info().home.x, PE_ROAM.info().home.y, true)")
+            for i in range(60):
+                ev("PE_ROAM.ff(150)")
+                if ev("PE_ROAM.info().goal") is None: break
+            if ev("(() => { const i = PE_ROAM.info(); return Math.hypot(i.group.gx - i.home.x, i.group.gy - i.home.y); })()") < 15: break
         built = ev("""() => { const S = PE_WINDOW.state(); const tc = buildings.find(b => b.type === 'tc' && !b.scenery); if (!tc) return null;
             let spot = null; for (let r = 5; r < 14 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) { const x = tc.tx + dx, y = tc.ty + dy; if (canPlace(x, y, 2)) spot = [x, y]; }
             const h = mkBuilding(0, 'house', spot[0], spot[1], true); res[0].w = 123; res[0].g = 321; recalcPop();
@@ -230,11 +232,11 @@ def main():
 
         # ------------------------------------------------------------------ g. the optional Map
         ev("PE_ROAM.teleport(PE_ROAM.info().home.x + 3, PE_ROAM.info().home.y + 5); PE_ROAM.snap()")
-        p.click("#roamHud button[data-d=map]")
+        p.click("#mm")                         # a short tap on the minimap opens the big map (the Map button is gone)
         p.wait_for_function("PE_OW.isOpen() && PE_OW.state().ready && PE_OW.state().frames > 0", timeout=120000); p.wait_for_timeout(1500)
         mp = ev("""() => { const S = PE_WINDOW.state(), g = PE_ROAM.info().group, st = PE_OW.state(); const cx = S.c0x + (g.gx + .5) / S.F, cy = S.c0y + (g.gy + .5) / S.F;
             return { army: st.army, cx: cx, cy: cy, chip: document.getElementById('owGoldN').textContent, g: res[0].g, prompt: document.getElementById('owEnterP').style.display, paused: paused, follow: st.follow, roster: PE_OW.econ.roster(), grp: PE_WINDOW.group().length, open: st.open }; }""")
-        check(mp["open"] and abs(mp["army"]["x"] - mp["cx"]) < 2.5 and abs(mp["army"]["y"] - mp["cy"]) < 2.5, "the Map button opens the overview with the army marker at the roam position (%.1f,%.1f vs %.1f,%.1f)" % (mp["army"]["x"], mp["army"]["y"], mp["cx"], mp["cy"]))
+        check(mp["open"] and abs(mp["army"]["x"] - mp["cx"]) < 2.5 and abs(mp["army"]["y"] - mp["cy"]) < 2.5, "a tap on the minimap opens the overview with the army marker at the roam position (%.1f,%.1f vs %.1f,%.1f)" % (mp["army"]["x"], mp["army"]["y"], mp["cx"], mp["cy"]))
         check(str(mp["g"]) == mp["chip"] and mp["paused"] and mp["prompt"] == "none" and sum(mp["roster"].values()) == mp["grp"] and mp["grp"] >= 1, "the treasury chip is the home stock (%s), the game waits, no Enter prompt, roster %s" % (mp["chip"], mp["roster"]))
         p.screenshot(path=str(out / "roam_map.png"))
         ev("PE_OW.econ.addGold(40)")

@@ -1,0 +1,306 @@
+/* Medieval Ages: THE HOME VILLAGE KEEPS LIVING (roam slice R4, docs/OVERWORLD_DESIGN.md "Reference points: AoE gameplay, Clash of Clans meta").
+ *
+ * The engine only simulates the 56 tile ACTIVE WINDOW (window.js). Everything outside is dormant. This file makes the dormant world feel like a persistent home:
+ *   1. CATCH-UP: a sleeping chunk is stamped with the game time it fell asleep (window.js parkRec). When a chunk that holds the player's village wakes, every
+ *      sleeping chunk of the player is caught up by the time that passed (game seconds, capped; plus the wall clock while the app was closed, scaled and capped):
+ *      gatherers turn time into resources at the engine's own rate (GATHER_RATE per second, GATHER_CARRY per trip, the walk to the nearest drop-off from the
+ *      node), builders finish what they were building (DEFS time, one builder's dt each), training queues complete (the units appear, asleep), farms and
+ *      nodes deplete as they do live. Pure arithmetic over the data, deterministic (sorted by chunk key and unit id), no fighting. The gain is credited to the
+ *      home stock at wake and shown as one toast. Knobs: PE_OW.econ.tune.home (ECON), defaults K below.
+ *   2. THE MARCHING PARTY: when the window leaves the group (the Home view), the group is not frozen: it becomes an abstract party that walks its long-walk goal
+ *      through the dormant bookkeeping (position advanced at walk speed, unit records moved between chunk records), shown on the minimap, rewoken as real units
+ *      when the window comes back to it (Back to group) or when it reaches the window. Orders other than a long walk simply wait.
+ *   3. GHOSTS: sleeping buildings and units of the player near the camera are drawn read-only (not selectable) from the dormant data.
+ * Loaded after endless.js, before roam.js; inert unless PE_ROAM is active.
+ */
+(function (root) {
+  'use strict';
+  var PW = root.PE_WINDOW, doc = root.document; if (!PW) return;
+  var K = {
+    ghost: true, ghostZoom: 0.3,   /* draw the sleeping village from this zoom up */
+    capGameS: 1800,                /* a chunk is caught up by at most this many game seconds of sleep */
+    offlineScale: 0.2, offlineCapS: 21600,   /* app closed: wall-clock seconds x scale, at most this many wall seconds counted */
+    march: 1,                      /* the party's speed relative to its slowest unit's walk speed */
+    toastMin: 6, minAwayS: 2, nodeR: 14
+  };
+  var H = root.PE_HOME = { K: K, away: null, last: null, stats: { runs: 0, ms: 0 } };
+  function KN() { var t = root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.tune; return t && t.home ? Object.assign({}, K, t.home) : K; }
+  function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
+  function clampn(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function on() { var r = root.PE_ROAM; return !!(r && r.active && r.ready && PW.state()); }
+  var now = function () { return root.performance ? root.performance.now() : Date.now(); };
+
+  /* ---------------------------------------------------------------- jobs ---------------------------------------------------------------- */
+  /* what a villager was doing, as plain data that survives a save: gather {t:'g', k kind, c ctype, x, y of the node} or build {t:'b', x, y of the site} */
+  function jobOf(u, p) {
+    var o = u.order;
+    if (o && o.type === 'gather') { var r = o.res; return { t: 'g', k: o.kind, c: o.ctype || KCT[o.kind] || 'f', res: r && !r.dead ? r : null, x: r ? r.gx : u.x, y: r ? r.gy : u.y }; }
+    if (o && o.type === 'build' && o.b && !o.b.dead && !o.b.done) return { t: 'b', b: o.b, x: o.b.tx, y: o.b.ty };
+    if (u.job) { var j = u.job; if (j.t === 'b' && p) { var b = p.buildings.filter(function (q) { return !q.dead && !q.done && q.tx === j.x && q.ty === j.y; })[0]; return b ? { t: 'b', b: b, x: j.x, y: j.y } : null; } return { t: 'g', k: j.k, c: j.c, res: null, x: j.x, y: j.y }; }
+    return null;
+  }
+  H.pack = function (u) { var j = jobOf(u, null); return j ? (j.t === 'b' ? { t: 'b', x: j.x, y: j.y } : { t: 'g', k: j.k, c: j.c, x: j.x, y: j.y }) : undefined; };
+  /* a woken villager picks his old work up again (he was saved as data, or his node was used up while he slept) */
+  function reissue() {
+    var st = PW.state(), ox = st.ox, oy = st.oy;
+    units.forEach(function (u) {
+      if (!u.job || u.dead) return; var j = u.job; u.job = null;
+      if (u.order && u.order.type !== 'idle') return;
+      try {
+        if (j.t === 'b') { var b = buildings.filter(function (q) { return !q.dead && !q.done && q.tx === j.x - ox && q.ty === j.y - oy; })[0]; if (b) assignBuild(u, b); }
+        else { var r = j.k === 'farm' ? buildings.filter(function (q) { return q.type === 'farm' && !q.dead && q.done && Math.abs(q.cx - (j.x - ox)) < 1.6 && Math.abs(q.cy - (j.y - oy)) < 1.6; })[0] : findResByKind(j.k, j.x - ox, j.y - oy, 14); if (r) setGather(u, r); }
+      } catch (_) {}
+    });
+  }
+
+  /* ---------------------------------------------------------------- catch-up ---------------------------------------------------------------- */
+  function simulate(parts, kn) {
+    var rep = { gain: { w: 0, f: 0, g: 0, s: 0 }, built: 0, trained: 0 }, st = PW.state(), spd = (DEFS.vill && DEFS.vill.spd) || 2.4, GR = GATHER_RATE, GC = GATHER_CARRY;
+    var nodes = [], drops = [];
+    parts.forEach(function (p) {
+      (p.res || []).forEach(function (r) { if (!r.dead && r.amt > 0 && r.gx !== undefined) nodes.push({ o: r, x: r.gx + p.ox, y: r.gy + p.oy, k: r.kind, p: p }); });
+      p.buildings.forEach(function (b) {
+        if (b.dead || b.scenery) return;
+        if (b.type === 'farm' && b.done && b.amt > 0) nodes.push({ o: b, x: b.cx + p.ox, y: b.cy + p.oy, k: 'farm', p: p });
+        if (b.done && b.team === 0 && (b.type === 'tc' || b.type === 'woodyard' || b.type === 'mill' || b.type === 'mine')) drops.push({ x: b.cx + p.ox, y: b.cy + p.oy, type: b.type });
+      });
+    });
+    function accepts(d, c) { return d.type === 'tc' || (c === 'w' && d.type === 'woodyard') || (c === 'f' && d.type === 'mill') || ((c === 'g' || c === 's') && d.type === 'mine'); }
+    function nearestNode(x, y, kind, R) { var best = null, bd = R * R; for (var i = 0; i < nodes.length; i++) { var n = nodes[i]; if (n.gone || n.k !== kind || n.o.amt <= 0) continue; var d = (n.x - x) * (n.x - x) + (n.y - y) * (n.y - y); if (d < bd) { bd = d; best = n; } } return best; }
+    function nearestDrop(x, y, c) { var best = null, bd = 1e12; for (var i = 0; i < drops.length; i++) { var d = drops[i]; if (!accepts(d, c)) continue; var q = (d.x - x) * (d.x - x) + (d.y - y) * (d.y - y); if (q < bd) { bd = q; best = d; } } return best; }
+    function exhaust(n) { n.gone = true; n.o.amt = 0; if (n.p.live) { try { deplete(n.o); } catch (_) { n.o.dead = true; } } else { n.o.dead = true; n.p.dirty = true; } }
+    function setJob(u, j) { u.job = j ? { t: 'g', k: j.k, c: j.c, x: j.x, y: j.y } : null; if (!u.order || u.order.type !== 'idle') { if (!(u.order && u.order.type === 'gather' && j && u.order.res && !u.order.res.dead && u.order.res.amt > 0)) u.order = { type: 'idle' }; } }
+    function gatherFor(u, p, j, left) {
+      if (!j || j.t !== 'g' || left <= 1e-6) return false;
+      var ux = u.x + p.ox, uy = u.y + p.oy, c = j.c || KCT[j.k] || 'f', node = null, got = false;
+      if (j.res) node = nodes.filter(function (n) { return n.o === j.res && !n.gone && n.o.amt > 0; })[0] || null;
+      if (!node) node = nearestNode(ux, uy, j.k, kn.nodeR);
+      while (left > 1e-6 && node) {
+        var d = nearestDrop(node.x, node.y, c); if (!d) break;
+        var dd = Math.max(0, Math.hypot(d.x - node.x, d.y - node.y) - 1.5), rate = GC / (GC / GR + 2 * dd / spd);
+        var take = Math.min(rate * left, node.o.amt); node.o.amt -= take; rep.gain[c] += take; left -= take / rate; got = true;
+        if (node.o.amt < 1e-6) { exhaust(node); node = nearestNode(node.x, node.y, j.k, kn.nodeR * 0.85); }
+      }
+      if (!node && left > 1e-6) { u.job = null; if (u.order && u.order.type === 'gather') u.order = { type: 'idle' }; }
+      return got;
+    }
+    parts.sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    /* 1. builders: each adds dt / DEFS time of the structure; the crew of a finished building moves on to its work with the time that is left */
+    parts.forEach(function (p) {
+      var crews = [], us = p.units.slice().sort(function (a, b) { return a.id - b.id; });
+      us.forEach(function (u) { var j = jobOf(u, p); if (j && j.t === 'b' && j.b && !j.b.done && !j.b.dead) { var e = crews.filter(function (c) { return c.b === j.b; })[0]; if (!e) crews.push(e = { b: j.b, us: [] }); e.us.push(u); } });
+      crews.forEach(function (c) {
+        var b = c.b, Tm = DEFS[b.type].t || 10, need = (1 - b.progress) * Tm / c.us.length, dt = p.dt;
+        if (dt < need) { b.progress += dt * c.us.length / Tm; b.hp = Math.min(b.maxhp, b.maxhp * (0.3 + 0.7 * b.progress)); return; }
+        var left = dt - need; b.done = true; b.progress = 1; b.hp = b.maxhp; b.paidCost = null; rep.built++;
+        if (p.live) { try { completeB(b); } catch (_) {} c.us.forEach(function (u) { gatherFor(u, p, jobOf(u, p), left); }); }
+        else {
+          if (b.type === 'farm' || b.type === 'woodyard' || b.type === 'mill' || b.type === 'mine') drops.push({ x: b.cx + p.ox, y: b.cy + p.oy, type: b.type });
+          if (b.type === 'farm') nodes.push({ o: b, x: b.cx + p.ox, y: b.cy + p.oy, k: 'farm', p: p });
+          var serves = DROP_SERVES[b.type];
+          c.us.forEach(function (u) {
+            var j = null;
+            if (b.type === 'farm') j = { t: 'g', k: 'farm', c: 'f', res: b, x: b.cx, y: b.cy };
+            else if (serves) { var bn = null; serves.forEach(function (k) { var n = nearestNode(b.cx + p.ox, b.cy + p.oy, k, 16); if (n && (!bn || (n.x - b.cx) * (n.x - b.cx) + (n.y - b.cy) * (n.y - b.cy) < (bn.x - b.cx) * (bn.x - b.cx) + (bn.y - b.cy) * (bn.y - b.cy))) bn = n; }); if (bn) j = { t: 'g', k: bn.k, c: KCT[bn.k] || 'f', res: bn.o, x: bn.o.gx, y: bn.o.gy }; }
+            u.order = { type: 'idle' }; u.lastTask = null; setJob(u, j); if (j) gatherFor(u, p, j, left);
+          });
+        }
+      });
+    });
+    st.dp = null; try { recalcPop(); } catch (_) {}
+    /* 2. training queues: the same seconds, one after another */
+    parts.forEach(function (p) {
+      p.buildings.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) {
+        if (b.dead || !b.done || b.team !== 0 || !b.queue || !b.queue.length) return;
+        var dt = p.dt;
+        while (b.queue.length && dt > 1e-9) {
+          var q = b.queue[0], need = Math.max(0, q.total - q.t);
+          if (dt < need) { q.t += dt; break; }
+          if (q.type !== 'age' && !(popOf(0) < popCap[0])) { q.t = q.total; break; }          /* the house is full: it waits, as live */
+          dt -= need; b.queue.shift();
+          if (q.type === 'age') { try { advanceAge(0); } catch (_) {} continue; }
+          rep.trained++;
+          if (p.live) { try { spawnFrom(b, q.type); } catch (_) {} } else spawnSleeper(p, b, q.type, nodes);
+        }
+      });
+    });
+    /* 3. gatherers */
+    parts.forEach(function (p) {
+      p.units.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (u) { var j = jobOf(u, p); if (j && j.t === 'g') gatherFor(u, p, j, p.dt); });
+      if (p.dirty && p.rec) { p.rec.res = (p.rec.res || []).filter(function (r) { return !r.dead; }); p.rec.buildings = p.rec.buildings.filter(function (b) { return !b.dead; }); }
+    });
+    st.dp = null; try { recalcPop(); } catch (_) {}
+    return rep;
+  }
+  /* a trained unit appears beside its building, asleep (global coordinates, in the chunk record of the spot) */
+  function spawnSleeper(p, b, type, nodes) {
+    var st = PW.state(), CH = st.CH, n = b.sleepN = (b.sleepN || 0) + 1, sz = b.size, x = 0, y = 0, k, found = false;
+    for (k = 0; k < 24 && !found; k++) {
+      x = b.tx + sz + (k % 3) + (k > 8 ? 1 : 0); y = b.ty + (((k / 3) | 0) % (sz + 1)) - (k > 8 ? 1 : 0) + (n % 2);
+      var cx = Math.floor(x / CH), cy = Math.floor(y / CH); if (x < 1 || y < 1 || x >= st.G - 1 || y >= st.G - 1) continue; PW.ensure(st, cx, cy);
+      var gi = y * st.G + x; if (st.T[gi] >= 2 || (st.FL[gi] & 4)) continue;
+      found = !p.buildings.some(function (o) { return !o.dead && x >= o.tx && x < o.tx + o.size && y >= o.ty && y < o.ty + o.size; });
+    }
+    if (!found) { x = b.tx + sz; y = b.ty + sz; }
+    var u = mkUnit(0, type, 0, 0); var i = units.indexOf(u); if (i >= 0) units.splice(i, 1);
+    u.x = x + 0.5; u.y = y + 0.5; u.lx = u.x; u.ly = u.y; u.dx = u.x; u.dy = u.y;
+    if (type === 'vill') { var bn = null, bd = 144; nodes.forEach(function (q) { if (q.gone || q.o.amt <= 0 || q.k === 'farm') return; var d = (q.x - u.x) * (q.x - u.x) + (q.y - u.y) * (q.y - u.y); if (d < bd) { bd = d; bn = q; } }); if (bn) u.job = { t: 'g', k: bn.k, c: KCT[bn.k] || 'f', x: bn.o.gx, y: bn.o.gy }; }
+    PW.recOf(Math.floor(u.x / CH) + ',' + Math.floor(u.y / CH)).units.push(u);
+    (p.units || []).push(u);
+    return u;
+  }
+
+  function stock(rep) {
+    ['w', 'f', 'g', 's'].forEach(function (c) { var n = Math.floor(rep.gain[c] + 1e-9); rep.gain[c] = n; if (n > 0) res[0][c] += n; });
+    return rep;
+  }
+  var RN = { w: 'wood', f: 'food', g: 'gold', s: 'stone' };
+  function announce(rep) {
+    var list = [], tot = 0; ['f', 'w', 'g', 's'].forEach(function (c) { if (rep.gain[c] > 0) { list.push(T('{0} ' + RN[c], rep.gain[c])); tot += rep.gain[c]; } });
+    try {
+      if (tot >= KN().toastMin) toast(T('Your village earned {0} while you were away', list.join(', ')));
+      if (rep.built || rep.trained) toast(T('While you were away: {0} built, {1} trained', rep.built, rep.trained));
+    } catch (_) {}
+  }
+  /* the sleeping chunks of the player, caught up by their sleep time; called by window.js just before chunks wake. force = {key: seconds} for tests */
+  function catchUpAll(entering, force) {
+    var st = PW.state(), kn = KN(), parts = [], keys = Array.from(st.dormant.keys()).sort(), t0 = now(), ent = {};
+    entering.forEach(function (k) { ent[k] = 1; });
+    var trig = entering.some(function (k) { var r = st.dormant.get(k); return r && r.t !== undefined && (r.units.some(function (u) { return u.team === 0; }) || r.buildings.some(function (b) { return b.team === 0 && !b.scenery; })); });
+    if (trig || force) {
+      keys.forEach(function (k) {
+        var r = st.dormant.get(k); if (!r || r.t === undefined) return;
+        var dt = force !== undefined && force !== null ? force : Math.min(kn.capGameS, Math.max(0, (typeof time === 'number' ? time : 0) - r.t)) + (r.off || 0);
+        if (dt < kn.minAwayS) return;
+        var mine = r.units.filter(function (u) { return u.team === 0 && !u.dead; }), blds = r.buildings.filter(function (b) { return !b.dead; });
+        if (!mine.length && !blds.some(function (b) { return b.team === 0 && !b.scenery; })) return;
+        parts.push({ rec: r, key: k, dt: dt, units: mine, buildings: blds, res: r.res || [], ox: 0, oy: 0, live: false });
+      });
+    }
+    var rep = null;
+    if (parts.length) { rep = stock(simulate(parts, kn)); rep.secs = parts.reduce(function (m, p) { return Math.max(m, p.dt); }, 0); H.last = rep; H.stats.runs++; announce(rep); }
+    var tn = typeof time === 'number' ? time : 0;
+    keys.forEach(function (k) { var r = st.dormant.get(k); if (!r) return; if (ent[k]) { r.t = undefined; r.off = 0; } else if (parts.some(function (p) { return p.rec === r; })) { r.t = tn; r.off = 0; } });
+    H.stats.ms += now() - t0; return rep;
+  }
+  H.beforeWake = function (entering) { return catchUpAll(entering); };
+  /* test hook: catch every sleeping chunk up by `secs` seconds at once */
+  H.catchUp = function (secs) { return catchUpAll([], secs); };
+
+  /* the app was closed for `sec` wall seconds: the live village and the sleepers earn their share when it opens again */
+  H.offline = function (sec) {
+    var kn = KN(), st = PW.state(); sec = clampn(sec || 0, 0, kn.offlineCapS) * kn.offlineScale; if (sec < kn.minAwayS) return null;
+    st.dormant.forEach(function (r) { if (r.t !== undefined) r.off = (r.off || 0) + sec; });
+    var part = { rec: null, key: '~live', dt: sec, units: units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned; }), buildings: buildings.filter(function (b) { return !b.scenery && !b.dead; }), res: resources, ox: st.ox, oy: st.oy, live: true };
+    var rep = stock(simulate([part], kn)); rep.secs = sec; rep.offline = true; H.last = rep; announce(rep); return rep;
+  };
+
+  /* ---------------------------------------------------------------- the marching party ---------------------------------------------------------------- */
+  function okTile(st, gx, gy) {
+    gx = Math.floor(gx); gy = Math.floor(gy); if (gx < 1 || gy < 1 || gx >= st.G - 1 || gy >= st.G - 1) return false;
+    PW.ensure(st, Math.floor(gx / st.CH), Math.floor(gy / st.CH)); var gi = gy * st.G + gx; return st.T[gi] < 2 && !(st.FL[gi] & 4);
+  }
+  function inWindow(st, x, y) { return x >= st.ox + 1 && y >= st.oy + 1 && x < st.ox + MAP - 1 && y < st.oy + MAP - 1; }
+  function centre(list) { var x = 0, y = 0; list.forEach(function (u) { x += u.x; y += u.y; }); return { x: x / list.length, y: y / list.length }; }
+  /* the group becomes the party: its units are asleep in their chunk records and walk on from there */
+  H.leave = function (list, goal) {
+    var st = PW.state(), sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0; }); if (!sleepers.length) { H.away = null; return null; }
+    var c = centre(sleepers);
+    sleepers.forEach(function (u) { u.order = { type: 'idle' }; u.path = null; u.job = null; u.lastTask = null; u.nT = 0; });
+    H.away = { units: sleepers, x: c.x, y: c.y, goal: goal ? { x: goal.x, y: goal.y } : null, arrived: false, stall: 0, t0: typeof time === 'number' ? time : 0, acc: 0, lastD: 1e9 };
+    return H.away;
+  };
+  var lastT = 0;
+  H.tick = function () {
+    var a = H.away, tn = typeof time === 'number' ? time : 0, dt = tn - lastT; lastT = tn; if (dt <= 0 || dt > 2) dt = dt > 2 ? 0.05 : 0;
+    if (!a || !on()) return;
+    a.units = a.units.filter(function (u) { return !u.dead; }); if (!a.units.length) { H.away = null; return; }
+    var st = PW.state();
+    /* a unit that is live again (the window came back to the party) ends the party */
+    if (a.units.some(function (u) { return units.indexOf(u) >= 0; }) || inWindow(st, a.x, a.y)) { H.wake(); return; }
+    if (!a.goal || dt <= 0) return;
+    a.acc += dt; if (a.acc < 0.2) return; dt = a.acc; a.acc = 0;
+    var R = root.PE_ROAM, spd = 99; a.units.forEach(function (u) { spd = Math.min(spd, (DEFS[u.type] && DEFS[u.type].spd) || 2.4); });
+    var step = spd * KN().march * dt, vx = a.goal.x - a.x, vy = a.goal.y - a.y, L = Math.hypot(vx, vy);
+    if (L < 2.5) { a.goal = null; a.arrived = true; try { toast(T('Your group has arrived. Tap Back to group.')); } catch (_) {} return; }
+    var ux = vx / L, uy = vy / L, ANG = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4], moved = false, nx = a.x, ny = a.y;
+    for (var k = 0; k < ANG.length; k++) {
+      var cs = Math.cos(ANG[k]), sn = Math.sin(ANG[k]), tx = a.x + (ux * cs - uy * sn) * Math.min(step, L), ty = a.y + (ux * sn + uy * cs) * Math.min(step, L);
+      if (okTile(st, tx, ty)) { nx = tx; ny = ty; moved = true; break; }
+    }
+    if (!moved) { a.stall += dt; if (a.stall > 14) { a.goal = null; try { toast(T('No way through there: the group stopped')); } catch (_) {} } return; }
+    var d = Math.hypot(a.goal.x - nx, a.goal.y - ny); if (d < a.lastD - 3) { a.lastD = d; a.stall = 0; } else a.stall += dt; if (a.stall > 14) { a.goal = null; try { toast(T('No way through there: the group stopped')); } catch (_) {} return; }
+    var dx = nx - a.x, dy = ny - a.y; a.x = nx; a.y = ny;
+    a.units.forEach(function (u) { PW.moveUnit(u, u.x + dx, u.y + dy); });
+    if (R && inWindow(st, a.x, a.y)) H.wake();
+  };
+  /* the party is real again: its units become live units of the window, the long walk (if any) goes on with them */
+  H.wake = function (select) {
+    var a = H.away, R = root.PE_ROAM, st = PW.state(); if (!a) return false;
+    var list = a.units.filter(function (u) { return !u.dead; }), asleep = list.filter(function (u) { return units.indexOf(u) < 0; });
+    if (asleep.length) PW.wakeUnits(asleep);
+    list.forEach(function (u) { if (u.x < 1.5 || u.y < 1.5 || u.x > MAP - 2 || u.y > MAP - 2) { u.x = clampn(u.x, 1.5, MAP - 2.5); u.y = clampn(u.y, 1.5, MAP - 2.5); u.lx = u.x; u.ly = u.y; } });
+    var goal = a.goal; H.away = null;
+    if (select) selection = list.slice();
+    if (R && goal && R.resumeWalk) R.resumeWalk(goal, list);
+    try { refreshPanel(true); } catch (_) {}
+    return list.length;
+  };
+  H.position = function () { var a = H.away; return a ? { x: a.x, y: a.y, goal: a.goal, arrived: a.arrived, n: a.units.length } : null; };
+  H.stop = function () { if (H.away && H.away.goal) { H.away.goal = null; return true; } return false; };
+  H.sendTo = function (gx, gy) { if (!H.away) return false; H.away.goal = { x: gx, y: gy }; H.away.arrived = false; H.away.stall = 0; H.away.lastD = 1e9; return true; };
+
+  H.onShift = function () {
+    var a = H.away; if (a) { var st = PW.state(); if (a.units.some(function (u) { return units.indexOf(u) >= 0; })) H.wake(); }
+    reissue();
+  };
+
+  /* ---------------------------------------------------------------- save / restore ---------------------------------------------------------------- */
+  H.exportState = function () {
+    var a = H.away; return { v: 1, savedAt: Date.now(), away: a ? { ids: a.units.map(function (u) { return u.id; }), x: a.x, y: a.y, goal: a.goal, arrived: a.arrived } : null };
+  };
+  H.restore = function (o) {
+    H.away = null; if (!o || o.v !== 1) return;
+    if (o.away && o.away.ids) {
+      var st = PW.state(), ids = {}, list = []; o.away.ids.forEach(function (i) { ids[i] = 1; });
+      st.dormant.forEach(function (r) { r.units.forEach(function (u) { if (ids[u.id]) list.push(u); }); });
+      if (list.length) H.away = { units: list, x: o.away.x, y: o.away.y, goal: o.away.goal, arrived: !!o.away.arrived, stall: 0, t0: 0, acc: 0, lastD: 1e9 };
+    }
+    lastT = typeof time === 'number' ? time : 0;
+    if (o.savedAt && isFinite(o.savedAt)) { var sec = (Date.now() - o.savedAt) / 1000; if (sec > 5) H.offline(sec); }
+  };
+
+  /* ---------------------------------------------------------------- ghosts: the sleeping village, read-only ---------------------------------------------------------------- */
+  var PB = new WeakMap(), PU = new WeakMap(), outB = [], outU = [];
+  H.ghostB = function (L, R, T0, B, zoom) {
+    outB.length = 0; if (!K.ghost || zoom < K.ghostZoom || !on()) return outB;
+    var st = PW.state(), ox = st.ox, oy = st.oy;
+    st.dormant.forEach(function (rec) {
+      for (var i = 0; i < rec.buildings.length; i++) {
+        var b = rec.buildings[i]; if (b.dead || b.scenery || b.team !== 0) continue;
+        var cx = b.tx + b.size / 2 - ox, cy = b.ty + b.size / 2 - oy, sx = (cx - cy) * TW2, sy = (cx + cy) * TH2;
+        if (sx < L - 120 || sx > R + 120 || sy < T0 - 120 || sy > B + 160) continue;
+        var p = PB.get(b); if (!p) { p = Object.create(b); PB.set(b, p); }
+        p.tx = b.tx - ox; p.ty = b.ty - oy; p.cx = cx; p.cy = cy; p.gx = cx; p.gy = cy; p.ghostHome = true; outB.push(p);
+      }
+    });
+    return outB;
+  };
+  H.ghostU = function (L, R, T0, B, zoom) {
+    outU.length = 0; if (!K.ghost || zoom < K.ghostZoom || !on()) return outU;
+    var st = PW.state(), ox = st.ox, oy = st.oy;
+    st.dormant.forEach(function (rec) {
+      for (var i = 0; i < rec.units.length; i++) {
+        var u = rec.units[i]; if (u.dead || u.team !== 0 || u.garrisoned) continue;
+        var x = u.x - ox, y = u.y - oy, sx = (x - y) * TW2, sy = (x + y) * TH2; if (sx < L || sx > R || sy < T0 || sy > B) continue;
+        var p = PU.get(u); if (!p) { p = Object.create(u); PU.set(u, p); }
+        p.x = x; p.y = y; p.lx = x; p.ly = y; p.moving = false; p.path = null; p.order = { type: 'idle' }; p.ghostHome = true; outU.push(p);
+      }
+    });
+    return outU;
+  };
+  /* a point of the home village for the minimap and the tests: where its Town Center sleeps or stands */
+  H.homeAsleep = function () {
+    var st = PW.state(), n = 0; st.dormant.forEach(function (r) { r.buildings.forEach(function (b) { if (!b.dead && b.team === 0 && !b.scenery) n++; }); }); return n;
+  };
+})(typeof self !== 'undefined' ? self : this);

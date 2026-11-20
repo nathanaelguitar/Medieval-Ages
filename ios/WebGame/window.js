@@ -323,6 +323,8 @@
   }
   function trArrow(a, dx, dy) { a.x += dx; a.y += dy; a.px += dx; a.py += dy; a.tx += dx; a.ty += dy; }
 
+  /* a chunk that receives sleepers is stamped with the game time it fell asleep (rec.t): home.js catches its village up by the elapsed time when it wakes */
+  function parkRec(st, key) { var r = recOf(st, key); if (r.t === undefined) r.t = typeof time === 'number' ? time : 0; return r; }
   function recOf(st, key) { var r = st.dormant.get(key); if (!r) st.dormant.set(key, r = { units: [], buildings: [], res: null, resGen: false }); return r; }
 
   /* Build the very first window (no entities yet). Returns the instance. */
@@ -365,7 +367,7 @@
     for (i = 0; i < buildings.length; i++) {
       var b = buildings[i]; if (b.dead || b.scenery) continue;                      /* scenery is re-created below, never parked */
       if (bldIn(b)) { trBld(b, oxO - nox, oyO - noy); keepB.push(b); liveB.add(b); }
-      else { trBld(b, oxO, oyO); recOf(st, chunkKey(Math.floor(b.tx / CH), Math.floor(b.ty / CH))).buildings.push(b); parked.b++; }
+      else { trBld(b, oxO, oyO); parkRec(st, chunkKey(Math.floor(b.tx / CH), Math.floor(b.ty / CH))).buildings.push(b); parked.b++; }
     }
     var keepU = [], liveU = new Set();
     for (i = 0; i < units.length; i++) {
@@ -373,7 +375,7 @@
       var gh = u.garrisoned && typeof u.garrisoned === 'object' ? u.garrisoned : null, inside;
       if (gh && gh.kind === 'bld') inside = liveB.has(gh); else inside = inSet(newSet, u.x + oxO, u.y + oyO, CH);   /* a garrisoned man follows his building */
       if (inside) { trUnit(u, oxO - nox, oyO - noy); keepU.push(u); liveU.add(u); }
-      else { trUnit(u, oxO, oyO); recOf(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; }
+      else { trUnit(u, oxO, oyO); parkRec(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; }
     }
     var keepR = [], liveR = new Set(), leave = new Map();
     for (i = 0; i < resources.length; i++) {
@@ -396,6 +398,7 @@
     fillWindow(st);
     /* 4. chunks entering the window: restore what slept there, or generate */
     var enter = newCh.filter(function (c) { return !oldSet.has(chunkKey(c[0], c[1])); });
+    if (typeof st.beforeWake === 'function') try { st.beforeWake(enter.map(function (c) { return chunkKey(c[0], c[1]); })); } catch (e) { st.wakeErr = String(e && e.stack || e); }   /* home.js: catch the sleeping village up before it wakes */
     spawnRes(st, enter);
     enter.forEach(function (c) {
       var rec = st.dormant.get(chunkKey(c[0], c[1])); if (!rec) return;
@@ -458,8 +461,8 @@
     var out = { v: 1, G: S.G, F: S.F, win: S.WIN, ox: S.ox, oy: S.oy, chunks: [] };
     S.dormant.forEach(function (rec, key) {
       if (!rec.units.length && !rec.buildings.length && !(rec.res && rec.res.length) && !rec.resGen) return;
-      out.chunks.push({ k: key, resGen: rec.resGen,
-        units: rec.units.map(function (u) { var c = plain(u, ['garrisoned', 'gres', 'lastRes']); c.order = { type: 'idle' }; c.lastTask = null; c.path = null; return c; }),
+      out.chunks.push({ k: key, resGen: rec.resGen, sl: rec.t !== undefined && typeof time === 'number' ? Math.max(0, time - rec.t) : undefined,
+        units: rec.units.map(function (u) { var c = plain(u, ['garrisoned', 'gres', 'lastRes']); if (root.PE_HOME && root.PE_HOME.pack) c.job = root.PE_HOME.pack(u); c.order = { type: 'idle' }; c.lastTask = null; c.path = null; return c; }),
         buildings: rec.buildings.map(function (b) { var c = plain(b, ['focus']); c.garrison = []; c.rallyRes = null; return c; }),
         res: rec.res ? rec.res.map(function (r) { return plain(r, []); }) : null });
     });
@@ -467,7 +470,7 @@
   }
   function importDormant(json) {
     var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map(); S.dp = null;
-    o.chunks.forEach(function (c) { S.dormant.set(c.k, { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }); });
+    o.chunks.forEach(function (c) { var r = { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }; if (c.sl !== undefined && typeof time === 'number') r.t = time - c.sl; S.dormant.set(c.k, r); });
     return S.dormant.size;
   }
   /* the pop cap and the pop of what sleeps in dormant chunks still count for the player (a House or Town Center far behind you still houses people) */
@@ -482,6 +485,21 @@
   function dormantCounts() { var u = 0, b = 0, r = 0, ch = 0; S.dormant.forEach(function (rec) { u += rec.units.length; b += rec.buildings.length; r += rec.res ? rec.res.length : 0; ch++; }); return { chunks: ch, units: u, buildings: b, res: r }; }
   function memory(st) { st = st || S; return { G: st.G, bytesPerTile: NLAYER, bytes: st.T.byteLength * NLAYER, mb: +(st.T.byteLength * NLAYER / 1048576).toFixed(2) }; }
 
+  /* wake dormant units of the player by hand (home.js: the marching party arrives in the window): they leave their chunk record and become live, in local coordinates */
+  function wakeUnits(list) {
+    var st = S, n = 0; if (!st) return 0;
+    st.dormant.forEach(function (rec) {
+      for (var i = rec.units.length - 1; i >= 0; i--) { var u = rec.units[i]; if (list.indexOf(u) < 0) continue; rec.units.splice(i, 1); trUnit(u, -st.ox, -st.oy); u.x = clampn(u.x, 1.5, MAP - 2.5); u.y = clampn(u.y, 1.5, MAP - 2.5); u.lx = u.x; u.ly = u.y; units.push(u); n++; }
+    });
+    st.dp = null; return n;
+  }
+  function moveUnit(u, nx, ny) {   /* a sleeping unit walks on in global coordinates and changes chunk record when it crosses a chunk edge */
+    var st = S, CH = st.CH, ok = Math.floor(u.x / CH) + ',' + Math.floor(u.y / CH), dx = nx - u.x, dy = ny - u.y;
+    u.x = nx; u.y = ny; u.lx += dx; u.ly += dy; u.dx += dx; u.dy += dy;
+    var nk = Math.floor(nx / CH) + ',' + Math.floor(ny / CH); if (nk === ok) return;
+    var a = st.dormant.get(ok), i = a ? a.units.indexOf(u) : -1; if (i >= 0) a.units.splice(i, 1);
+    parkRec(st, nk).units.push(u); st.dp = null;
+  }
   function siteNear(gx, gy, maxD) {
     var best = null, bd = maxD || 1e9; if (!S) return null;
     var k = Math.floor(gy / S.CH) * S.NC + Math.floor(gx / S.CH), l = S.siteB.get(k) || [];
@@ -515,6 +533,6 @@
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
     hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
-    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, cityOf: cityOf, spawnScenery: spawnScenery, sceneryParts: sceneryParts, baseKind: baseKind
+    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);
