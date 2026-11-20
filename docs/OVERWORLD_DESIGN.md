@@ -178,3 +178,7 @@ normal commands), not as an abstract map you click around. Decision for the next
   keys). Roaming keeps going to the east edge; minutes of play, not hours; cities look like real European cities (see below).
 - Cities: neutral and AI cities are generated from a city-layout generator (walls, gate, church or cathedral, market square, river/harbour side, keep or castle,
   houses by rank and region style) so they read as real places; famous landmarks can get hand-made silhouettes later through the art pipeline.
+
+## Civ roadmap update (owner, 2026-11-20)
+- Portuguese are next to get voices (recording starts now): unique unit the Arcabuzeiro (arquebusier), trained at the Castle in the Castle Age like the
+  Conquistador; they also keep the caravel (docs/SHIPS.md). Order so far: Spain (done), Holy Roman Empire, Italy, Portugal.
