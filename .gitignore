@@ -16,3 +16,7 @@ __pycache__/
 art/out/
 art/models/
 art/source/zeroad_clips/
+
+# open-world bake: raw source data and previews are local-only
+art/source/world/
+art/source/world_out/preview*.png

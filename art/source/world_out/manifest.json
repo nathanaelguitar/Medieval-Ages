@@ -1,0 +1,275 @@
+{
+ "attribution": [
+  "Natural Earth (public domain), naturalearthdata.com",
+  "Town positions and populations supplemented from GeoNames (geonames.org), CC BY 4.0",
+  "Contains modified Copernicus DEM GLO-90 data (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+ ],
+ "classes": [
+  {
+   "id": 0,
+   "name": "sea",
+   "note": "open sea, ships only"
+  },
+  {
+   "id": 1,
+   "name": "coast",
+   "note": "shallows within 2 cells of land, ships only"
+  },
+  {
+   "id": 2,
+   "name": "lake",
+   "note": "impassable to land units and to ships"
+  },
+  {
+   "id": 3,
+   "name": "plains",
+   "note": "open farmland, fast"
+  },
+  {
+   "id": 4,
+   "name": "forest",
+   "note": "forest-prone lowland, slow, cover"
+  },
+  {
+   "id": 5,
+   "name": "hills",
+   "note": "rolling hills, slower"
+  },
+  {
+   "id": 6,
+   "name": "mountains",
+   "note": "walkable, slowest"
+  },
+  {
+   "id": 7,
+   "name": "snow",
+   "note": "high mountains, impassable except carved passes"
+  },
+  {
+   "id": 255,
+   "name": "void",
+   "note": "outside the data rectangle (fog)"
+  }
+ ],
+ "counts": {
+  "lakes": 16,
+  "lane_edges": 12097,
+  "lane_vertices": 3462,
+  "nodes": 797,
+  "ports": 227,
+  "rivers": 328
+ },
+ "elevation": {
+  "gamma": 2,
+  "max_m": 4800,
+  "note": "metres = 4800*(b/255)^2 ; decode delta-x first"
+ },
+ "files": {
+  "elev.z": 121150,
+  "geo.json": 51237,
+  "lanes.z": 30178,
+  "nav.z": 11555,
+  "nodes.json": 114175,
+  "region.z": 8811,
+  "river.z": 11217,
+  "terrain.z": 32845
+ },
+ "format": 1,
+ "grid": {
+  "cell_km": 4.0,
+  "height": 687,
+  "lat_range": [
+   36.0,
+   60.0
+  ],
+  "lon_range": [
+   -11.0,
+   16.0
+  ],
+  "width": 615,
+  "x0_km": -1276.0,
+  "ytop_km": 1408.0
+ },
+ "layers": {
+  "elev": {
+   "file": "elev.z",
+   "filter": "delta-x",
+   "raw": 422505,
+   "sha1": "55841043c3379b59ad1df0687e6b27bf0b51a212"
+  },
+  "lanes": {
+   "edges": 12097,
+   "file": "lanes.z",
+   "raw": 62240,
+   "sha1": "76a547b409528373e46239fef73260e5ee05319a",
+   "vertices": 3462
+  },
+  "nav": {
+   "file": "nav.z",
+   "filter": "none",
+   "raw": 422505,
+   "sha1": "a3cd8cf802b0b03695cf573ab41c4106b6576974"
+  },
+  "region": {
+   "file": "region.z",
+   "filter": "none",
+   "raw": 422505,
+   "sha1": "aca8b95b9abd2cc60cf96cc5518f49629c77a8af"
+  },
+  "river": {
+   "file": "river.z",
+   "filter": "none",
+   "raw": 422505,
+   "sha1": "42b0e28f803fab51c1007980bace5dac1c6a6be9"
+  },
+  "terrain": {
+   "file": "terrain.z",
+   "filter": "none",
+   "raw": 422505,
+   "sha1": "c7edb1ba149b98c959e1ed6bcb572b34c6e3bc02"
+  }
+ },
+ "name": "medieval-ages-overworld",
+ "nav_bits": {
+  "coastal": 8,
+  "pass": 4,
+  "sail": 2,
+  "walk": 1
+ },
+ "note": "Kingdom/duchy regions are stylized for gameplay and are not historically exact.",
+ "projection": {
+  "R_km": 6371.0088,
+  "lat0": 48.0,
+  "lat1": 42.0,
+  "lat2": 56.0,
+  "lon0": 3.0,
+  "type": "lambert_conformal_conic_spherical"
+ },
+ "regions": [
+  {
+   "color": "#00000000",
+   "id": 0,
+   "name": "None",
+   "short": "-"
+  },
+  {
+   "color": "#b3262e",
+   "id": 1,
+   "name": "England",
+   "short": "ENG"
+  },
+  {
+   "color": "#2f8f4e",
+   "id": 2,
+   "name": "Wales",
+   "short": "WAL"
+  },
+  {
+   "color": "#2457a6",
+   "id": 3,
+   "name": "Scotland",
+   "short": "SCO"
+  },
+  {
+   "color": "#3aa57a",
+   "id": 4,
+   "name": "Ireland",
+   "short": "IRE"
+  },
+  {
+   "color": "#2b4fa8",
+   "id": 5,
+   "name": "France",
+   "short": "FRA"
+  },
+  {
+   "color": "#c9902a",
+   "id": 6,
+   "name": "Normandy",
+   "short": "NOR"
+  },
+  {
+   "color": "#444444",
+   "id": 7,
+   "name": "Brittany",
+   "short": "BRE"
+  },
+  {
+   "color": "#d0a02c",
+   "id": 8,
+   "name": "Aquitaine",
+   "short": "AQU"
+  },
+  {
+   "color": "#7b3a8c",
+   "id": 9,
+   "name": "Burgundy",
+   "short": "BUR"
+  },
+  {
+   "color": "#a35a2a",
+   "id": 10,
+   "name": "Burgundian Low Countries",
+   "short": "LOW"
+  },
+  {
+   "color": "#c25a3a",
+   "id": 11,
+   "name": "Languedoc and Provence",
+   "short": "LAN"
+  },
+  {
+   "color": "#a8322a",
+   "id": 12,
+   "name": "Castile",
+   "short": "CAS"
+  },
+  {
+   "color": "#d6a21e",
+   "id": 13,
+   "name": "Aragon",
+   "short": "ARA"
+  },
+  {
+   "color": "#8c2438",
+   "id": 14,
+   "name": "Navarre",
+   "short": "NAV"
+  },
+  {
+   "color": "#1f7a4a",
+   "id": 15,
+   "name": "Portugal",
+   "short": "POR"
+  },
+  {
+   "color": "#6b6b6b",
+   "id": 16,
+   "name": "Holy Roman Empire",
+   "short": "HRE"
+  },
+  {
+   "color": "#4a8f8f",
+   "id": 17,
+   "name": "Italian States",
+   "short": "ITA"
+  },
+  {
+   "color": "#8a8a7a",
+   "id": 18,
+   "name": "Other Lands",
+   "short": "OTH"
+  },
+  {
+   "color": "#b0443f",
+   "id": 19,
+   "name": "Savoy",
+   "short": "SAV"
+  }
+ ],
+ "river_bits": {
+  "major": 2,
+  "mouth": 4,
+  "river": 1
+ }
+}
