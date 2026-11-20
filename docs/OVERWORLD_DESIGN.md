@@ -15,3 +15,11 @@
 - Food/wood/stone: plentiful at every settlement; no scarcity that sends the player to a menu.
 - Tuning knobs live in one table (per terrain/region: gold nodes per 100 cells, purse size, income per settlement rank) so they can be
   adjusted from analytics. Retention goal: the player should rarely be stuck without gold to raise an army.
+
+## Trade (owner, 2026-11-19)
+- Gold also comes from trading with allies: trade carts built at your Market (overland) and trade cogs built at your Port (by sea).
+- Pay scales with the distance between the two ends, so far allies are worth more; a cog route pays more per trip than a cart route.
+- Minimal friction: pick an allied settlement once and the cart or cog runs the route on its own, delivering gold each trip, also while the app
+  is closed (capped, like other idle gains). No cargo or price menus.
+- Carts and cogs can be raided on the way (a reason to escort or to hold the road); a lost one costs only its build price.
+- Needs an ally with a Market (carts) or Port (cogs); allied AI settlements and friends' settlements both count. Cog needs the ship rules in docs/SHIPS.md.

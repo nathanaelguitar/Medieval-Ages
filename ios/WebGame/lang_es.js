@@ -2,6 +2,15 @@
    tr(s) falls back to the English when a key is missing. {0}, {1}... are filled at run time; trn() lines carry numbers as {0}.. too.
    Keys "btn::X" are the short label under a command-bar icon (trx). Audit: tests/i18n/es_audit.cjs. */
 window.ES=Object.assign(window.ES||{},{
+"World":"Mundo",
+"Survey the lands of Western Europe, from Scotland to Castile.":"Recorre las tierras de Europa occidental, de Escocia a Castilla.",
+"Loading the map...":"Cargando el mapa...",
+"The map could not be loaded.":"No se pudo cargar el mapa.",
+"Drag to move, pinch to zoom.":"Arrastra para moverte, pellizca para acercar.",
+"Map data: Natural Earth (public domain), Copernicus DEM, GeoNames (CC BY 4.0).":"Datos del mapa: Natural Earth (dominio publico), Copernicus DEM, GeoNames (CC BY 4.0).",
+"Great city":"Gran ciudad","City":"Ciudad","Town":"Villa","Market town":"Villa de mercado",
+"River port: ships can dock here.":"Puerto fluvial: aqui pueden atracar los barcos.",
+"Seaport: ships can dock here.":"Puerto de mar: aqui pueden atracar los barcos.",
 "Villager":"Aldeano",
 "Man-at-Arms":"Hombre de armas",
 "Archer":"Arquero",
