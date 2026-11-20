@@ -1413,7 +1413,7 @@ function voice(set,u){
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */
- if(LANG==='es'){if((cv==='fr'||cv==='es'||cv==='de')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
+ if(LANG==='es'){if((cv==='fr'||cv==='es'||cv==='de'||cv==='pt')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
  if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
 /* UI and event cues. Never a synthesised tone: the game has no oscillator beeps. 2026-11-20: the generated UI clips were REMOVED (owner: they sounded

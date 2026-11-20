@@ -35,6 +35,9 @@ language_id="de" re-render -> refs/<v>_seed.wav.  Full recipe and Spark rules: d
     ssh spark 'cd ~/voice && ~/bin/spark-claim -n "medieval voices" -d "HRE German seeds" -m 10 -g -- nice -n 10 venv/bin/python make_voices.py seeds --voices vill_m_de,vill_f_de,soldier_de --out out_de'
     (then gen / post the same way with --no-f0 on post; rsync spark:~/voice/out_de/ art/out/voice_de/; pack_audio.py voice_de ...)
 
+Portuguese side (c. 1385-1500, Aljubarrota to the early Discoveries; voices vill_m_pt / vill_f_pt / soldier_pt, the soldier set is also the Arcabuzeiro).
+Chatterbox Multilingual language_id="pt"; Kokoro seeds pm_alex / pf_dora / pm_santa (lang "p").  Not wired to any civ.  Recipe: docs/VOICES_PT.md.
+
 Models
     ResembleAI/chatterbox  (0.5B English TTS; model card: ``license: mit``, "Don't use this model
         to do bad things.")  Every clip carries Resemble's imperceptible Perth watermark; it is
@@ -314,6 +317,53 @@ DE_SOLDIER_LINES = {
     ],
 }
 
+# Portuguese (c. 1385-1500, Aljubarrota to the early Discoveries: Joao I of Aviz, Nuno Alvares Pereira, the Infante D. Henrique) for the Portuguese side;
+# the Arcabuzeiro (arquebusier, Castle Age) speaks the soldier set.  Chatterbox Multilingual (language_id="pt"); Kokoro has Portuguese seeds
+# (pm_alex, pm_santa, pf_dora, lang code "p").  Modern spelling with period wording ("senhor", "mandai", "Aviz", "Sao Jorge", the royal and national
+# cries heard at Aljubarrota); old orthography would be misread by a TTS.  Whisper (pt) hears modern Portuguese; judge intelligibility by ear.
+PT_VILL_LINES = {
+    "select": [
+        ("Senhor?", "Senhor?", "lord?"),
+        ("Que mandais?|Que ordenais?", "Que mandais?", "what do you command?"),
+        ("Meu senhor?", "Meu senhor?", "my lord?"),
+        ("Sim?", "Sim?", "yes?"),
+    ],
+    "ack": [
+        ("Sim, senhor.", "Sim, senhor.", "yes, lord."),
+        ("De bom grado.", "De bom grado.", "gladly."),
+        ("\u00c0s vossas ordens.", "\u00c0s vossas ordens.", "at your orders."),
+        ("Assim farei, senhor.", "Assim farei, senhor.", "so I shall, lord."),
+        ("J\u00e1 vou.|J\u00e1 v\u00f4u.", "J\u00e1 vou.", "I am going."),
+        ("Como mandais.|Como mandardes.", "Como mandais.", "as you command."),
+        ("Agora mesmo, senhor.", "Agora mesmo, senhor.", "right now, lord."),
+        ("Ser\u00e1 feito.", "Ser\u00e1 feito.", "it shall be done."),
+    ],
+    "work": [
+        ("Ao bosque.|\u00c0 mata.", "Ao bosque.", "to the wood."),
+        ("Vou cortar lenha.|Vou cortar.", "Vou cortar lenha.", "I go to cut wood."),
+        ("Aos campos.", "Aos campos.", "to the fields."),
+    ],
+}
+PT_SOLDIER_LINES = {
+    "select": [
+        ("Meu senhor!", "Meu senhor!", "my lord!"),
+        ("Pronto!", "Pronto!", "ready!"),
+        ("Senhor!", "Senhor!", "lord!"),
+        ("Mandai!", "Mandai!", "command!"),
+    ],
+    "attack": [
+        ("Portugal! Portugal!", "Portugal! Portugal!", "portugal! portugal!"),
+        ("S\u00e3o Jorge!", "S\u00e3o Jorge!", "saint george!"),
+        ("Pelo rei!", "Pelo rei!", "for the king!"),
+        ("Por Portugal!", "Por Portugal!", "for portugal!"),
+        ("Aviz!|Avis!", "Aviz!", "aviz! (the king's house, Joao I)"),
+        ("Avante!", "Avante!", "forward!"),
+        ("Matai-os!|Matai-os todos!", "Matai-os!", "kill them!"),
+        ("\u00c0s armas!", "\u00c0s armas!", "to arms!"),
+        ("Deus nos ajude!", "Deus nos ajude!", "god help us!"),
+    ],
+}
+
 # (exaggeration, cfg_weight, temperature) grid per set kind
 GRID_CALM = [(0.5, 0.5, 0.8), (0.7, 0.4, 0.8)]
 GRID_ALERT = [(0.6, 0.4, 0.8), (0.8, 0.3, 0.8)]
@@ -447,6 +497,23 @@ VOICES["soldier_de"] = dict(
     shout_texts=["Hie gut Kaiserlich! Drauf, Brüder! Haut sie nieder! Stecht sie alle nieder!",
                  "Für den Kaiser! Zu den Waffen! Vorwärts, und schlagt sie in Stücke!"])
 
+# Portuguese: Kokoro's Portuguese voices (lang code "p", Brazilian phonemizer) seed Chatterbox Multilingual language_id "pt" directly, like Spanish.
+VOICES["vill_m_pt"] = dict(
+    kokoro="pm_alex", lang="p", mtl="pt", lines=PT_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="A colheita est\u00e1 recolhida e os celeiros est\u00e3o cheios. Vamos arranjar a cerca do campo do norte "
+              "antes das chuvas, depois descemos as ovelhas do monte e vamos ver o moinho.")
+VOICES["vill_f_pt"] = dict(
+    kokoro="pf_dora", lang="p", mtl="pt", lines=PT_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="O p\u00e3o est\u00e1 cozido e a \u00e1gua tirada. Leva os baldes at\u00e9 ao rio e cuidado com os "
+              "gansos do port\u00e3o, que te mordem os dedos se os deixares.")
+VOICES["soldier_pt"] = dict(
+    kokoro="pm_santa", lang="p", mtl="pt", lines=PT_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Mantende a linha e levantai os escudos. O inimigo vem \u00e0 porta antes do amanhecer, "
+              "e quando vier recebemo-lo com a\u00e7o. Ningu\u00e9m foge. Ningu\u00e9m se rende.",
+    shout_texts=["Portugal! Portugal! S\u00e3o Jorge! Matai-os todos!",
+                 "Pelo rei! \u00c0s armas! Avante, e fa\u00e7ai-os em peda\u00e7os!"])
+
 PICKS_PER_LINE = {"select": 1, "ack": 2, "work": 1, "attack": 2}
 VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
           "vill_m": {"select": 0.8, "ack": 0.8, "work": 0.8},
@@ -457,6 +524,7 @@ for _v in ("vill_m", "vill_f", "soldier"):
     VOLUME[_v + "_fr"] = VOLUME[_v]
     VOLUME[_v + "_es"] = VOLUME[_v]
     VOLUME[_v + "_de"] = VOLUME[_v]
+    VOLUME[_v + "_pt"] = VOLUME[_v]
 
 
 def log(*a):

@@ -140,12 +140,26 @@
   };
 
   /* ------------------------------------------------- walking: the group has a GLOBAL goal -------------------------------------------------- */
-  R.go = function (gx, gy) { var st = PW.state(); R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.need = true; steer(); return R.goal; };
+  R.go = function (gx, gy) { var st = PW.state(); R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.gw = null; R.need = true; steer();
+    try { var g0 = R.info().group; if (typeof toast === 'function' && R.goal) toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(R.goal.x - g0.gx, R.goal.y - g0.gy)))); } catch (_) {}
+    return R.goal; };
+  R.cancelGoal = function (why) {
+    if (!R.goal) return; R.goal = null; R.gw = null;
+    PW.group().forEach(function (u) { if (u.order && u.order.type === 'move' && u.order.rg) { u.order = { type: 'idle' }; u.path = null; } });
+    try { if (why && typeof toast === 'function') toast(T(why)); } catch (_) {}
+  };
   function clampTo(v, a, b) { return v < a ? a : v > b ? b : v; }
   function passTile(x, y) { for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) if (passable(x + i, y + j, 0)) return [x + i, y + j]; return null; }
   var ANG = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.14];
   function steer() {
     if (!R.goal) return; var st = PW.state(), g = PW.group(), gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, done = 0, hop = MAP >= 90 ? 30 : 20;
+    /* a command the player gives (build, gather, attack, a move of his own) always wins over the long walk: the walk is cancelled, never fought */
+    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && ((o.type !== 'idle' && o.type !== 'move') || (o.type === 'move' && !o.rg))) { R.cancelGoal('Walk cancelled: new orders'); return; } }
+    /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
+    if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
+      if (!R.gw || R.gw.goal !== R.goal) R.gw = { goal: R.goal, t: time, d: dd + st.ox * 0 };
+      else if (dd < R.gw.d - 3) { R.gw.t = time; R.gw.d = dd; }
+      else if (time - R.gw.t > 14 && dd > 4) { R.cancelGoal('No way through there: the group stopped'); return; } }
     g.forEach(function (u, idx) {
       var vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
       if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) { done++; return; }
@@ -156,7 +170,7 @@
         tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
         var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
         var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
-        if (p && p.length) { u.order = { type: 'move' }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return; }
+        if (p && p.length) { u.order = { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return; }
       }
     });
     R.need = false; if (g.length && done === g.length) R.goal = null;
@@ -167,7 +181,7 @@
     g.forEach(function (u) {
       if (Math.hypot(u.x - cx, u.y - cy) < 12 || (u.order && u.order.type !== 'idle' && u.order.type !== 'move') || (u.path && u.path.length && R.goal)) return;
       var t = passTile(Math.floor(cx), Math.floor(cy)); if (!t) return; var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
-      if (p && p.length) { u.order = { type: 'move' }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; }
+      if (p && p.length) { u.order = { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; }
     });
   }
   var regT = 0;
@@ -298,6 +312,8 @@
   /* ------------------------------------------------------ smooth camera, HUD, place labels ------------------------------------------------------ */
   function follow() {
     if (typeof followMute !== 'undefined' && followMute > 0) return;
+    /* the camera follows ONLY a long walk (owner: the constant centring was annoying): while you build, gather, fight or just look around it stays where you put it; it also stays put while you are placing a building or have an order of your own pending */
+    if (!R.goal || (typeof placing !== 'undefined' && placing)) return;
     var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
     var c = w2s(cx, cy); camX += (c[0] - camX) * 0.06; camY += (c[1] - camY) * 0.06; clampCam();
   }
@@ -310,13 +326,14 @@
       '#roamHud button{font:700 12px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 11px;margin:5px 5px 0 0;cursor:pointer;touch-action:manipulation}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
     doc.head.appendChild(css);
     hudEl = doc.createElement('div'); hudEl.id = 'roamHud';
-    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel" style="display:none;color:#f2c230"></span><button data-d="map">' + T('Map') + '</button><button data-d="h">' + T('Home') + '</button>' +
+    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel" style="display:none;color:#f2c230"></span><span id="roamGoal" style="display:none;color:#9fe08a"></span><button data-d="stop" id="roamStop" style="display:none">' + T('Stop') + '</button><button data-d="map">' + T('Map') + '</button><button data-d="h">' + T('Home') + '</button>' +
       (R.demo ? '<button data-d="w">West</button><button data-d="e">East</button><button data-d="n">North</button><button data-d="s">South</button><div id="roamDbg"></div>' : '');
     doc.body.appendChild(hudEl);
     hudEl.addEventListener('click', function (ev) {
       var d = ev.target.getAttribute && ev.target.getAttribute('data-d'); if (!d) return; ev.stopPropagation();
       var i = R.info(), g = i.group, s = 500;
-      if (d === 'map') R.openMap();
+      if (d === 'stop') R.cancelGoal('Walk stopped');
+      else if (d === 'map') R.openMap();
       else if (d === 'h') R.go(R.home.x, R.home.y); else R.go(g.gx + (d === 'e' ? s : d === 'w' ? -s : 0), g.gy + (d === 's' ? s : d === 'n' ? -s : 0));
     });
     hudEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
@@ -352,6 +369,8 @@
     if (time - hudT > 0.25 || hudT > time) {
       hudT = time; var i = R.info(), pt = placeText(i.group);
       doc.getElementById('roamPlace').textContent = pt[0]; doc.getElementById('roamPos').textContent = pt[1];
+      { var ge = doc.getElementById('roamGoal'), gs = doc.getElementById('roamStop'), gi = R.goal ? R.info().group : null;
+        if (ge && gs) { var on = !!(R.goal && gi); ge.style.display = on ? 'block' : 'none'; gs.style.display = on ? '' : 'none'; if (on) ge.textContent = T('Walking: {0} km to go', Math.round(Math.hypot(R.goal.x - gi.gx, R.goal.y - gi.gy))); } }
       var rl = root.PE_RENC && PE_RENC.active() ? PE_RENC.relics().length : 0, re = doc.getElementById('roamRel'); re.style.display = rl ? 'block' : 'none'; re.textContent = rl ? T('Relics') + ' ' + rl : '';
       if (R.demo) { var st = PW.state(), l = st.log[st.log.length - 1]; doc.getElementById('roamDbg').textContent = 'ROAM window ' + MAP + ' | origin ' + st.ox + ',' + st.oy + ' | shifts ' + st.shifts + (l ? ' (last ' + l.ms.toFixed(1) + ' ms)' : '') + ' | dormant chunks ' + i.dormant.chunks + ' units ' + i.dormant.units + ' bld ' + i.dormant.buildings; }
     }
