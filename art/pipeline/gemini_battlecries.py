@@ -247,6 +247,8 @@ def main():
     voice_id = design_voice(key, a.voice, out / "gemini" / f"{a.voice}_voice_id.txt") if design else (
         a.gemini_voice if a.engine == "prebuilt38" else None)
     tag = ("l" if "lite" in a.model else "g") if design else (a.gemini_voice if a.engine == "prebuilt38" else "g")
+    if a.engine == "prebuilt38" and "lite" in a.model:
+        tag += "Lt"
     if a.engine == "prebuilt" and "2.5" in a.model:
         tag = a.gemini_voice + ("Pro" if "pro" in a.model else "Fl")
     for i, text in enumerate(say):

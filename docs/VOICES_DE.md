@@ -36,3 +36,8 @@ python3 tests/test_voice_de.py                    # on the Spark: ~/bin/spark-cl
 ```
 Re-pick a take: add `--pick soldier_de/attack/0=t3,t7` to the `post` run. `art/out/voice_de/preview.html` lists every candidate.
 To re-render one voice from scratch delete `out_de/refs/<v>_seed*.wav` and `out_de/candidates/<v>/`.
+
+## War cries and tails (2026-11-20)
+`soldier_de` / `soldier_es` attack cries are Gemini TTS takes (Charon) via `art/pipeline/gemini_battlecries.py` (local takes kept in `game_local_attack/`).
+Free tier = 10 requests per model per day: the Sadachbia and designed-voice comparison takes resume after the reset
+(`--engine prebuilt38 --gemini-voice Sadachbia`, `--engine design`). `fix_voice_tails.py` cleans trailing extra speech / abrupt ends; clips with no clean cut are dropped from the bank.
