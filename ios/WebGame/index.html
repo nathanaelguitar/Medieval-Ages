@@ -760,6 +760,7 @@ const PET=(()=>{
    <h1 class="title">MEDIEVAL<span>AGES</span></h1>
    <p class="tag">Build a village. Raise an army. Hold the realm.</p>
   <div id="mainMenu">
+   <button class="mmCard mmRec" id="mmCont" hidden><b>Continue</b><span></span></button>
    <button class="mmCard mmRec" id="mmCamp"><b>Campaign</b><span>Jump into historical battles and command your army.</span></button>
    <button class="mmCard" id="mmSkir"><b>Skirmish</b><span>Build a village, gather resources and conquer your enemy.</span></button>
    <button class="mmCard" id="mmLearn"><b>Learn to Play</b><span>A short, optional tutorial.</span></button>
@@ -2048,7 +2049,7 @@ function checkEnd(){if(over||CAMP)return;
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
 function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arms.':'');return}
- if(over)return;over=true;nativeGameActivity(false);sfx(win?'victory':'defeat');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
+ if(over)return;over=true;try{PE_SAVE.clear()}catch(_){}nativeGameActivity(false);sfx(win?'victory':'defeat');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
  const hasNext=win&&level<LEVELS.length;
  /* Rating prompt (native, once per app version): only after a win on level 2 or later, ~1.5 s after the
@@ -6702,7 +6703,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  vm.addEventListener('input',()=>{volMusic=+vm.value;try{localStorage.setItem('pe_vol_music',volMusic)}catch(_){}applyVolumes();preview()});
  vm.addEventListener('pointerup',()=>vm.blur());vm.addEventListener('pointercancel',()=>vm.blur());
  $('pmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');$('mmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');
- $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Leave this battle?');return}PET.flush();location.hash='menu';location.reload()});
+ $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Leave this battle?');return}PET.flush();autosaveNow();location.hash='menu';location.reload()});
  $('pmResign').addEventListener('click',()=>{$('pmMain').style.display='none';$('pmConfirm').style.display=''});
  $('pmResignNo').addEventListener('click',()=>{$('pmMain').style.display='';$('pmConfirm').style.display='none'});
  $('pmResignYes').addEventListener('click',()=>{setPaused(false);end(false,true)});
@@ -6717,6 +6718,16 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
   $('mmCamp').addEventListener('click',()=>{PET.ev('menu',{st:'camp'});PET.flush();$('campBtn').click()});
   $('mmSkir').addEventListener('click',()=>{PET.ev('menu',{st:'skirmish'});sfx('sel');show(true)});
   $('mmLearn').addEventListener('click',()=>{PET.ev('menu',{st:'learn'});$('tutBtn').click()});
+  /* Continue: the autosaved skirmish (save.js, SaveV1). Shown first only when a save is on the shelf; Campaign keeps the gold edge otherwise. */
+  try{const sm=window.PE_SAVE&&PE_SAVE.has()?PE_SAVE.summary():null;
+   if(sm&&sm.civ&&CIV_NAME[sm.civ]&&CIV_NAME[sm.foe]){const mc=$('mmCont');
+    mc.querySelector('span').textContent=CIV_NAME[sm.civ]+' '+tr('against')+' '+CIV_NAME[sm.foe]+' · '+tr(sm.age>=3?'Castle Age':'Feudal Age')+' · '+Math.max(1,sm.mins)+' '+tr('min');
+    mc.hidden=false;$('mmCamp').classList.remove('mmRec');
+    mc.addEventListener('click',()=>{if(started||PELoad.busy())return;sfx('sel');
+     const snap=PE_SAVE.load();
+     const r=snap&&PE_SAVE.hydrate(snap,{paused:true,gate:true,audio:true});
+     if(r&&r.ok){PET.ev('menu',{st:'continue'});PET.ev('continue',{lv:level,t:Math.round(time)});PET.flush();setPaused(false);return}
+     PE_SAVE.clear();mc.hidden=true;$('mmCamp').classList.add('mmRec');PET.ev('continue_fail',{r:String(r&&r.reason||'none').slice(0,60)})})}}catch(_){}
   $('skBack').addEventListener('click',()=>{sfx('sel');show(false)});
   /* coming back from Play Again / Next Level opens the skirmish setup; Replay tutorial starts the course */
   try{const L=localStorage;if(L.getItem('pe_sk_open')){L.removeItem('pe_sk_open');show(true)}
@@ -7015,6 +7026,11 @@ $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
 $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent=tr('Replay tutorial');const l=$('pmLang');delete l.dataset.ask;l.textContent=langLbl()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){acTries=0;acResume()}lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
+/* Autosave a skirmish: every 20 s while it is being played, and whenever the page is hidden or closed (a phone call, the app switcher). */
+function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;PE_SAVE.autosave()}catch(_){}}
+setInterval(()=>{if(!paused&&!document.hidden)(window.requestIdleCallback||setTimeout)(autosaveNow)},20000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autosaveNow()});
+window.addEventListener('pagehide',autosaveNow);
 PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY is a later const */
 requestAnimationFrame(frame);
 /* First battle: no briefing card. One line of setup over the live map, then three short hints. */

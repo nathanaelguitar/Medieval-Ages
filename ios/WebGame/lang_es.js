@@ -326,6 +326,7 @@ window.ES=Object.assign(window.ES||{},{
 "Wallace and the Bruce":"Wallace y el Bruce",
 "Surrey and the Edwards":"Surrey y los Eduardos",
 "against":"contra",
+"min":"min",
 "{0}/{1} won":"{0}/{1} ganadas",
 "Campaigns":"Campañas",
 "Historical Campaigns":"Campañas históricas",
