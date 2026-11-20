@@ -475,7 +475,7 @@
   function saveState() {
     if (!S.army) return; var p = S.sailing && S.lastLand ? S.lastLand : S.army; S.saveAt = performance.now();
     var o = { v: 1, civ: S.civ, x: +p.x.toFixed(2), y: +p.y.toFixed(2), disc: Object.keys(S.disc) };
-    if (S.eco) o.e = { g: S.eco.g, r: S.eco.r, tk: S.eco.tk, sn: Object.keys(S.eco.sn) };
+    if (S.eco) o.e = { g: S.eco.g, r: S.eco.r, tk: S.eco.tk, sn: Object.keys(S.eco.sn), x: S.eco.x };
     try { root.localStorage.setItem(STATE_KEY, JSON.stringify(o)); } catch (_) {}
   }
   function initWorld() {
@@ -486,7 +486,7 @@
     var restored = st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y));
     if (restored) civ = st.civ;
     S.civ = civ; S.home = { x: S.ids[HOME[civ]].x + 0.5, y: S.ids[HOME[civ]].y + 0.5 };
-    S.eco = restored && st.e && isFinite(st.e.g) ? { g: Math.max(0, Math.floor(st.e.g)), r: cleanRoster(st.e.r), tk: st.e.tk && typeof st.e.tk === 'object' ? st.e.tk : {}, sn: {} } : { g: ECON.startGold, r: cleanRoster(ECON.startRoster), tk: {}, sn: {} };
+    S.eco = restored && st.e && isFinite(st.e.g) ? { g: Math.max(0, Math.floor(st.e.g)), r: cleanRoster(st.e.r), tk: st.e.tk && typeof st.e.tk === 'object' ? st.e.tk : {}, sn: {}, x: st.e.x && typeof st.e.x === 'object' && !Array.isArray(st.e.x) ? st.e.x : {} } : { g: ECON.startGold, r: cleanRoster(ECON.startRoster), tk: {}, sn: {}, x: {} };
     if (restored && st.e && Array.isArray(st.e.sn)) for (var q = 0; q < st.e.sn.length; q++) S.eco.sn[st.e.sn[q]] = 1;
     buildPlaces();
     if (restored) {
@@ -529,9 +529,9 @@
      blocks (S.pb) so contact and drawing only look at the blocks near the army / in view. Other slices add kinds with PE_OW.registerKind(name,
      { touch(p, quiet), draw(c, X, Y, sc, p) }) and generators with PE_OW.registerPlaces(fn) (fn adds places through PE_OW.addPlace; it runs when the
      world is built, so it must be deterministic: use PE_OW.hash). ---- */
-  var KINDS = S.kinds, GENS = [];
+  var KINDS = S.kinds, GENS = [], STEPS = [], OPENS = [];   // STEPS: after every move (a, quiet); OPENS: when the screen opens (the DOM exists)
   var FALLBACK_COST = { vill: { f: 50 }, swords: { f: 60, g: 20 }, archer: { w: 40, g: 30 }, pike: { f: 45, w: 25 }, hob: { f: 80 }, knight: { f: 70, g: 80 } };
-  var ROSTER_ORDER = ['vill', 'swords', 'archer', 'pike', 'hob', 'knight'];
+  var ROSTER_ORDER = ['vill', 'swords', 'archer', 'pike', 'hob', 'knight', 'monk'];
   function h32(a, b, c) {                          // deterministic hash of three ints, uniform in [0,1)
     var h = (ECON.seed | 0) ^ Math.imul(a | 0, -1640531535);
     h = Math.imul(h ^ (h >>> 15), -2048144789) ^ Math.imul((b | 0) + 2135587861, -1028477387);
@@ -654,6 +654,7 @@
     });
     for (var i = 0; i < touched.length; i++) KINDS[touched[i].kind].touch(touched[i], quiet);
     if (spot && !quiet) toast(T('Mercenary camp spotted'));
+    for (var si = 0; si < STEPS.length; si++) { try { STEPS[si](a, quiet); } catch (_) {} }
     if (S.mercOff && Math.hypot(S.mercOff.x - a.x, S.mercOff.y - a.y) > ECON.leaveMerc) S.mercOff = null;
     if (camp && cd <= ECON.touchMerc && S.mercOff !== camp) { if (S.merc !== camp) { S.merc = camp; mercRows(); } }
     else if (S.merc && Math.hypot(S.merc.x - a.x, S.merc.y - a.y) > ECON.leaveMerc) { S.merc = null; }
@@ -699,6 +700,7 @@
     vill: function (c, x, y) { c.beginPath(); c.arc(x - 3, y - 3, 2.2, 0, 6.2832); c.arc(x + 3, y - 3, 2.2, 0, 6.2832); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 6); c.quadraticCurveTo(x - 3, y - 1, x, y + 5); c.quadraticCurveTo(x + 3, y - 1, x + 6, y + 6); c.stroke(); },
     swords: function (c, x, y) { c.beginPath(); c.moveTo(x - 4, y + 5); c.lineTo(x + 4, y - 5); c.moveTo(x - 4, y + 1); c.lineTo(x, y + 5); c.stroke(); },
     archer: function (c, x, y) { c.beginPath(); c.arc(x - 4, y, 7, -1.1, 1.1); c.stroke(); c.beginPath(); c.moveTo(x - 4 + 7 * Math.cos(-1.1), y + 7 * Math.sin(-1.1)); c.lineTo(x - 4 + 7 * Math.cos(1.1), y + 7 * Math.sin(1.1)); c.moveTo(x - 6, y); c.lineTo(x + 5, y); c.stroke(); },
+    monk: function (c, x, y) { c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x, y + 6); c.moveTo(x - 4, y - 2); c.lineTo(x + 4, y - 2); c.stroke(); },
     pike: function (c, x, y) { c.beginPath(); c.moveTo(x, y + 7); c.lineTo(x, y - 3); c.stroke(); c.beginPath(); c.moveTo(x - 2.5, y - 3); c.lineTo(x, y - 8); c.lineTo(x + 2.5, y - 3); c.closePath(); c.fill(); }
   };
   function chipSprite() {                           // compact roster chip, drawn once per roster change: an icon and a count per unit type
@@ -1061,6 +1063,7 @@
     }
     if (S.follow) { S.cx = S.army.x; S.cy = S.army.y; }
     clampView(); syncFollowBtn(); S.last = 0; syncEnter(); syncHud(); mercShow(); dirty();
+    for (var oi = 0; oi < OPENS.length; oi++) { try { OPENS[oi](); } catch (_) {} }
   }
   function close() {
     saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
@@ -1085,6 +1088,14 @@
     camp: function () { return S.merc ? S.merc.id : null; }, hire: hire, unitCost: unitCost,
     expected: function () { var e = 0, nby = Math.ceil(S.w.H / ECON.block); for (var by = 0; by < nby; by++) for (var bx = 0; bx < S.pbw; bx++) e += blockCells(bx, by).e; return e; },
     home: function () { return S.home; }, distHome: distHome, richMul: richMul, densMul: densMul, rebuild: function () { buildPlaces(); }, floats: function () { return S.floats.length; }, drawn: function () { return S.pn | 0; },
+    ext: function () { return S.eco ? S.eco.x : null; }, save: saveState, toast: toast, army: function () { return S.army ? { x: S.army.x, y: S.army.y } : null; },
+    setGold: function (n) { S.eco.g = Math.max(0, Math.floor(n)); syncHud(); }, setRoster: function (r) { S.eco.r = cleanRoster(r); S.chipKey = ''; dirty(); },
+    float: function (x, y, txt) { S.floats.push({ x: x, y: y, t0: performance.now(), txt: txt }); dirty(); }, dom: function () { return el.ov || null; }, dirty: dirty, isOpen: function () { return S.open; },
+    onStep: function (fn) { STEPS.push(fn); }, onOpen: function (fn) { OPENS.push(fn); }, nowMs: nowMs, civ: function () { return S.civ; }, profileAt: function (x, y) { return profileOf({ x: Math.floor(x), y: Math.floor(y) }); },
+    warp: function (x, y) {   // test hook: put the army on a land cell and run the same bookkeeping as a step
+      if (!S.army || !S.w.isWalk(Math.floor(x), Math.floor(y))) return false; S.army.x = x; S.army.y = y; S.lastLand = { x: x, y: y }; S.path = null; S.sailing = false;
+      discoverNear(TUNE.sight, false); econStep(false); buildFog(); syncEnter(); if (S.follow) { S.cx = x; S.cy = y; clampView(); } saveState(); dirty(); return true;
+    },
     registerKind: function (name, def) { KINDS[name] = def; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
   };
   root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,

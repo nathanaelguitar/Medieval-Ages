@@ -834,7 +834,9 @@ const PET=(()=>{
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
 <script src="overworld.js"></script>
+<script src="encounters.js"></script>
 <script src="village.js"></script>
+<script src="livingroad.js"></script>
 <script>
 "use strict";
 applyLang();   /* static HTML text (the table is lang_es.js) */
@@ -7037,7 +7039,7 @@ $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.as
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){acTries=0;acResume()}lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 /* Autosave a skirmish: every 20 s while it is being played, and whenever the page is hidden or closed (a phone call, the app switcher). */
-function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;PE_SAVE.autosave(window.PE_VILLAGE?PE_VILLAGE.slot():undefined)}catch(_){}}
+function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;if(window.PE_VILLAGE&&PE_VILLAGE.noSave&&PE_VILLAGE.noSave())return;   /* a battle never saves: not the Continue slot, not a village slot */PE_SAVE.autosave(window.PE_VILLAGE?PE_VILLAGE.slot():undefined)}catch(_){}}
 setInterval(()=>{if(!paused&&!document.hidden)(window.requestIdleCallback||setTimeout)(autosaveNow)},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosaveNow()});
 window.addEventListener('pagehide',autosaveNow);

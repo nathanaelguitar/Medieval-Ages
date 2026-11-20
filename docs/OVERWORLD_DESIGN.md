@@ -124,3 +124,22 @@
   with the standard starting stock (350 wood, 600 food, 250 gold, 100 stone), nothing pre-built, no soldiers.
 - The world army therefore starts as a small settler party (villagers only). Soldiers come from training them in a village you built up, or from
   hiring mercenaries with gold found on the road. Settlement rank only changes how rich the surrounding land is, never the starting kit.
+
+## Most of the game is IN-GAME, not the map (owner, 2026-11-20)
+The overview map is a convenience. The world itself is played in the real game view (the RTS ground view with units, buildings, terrain and the
+normal commands), not as an abstract map you click around. Decision for the next architecture step ("the chunked world"):
+- The world is a grid of CHUNKS. One chunk is one 56x56 RTS map generated deterministically from the baked world cells it covers (terrain, rivers,
+  coast, forest, hills, resources from the same data and seed as villages today), so what you walk through looks like the real land.
+- You roam in the game view: your selected group (settlers and soldiers) walks off the edge of a chunk and arrives, in the same game view, in the
+  neighbouring chunk (a short fade, no menu, no map). Units you leave behind stay where they are, working, and chunks save themselves
+  (SaveV1 per chunk key) so anything you built is there when you return.
+- Settlements are real places in their chunk (a town site you can see on the ground, a ruin, a camp), not an 'Enter' button. A neutral town's land is
+  yours to settle: found your own village by building a Town Center (275 wood, 100 stone; unlimited from the Castle Age) and build everything yourself.
+- Encounters live in chunks as real units and camps: bandits stand on defensive stance in their camp where you can see them, mercenary camps and
+  monasteries are buildings you walk up to and use, gold deposits are real gold mines, relics are real objects. Battles happen right there with the
+  same RTS commands (no separate battle screen).
+- The overview map shows where you are and lets you jump the camera or send a group, but nothing requires it.
+- Time scale: chunk-to-chunk travel is compressed so crossing a region takes minutes, not hours (tuning knob).
+- Build order: (1) streaming/chunk transitions with a travelling group and per-chunk saves, (2) settlements, camps and gold as real objects in chunks,
+  (3) bandits/mercenaries/monasteries as in-chunk entities, (4) the overview map becomes optional chrome. The existing overworld, village and
+  encounter code is reused: the village generator becomes the chunk generator, PE_ENC places the entities, the economy table drives resources.

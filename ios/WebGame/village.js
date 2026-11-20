@@ -218,7 +218,9 @@
   function css() {
     if (doc.getElementById('vlCss')) return;
     var st = doc.createElement('style'); st.id = 'vlCss';
-    st.textContent = '#vlBack{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(54px + env(safe-area-inset-top));z-index:35;display:none;font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.86);border:1px solid #c9a253;border-radius:10px;padding:8px 13px;cursor:pointer;touch-action:manipulation}#vlBack.on{display:block}';
+    st.textContent = '#btStat{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:35;display:none;font:700 13px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.82);border:1px solid #c9a253;border-radius:14px;padding:5px 12px;pointer-events:none;white-space:nowrap}#btStat.on{display:block}' +
+      '#btEnd{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,8,4,.55);font-family:Palatino,Georgia,serif}#btEnd.on{display:flex}#btEnd div{background:rgba(10,14,9,.94);border:1px solid #c9a253;border-radius:14px;padding:16px 22px;text-align:center;color:#efe8d6;min-width:230px}#btEnd b{display:block;font-size:22px;color:#ecd29a;letter-spacing:.04em}#btEnd span{display:block;margin:6px 0 12px;font-size:15px;color:#ffe9a8}#btEnd button{font:700 15px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:10px;padding:9px 18px;cursor:pointer}' +
+      '#vlBack,#btRetreat{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(54px + env(safe-area-inset-top));z-index:35;display:none;font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.86);border:1px solid #c9a253;border-radius:10px;padding:8px 13px;cursor:pointer;touch-action:manipulation}#vlBack.on,#btRetreat.on{display:block}';
     doc.head.appendChild(st);
   }
   function backBtn() {
@@ -257,7 +259,113 @@
       var msg = String(e && e.message || e); V = null; return fail(msg);
     }
   }
+  /* ---- a battle instance (the living road, docs/OVERWORLD_DESIGN.md "Roaming and encounters"): a small map seeded from the place, the world roster's
+     SOLDIERS (never villagers) on one side, a bandit band on hold on the other. Short and throwaway: it never saves (see noSave, used by autosaveNow in
+     index.html), and every way out (victory, defeat, Retreat, Resign, leaving to the menu) reports the survivors to PE_LIVINGROAD.battleDone once. ---- */
+  function isSoldier(t) { return !!(typeof DEFS !== 'undefined' && DEFS[t] && !DEFS[t].size && t !== 'vill' && t !== 'monk'); }
+  function spawnGroup(team, types, cx, cy) {
+    var cells = [], i, j, out = [], taken = {}, k = 0;
+    for (j = -9; j <= 9; j++) for (i = -9; i <= 9; i++) cells.push([i, j, i * i + j * j]);
+    cells.sort(function (a, b) { return a[2] - b[2] || a[0] - b[0] || a[1] - b[1]; });
+    for (var n = 0; n < types.length; n++) {
+      while (k < cells.length) {
+        var c = cells[k++], tx = Math.round(cx) + c[0], ty = Math.round(cy) + c[1], key = tx + ',' + ty;
+        if (taken[key] || !passable(tx, ty)) continue;
+        taken[key] = 1; out.push(mkUnit(team, types[n], tx + 0.5, ty + 0.5)); break;
+      }
+    }
+    return out;
+  }
+  function expand(r) { var l = []; Object.keys(r || {}).forEach(function (t) { for (var n = 0; n < Math.floor(r[t]); n++) l.push(t); }); return l; }
+  var FRONT = { pike: 0, swords: 1, knight: 2, hob: 3, archer: 4 };
+  function byRank(a, b) { return (FRONT[a] === undefined ? 2 : FRONT[a]) - (FRONT[b] === undefined ? 2 : FRONT[b]); }
+  function generateBattle(spec) {
+    var rand = mulberry(hash('ma-battle:' + spec.id + ':' + (spec.seed | 0))), realRandom = Math.random;
+    Math.random = rand;
+    try {
+      var P = spec.p || {}, R = rand, ox = R() * 300, oy = R() * 300, i;
+      clearWorld();
+      var pa = R() * 6.2832, pref = [C + Math.cos(pa) * 11, C + Math.sin(pa) * 11];
+      groundAndWater(R, P, ox, oy, pref);
+      hills(R, P, []);
+      var nForest = 4 + Math.round((P.forest || 0) * 8);
+      for (i = 0; i < nForest; i++) around(R, C, C, 4, 26, 60, function (x, y) { if (!okRes(x, y)) return false; trees(R, x, y, 10 + ((R() * 5) | 0)); return true; });
+      ptc = null; etc = null;
+      var sa = findSite(3, 2, [10, 44], null), sb = findSite(3, 2, [44, 12], sa && [sa[0] + 1.5, sa[1] + 1.5]);
+      if (!sa || !sb) throw new Error('no ground for a battle');
+      var mine = expand(spec.army).filter(isSoldier).sort(byRank), foes = expand(spec.enemy).filter(function (t) { return typeof DEFS !== 'undefined' && DEFS[t]; }).sort(byRank);
+      var mu = spawnGroup(0, mine, sa[0] + 1.5, sa[1] + 1.5), fu = spawnGroup(1, foes, sb[0] + 1.5, sb[1] + 1.5), hurt = Math.max(0, Math.floor(spec.wounded || 0));
+      for (i = 0; i < mu.length && i < hurt; i++) mu[mu.length - 1 - i].hp = Math.max(1, Math.round(mu[mu.length - 1 - i].maxhp * 0.5));   // the wounded fight at half strength (the back rank)
+      fu.forEach(function (u) { u.hold = true; u.leash = u.type === 'pike' ? 1.8 : 3; u.acq = DEFS[u.type].ranged ? 5.8 : 3.6; });   // on hold: they answer what comes near and never chase (campHold)
+      recalcPop();
+      res[0] = { w: 0, f: 0, g: 0, s: 0 }; res[1] = { w: 0, f: 0, g: 0, s: 0 }; level = 1; LV = LEVELS[0];
+      AGE[0] = 2; AGE[1] = 2; ai.t = 0; ai.wave = LV.wave; ai.next = time + 1e9; delete ai.siegeOn;
+      selection = mu.slice();
+      return { mine: mu.length, foes: fu.length, start: [sa[0] + 1.5, sa[1] + 1.5], foe: [sb[0] + 1.5, sb[1] + 1.5] };
+    } finally { Math.random = realRandom; }
+  }
+  function btEl(id, tag) { var e = doc.getElementById(id); if (!e) { e = doc.createElement(tag || 'div'); e.id = id; doc.body.appendChild(e); } return e; }
+  function btCount() { var m = 0, f = 0; for (var i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.garrisoned) continue; if (u.team === 0) m++; else f++; } return [m, f]; }
+  function btTick() {
+    if (!V || !V.battle || V.done) return;
+    var c = btCount(), st = btEl('btStat'); st.className = 'on'; st.textContent = tt('You {0} · Bandits {1}', c[0], c[1]);
+    if (c[1] === 0) endBattle('win'); else if (c[0] === 0) endBattle('loss');
+  }
+  function btDone(outcome) {      // the one place a battle reports: survivors by type, how many are hurt
+    if (!V || !V.battle || V.done) return V && V.result || null;
+    V.done = true; clearInterval(V.timer);
+    var surv = {}, hurt = 0;
+    units.forEach(function (u) { if (u.team === 0 && !u.dead && isSoldier(u.type)) { surv[u.type] = (surv[u.type] || 0) + 1; if (u.hp < u.maxhp * 0.6) hurt++; } });
+    var rep = { placeId: V.pid, outcome: outcome, survivors: surv, wounded: hurt }, out = null;
+    try { if (root.PE_LIVINGROAD && root.PE_LIVINGROAD.battleDone) out = root.PE_LIVINGROAD.battleDone(rep); } catch (e) {}
+    V.result = out || rep; return V.result;
+  }
+  function endBattle(outcome) {
+    var r = btDone(outcome); if (!r) return;
+    try { setPaused(true, true); } catch (e) {}
+    var rt = btEl('btRetreat', 'button'); rt.classList.remove('on');
+    var card = btEl('btEnd'); card.innerHTML = '';
+    var box = doc.createElement('div'), h = doc.createElement('b'), l = doc.createElement('span'), b = doc.createElement('button');
+    h.textContent = outcome === 'win' ? tt('Victory') : tt('Your soldiers fell'); l.textContent = r.msg || '';
+    b.textContent = tt('Back to world'); b.addEventListener('click', function () { leave(); });
+    box.appendChild(h); box.appendChild(l); box.appendChild(b); card.appendChild(box); card.className = 'on';
+  }
+  function leave() {
+    try { localStorage.setItem('pe_ow_return', '1'); } catch (e) {}
+    try { if (!location.hash) location.hash = 'menu'; } catch (e) {}
+    location.reload();
+  }
+  function retreat() { btDone('retreat'); leave(); return { ok: true }; }
+  function battle(spec) {
+    try {
+      if (!spec || !spec.id) return fail('bad spec');
+      if (typeof CAMP !== 'undefined' && CAMP) return fail('campaign');
+      if (started && !V) return fail('busy');
+      if (V) return fail('busy');
+      var myc = spec.civ || 'sco', foe = spec.foe && spec.foe !== myc ? spec.foe : (FOE_DEF[myc] || 'eng');
+      V = { id: 'b' + spec.id, pid: spec.id, slot: 'b' + spec.id, name: spec.name || spec.id, battle: true, civ: myc, foe: foe, restored: false, army: Object.assign({}, spec.army || {}), done: false };
+      setCivs(myc, foe);
+      var g = generateBattle(spec);
+      V.info = g;
+      started = true; over = false;
+      ['startOv', 'introOv', 'endOv'].forEach(function (id) { var e = doc.getElementById(id); if (e) e.style.display = 'none'; });
+      try { $('pmLevel').textContent = V.name; } catch (e) {}
+      try { nativeGameActivity(true); } catch (e) {}
+      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
+      var c = w2s(g.start[0] + 4, g.start[1] - 4); camX = c[0]; camY = c[1]; clampCam();
+      setPaused(false);
+      try { refreshPanel(true); } catch (e) {}
+      try { PELoad.warm(); PELoad.gate(V.name, function () {}); } catch (e) {}
+      css(); var rt = btEl('btRetreat', 'button'); rt.textContent = '\u2039 ' + tt('Retreat'); rt.className = 'on';
+      if (!rt._h) { rt._h = 1; rt.addEventListener('click', function () { retreat(); }); }
+      V.timer = setInterval(btTick, 400); btTick();
+      return { ok: true, battle: true, mine: g.mine, foes: g.foes };
+    } catch (e) { var msg = String(e && e.message || e); V = null; return fail(msg); }
+  }
+  root.addEventListener('pagehide', function () { if (V && V.battle && !V.done) btDone('retreat'); });   // leaving to the menu, or any reload, mid-battle is a retreat: the survivors stand
+
   function back() {
+    if (V && V.battle) return retreat();
     if (!V) return { ok: false, reason: 'not in a village' };
     var r = { ok: false };
     try { r = PE_SAVE.autosave(V.slot); } catch (e) {}
@@ -267,7 +375,7 @@
     return r;
   }
   root.PE_VILLAGE = {
-    enter: enter, back: back, generate: generate, active: function () { return !!V; }, slot: function () { return V ? V.slot : undefined; },
+    enter: enter, back: back, battle: battle, noSave: function () { return !!(V && V.battle); }, battleInfo: function () { return V && V.battle ? { id: V.pid, done: V.done, result: V.result || null, mine: btCount()[0], foes: btCount()[1] } : null; }, generate: generate, active: function () { return !!V; }, slot: function () { return V ? V.slot : undefined; },
     info: function () { return V ? { id: V.id, name: V.name, t: V.t, enemy: V.enemy, restored: V.restored, slot: V.slot, army: Object.assign({}, V.army) } : null; },
     ranks: RANKS
   };
