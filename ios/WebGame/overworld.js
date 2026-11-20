@@ -297,8 +297,11 @@
     return { dist: dist, par: par };
   }
   function portList() { if (!S.ports) S.ports = S.w.nodes.filter(function (n) { return n.port > 0 && n.dock >= 0; }); return S.ports; }
-  function seaRoute(fx, fy, tx, ty) { // walk to the port nearest the army, sail to the (reachable) port nearest the target, walk on
-    var w = S.w, W = w.W, ca = S.comp[Math.floor(fy) * W + Math.floor(fx)], ct = S.comp[ty * W + tx], ports = portList();
+  function seaRoute(fx, fy, tx, ty) { // seaports first (a river port's dock can be many cells from its town); any port only when no seaport route exists
+    return seaRouteVia(fx, fy, tx, ty, 1) || seaRouteVia(fx, fy, tx, ty, 0);
+  }
+  function seaRouteVia(fx, fy, tx, ty, onlyKind) { // walk to the port nearest the army, sail to the (reachable) port nearest the target, walk on
+    var w = S.w, W = w.W, ca = S.comp[Math.floor(fy) * W + Math.floor(fx)], ct = S.comp[ty * W + tx], ports = portList().filter(function (p) { return !onlyKind || p.port === onlyKind; });
     var A = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ca; }).sort(function (a, b) { return Math.hypot(a.x + .5 - fx, a.y + .5 - fy) - Math.hypot(b.x + .5 - fx, b.y + .5 - fy); }).slice(0, 8);
     var B = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ct; }).sort(function (a, b) { return Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty); }).slice(0, 8);
     for (var i = 0; i < A.length; i++) {

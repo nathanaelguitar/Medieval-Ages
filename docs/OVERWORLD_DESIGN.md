@@ -85,3 +85,7 @@
   camp for stone -> a new Town Center (275 wood, 100 stone), then train villagers again. So the stranded rule is:
   stranded (= defeated) when you have NO villager, OR (no production building AND no gathering camp AND less than the cost of a lumber camp,
   50 wood, AND no resource drop-off to carry to). Any villager with 50 wood or an existing drop-off camp is NOT stranded. Read the camp cost from DEFS.
+
+## Civ roadmap (owner, 2026-11-19)
+- After Spain, the next civ is the Holy Roman Empire, with the Doppelsöldner as its unique unit (Castle-trained like the Conquistador once added).
+  The overworld start-town table should carry a Holy Roman home region (central Europe: e.g. a German/Austrian/Bohemian capital) when the civ lands.
