@@ -22,6 +22,7 @@ Until then the four ships above are available to every civ (a per-civ ship table
 - Feudal Age (1100s): Galley (fast oared warship) and Nef (small early single-sail transport).
 - Castle Age (1200s-1300s): adds the Cog (heavy transport and archer platform).
 - Imperial Age (1400s-1500s): adds the Caravel (fast lateen-rigged scout and raider) and the Carrack (heavy cannon ship). Both stay disabled until the Imperial Age is added.
+- Spain (civ exception, owner 2026-11-19): the Caravel is available from the Castle Age, one age early (a `CIV.ships` age override for `spa`). Portugal, when added, gets the same.
 Same age gating as the land units (`minAge` on each ship); a port needs a Harbor of at least that age to build the ship. Every civ gets all of them for now.
 
 ## Rules for version 1
