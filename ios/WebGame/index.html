@@ -841,6 +841,7 @@ const PET=(()=>{
 <script src="livingroad.js"></script>
 <script src="roamenc.js"></script>
 <script src="endless.js"></script>
+<script src="home.js"></script>
 <script src="roam.js"></script>
 <script>
 "use strict";
@@ -2322,6 +2323,8 @@ function leadSheep(wx,wy,b){
  const tgt=b?(()=>{const c=closestPoint(b,b.cx+b.size,b.cy+b.size);return[c[0]+0.6,c[1]+0.6]})():[wx,wy];
  sheepSel.forEach((r,i)=>{const a=i*2.4,rr=i?0.55+0.25*Math.sqrt(i):0;r.goal=[tgt[0]+Math.cos(a)*rr,tgt[1]+Math.sin(a)*rr]});
  ping(tgt[0],tgt[1],'#cfd6e4');sfx('ok')}
+/* the gather rate (a villager takes this many a second at a node) and what he carries to a drop-off: also what the roam village earns while it sleeps (home.js) */
+const GATHER_RATE=1.1,GATHER_CARRY=10;
 function gatherStep(u,dt){
  const o=u.order;let r=o.res;
  if(!r||r.dead||r.amt<=0){
@@ -2360,12 +2363,12 @@ function gatherStep(u,dt){
  }else if(o.phase==='work'){
   u.path=null;u.face=(r.gx-u.x)>=0?1:-1;u.anim+=dt*9;
   u.workT=time;u.workAt=[r.gx,r.gy];u.workClip=WORK_CLIP[r.kind==='bld'?'farm':r.kind]||'chop';u.workAlt=WORK_ALT[r.kind]||null;
-  const take=Math.min(1.1*dt*(u.team===1?LV.gather:1),r.amt);r.amt-=take;u.carry+=take;u.gt+=dt;
+  const take=Math.min(GATHER_RATE*dt*(u.team===1?LV.gather:1),r.amt);r.amt-=take;u.carry+=take;u.gt+=dt;
   if(r.animal&&!r.slain){if(r.kind==='sheep')playAt('sheep_bleat',r.gx,r.gy,0.7);r.slain=true;r.wax=r.way=0;r.goal=null;sheepSel=sheepSel.filter(q=>q!==r)}   /* butchered where it stands */
   if(u.gt>1.4){u.gt=0;const[sx,sy]=w2s(r.gx,r.gy);
    parts.push({x:sx+rnd(-5,5),y:sy-14,vx:rnd(-10,10),vy:-rnd(8,20),g:60,life:0,max:0.4,r:1.5,col:gatherCol(r)})}
   if(r.amt<=0)deplete(r);
-  if(u.carry>=10||r.amt<=0){o.phase='ret';u.path=null}
+  if(u.carry>=GATHER_CARRY||r.amt<=0){o.phase='ret';u.path=null}
  }else{
   /* The drop-off is measured from the building's wall, and the walk aims at the side facing the
      villager. Aiming at the middle sent every carrier to the same tile beside the front corner;
@@ -5261,7 +5264,10 @@ function render(){
   if(FOG&&!fogShows(b))continue;
   /* farms are flat ground, so they sort behind whoever is working them */
   dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b])}
+ if(RE)for(const r of PE_ENDLESS.ghostRes(L,R,T,B,zoom))dl.push([r.gx+r.gy,0,r]);   /* ghost forests and ore: the real art, outside the window */
  if(RE)for(const b of PE_ENDLESS.ghostB(L,R,T,B,zoom))dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b]);
+ if(RE&&window.PE_HOME){for(const b of PE_HOME.ghostB(L,R,T,B,zoom))dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b]);   /* roam: the sleeping village of the player, read-only */
+  for(const u of PE_HOME.ghostU(L,R,T,B,zoom))dl.push([u.x+u.y,2,u])}
  for(const u of units){if(u.dead)continue;
   const sx=(u.x-u.y)*TW2,sy=(u.x+u.y)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
