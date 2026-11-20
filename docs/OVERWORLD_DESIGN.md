@@ -143,3 +143,22 @@ normal commands), not as an abstract map you click around. Decision for the next
 - Build order: (1) streaming/chunk transitions with a travelling group and per-chunk saves, (2) settlements, camps and gold as real objects in chunks,
   (3) bandits/mercenaries/monasteries as in-chunk entities, (4) the overview map becomes optional chrome. The existing overworld, village and
   encounter code is reused: the village generator becomes the chunk generator, PE_ENC places the entities, the economy table drives resources.
+
+## Reference points: AoE gameplay, Clash of Clans meta, NOT Total War (owner, 2026-11-20; refines the chunked-world note above)
+- The game is an AoE-style RTS first: you build a village, gather, train and fight in the real game view with the normal RTS commands. It is NOT a
+  Total War style strategy map where armies march around a campaign map and battles are separate screens.
+- The meta layer borrows from Clash of Clans: your VILLAGE is home. It is persistent (it keeps growing between sessions, resources and gold mines
+  fill, tribute and trade pay in), it is the thing you invest in, and the world is where you go to RAID targets for loot and to find allies/rivals:
+  1. Home village: AoE-style start (TC + 3 villagers, Feudal), you build everything. Always playable in the game view, no map needed.
+  2. Targets: nearby sites to attack (bandit camps, neutral and AI towns, later human bases), found by scouting and listed/shown on an optional
+     map. Choosing one sends your army automatically (a short travel time, no micromanagement, no army-on-a-map moves).
+  3. Raid: the target is played as a real RTS map (their base with towers, walls, defenders on defensive stance); you attack with the army you trained
+     or hired, using the normal commands. Loot is capped per target (so it is a raid, not a farm), a defeated camp re-grows later.
+  4. Returns: loot, relics, mercenary offers and tribute feed the home village; losing a raid costs troops, never the village.
+  5. Defence: others (AI first, humans later) can raid your village asynchronously; the 60 s staging window and shield/grace rules already
+     decided apply. Friends can help defend. Your village is saved so you can come back to what you built.
+- Roaming on foot between chunks stays an OPTIONAL way to explore and discover places (scouting), not the core loop. The chunk generator is
+  reused for the target maps (the same seeded generator that builds villages builds raid maps).
+- Consequence for the build order: (1) the home village as the persistent hub and the World as an optional 'Targets' layer; (2) raid maps with
+  defensive bases and loot caps; (3) scouting/roaming and the overview map as the way to find targets; (4) async raids on home. The streamed-chunk
+  travel idea is on hold unless the owner asks for it again.
