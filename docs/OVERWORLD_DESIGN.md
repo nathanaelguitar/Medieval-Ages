@@ -61,3 +61,6 @@
   is back after a while, and a player cannot farm one forever. A rebuilt town starts at a low rank/size and regrows.
 - A razed town pays little or no tribute until it recovers, so wrecking a city trades long-term income for short-term loot.
 - The same applies to a player's own razed town: it can be rebuilt (resources permitting), and nobody is eliminated by one lost siege.
+- Defeat rule (owner): you are NOT defeated by losing a town or a siege. You are defeated only if you resign, or every last villager AND every
+  production building you own is destroyed. Until then you can rebuild (resources permitting), including a razed home town. Only a real
+  defeat or a resignation triggers the "Want to try a different civ?" card.
