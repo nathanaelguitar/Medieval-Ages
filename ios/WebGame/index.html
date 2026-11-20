@@ -832,6 +832,7 @@ const PET=(()=>{
 <script src="sprites/manifest_bombard.js"></script>
 <script src="sprites/manifest_masks.js"></script>
 <script src="window.js"></script>
+<script src="cities.js"></script>
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
 <script src="overworld.js"></script>
@@ -1257,7 +1258,7 @@ let CAMP=null,campMM=null;   /* the running campaign mission (see the campaign b
 const T={on:false,i:0};
 const selMil=()=>selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type!=='vill'&&!s.dead&&!s.garrisoned);
 const selUnits=t=>selection.filter(s=>s.kind==='unit'&&s.team===t&&!s.dead&&!s.garrisoned);
-const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0);
+const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0)+(window.PE_ROAM&&PE_ROAM.active?PE_WINDOW.dormantPop(t).units:0);   /* roam: the sleepers count too */
 const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0);
 
 /* ============ audio ============ */
@@ -1600,7 +1601,7 @@ function ungarrison(b){
  if(!b||!b.garrison.length){toast(tr('Nobody is garrisoned'));sfx('no');return}
  selection=releaseGarrison(b);toast(tr('{0} unloaded',selection.length));sfx('ok');refreshPanel(true)
 }
-function recalcPop(){for(let t=0;t<2;t++){let c=0;buildings.forEach(b=>{if(!b.dead&&b.done&&b.team===t)c+=(DEFS[b.type].pop||0)});popCap[t]=Math.min(c,60)}}
+function recalcPop(){for(let t=0;t<2;t++){let c=0;buildings.forEach(b=>{if(!b.dead&&b.done&&b.team===t&&!b.scenery)c+=(DEFS[b.type].pop||0)});if(window.PE_ROAM&&PE_ROAM.active)c+=PE_WINDOW.dormantPop(t).cap;popCap[t]=Math.min(c,60)}}
 function rememberTask(u){
  const o=u.order;
  if(o.type==='build'&&o.b&&!o.b.dead&&!o.b.done)u.lastTask={type:'build',b:o.b};
@@ -1884,7 +1885,7 @@ function updBolt(a,dt){
   /* distance from the unit to this step's segment */
   const wx=t.x-a.x,wy=t.y-a.y,k=clamp(wx*a.ux+wy*a.uy,0,st),ex=wx-a.ux*k,ey=wy-a.uy*k;
   if(ex*ex+ey*ey<=R*R){a.hit.add(t);damage(t,a.dmg,a.team,a.src);hitFx(t.x,t.y);playAt('arrow_hit',t.x,t.y,0.8);BOLT.hits++}}
- for(const b of buildings){if(b.dead||b.team===a.team||b.type==='farm')continue;
+ for(const b of buildings){if(b.dead||b.team===a.team||b.type==='farm'||b.scenery)continue;   /* roam: city scenery is not a target */
   if(nx>b.tx&&nx<b.tx+b.size&&ny>b.ty&&ny<b.ty+b.size){damage(b,a.dmg,a.team,a.src);hitFx(nx,ny);playAt('arrow_hit',nx,ny,0.6);a.dead=true;return}}
  a.x=nx;a.y=ny;a.trav+=st;a.rem=a.L-a.trav;
  a.life-=dt;if(a.trav>=a.L-1e-4||a.life<=0)a.dead=true}
@@ -1899,7 +1900,7 @@ function updCannon(a,dt){
   a.hit.add(t);const own=t.team===a.team,amt=a.dmg*(1-0.45*Math.sqrt(d2)/R)*(own?0.5:1);
   damage(t,amt,a.team,a.src);hitFx(t.x,t.y);
   if(own)TREB.own++;else{TREB.hits++;TREB.dmg+=amt;if(t.dead)TREB.kills++;playAt('arrow_hit',t.x,t.y,0.8)}}
- for(const b of buildings){if(b.dead||b.type==='farm')continue;
+ for(const b of buildings){if(b.dead||b.type==='farm'||b.scenery)continue;
   if(nx>b.tx&&nx<b.tx+b.size&&ny>b.ty&&ny<b.ty+b.size){const D=DEFS[a.src.type],own=b.team===a.team;
    damage(b,a.dmg*D.bld*(own?0.5:1),a.team,a.src);burst(nx,ny,'#b9a47a',14,60);playAt('building_collapse',nx,ny,0.5);
    a.tx=nx;a.ty=ny;a.dead=true;return}}
@@ -1923,7 +1924,7 @@ function stoneLands(a){
   const own=t.team===a.team,amt=a.dmg*(1-0.4*d/R)*(own?0.5:1);
   damage(t,amt,a.team,a.src);TREB.dmg+=amt;if(own)TREB.own++;else TREB.hits++;if(t.dead&&!own)TREB.kills++;
   if(!own&&t.team===1)sally=true}
- for(const b of buildings){if(b.dead)continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
+ for(const b of buildings){if(b.dead||b.scenery)continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
   const own=b.team===a.team,amt=a.dmg*D.bld*(own?0.5:1);damage(b,amt,a.team,a.src);TREB.dmg+=amt}
  if(sally)trebSally(a.src)}
 /* Campaign AI troops hold their ground, so a trebuchet shelling them from beyond their sight would be
@@ -2057,7 +2058,7 @@ function kill(t){
   /* the heavy shake and crash belong to YOUR buildings falling (and to the defeat itself, see end/campEnd); the enemy's falling, which is how you win, stays calm */
   if(t.team===0){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);
   if(t.type==='tc')checkEnd()}}
-function checkEnd(){if(over||CAMP||window.PE_VILLAGE&&PE_VILLAGE.active())return;   /* a village is never won or lost (open world: losing a town is not defeat) */
+function checkEnd(){if(over||CAMP||window.PE_VILLAGE&&PE_VILLAGE.active()||window.PE_ROAM&&PE_ROAM.active)return;   /* the open world is never won or lost by a Town Center (a razed home can be rebuilt) */   /* a village is never won or lost (open world: losing a town is not defeat) */
  if(!buildings.some(b=>!b.dead&&b.team===1&&b.type==='tc'))end(true);
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
@@ -2092,7 +2093,7 @@ function trebTarget(u){
   sc-=d*0.01;if(sc>bs+0.2){bs=sc;best=t}}
  if(best)return best;
  let bd=1e9;
- for(const b of buildings){if(b.dead||b.team===u.team)continue;const c=closestPoint(b,u.x,u.y),d=Math.hypot(c[0]-u.x,c[1]-u.y);
+ for(const b of buildings){if(b.dead||b.team===u.team||b.scenery)continue;const c=closestPoint(b,u.x,u.y),d=Math.hypot(c[0]-u.x,c[1]-u.y);
   if(d>hi||d<lo||d>=bd)continue;
   if(mine.some(m=>Math.hypot(m.x-c[0],m.y-c[1])<=R+1))continue;bd=d;best=b}
  return best}
@@ -2805,7 +2806,7 @@ function entityAt(wx,wy){
  let best=null,bd=0.3;
  for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
  if(best)return best;
- for(const b of buildings){if(b.dead||(FOG&&!fogShows(b)))continue;const k=b.hh/32;
+ for(const b of buildings){if(b.dead||b.scenery||(FOG&&!fogShows(b)))continue;const k=b.hh/32;   /* city scenery cannot be picked, ordered against or selected */
   if(wx>b.tx-0.3&&wx<b.tx+b.size+0.3&&wy>b.ty-0.3&&wy<b.ty+b.size+0.3)return b;
   if(wx>b.tx-0.3-k&&wx<b.tx+b.size+0.3-k&&wy>b.ty-0.3-k&&wy<b.ty+b.size+0.3-k)return b}
  let br=null;let brd=0.55;
@@ -3162,7 +3163,7 @@ function commandSelected(){
  const lead=(mainCompany(0,null,own)||own)[0],bx=lead.x,by=lead.y;
  let best=null,bd=1e9;
  units.forEach(t=>{if(t.dead||t.team===0)return;const d=dist2(bx,by,t.x,t.y);if(d<bd){bd=d;best=t}});
- buildings.forEach(t=>{if(t.dead||t.team===0)return;const d=dist2(bx,by,t.cx,t.cy);if(d<bd){bd=d;best=t}});
+ buildings.forEach(t=>{if(t.dead||t.team===0||t.scenery)return;const d=dist2(bx,by,t.cx,t.cy);if(d<bd){bd=d;best=t}});
  if(best){const tx=best.x!==undefined?best.x:best.cx,ty=best.y!==undefined?best.y:best.cy;
   own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path=null;u.nT=0;setPath(u,tx+rnd(-1,1),ty+rnd(-1,1))});
   ping(tx,ty,'#ff8a7a');sfx('atk');voice('attack',own[0])}
@@ -3720,7 +3721,7 @@ function buildingSprite(b){
  if(!ART)return null;
  if(b.type==='house')return HOUSES[(b.tx*7+b.ty*13)%HOUSES.length];
  let k=BLDSPR[b.type];if(!k)return null;
- if(b.type==='castle'&&TEAM_COL[b.team]!=='blue'&&!(TINT_ON&&TMASK.med_castle)&&SPRM['med_castle_'+TEAM_COL[b.team]])k='med_castle_'+TEAM_COL[b.team];   /* baked flags only without a mask: drawBuilding tints them (bldTinted) */
+ if(b.type==='castle'&&!b.scenery&&TEAM_COL[b.team]!=='blue'&&!(TINT_ON&&TMASK.med_castle)&&SPRM['med_castle_'+TEAM_COL[b.team]])k='med_castle_'+TEAM_COL[b.team];   /* baked flags only without a mask: drawBuilding tints them (bldTinted) */
  if(WALLS[b.type]&&wallAxis(b)==='y')return SPRM[k+'_b']?k+'_b':k;
  return SPRM[k]?k:null}
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
@@ -4908,7 +4909,7 @@ function drawUnit(u){
    because the sprite path returns early: with sprite buildings on, nothing on the map used to
    say whose a building was, and in a mirror match the two bases look identical. */
 function drawBanner(b,x,roofY){
- if(!b.done)return;
+ if(!b.done||b.scenery)return;
  ctx.strokeStyle='#5b4a33';ctx.lineWidth=1.4;
  ctx.beginPath();ctx.moveTo(x,roofY);ctx.lineTo(x,roofY-15);ctx.stroke();
  const wv=Math.sin(time*3+b.id)*1.5;
@@ -4923,7 +4924,7 @@ function drawBuilding(b,ghost){
     the information the player needs. Scaling the model's projected ground footprint onto this
     building's tile diamond keeps every structure on the grid and preserves scale between types. */
  const bs=ghost&&b.type!=='gate'?null:buildingSprite(b);   /* a gate ghost shows its sprite: which way it faces is the point */
- const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='siege')&&!ghost&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
+ const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='siege')&&!ghost&&!b.scenery&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
  if(bimg){
   const bm=SPRM[bs],kk=(s*TW)/bm[1];
   const[ccx,ccy]=w2s(b.cx,b.cy);
@@ -5100,8 +5101,8 @@ function renderMM(){
   mctx.fillRect(mX((r.tx-r.ty)*TW2)-1,mY((r.tx+r.ty)*TH2)-1,2,2)}
  if(FOG){mctx.save();mctx.imageSmoothingEnabled=true;mctx.setTransform(k*TW2/FOG_R,k*TH2/FOG_R,-k*TW2/FOG_R,k*TH2/FOG_R,MAP*TW2*k,4);mctx.drawImage(FOG.cv,0,0);mctx.restore()}
  for(const b of buildings){if(b.dead||(FOG&&!fogShows(b)))continue;
-  mctx.fillStyle=TEAMC[b.team].m;
-  const sz=b.type==='tc'||b.type==='castle'?5:3;
+  mctx.fillStyle=b.scenery?'#8d8a80':TEAMC[b.team].m;
+  const sz=b.scenery?2:b.type==='tc'||b.type==='castle'?5:3;
   mctx.fillRect(mX((b.cx-b.cy)*TW2)-sz/2,mY((b.cx+b.cy)*TH2)-sz/2,sz,sz);
   if(selection.includes(b)){mctx.strokeStyle='#fff';mctx.strokeRect(mX((b.cx-b.cy)*TW2)-sz/2-1,mY((b.cx+b.cy)*TH2)-sz/2-1,sz+2,sz+2)}}
  for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;
@@ -5161,7 +5162,7 @@ function drawBirds(){
  ctx.restore()}
 function render(){
  ctx.setTransform(dpr,0,0,dpr,0,0);
- ctx.fillStyle='#0a0f07';ctx.fillRect(0,0,cw,ch);
+ ctx.fillStyle=window.PE_ROAM&&PE_ROAM.active?'#3b4a26':'#0a0f07';ctx.fillRect(0,0,cw,ch);   /* roam: past the window is ground-coloured, never black */
  ctx.save();
  /* impact shake: a couple of pixels of camera jitter sells a hit far better than the
     particle burst alone */
@@ -5510,7 +5511,7 @@ function update(dt){
     parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,life:0,max:rnd(0.5,0.9),r:rnd(1.8,3.2),col:'rgba(206,190,158,.6)'})}
    continue}
   /* the gate lifts its portcullis while one of the owner's units is in the gateway */
-  if(b.type==='gate')b.gateOpen=units.some(u=>!u.dead&&!u.garrisoned&&u.team===b.team&&dist2(u.x,u.y,b.cx,b.cy)<3.2);
+  if(b.type==='gate')b.gateOpen=!!b.scenery||units.some(u=>!u.dead&&!u.garrisoned&&u.team===b.team&&dist2(u.x,u.y,b.cx,b.cy)<3.2);
   if(b.queue.length){const q=b.queue[0];q.t+=dt;
    if(q.t>=q.total){
     if(q.type==='age'){b.queue.shift();advanceAge(b.team)}
@@ -5520,7 +5521,7 @@ function update(dt){
      else{b.queue.shift();spawnFrom(b,q.type)}}
     else{q.t=q.total;
      if(b.team===0)notice(tr('Population limit: build a House'))}}}
-  if(SHOOTS[b.type]&&b.done){b.cd-=dt;
+  if(SHOOTS[b.type]&&b.done&&!b.scenery){b.cd-=dt;
    if(b.cd<=0){
     /* Targets, in order: the one the player ordered (tap the tower, then an enemy, or the sword),
        the nearest enemy units, and failing those the nearest enemy building in reach -- so a
@@ -5532,7 +5533,7 @@ function update(dt){
     let tg=[];
     if(b.focus&&inR(b.focus))tg=[b.focus];
     else{tg=units.filter(u=>!u.dead&&!u.garrisoned&&u.team!==b.team&&inR(u)).sort((p,q)=>dist2(p.x,p.y,b.cx,b.cy)-dist2(q.x,q.y,b.cx,b.cy)).slice(0,Math.min(3,n));
-     if(!tg.length){const nb=buildings.filter(o=>!o.dead&&o.team!==b.team&&inR(o)).sort((p,q)=>dist2(p.cx,p.cy,b.cx,b.cy)-dist2(q.cx,q.cy,b.cx,b.cy))[0];if(nb)tg=[nb]}}
+     if(!tg.length){const nb=buildings.filter(o=>!o.dead&&!o.scenery&&o.team!==b.team&&inR(o)).sort((p,q)=>dist2(p.cx,p.cy,b.cx,b.cy)-dist2(q.cx,q.cy,b.cx,b.cy))[0];if(nb)tg=[nb]}}
     if(tg.length){b.cd=bd0.cdr||2;
      for(let k=0;k<n;k++)spawnArrow(b,tg[k%tg.length],dmg);
      playAt('bow_release',b.cx,b.cy,0.5)}
@@ -7041,7 +7042,7 @@ $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.as
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){acTries=0;acResume()}lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 /* Autosave a skirmish: every 20 s while it is being played, and whenever the page is hidden or closed (a phone call, the app switcher). */
-function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;if(window.PE_VILLAGE&&PE_VILLAGE.noSave&&PE_VILLAGE.noSave())return;   /* a battle never saves: not the Continue slot, not a village slot */PE_SAVE.autosave(window.PE_VILLAGE?PE_VILLAGE.slot():undefined)}catch(_){}}
+function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;if(window.PE_ROAM&&PE_ROAM.active){PE_ROAM.save();return}   /* the open world has its own slot, not Continue */if(window.PE_VILLAGE&&PE_VILLAGE.noSave&&PE_VILLAGE.noSave())return;   /* a battle never saves: not the Continue slot, not a village slot */PE_SAVE.autosave(window.PE_VILLAGE?PE_VILLAGE.slot():undefined)}catch(_){}}
 setInterval(()=>{if(!paused&&!document.hidden)(window.requestIdleCallback||setTimeout)(autosaveNow)},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosaveNow()});
 window.addEventListener('pagehide',autosaveNow);

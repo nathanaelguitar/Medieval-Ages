@@ -39,7 +39,7 @@ def main():
     later = [False]
 
     def open_world(p):
-        p.evaluate("document.getElementById('mmWorld').click()")
+        p.evaluate("PE_OW.open()")
         p.wait_for_function("PE_OW.state().ready && PE_OW.state().frames > 0 && PE_OW.state().army", timeout=60000); p.wait_for_timeout(200)
         if later[0]: p.evaluate("PE_OW.econ.tune.now = () => Date.now() + 4 * 3600 * 1000")   # the page's clock runs 4 h on (a reload drops it)
 

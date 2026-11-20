@@ -47,7 +47,7 @@
       world: world, G: G, F: F, WIN: WIN, CH: CH, NC: NC, seed: seed, margin: o.margin || 8,
       T: new Uint8Array(N), E: new Uint8Array(N), FD: new Uint8Array(N), WD: new Uint8Array(N), CI: new Uint8Array(N), DC: new Uint8Array(N), FL: new Uint8Array(N),
       built: new Uint8Array(NC * NC), nBuilt: 0, genMs: 0, ox: 0, oy: 0, dormant: new Map(), log: [], shifts: 0,
-      sites: [], siteB: new Map(), rivB: new Map(), segs: [], busy: false, fade: !!o.fade
+      sites: [], siteB: new Map(), rivB: new Map(), segs: [], busy: false, fade: !!o.fade, cities: new Map()
     };
     /* origin cell: the start settlement (or the middle of the data) sits at the centre of the global map */
     var cx0 = o.cx, cy0 = o.cy;
@@ -57,9 +57,9 @@
     for (i = 0; i < world.nodes.length; i++) {
       var n = world.nodes[i], gx = Math.floor((n.x + 0.5 - st.c0x) * F), gy = Math.floor((n.y + 0.5 - st.c0y) * F);
       if (gx < 4 || gy < 4 || gx >= G - 4 || gy >= G - 4) continue;
-      st.sites.push({ id: n.id, name: n.n, t: n.t, k: n.k, gx: gx, gy: gy, idx: st.sites.length });
+      st.sites.push({ id: n.id, name: n.n, t: n.t, k: n.k, port: n.port || 0, gx: gx, gy: gy, idx: st.sites.length });
     }
-    st.sites.forEach(function (s) { addBucket(st, st.siteB, s.gx - 16, s.gy - 16, s.gx + 16, s.gy + 16, s); });
+    st.sites.forEach(function (s) { addBucket(st, st.siteB, s.gx - 26, s.gy - 26, s.gx + 26, s.gy + 26, s);   /* wide enough for the biggest city (walls 14 + suburbs) */ });
     /* rivers: polylines (quarter cells) -> global tile segments, bucketed per chunk with a 3 tile margin */
     for (i = 0; i < world.rivers.length; i++) {
       var rv = world.rivers[i], p = rv.p, s0 = 0, px = null, py = null;
@@ -92,21 +92,26 @@
     var a = t(i, j), b = t(i + 1, j), c = t(i, j + 1), d = t(i + 1, j + 1);
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
-  function baseWater(st, gx, gy) {
-    var fx = st.c0x + (gx + 0.5) / st.F, fy = st.c0y + (gy + 0.5) / st.F;
+  /* 0 land, 1 water, 2 wilderness. The void of the bake is the sea in the west and north (the Atlantic corner) but the EAST frontier is
+     impassable mountain and forest wilderness, never water and never black (docs/OVERWORLD_DESIGN.md "no dark edges"). */
+  function baseKind(st, gx, gy) {
+    var fx = st.c0x + (gx + 0.5) / st.F, fy = st.c0y + (gy + 0.5) / st.F, w = st.world;
     var jx = fx + (vn(gx * 0.07, gy * 0.07, 11) - 0.5) * 0.9, jy = fy + (vn(gx * 0.07 + 50, gy * 0.07 + 50, 12) - 0.5) * 0.9;
-    var c = cellAt(st.world, jx, jy);
-    return c <= 2 || c > 7;
+    var c = cellAt(w, jx, jy);
+    if (c <= 2) return 1;
+    if (c > 7) return (jx >= w.W * 0.55 && jy >= 0 && jy < w.H) ? 2 : 1;
+    return 0;
   }
+  function baseWater(st, gx, gy) { return baseKind(st, gx, gy) === 1; }
 
   /* ---------------- chunk generation (pure function of the world, the seed and the chunk key) ---------------- */
   function genChunk(st, cx, cy) {
     var k = cy * st.NC + cx; if (st.built[k]) return; var t0 = now();
     var G = st.G, CH = st.CH, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(G, x0 + CH), y1 = Math.min(G, y0 + CH), B = CH + 2, w = st.world, x, y, i;
-    var wb = new Uint8Array(B * B), rv = new Uint8Array(B * B);          /* water (1) with the 1 tile margin; river (1) */
+    var wb = new Uint8Array(B * B), rv = new Uint8Array(B * B), wl = new Uint8Array(B * B);          /* water (1) with the 1 tile margin; river (1); wilderness (1) */
     for (y = y0 - 1; y <= y1; y++) for (x = x0 - 1; x <= x1; x++) {
       var bi = (y - y0 + 1) * B + (x - x0 + 1);
-      wb[bi] = (x < 0 || y < 0 || x >= G || y >= G || baseWater(st, x, y)) ? 1 : 0;
+      if (x < 0 || y < 0 || x >= G || y >= G) wb[bi] = 1; else { var kd = baseKind(st, x, y); wb[bi] = kd === 1 ? 1 : 0; wl[bi] = kd === 2 ? 1 : 0; }
     }
     var sg = st.rivB.get(k);
     if (sg) for (i = 0; i < sg.length; i++) {
@@ -129,6 +134,12 @@
         st.T[gi] = 2; st.E[gi] = 0; st.FD[gi] = 0; st.DC[gi] = 0; st.CI[gi] = 0;
         st.WD[gi] = rv[bi2] ? 215 : clampn(Math.round(70 + vn(x * 0.06, y * 0.06, 13) * 150), 60, 255);
         st.FL[gi] = rv[bi2] ? 1 : 0; continue;
+      }
+      if (wl[bi2]) {                                                       /* wilderness: a wall of rock, with forested foothills where it meets the land */
+        var foot = baseKind(st, x - 3, y) === 0 || baseKind(st, x + 3, y) === 0 || baseKind(st, x, y - 3) === 0 || baseKind(st, x, y + 3) === 0;
+        if (foot && vn(x * 0.2, y * 0.2, 51) > 0.3) { st.T[gi] = 0; st.E[gi] = 1; st.FD[gi] = 255; st.WD[gi] = 0; st.CI[gi] = clampn(Math.round(vn(x * 0.3, y * 0.3, 3) * 3), 0, 6); st.DC[gi] = 0; st.FL[gi] = 0; }
+        else { st.T[gi] = 1; st.E[gi] = 2; st.FD[gi] = 0; st.WD[gi] = 0; st.CI[gi] = clampn(Math.round(vn(x * 0.3, y * 0.3, 3) * 4), 0, 4); st.DC[gi] = 0; st.FL[gi] = 4; }
+        continue;
       }
       var near = wb[bi2 - 1] || wb[bi2 + 1] || wb[bi2 - B] || wb[bi2 + B];
       var hil = bil(w, HIL, fx, fy), fo = bil(w, FOR, fx, fy), fl = 0;
@@ -162,17 +173,43 @@
     return s;
   }
 
+  /* ---------------- settlements as real places: the city layout generator (cities.js) over the global map ---------------- */
+  function cityProbe(st) {
+    return function (x, y) {
+      if (x < 0 || y < 0 || x >= st.G || y >= st.G) return 0;
+      var cx = Math.floor(x / st.CH), cy = Math.floor(y / st.CH); if (!st.built[cy * st.NC + cx]) genChunk(st, cx, cy);
+      var gi = y * st.G + x; if (st.T[gi] === 2) return 0;
+      return (st.E[gi] !== 0 || (st.FL[gi] & 4)) ? 2 : 1;
+    };
+  }
+  function cityBetter(a, b) { return a.t !== b.t ? a.t < b.t : a.idx < b.idx; }   /* the more important site (lower rank number, then index) claims the ground first */
+  function cityOf(st, s) {
+    var c = st.cities.get(s.idx); if (c) return c;
+    if (!root.PE_CITY) return { parts: [], mask: new Set(), r: 0, ext: 0, dir: [0, -1], water: null, rank: '' };
+    var taken = new Set(), G = st.G;
+    for (var i = 0; i < st.sites.length; i++) {
+      var o = st.sites[i]; if (o === s || Math.abs(o.gx - s.gx) > 40 || Math.abs(o.gy - s.gy) > 40 || !cityBetter(o, s)) continue;
+      cityOf(st, o).mask.forEach(function (k) { taken.add(k); });
+    }
+    c = root.PE_CITY.layout({ id: s.id, t: s.t, gx: s.gx, gy: s.gy, G: G }, cityProbe(st), taken);
+    var mask = new Set(); c.parts.forEach(function (p) { for (var b = -1; b <= p.size; b++) for (var a = -1; a <= p.size; a++) mask.add((p.y + b) * G + p.x + a); });
+    c.mask = mask; c.parts.forEach(function (p) { p.site = s.idx; });
+    st.cities.set(s.idx, c); return c;
+  }
+  function cityBlocked(st, list, x, y) { var k = y * st.G + x; for (var i = 0; i < list.length; i++) if (cityOf(st, list[i]).mask.has(k)) return true; return false; }
+
   /* resources of one chunk: a pure list of descriptors {kind,x,y,amt,animal} in GLOBAL tile coordinates. Seeded from (seed, chunk) only. */
   function chunkRes(st, cx, cy) {
     ensure(st, cx, cy);
     var CH = st.CH, G = st.G, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(G, x0 + CH), y1 = Math.min(G, y0 + CH), R = mulberry((Math.imul(cx + 1, 73856093) ^ Math.imul(cy + 1, 19349663) ^ Math.imul(st.seed, 83492791)) >>> 0);
     var out = [], taken = new Set(), x, y, i, sumFD = 0, hillN = 0, land = 0, sites = (st.siteB.get(cy * st.NC + cx) || []).filter(function (s) { return s.gx >= x0 && s.gx < x1 && s.gy >= y0 && s.gy < y1; });
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var gi = y * G + x; if (st.T[gi] < 2) { land++; sumFD += st.FD[gi] / 255; if (st.E[gi]) hillN++; } }
+    var near = st.siteB.get(cy * st.NC + cx) || [];
     function ok(x, y) {
       if (x < x0 + 1 || y < y0 + 1 || x >= x1 - 1 || y >= y1 - 1) return false;
       var gi = y * G + x, kk = x + ',' + y; if (st.T[gi] >= 2 || (st.FL[gi] & 4) || taken.has(kk)) return false;
       for (var s = 0; s < sites.length; s++) if (Math.abs(x - sites[s].gx) <= 2 && Math.abs(y - sites[s].gy) <= 2) return false;
-      return true;
+      return !cityBlocked(st, near, x, y);                                  /* the houses, walls and fields of the cities round here */
     }
     function put(kind, x, y, amt, animal) { taken.add(x + ',' + y); var d = { kind: kind, x: x, y: y, amt: amt }; if (animal) d.animal = true; out.push(d); }
     function around(cx0, cy0, rmin, rmax, tries, f) {
@@ -188,8 +225,9 @@
     function clump(cx0, cy0, n) { var placed = 0; for (var t = 0; t < n * 4 && placed < n; t++) { var x = Math.round(cx0) + ((R() * 7) | 0) - 3, y = Math.round(cy0) + ((R() * 7) | 0) - 3; if (!ok(x, y) || (x - cx0) * (x - cx0) + (y - cy0) * (y - cy0) > 11) continue; put('tree', x, y, 100); placed++; } }
     /* home resources of a settlement site, as in village.js homeRes (inside this chunk only) */
     sites.forEach(function (s) {
-      berries(s.gx, s.gy, 6, 9); patch('stone', 500, s.gx, s.gy, 7, 11); patch('gold', 400, s.gx, s.gy, 8, 13);
-      for (i = 0; i < 2; i++) around(s.gx, s.gy, 6, 13, 60, function (x, y) { if (!ok(x, y)) return false; clump(x, y, 14); return true; });
+      var ce = cityOf(st, s), e0 = Math.max(0, ce.ext - 5);               /* the ring starts outside the city (its fields reach `ext`) */
+      berries(s.gx, s.gy, 6 + e0, 9 + e0); patch('stone', 500, s.gx, s.gy, 7 + e0, 11 + e0); patch('gold', 400, s.gx, s.gy, 8 + e0, 13 + e0);
+      for (i = 0; i < 2; i++) around(s.gx, s.gy, 6 + e0, 13 + e0, 60, function (x, y) { if (!ok(x, y)) return false; clump(x, y, 14); return true; });
     });
     /* forests from the density layer */
     var nClump = Math.min(46, Math.round(sumFD / 40));
@@ -236,7 +274,31 @@
     var k, i;
     for (k = 0; k < MAP * MAP; k++) grid[k] = (tiles[k] === 2 || (S.FL[(S.oy + ((k / MAP) | 0)) * S.G + S.ox + (k % MAP)] & 4)) ? 0 : 1;
     for (i = 0; i < resources.length; i++) { var r = resources[i]; if (r.dead || r.animal) continue; k = r.ty * MAP + r.tx; resMap.set(k, r); grid[k] = 0; }
-    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') gateBlock(b, true); else gridBlock(b, true); }
+    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') { if (!b.scenery) gateBlock(b, true); } else gridBlock(b, true); }   /* a city gate is an open arch: everyone walks through */
+  }
+  /* SCENERY RULE (deterministic, tested): a city part exists in the engine iff its whole footprint lies inside the active window. Scenery is never
+     parked or saved; a shift drops it all and re-creates the parts of the new window (so a part cut by the window edge is simply absent until a window
+     holds it whole). Parts are team 1 buildings flagged `scenery`: never targeted, shooting, selectable, counted for pop or for victory. */
+  function sceneryParts(st) {
+    var ox = st.ox, oy = st.oy, W = st.WIN, seen = new Set(), out = [];
+    winChunks(st, ox, oy).forEach(function (c) {
+      (st.siteB.get(c[1] * st.NC + c[0]) || []).forEach(function (s) {
+        if (seen.has(s.idx)) return; seen.add(s.idx);
+        cityOf(st, s).parts.forEach(function (p) { if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) out.push(p); });
+      });
+    });
+    return out;
+  }
+  function spawnScenery(st) {
+    st = st || S; var n = 0;
+    sceneryParts(st).forEach(function (p) {
+      var b = mkBuilding(1, p.type, p.x - st.ox, p.y - st.oy, true);
+      b.scenery = true; b.hp = b.maxhp = 1e6; b.site = p.site; b.role = p.role;
+      if (p.axis) b.axis = p.axis;
+      if (p.type === 'gate') gateBlock(b, false);
+      n++;
+    });
+    return n;
   }
 
   /* entity translation (local <-> global <-> local): add (dx,dy) to every coordinate an entity carries */
@@ -263,7 +325,7 @@
   /* Build the very first window (no entities yet). Returns the instance. */
   function open(world, o) {
     S = create(world, o); S.ox = o.ox | 0; S.oy = o.oy | 0;
-    clearWorld(); fillWindow(S); spawnRes(S, winChunks(S, S.ox, S.oy)); rebuildIndex();
+    clearWorld(); fillWindow(S); spawnRes(S, winChunks(S, S.ox, S.oy)); spawnScenery(S); rebuildIndex();
     return S;
   }
   function clearWorld() {
@@ -297,7 +359,7 @@
     var keepB = [], liveB = new Set();
     function bldIn(b) { var g0x = b.tx + oxO, g0y = b.ty + oyO; return inSet(newSet, g0x, g0y, CH) && inSet(newSet, g0x + b.size - 0.01, g0y + b.size - 0.01, CH) && inSet(newSet, g0x + b.size - 0.01, g0y, CH) && inSet(newSet, g0x, g0y + b.size - 0.01, CH); }
     for (i = 0; i < buildings.length; i++) {
-      var b = buildings[i]; if (b.dead) continue;
+      var b = buildings[i]; if (b.dead || b.scenery) continue;                      /* scenery is re-created below, never parked */
       if (bldIn(b)) { trBld(b, oxO - nox, oyO - noy); keepB.push(b); liveB.add(b); }
       else { trBld(b, oxO, oyO); recOf(st, chunkKey(Math.floor(b.tx / CH), Math.floor(b.ty / CH))).buildings.push(b); parked.b++; }
     }
@@ -339,6 +401,7 @@
     });
     function bldIn2(b) { return inSet(newSet, b.tx, b.ty, CH) && inSet(newSet, b.tx + b.size - 0.01, b.ty + b.size - 0.01, CH) && inSet(newSet, b.tx + b.size - 0.01, b.ty, CH) && inSet(newSet, b.tx, b.ty + b.size - 0.01, CH); }
     resources.forEach(function (r) { liveR.add(r); });
+    spawnScenery(st);
     rebuildIndex();
     /* 5. repair references that now point at sleeping things */
     var live = function (o) { return !o || typeof o !== 'object' || o.kind === undefined || liveU.has(o) || liveB.has(o) || liveR.has(o); };
@@ -353,6 +416,7 @@
     sheepSel = sheepSel.filter(function (e) { return liveR.has(e); });
     ptc = buildings.find(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; }) || null; etc = null;
     recalcPop(); try { refreshPanel(true); } catch (e) {}
+    st.dp = null; recalcPop();                                           /* the dormant tally changed */
     st.shifts++; st.busy = false;
     var ms = now() - t0, rec = { n: st.shifts, dx: dx, dy: dy, ms: ms, genMs: tGen, units: nU, bld: nB, res: nR, parked: parked, back: back, ox: nox, oy: noy };
     st.log.push(rec); if (typeof st.onShift === 'function') try { st.onShift(rec); } catch (e) {}
@@ -382,7 +446,7 @@
 
   /* ---------------- dormant state as JSON (PE_SAVE-style: plain data, references become ids or are dropped) ---------------- */
   function plain(o, drop) { var c = {}; for (var k in o) { if (drop.indexOf(k) >= 0) continue; var v = o[k]; if (v && typeof v === 'object' && !Array.isArray(v) && v.kind !== undefined) continue; c[k] = v; } return c; }
-  function exportDormant() {
+  function exportDormant(asObject) {
     var out = { v: 1, G: S.G, F: S.F, win: S.WIN, ox: S.ox, oy: S.oy, chunks: [] };
     S.dormant.forEach(function (rec, key) {
       if (!rec.units.length && !rec.buildings.length && !(rec.res && rec.res.length) && !rec.resGen) return;
@@ -391,12 +455,21 @@
         buildings: rec.buildings.map(function (b) { var c = plain(b, ['focus']); c.garrison = []; c.rallyRes = null; return c; }),
         res: rec.res ? rec.res.map(function (r) { return plain(r, []); }) : null });
     });
-    return JSON.stringify(out);
+    return asObject ? out : JSON.stringify(out);
   }
   function importDormant(json) {
-    var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map();
+    var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map(); S.dp = null;
     o.chunks.forEach(function (c) { S.dormant.set(c.k, { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }); });
     return S.dormant.size;
+  }
+  /* the pop cap and the pop of what sleeps in dormant chunks still count for the player (a House or Town Center far behind you still houses people) */
+  function dormantPop(team) {
+    var st = S; if (!st) return { cap: 0, units: 0 };
+    if (!st.dp) { st.dp = [{ cap: 0, units: 0 }, { cap: 0, units: 0 }]; st.dormant.forEach(function (rec) {
+      rec.units.forEach(function (u) { if (!u.dead && st.dp[u.team]) st.dp[u.team].units++; });
+      rec.buildings.forEach(function (b) { if (!b.dead && b.done && st.dp[b.team] && !b.scenery) st.dp[b.team].cap += (DEFS[b.type].pop || 0); });
+    }); }
+    return st.dp[team] || { cap: 0, units: 0 };
   }
   function dormantCounts() { var u = 0, b = 0, r = 0, ch = 0; S.dormant.forEach(function (rec) { u += rec.units.length; b += rec.buildings.length; r += rec.res ? rec.res.length : 0; ch++; }); return { chunks: ch, units: u, buildings: b, res: r }; }
   function memory(st) { st = st || S; return { G: st.G, bytesPerTile: NLAYER, bytes: st.T.byteLength * NLAYER, mb: +(st.T.byteLength * NLAYER / 1048576).toFixed(2) }; }
@@ -413,6 +486,6 @@
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
     hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
-    hp: hp
+    hp: hp, dormantPop: dormantPop, cityOf: cityOf, spawnScenery: spawnScenery, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);

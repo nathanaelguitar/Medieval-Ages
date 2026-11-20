@@ -30,7 +30,7 @@ def main():
         p.add_init_script(INIT); p.goto(URL + hash_); p.wait_for_timeout(1500); return p
 
     def open_world(p):
-        p.evaluate("document.getElementById('mmWorld').click()")
+        p.evaluate("PE_OW.open()")
         p.wait_for_function("PE_OW.state().ready && PE_OW.state().frames > 0 && PE_OW.state().army", timeout=60000); p.wait_for_timeout(200)
 
     with sync_playwright() as pw:

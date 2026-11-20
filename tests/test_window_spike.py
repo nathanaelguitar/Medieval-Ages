@@ -68,7 +68,7 @@ def run(browser, win, out, bench, G=1024, F=4, start="fr-reims"):
 
         # ---- a. the start
         s0 = ev("({ map: MAP, vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => u.team === 0 && u.type !== 'vill').length, foe: units.filter(u => u.team === 1).length, "
-                "bld: buildings.map(b => b.team + b.type), res: res[0], age: AGE[0], tc: buildings.filter(b => b.type === 'tc').length, nres: resources.length, kinds: [...new Set(resources.map(r => r.kind))].sort() })")
+                "bld: buildings.filter(b => !b.scenery).map(b => b.team + b.type), scenery: buildings.filter(b => b.scenery).length, res: res[0], age: AGE[0], tc: buildings.filter(b => b.type === 'tc').length, nres: resources.length, kinds: [...new Set(resources.map(r => r.kind))].sort() })")
         check(s0["map"] == win, "MAP is the window size (%d)" % win)
         check(s0["vill"] == 3 and s0["other"] == 0 and s0["foe"] == 0 and s0["bld"] == ["0tc"], "Town Center + 3 villagers, nothing else (%s)" % s0["bld"])
         check(s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and s0["age"] == 2, "standard stock, Feudal Age")

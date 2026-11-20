@@ -428,7 +428,7 @@
   /* ---- entering a settlement (slice 3): the village instance lives in village.js ---- */
   var REALM = { sco: [3], eng: [1, 2, 4], fra: [5, 6, 7, 8, 9, 10, 11], spa: [12, 13, 14, 15] };   // regions held by a playable civ's realm; any other region is neutral ground
   function nearestSettlement() {          // the nearest discovered settlement within enterR of the army (not at sea)
-    var a = S.army, best = null, bd = TUNE.enterR; if (!a || S.sailing || !S.w) return null;
+    var a = S.army, best = null, bd = TUNE.enterR; if (!a || S.sailing || !S.w || ROAM) return null;   // in the roam world the settlements are real places on the ground: no Enter prompt
     for (var id in S.disc) { var n = S.ids[id]; if (!n) continue; var d = Math.hypot(n.x + 0.5 - a.x, n.y + 0.5 - a.y); if (d <= bd) { bd = d; best = n; } }
     return best;
   }
@@ -529,7 +529,7 @@
      blocks (S.pb) so contact and drawing only look at the blocks near the army / in view. Other slices add kinds with PE_OW.registerKind(name,
      { touch(p, quiet), draw(c, X, Y, sc, p) }) and generators with PE_OW.registerPlaces(fn) (fn adds places through PE_OW.addPlace; it runs when the
      world is built, so it must be deterministic: use PE_OW.hash). ---- */
-  var KINDS = S.kinds, GENS = [], STEPS = [], OPENS = [];   // STEPS: after every move (a, quiet); OPENS: when the screen opens (the DOM exists)
+  var KINDS = S.kinds, GENS = [], STEPS = [], OPENS = [], CLOSES = [], ROAM = false;   // STEPS: after every move (a, quiet); OPENS: when the screen opens (the DOM exists)
   var FALLBACK_COST = { vill: { f: 50 }, swords: { f: 60, g: 20 }, archer: { w: 40, g: 30 }, pike: { f: 45, w: 25 }, hob: { f: 80 }, knight: { f: 70, g: 80 } };
   var ROSTER_ORDER = ['vill', 'swords', 'archer', 'pike', 'hob', 'knight', 'monk'];
   function h32(a, b, c) {                          // deterministic hash of three ints, uniform in [0,1)
@@ -1066,8 +1066,9 @@
     for (var oi = 0; oi < OPENS.length; oi++) { try { OPENS[oi](); } catch (_) {} }
   }
   function close() {
-    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
+    var wasOpen = S.open; saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
+    if (wasOpen) for (var ci = 0; ci < CLOSES.length; ci++) { try { CLOSES[ci](); } catch (_) {} }
   }
   function state() {
     return { open: S.open, ready: S.ready, sc: S.sc, cx: S.cx, cy: S.cy, minSc: S.minSc, maxSc: MAXSC, vw: S.vw, vh: S.vh, frames: S.frames, lod: S.lod,
@@ -1091,7 +1092,10 @@
     ext: function () { return S.eco ? S.eco.x : null; }, save: saveState, toast: toast, army: function () { return S.army ? { x: S.army.x, y: S.army.y } : null; },
     setGold: function (n) { S.eco.g = Math.max(0, Math.floor(n)); syncHud(); }, setRoster: function (r) { S.eco.r = cleanRoster(r); S.chipKey = ''; dirty(); },
     float: function (x, y, txt) { S.floats.push({ x: x, y: y, t0: performance.now(), txt: txt }); dirty(); }, dom: function () { return el.ov || null; }, dirty: dirty, isOpen: function () { return S.open; },
-    onStep: function (fn) { STEPS.push(fn); }, onOpen: function (fn) { OPENS.push(fn); }, nowMs: nowMs, civ: function () { return S.civ; }, profileAt: function (x, y) { return profileOf({ x: Math.floor(x), y: Math.floor(y) }); },
+    onStep: function (fn) { STEPS.push(fn); }, onOpen: function (fn) { OPENS.push(fn); }, onClose: function (fn) { CLOSES.push(fn); },
+    /* the roam world (roam.js) owns the gold: bind the treasury to the home village's stock so there is ONE honest economy */
+    bindGold: function (get, set) { if (S.eco) Object.defineProperty(S.eco, 'g', { get: get, set: function (v) { set(Math.max(0, Math.floor(v))); }, configurable: true, enumerable: true }); syncHud(); },
+    roamMode: function (on) { ROAM = !!on; syncEnter(); }, homeId: function (civ) { return HOME[civ] || null; }, nowMs: nowMs, civ: function () { return S.civ; }, profileAt: function (x, y) { return profileOf({ x: Math.floor(x), y: Math.floor(y) }); },
     warp: function (x, y) {   // test hook: put the army on a land cell and run the same bookkeeping as a step
       if (!S.army || !S.w.isWalk(Math.floor(x), Math.floor(y))) return false; S.army.x = x; S.army.y = y; S.lastLand = { x: x, y: y }; S.path = null; S.sailing = false;
       discoverNear(TUNE.sight, false); econStep(false); buildFog(); syncEnter(); if (S.follow) { S.cx = x; S.cy = y; clampView(); } saveState(); dirty(); return true;
@@ -1118,7 +1122,7 @@
     var b = doc.createElement('button'); b.className = 'mmCard'; b.id = 'mmWorld';
     var h = doc.createElement('b'); h.textContent = T('World'); var sp = doc.createElement('span'); sp.textContent = T('Survey the lands of Western Europe, from Scotland to Castile.');
     b.appendChild(h); b.appendChild(sp);
-    b.addEventListener('click', function () { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} open(); });
+    b.addEventListener('click', function () { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} if (root.PE_ROAM && root.PE_ROAM.begin) root.PE_ROAM.begin(); else open(); });   // the World opens in the game view (roam.js); the overview map is the optional 'Map' button there
     mm.insertBefore(b, learn || null);
     try { if (root.localStorage.getItem('pe_ow_return') === '1') { root.localStorage.removeItem('pe_ow_return'); setTimeout(open, 0); } } catch (_) {}   // back from a village: straight to the walk view
   }

@@ -47,7 +47,7 @@ def main():
     ev = lambda p, js, arg=None: p.evaluate(js, arg) if arg is not None else p.evaluate(js)
 
     def open_world(p):
-        p.evaluate("document.getElementById('mmWorld').click()")
+        p.evaluate("PE_OW.open()")
         p.wait_for_function("PE_OW.state().ready && PE_OW.state().frames > 0 && PE_OW.state().army", timeout=60000)
         p.wait_for_timeout(300)
 

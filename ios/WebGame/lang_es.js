@@ -88,6 +88,8 @@ window.ES=Object.assign(window.ES||{},{
 "Drag to move, pinch to zoom.":"Arrastra para moverte, pellizca para acercar.",
 "Map data: Natural Earth (public domain), Copernicus DEM, GeoNames (CC BY 4.0).":"Datos del mapa: Natural Earth (dominio publico), Copernicus DEM, GeoNames (CC BY 4.0).",
 "Discovered {0}":"Descubierto: {0}",
+"Map":"Mapa","Home":"Inicio","Open country":"Campo abierto","At home":"En casa","In {0}":"En {0}","Near {0}":"Cerca de {0}","{0} km {1} of home":"A {0} km al {1} de casa",
+"north":"norte","north-east":"noreste","east":"este","south-east":"sureste","south":"sur","south-west":"suroeste","west":"oeste","north-west":"noroeste","Hamlet":"Aldea",
 "Whole map":"Mapa entero","Follow army":"Seguir al ejército","Go":"Ir","Send army":"Enviar ejército",
 "Tap land to march, drag to steer, pinch to zoom.":"Toca la tierra para marchar, arrastra para guiar, pellizca para acercar.",
 "Drag to move, pinch to zoom, tap land to march.":"Arrastra para moverte, pellizca para acercar, toca la tierra para marchar.",
