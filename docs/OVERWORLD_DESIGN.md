@@ -162,3 +162,13 @@ normal commands), not as an abstract map you click around. Decision for the next
 - Consequence for the build order: (1) the home village as the persistent hub and the World as an optional 'Targets' layer; (2) raid maps with
   defensive bases and loot caps; (3) scouting/roaming and the overview map as the way to find targets; (4) async raids on home. The streamed-chunk
   travel idea is on hold unless the owner asks for it again.
+
+## Open map, compressed like AoE2 campaign scenarios, no dark edges (owner, 2026-11-20)
+- Reference: Age of Empires 2 campaign scenarios compress real regions and events into one playable map that is still exciting and feels open. We do
+  the same: the world is ONE continuous open map, geography compressed (a region that is days of travel is minutes of play), landmarks and cities
+  kept in their real relative places so it still feels like Europe.
+- Unlike AoE there are NO dark/blacked-out edges around the map: you can keep going until the real edge of the world, which is Eastern Europe. The
+  edge is natural terrain (a frontier, never a black border or fog wall): the baked data must be extended east so the edge is a believable frontier
+  (steppe and forest fading into impassable wilderness / mountains / sea), not the current diagonal cut through Germany and Poland.
+- This brings back roaming in the game view (see the chunked-world note), but on a compressed scale, with the village-as-home and the raid meta layer
+  on top (see Reference points). Research task: how AoE2 campaign maps compress geography (scale, landmarks, travel time, edges) -> docs/WORLD_COMPRESSION.md.
