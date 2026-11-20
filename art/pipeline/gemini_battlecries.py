@@ -58,6 +58,12 @@ DESIGN = {
               "Castilian Spanish accent, built for roaring war cries.",
         style="a furious battle roar of a charging soldier, shouted at the top of the lungs, hoarse, fierce and epic, "
               "one single cry"),
+    "soldier_de": dict(
+        name="Landsknecht veteran", gender="male", lang="de-DE",
+        voice="A hoarse, battle-hardened German Landsknecht mercenary in his thirties, deep gravelly voice with a strong "
+              "German accent, built for roaring war cries.",
+        style="a furious battle roar of a charging Landsknecht, shouted at the top of the lungs, hoarse, fierce and epic, "
+              "one single cry"),
 }
 # --engine prebuilt38: a prebuilt voice (--gemini-voice) on a 3.8 model through the same interactions call; STYLE is its delivery.
 STYLE = {

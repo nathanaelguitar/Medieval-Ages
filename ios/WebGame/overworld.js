@@ -119,7 +119,7 @@
   /* ---- palette ---- */
   var COL = {                         // terrain class -> [r,g,b]
     0: [58, 108, 150], 1: [92, 152, 190], 2: [84, 140, 184], 3: [176, 190, 118], 4: [96, 134, 78],
-    5: [168, 158, 106], 6: [140, 122, 100], 7: [236, 238, 240], 255: [44, 54, 58]   // the void east of the data is fog of war (owner); the void west of it is open Atlantic, drawn as sea (see cellColours)
+    5: [168, 158, 106], 6: [140, 122, 100], 7: [236, 238, 240], 255: [58, 70, 82]   // the void east of the data is fog of war (owner); the void west of it is open Atlantic, drawn as sea (see cellColours)
   };
   var MAXSC = 16;
 
@@ -159,6 +159,17 @@
         shade[i] = Math.max(-0.45, Math.min(0.45, (-gx - gy) * 5.2));          // light from the north-west
       }
       col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = bl;
+    }
+    // the east edge of the data fades into the fog of war over ~14 cells instead of ending in a hard line (gentle, owner)
+    var FOGC = COL[255], FEATHER = 14;
+    for (y = 0; y < H; y++) {
+      var last = W - 1; while (last >= 0 && w.terrain[y * W + last] === 255) last--;
+      if (last < 0 || last >= W - 1) continue;
+      var li = y * W + last, lr = col[li * 3], lg = col[li * 3 + 1], lb = col[li * 3 + 2];
+      for (x = last + 1; x < W && x <= last + FEATHER; x++) {
+        var u = 1 - (x - last) / FEATHER; u = u * u * (3 - 2 * u); u *= 0.9;
+        i = y * W + x; col[i * 3] = FOGC[0] + (lr - FOGC[0]) * u; col[i * 3 + 1] = FOGC[1] + (lg - FOGC[1]) * u; col[i * 3 + 2] = FOGC[2] + (lb - FOGC[2]) * u;
+      }
     }
     return { col: col, shade: shade };
   }
@@ -515,7 +526,7 @@
     if (S.army && dt > 0 && moving()) step(dt);
     var c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    c.fillStyle = 'rgb(22,27,29)'; c.fillRect(0, 0, vw, vh);   // fog of war beyond the map to the east
+    c.fillStyle = 'rgb(29,36,39)'; c.fillRect(0, 0, vw, vh);   // fog of war beyond the map to the east
     { var mid = (W / 2 - (S.cx - vw / 2 / sc)) * sc; if (mid > 0) { c.fillStyle = 'rgb(29,52,68)'; c.fillRect(0, 0, Math.min(vw, mid), vh); } }   // open Atlantic to the west, the same tone as the dimmed sea inside the map
     var lod = sc < 1.5 ? 0 : 1, k = lod ? 3 : 1, img = S.lods[lod];
     var x0 = S.cx - vw / 2 / sc, y0 = S.cy - vh / 2 / sc;                     // top-left of the screen in cell units

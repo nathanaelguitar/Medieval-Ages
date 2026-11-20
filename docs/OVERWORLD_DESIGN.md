@@ -92,3 +92,6 @@
 - Update (owner): the Doppelsöldner art is already made (assets on the Spark); only its voice lines are still to record. HRE also gets an
   infantry Hand Cannoneer (HC); Spain keeps the mounted one (Conquistador). To do when the Spark is reachable: locate the Doppelsöldner assets,
   wire the unit, record voice lines (Early German / Landsknecht-flavoured, same pipeline as voice_fr), make the on-foot HC set.
+- Update (owner, 2026-11-20): an Italian civ is planned too. The overworld start-town table should get an Italian home region (e.g. a northern
+  Italian city-state such as Genoa, Venice or Florence; the data already covers the peninsula) when the civ lands. Order so far: Spain, Holy
+  Roman Empire, Italy (Portuguese later).
