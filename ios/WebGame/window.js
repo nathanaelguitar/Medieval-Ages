@@ -205,9 +205,10 @@
     var out = [], taken = new Set(), x, y, i, sumFD = 0, hillN = 0, land = 0, sites = (st.siteB.get(cy * st.NC + cx) || []).filter(function (s) { return s.gx >= x0 && s.gx < x1 && s.gy >= y0 && s.gy < y1; });
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var gi = y * G + x; if (st.T[gi] < 2) { land++; sumFD += st.FD[gi] / 255; if (st.E[gi]) hillN++; } }
     var near = st.siteB.get(cy * st.NC + cx) || [];
+    var encRes = root.PE_RENC && root.PE_RENC.reserved ? root.PE_RENC.reserved(st, cx, cy) : null;   /* the camps, monasteries and shrines of this chunk keep their ground clear */
     function ok(x, y) {
       if (x < x0 + 1 || y < y0 + 1 || x >= x1 - 1 || y >= y1 - 1) return false;
-      var gi = y * G + x, kk = x + ',' + y; if (st.T[gi] >= 2 || (st.FL[gi] & 4) || taken.has(kk)) return false;
+      var gi = y * G + x, kk = x + ',' + y; if (st.T[gi] >= 2 || (st.FL[gi] & 4) || taken.has(kk) || (encRes && encRes.has(kk))) return false;
       for (var s = 0; s < sites.length; s++) if (Math.abs(x - sites[s].gx) <= 2 && Math.abs(y - sites[s].gy) <= 2) return false;
       return !cityBlocked(st, near, x, y);                                  /* the houses, walls and fields of the cities round here */
     }
@@ -286,6 +287,7 @@
         if (seen.has(s.idx)) return; seen.add(s.idx);
         cityOf(st, s).parts.forEach(function (p) { if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) out.push(p); });
       });
+      if (root.PE_RENC && root.PE_RENC.parts) root.PE_RENC.parts(st, c[0], c[1]).forEach(function (p) { if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) out.push(p); });   /* encounter buildings and camp tents */
     });
     return out;
   }
@@ -295,6 +297,7 @@
       var b = mkBuilding(1, p.type, p.x - st.ox, p.y - st.oy, true);
       b.scenery = true; b.hp = b.maxhp = 1e6; b.site = p.site; b.role = p.role;
       if (p.axis) b.axis = p.axis;
+      if (p.enc) { b.enc = p.enc; if (p.use) b.use = true; if (p.name) b.encName = p.name; }
       if (p.type === 'gate') gateBlock(b, false);
       n++;
     });
@@ -343,6 +346,7 @@
       if (rec && rec.resGen) { (rec.res || []).forEach(function (r) { trRes(r, -st.ox, -st.oy); resources.push(r); }); rec.res = null; }
       else { chunkRes(st, c[0], c[1]).forEach(function (d) { resources.push(instRes(d, st.ox, st.oy)); }); recOf(st, chunkKey(c[0], c[1])).resGen = true; }
     });
+    if (root.PE_RENC && root.PE_RENC.wake) root.PE_RENC.wake(st, chunks);   /* encounters that are due (never met, or regrown) appear when their chunk wakes */
   }
 
   /* ---------------- the shift ---------------- */
@@ -424,10 +428,14 @@
   }
 
   /* group = the selected units of the player, else all of them; the window follows its centre */
+  var lastGroup = [];
   function group() {
+    if (selection.length && selection.every(function (e) { return e.kind === 'bld' && e.use; })) {   /* a monastery or camp selected to be used: the window keeps following the group you had */
+      var keep = lastGroup.filter(function (e) { return !e.dead && !e.garrisoned && units.indexOf(e) >= 0; }); if (keep.length) return keep;
+    }
     var g = selection.filter(function (e) { return e.kind === 'unit' && e.team === 0 && !e.dead && !e.garrisoned; });
     if (!g.length) g = units.filter(function (e) { return e.team === 0 && !e.dead && !e.garrisoned; });
-    return g;
+    lastGroup = g; return g;
   }
   function tick() {
     var st = S; if (!st || st.busy || !started) return null;
@@ -480,12 +488,33 @@
     l.forEach(function (s) { var d = Math.hypot(s.gx - gx, s.gy - gy); if (d < bd) { bd = d; best = { site: s, d: d }; } });
     return best;
   }
+  /* a deterministic open spot for an encounter near (gx, gy), kept inside the chunk, `r` tiles clear on every side: land, flat, not rock, not water, not a city part or a site */
+  function encSpot(st, gx, gy, r, tries) {
+    var CH = st.CH, G = st.G, cx = Math.floor(gx / CH), cy = Math.floor(gy / CH), x0 = cx * CH, y0 = cy * CH, M = r + 2;
+    ensure(st, cx, cy);
+    var near = st.siteB.get(cy * st.NC + cx) || [], sites = near;
+    gx = clampn(gx, x0 + M, x0 + CH - 1 - M); gy = clampn(gy, y0 + M, y0 + CH - 1 - M);
+    function good(x, y) {
+      if (x - r < x0 + 2 || y - r < y0 + 2 || x + r > x0 + CH - 3 || y + r > y0 + CH - 3) return false;
+      for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) {
+        var q = (y + j) * G + x + i;
+        if (st.T[q] >= 2 || st.E[q] !== 0 || (st.FL[q] & 4) || cityBlocked(st, near, x + i, y + j)) return false;
+      }
+      for (var s = 0; s < sites.length; s++) if (Math.abs(x - sites[s].gx) <= r + 3 && Math.abs(y - sites[s].gy) <= r + 3) return false;
+      return true;
+    }
+    for (var rr = 0; rr <= (tries || 14); rr++) for (var a = 0; a < Math.max(1, rr * 8); a++) {
+      var ang = a / Math.max(1, rr * 8) * 6.2832, x = Math.round(gx + Math.cos(ang) * rr), y = Math.round(gy + Math.sin(ang) * rr);
+      if (good(x, y)) return [x, y];
+    }
+    return null;
+  }
   function buildAll(st) { var t0 = now(); for (var cy = 0; cy < st.NC; cy++) for (var cx = 0; cx < st.NC; cx++) genChunk(st, cx, cy); return now() - t0; }
 
   root.PE_WINDOW = {
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
     hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
-    hp: hp, dormantPop: dormantPop, cityOf: cityOf, spawnScenery: spawnScenery, sceneryParts: sceneryParts, baseKind: baseKind
+    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, cityOf: cityOf, spawnScenery: spawnScenery, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);

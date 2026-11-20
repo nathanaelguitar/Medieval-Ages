@@ -483,7 +483,8 @@
     var st = loadState(), civ = null; try { civ = root.localStorage.getItem('pe_civ'); } catch (_) {}
     if (!HOME[civ]) civ = 'sco';
     S.disc = {};
-    var restored = st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y));
+    var restored = st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y)) && !(S.forceCiv && (S.forceFresh || st.civ !== S.forceCiv));   // the roam world names the civ (and a fresh run forgets the old map state)
+    if (S.forceCiv) civ = S.forceCiv;
     if (restored) civ = st.civ;
     S.civ = civ; S.home = { x: S.ids[HOME[civ]].x + 0.5, y: S.ids[HOME[civ]].y + 0.5 };
     S.eco = restored && st.e && isFinite(st.e.g) ? { g: Math.max(0, Math.floor(st.e.g)), r: cleanRoster(st.e.r), tk: st.e.tk && typeof st.e.tk === 'object' ? st.e.tk : {}, sn: {}, x: st.e.x && typeof st.e.x === 'object' && !Array.isArray(st.e.x) ? st.e.x : {} } : { g: ECON.startGold, r: cleanRoster(ECON.startRoster), tk: {}, sn: {}, x: {} };
@@ -656,7 +657,8 @@
     if (spot && !quiet) toast(T('Mercenary camp spotted'));
     for (var si = 0; si < STEPS.length; si++) { try { STEPS[si](a, quiet); } catch (_) {} }
     if (S.mercOff && Math.hypot(S.mercOff.x - a.x, S.mercOff.y - a.y) > ECON.leaveMerc) S.mercOff = null;
-    if (camp && cd <= ECON.touchMerc && S.mercOff !== camp) { if (S.merc !== camp) { S.merc = camp; mercRows(); } }
+    if (ROAM || S.roamWorld) { S.merc = null; }                                                   // in the roam world a mercenary camp is a real building you walk up to (roamenc.js), never a map prompt
+    else if (camp && cd <= ECON.touchMerc && S.mercOff !== camp) { if (S.merc !== camp) { S.merc = camp; mercRows(); } }
     else if (S.merc && Math.hypot(S.merc.x - a.x, S.merc.y - a.y) > ECON.leaveMerc) { S.merc = null; }
     mercShow();
   }
@@ -1095,7 +1097,13 @@
     onStep: function (fn) { STEPS.push(fn); }, onOpen: function (fn) { OPENS.push(fn); }, onClose: function (fn) { CLOSES.push(fn); },
     /* the roam world (roam.js) owns the gold: bind the treasury to the home village's stock so there is ONE honest economy */
     bindGold: function (get, set) { if (S.eco) Object.defineProperty(S.eco, 'g', { get: get, set: function (v) { set(Math.max(0, Math.floor(v))); }, configurable: true, enumerable: true }); syncHud(); },
-    roamMode: function (on) { ROAM = !!on; syncEnter(); }, homeId: function (civ) { return HOME[civ] || null; }, nowMs: nowMs, civ: function () { return S.civ; }, profileAt: function (x, y) { return profileOf({ x: Math.floor(x), y: Math.floor(y) }); },
+    roamMode: function (on) { ROAM = !!on; syncEnter(); }, roamWorld: function (on) { S.roamWorld = !!on; }, isRoam: function () { return ROAM || !!S.roamWorld; },
+    /* the roam world (roam.js) builds the places for its own civ without opening the map: prepare() first, then init(civ, fresh) */
+    init: function (civ, fresh) { if (!S.ready || !HOME[civ]) return false; if (S.army && S.civ === civ && !fresh) return true; S.army = null; S.forceCiv = civ; S.forceFresh = !!fresh; try { initWorld(); } finally { S.forceCiv = null; S.forceFresh = false; } return true; },
+    /* ONE roster: in the roam world the chip is the live count of the group's units (roam.js binds it), nothing is bookkept here */
+    bindRoster: function (get) { if (S.eco) Object.defineProperty(S.eco, 'r', { get: function () { return get() || {}; }, set: function () {}, configurable: true, enumerable: true }); S.chipKey = ''; dirty(); },
+    offersFor: function (p) { return offersOf(p); }, squadOf: function (type) { return { type: type, n: ECON.squad, price: r5(unitCost(type) * ECON.squad) }; },
+    unitName: unitName, homeId: function (civ) { return HOME[civ] || null; }, nowMs: nowMs, civ: function () { return S.civ; }, profileAt: function (x, y) { return profileOf({ x: Math.floor(x), y: Math.floor(y) }); },
     warp: function (x, y) {   // test hook: put the army on a land cell and run the same bookkeeping as a step
       if (!S.army || !S.w.isWalk(Math.floor(x), Math.floor(y))) return false; S.army.x = x; S.army.y = y; S.lastLand = { x: x, y: y }; S.path = null; S.sailing = false;
       discoverNear(TUNE.sight, false); econStep(false); buildFog(); syncEnter(); if (S.follow) { S.cx = x; S.cy = y; clampView(); } saveState(); dirty(); return true;

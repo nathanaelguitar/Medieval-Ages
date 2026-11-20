@@ -11,6 +11,7 @@
  *
  *   PE_ROAM.begin(opts)   start or restore (the World card); opts { fresh, civ, start, G, F }
  *   PE_ROAM.save()        write the roam slot now (autosaveNow routes here while active)
+ *   PE_ROAM.defeat(why)   the defeat / stranded card ("Want to try a different civ?"); PE_ROAM.status() says whether the run is stranded
  *   PE_ROAM.openMap()     the optional overview map; PE_ROAM.go(gx, gy) walk the group to a global tile; PE_ROAM.info() / ff(steps) / snap() for tests
  * Demo / spike: #roam[&win=96&g=2048&f=6&start=fr-reims&margin=8] starts the unsaved spike scene (window centred on the start site, G 1024).
  */
@@ -66,6 +67,12 @@
       var F = o.F || (DEMO ? num('f', 4) : 4), G = o.G || (DEMO ? num('g', 1024) : worldG(world, F)), CH = MAP / 2, margin = DEMO ? num('margin', 8) : 12;   /* world: 12 (< CH/2 = 14), so the edge of the window is rarely on screen */
       var side = !DEMO && !o.fresh ? readSide() : null, snap = null;
       if (side && !(side.mode === 'world' && side.civ === civ && side.G === G && side.F === F && root.PE_SAVE && PE_SAVE.has(SLOT) && (snap = PE_SAVE.load(SLOT)))) { side = null; snap = null; }
+      /* the encounters of the world: the economy's places (mercenary camps) need the overview data prepared for this civ, then PE_RENC places every
+         camp, monastery, shrine, ruin, merchant and herd from the seed (state = what was looted, cleared and used, from the sidecar) */
+      if (!DEMO && root.PE_RENC && root.PE_OW && root.PE_OW.econ) {
+        try { await PE_OW.whenReady(); PE_OW.econ.init(civ, !side); PE_OW.econ.roamWorld(true); } catch (_) {}
+        PE_RENC.init({ world: world, civ: civ, home: { x: node.x, y: node.y }, state: side && side.enc });
+      }
       function openAt(ox, oy) {
         var cx = DEMO ? node.x + 0.5 : world.W / 2, cy = DEMO ? node.y + 0.5 : world.H / 2;
         PW.open(world, { G: G, F: F, win: MAP, cx: cx, cy: cy, ox: ox, oy: oy, margin: margin });
@@ -100,7 +107,9 @@
         R.home = { x: tc.cx + st0.ox, y: tc.cy + st0.oy };
         var c = w2s(tc.cx, tc.cy); camX = c[0]; camY = c[1]; clampCam();
       }
-      ai.next = time + 1e9;                                                  // no AI in the open world yet (raids are the next slice)
+      ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
+      R.defeated = null; R.strT = 0; R.strikes = 0;
+      if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
       var st = PW.state(); st.onShift = function () { R.need = true; };
       R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
       started = true; over = false;
@@ -111,7 +120,7 @@
       try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); var vk = civ_(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (_) {}
       setPaused(false); try { refreshPanel(true); } catch (e) {}
       try { PELoad.warm(); PELoad.gate(T('World'), function () {}); } catch (e) {}
-      wrapPathfinding(); hud(); R.ready = true; loop();
+      wrapPathfinding(); hud(); R.ready = true; if (!R.looping) { R.looping = true; loop(); }
       return true;
     } catch (e) { R.err = String(e && e.stack || e); R.starting = false; return false; }
   }
@@ -119,13 +128,13 @@
 
   /* ------------------------------------------------------------- save / restore ------------------------------------------------------------- */
   R.save = function () {
-    if (!R.active || R.demo || !R.ready || !started || over || R.mapOpen || !root.PE_SAVE) return { ok: false, reason: 'idle' };
+    if (!R.active || R.demo || !R.ready || !started || over || R.mapOpen || R.defeated || !root.PE_SAVE) return { ok: false, reason: 'idle' };
     var keep = buildings, r;
     buildings = buildings.filter(function (b) { return !b.scenery; });       // city scenery is never saved: the generator re-creates it from the world
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
@@ -162,7 +171,12 @@
     });
   }
   var regT = 0;
-  R.tick = function () { var r = PW.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); } return r; };
+  R.tick = function () {
+    var r = PW.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); }
+    if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
+    if (!R.demo && R.ready && !R.defeated && time >= R.strT) { R.strT = time + 1; strandedCheck(); }
+    return r;
+  };
   R.ff = function (steps, dt) { dt = dt || 0.05; for (var i = 0; i < steps; i++) { time += dt; update(dt); R.tick(); } return PW.state().shifts; };
   /* jump the group to a global tile (test hook; the Map's "Go" could use it too): the group is moved first, then the window is re-centred on it, so
      it stays awake; everything else of yours (the Town Center, the buildings) sleeps in its chunk */
@@ -178,14 +192,84 @@
   R.info = function () {
     var st = PW.state(), g = PW.group(), cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); if (g.length) { cx /= g.length; cy /= g.length; }
     return { win: MAP, G: st.G, ox: st.ox, oy: st.oy, shifts: st.shifts, group: { n: g.length, gx: cx + st.ox, gy: cy + st.oy }, home: R.home, goal: R.goal, units: units.filter(function (u) { return u.team === 0; }).length,
-      buildings: buildings.filter(function (b) { return b.team === 0; }).length, scenery: buildings.filter(function (b) { return b.scenery; }).length, resources: resources.length, dormant: PW.dormantCounts(), built: st.nBuilt, pf: R.pf, err: R.err, restored: R.restored, active: R.active };
+      roster: groupRoster(), army: armyCount(), defeated: R.defeated, buildings: buildings.filter(function (b) { return b.team === 0; }).length, scenery: buildings.filter(function (b) { return b.scenery; }).length, resources: resources.length, dormant: PW.dormantCounts(), built: st.nBuilt, pf: R.pf, err: R.err, restored: R.restored, active: R.active };
+  };
+
+
+  /* ------------------------------------- defeat and stranded (docs/OVERWORLD_DESIGN.md "Defeat rule", "Stranded rule") ------------------------------------- */
+  /* You are defeated only if you resign, or every villager AND every production building is gone, or you are STRANDED: nothing you could still do brings you
+     back. Losing soldiers or an army is never a game over; a razed Town Center with a villager and the wood for a lumber camp is not either. Everything is
+     read from the live entities and the sleepers in dormant chunks, and the numbers (the lumber camp's wood, a villager's food) from DEFS. */
+  var PROD = { tc: 1, barracks: 1, stable: 1, siege: 1, castle: 1 }, CAMPS = { woodyard: 1, mill: 1, mine: 1 };
+  R.status = function () {
+    var vill = 0, prod = 0, camp = 0, tcTrains = false, queued = false;
+    function b(x) { if (x.dead || x.team !== 0 || x.scenery) return; if (PROD[x.type]) prod++; if (CAMPS[x.type]) camp++; if (x.type === 'tc' && x.done) tcTrains = true; if (x.queue && x.queue.some(function (q) { return q.type === 'vill'; })) queued = true; }
+    function u(x) { if (!x.dead && x.team === 0 && x.type === 'vill') vill++; }
+    buildings.forEach(b); units.forEach(u);
+    PW.state().dormant.forEach(function (rec) { rec.buildings.forEach(b); rec.units.forEach(u); });
+    var lumber = (DEFS.woodyard && DEFS.woodyard.cost && DEFS.woodyard.cost.w) || 50, vf = (DEFS.vill && DEFS.vill.cost && DEFS.vill.cost.f) || 50, wood = Math.floor(res[0].w);
+    var out = { vill: vill, prod: prod, camp: camp, wood: wood, lumber: lumber, stranded: false, why: null };
+    if (!vill) {
+      if (!prod) { out.stranded = true; out.why = 'destroyed'; }                                   // every villager AND every production building is gone
+      else if (!(tcTrains && (queued || res[0].f >= vf))) { out.stranded = true; out.why = 'stranded'; }   // a Town Center that cannot afford a villager is no way back
+    } else if (!prod && !camp && wood < lumber) { out.stranded = true; out.why = 'stranded'; }     // a villager, but nothing to drop wood at and no wood for a lumber camp
+    return out;
+  };
+  function strandedCheck() {
+    if (!started || over || R.mapOpen || (typeof paused !== 'undefined' && paused)) return;
+    var st = R.status(); if (!st.stranded) { R.strikes = 0; return; }
+    if (++R.strikes >= 3) R.defeat(st.why);                                                         // three seconds in a row: a villager walking out of a building does not count
+  }
+  var civEl = null;
+  R.defeat = function (why) {
+    if (R.defeated || !R.active) return; R.defeated = why || 'lost'; R.goal = null;
+    try { PE_SAVE.clear(SLOT); } catch (_) {} try { root.localStorage.removeItem(SIDE); } catch (_) {}
+    try { setPaused(true, true); } catch (_) {}
+    showDefeat();
+  };
+  var CIVS = ['sco', 'eng', 'fra', 'spa'];
+  function civName(c) { try { return CIV_NAME[c] || c; } catch (_) { return c; } }
+  function showDefeat() {
+    if (!civEl) {
+      var css = doc.createElement('style');
+      css.textContent = '#roamDefeat{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(6,8,5,.72);font-family:Palatino,Georgia,serif}' +
+        '#roamDefeat .rdCard{width:min(380px,90vw);background:rgba(16,20,12,.96);border:1px solid #c9a253;border-radius:14px;padding:18px 20px;text-align:center;color:#efe8d6;box-shadow:0 10px 30px rgba(0,0,0,.6)}' +
+        '#roamDefeat h2{margin:0 0 4px;color:#ecd29a;font-size:22px}#roamDefeat p{margin:6px 0;color:#d9d1bd;font-size:14px}#roamDefeat .rdAsk{font-size:16px;color:#f3e6c0;margin-top:10px}' +
+        '#roamDefeat button{display:block;width:100%;margin:8px 0 0;font:700 14px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:10px;padding:10px;cursor:pointer;touch-action:manipulation}' +
+        '#roamDefeat button.ghost{background:rgba(10,14,9,.8);color:#ecd29a}#roamDefeat .rdCivs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#roamDefeat .rdCivs[hidden]{display:none}#roamDefeat .rdCivs button{margin:0}';
+      doc.head.appendChild(css);
+      civEl = doc.createElement('div'); civEl.id = 'roamDefeat'; civEl.style.display = 'none';
+      civEl.innerHTML = '<div class="rdCard"><h2 id="rdT"></h2><p id="rdW"></p><p class="rdAsk" id="rdQ"></p><button id="rdAgain"></button><button class="ghost" id="rdPick"></button><div class="rdCivs" id="rdCivs" hidden></div></div>';
+      doc.body.appendChild(civEl);
+      civEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      civEl.addEventListener('click', function (ev) {
+        var id = ev.target.id, c = ev.target.getAttribute && ev.target.getAttribute('data-civ');
+        if (id === 'rdAgain') R.restart(R.civ); else if (id === 'rdPick') doc.getElementById('rdCivs').hidden = false; else if (c) R.restart(c);
+      });
+    }
+    var why = R.defeated, msg = why === 'resigned' ? 'You laid down your arms.' : why === 'destroyed' ? 'Every villager and every building of yours has fallen.' : why === 'stranded' ? 'Nothing is left to rebuild with.' : 'Your village has fallen.';
+    doc.getElementById('rdT').textContent = T('Defeat'); doc.getElementById('rdW').textContent = T(msg); doc.getElementById('rdQ').textContent = T('Want to try a different civ?');
+    doc.getElementById('rdAgain').textContent = T('Start again as {0}', civName(R.civ)); doc.getElementById('rdPick').textContent = T('Choose a civ');
+    var cc = doc.getElementById('rdCivs'); cc.hidden = true; cc.innerHTML = CIVS.filter(function (c) { return c !== R.civ; }).map(function (c) { return '<button class="ghost" data-civ="' + c + '">' + civName(c) + '</button>'; }).join('');
+    civEl.style.display = 'flex';
+  }
+  /* start again: the same civ by default, or the one picked; a new run (the old save is gone), never a game over of the app */
+  R.restart = async function (civ) {
+    civ = HOME_ID[civ] ? civ : R.civ || 'sco';
+    if (civEl) civEl.style.display = 'none';
+    try { root.localStorage.setItem('pe_civ', civ); root.localStorage.setItem('pe_foe', FOE_DEF[civ] || 'eng'); root.localStorage.setItem('pe_side', civ === 'eng' ? '1' : '0'); } catch (_) {}
+    R.active = false; R.starting = false; R.ready = false; R.goal = null; R.defeated = null; R.restored = false;
+    if (root.PE_RENC) PE_RENC.stop();
+    try { setPaused(false); } catch (_) {}
+    return begin({ fresh: true, civ: civ });
   };
 
   /* --------------------------------------------------------- the optional overview map --------------------------------------------------------- */
-  function actualRoster() {                  // the real units of the player, live and sleeping in dormant chunks
-    var r = {}; units.forEach(function (u) { if (u.team === 0 && !u.dead) r[u.type] = (r[u.type] || 0) + 1; });
-    PW.state().dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.team === 0 && !u.dead) r[u.type] = (r[u.type] || 0) + 1; }); });
-    return r;
+  /* the roster is ONE thing: the live units of the group (and the whole army, live plus asleep, is PE_RENC-free arithmetic below) */
+  function groupRoster() { var r = {}; PW.group().forEach(function (u) { r[u.type] = (r[u.type] || 0) + 1; }); return r; }
+  function armyCount() {     // every unit of yours: the live ones and the ones asleep in dormant chunks
+    var n = 0; units.forEach(function (u) { if (u.team === 0 && !u.dead) n++; });
+    PW.state().dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.team === 0 && !u.dead) n++; }); }); return n;
   }
   R.openMap = async function () {
     var OW = root.PE_OW; if (!OW || !R.ready || R.mapOpen) return false;
@@ -195,21 +279,15 @@
     try { await OW.open(); } catch (e) { R.mapOpen = false; setPaused(false); return false; }
     var E = OW.econ, st = PW.state(), g = R.info().group;
     E.bindGold(function () { return res[0].g; }, function (v) { res[0].g = v; });   // ONE economy: the map's treasury chip is the home stock
-    E.setRoster(actualRoster()); R.mapRoster = actualRoster();
     var cx = st.c0x + (g.gx + 0.5) / st.F, cy = st.c0y + (g.gy + 0.5) / st.F, ok = E.warp(cx, cy);
     for (var r = 1; !ok && r < 6; r++) for (var d = 0; d < 8 && !ok; d++) ok = E.warp(cx + Math.cos(d * 0.785) * r, cy + Math.sin(d * 0.785) * r);
     R.mapStart = E.army(); OW.setFollow(true);
+    if (root.PE_RENC) PE_RENC.mapOpened();                                  // the Targets list
     return true;
   };
   function mapClosed() {
     if (!R.mapOpen) return; R.mapOpen = false;
     var OW = root.PE_OW, E = OW.econ, st = PW.state(), a = E.army();
-    /* troops hired on the map walk in beside the group */
-    var now = E.roster(), had = R.mapRoster || {}, g = R.info().group, lx = g.gx - st.ox, ly = g.gy - st.oy;
-    Object.keys(now).forEach(function (t) {
-      var extra = (now[t] || 0) - (had[t] || 0);
-      for (var i = 0; i < extra; i++) { var s = freeTileAround({ cx: lx, cy: ly, tx: Math.floor(lx), ty: Math.floor(ly), size: 1 }) || [Math.floor(lx), Math.floor(ly)]; try { mkUnit(0, t, s[0] + 0.5, s[1] + 0.5); } catch (_) {} }
-    });
     OW.econ.roamMode(false); setPaused(false);
     /* the army marker moved (tap + Send army): the group walks there */
     if (a && R.mapStart && Math.hypot(a.x - R.mapStart.x, a.y - R.mapStart.y) > 1.5) R.go((a.x - st.c0x) * st.F - 0.5, (a.y - st.c0y) * st.F - 0.5);
@@ -232,7 +310,7 @@
       '#roamHud button{font:700 12px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 11px;margin:5px 5px 0 0;cursor:pointer;touch-action:manipulation}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
     doc.head.appendChild(css);
     hudEl = doc.createElement('div'); hudEl.id = 'roamHud';
-    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><button data-d="map">' + T('Map') + '</button><button data-d="h">' + T('Home') + '</button>' +
+    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel" style="display:none;color:#f2c230"></span><button data-d="map">' + T('Map') + '</button><button data-d="h">' + T('Home') + '</button>' +
       (R.demo ? '<button data-d="w">West</button><button data-d="e">East</button><button data-d="n">North</button><button data-d="s">South</button><div id="roamDbg"></div>' : '');
     doc.body.appendChild(hudEl);
     hudEl.addEventListener('click', function (ev) {
@@ -256,7 +334,7 @@
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
-    var st = PW.state(); ovc.textAlign = 'center';
+    var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); ovc.textAlign = 'center';
     st.sites.forEach(function (s) {
       var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5; if (lx < 0 || ly < 0 || lx >= MAP || ly >= MAP) return;
       var p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * zoom, sy = ch / 2 + (p[1] - camY) * zoom;
@@ -274,6 +352,7 @@
     if (time - hudT > 0.25 || hudT > time) {
       hudT = time; var i = R.info(), pt = placeText(i.group);
       doc.getElementById('roamPlace').textContent = pt[0]; doc.getElementById('roamPos').textContent = pt[1];
+      var rl = root.PE_RENC && PE_RENC.active() ? PE_RENC.relics().length : 0, re = doc.getElementById('roamRel'); re.style.display = rl ? 'block' : 'none'; re.textContent = rl ? T('Relics') + ' ' + rl : '';
       if (R.demo) { var st = PW.state(), l = st.log[st.log.length - 1]; doc.getElementById('roamDbg').textContent = 'ROAM window ' + MAP + ' | origin ' + st.ox + ',' + st.oy + ' | shifts ' + st.shifts + (l ? ' (last ' + l.ms.toFixed(1) + ' ms)' : '') + ' | dormant chunks ' + i.dormant.chunks + ' units ' + i.dormant.units + ' bld ' + i.dormant.buildings; }
     }
   }

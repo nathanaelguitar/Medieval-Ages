@@ -91,3 +91,23 @@ Treasury keys accept either canonical short keys `{ g, f, w, s }` or long aliase
 | `merchant` | `1.0` | `16` | `0.5` |
 | `hunt` | `1.8` | `12` | `0.4` |
 | `ruin` | `1.4` | `14` | `1.1` |
+
+## Roam world (slice R2): encounters are real entities (`ios/WebGame/roamenc.js`, `window.PE_RENC`)
+
+In the roam world (the game view, docs/OVERWORLD_DESIGN.md "Open map ...") nothing opens a map prompt or a battle screen. `placeAll` (seed = `PE_OW.econ.tune.seed`, home = the start settlement) plus the economy's
+mercenary camps (`PE_OW.econ.places('merc')`) are placed through the window's chunk generator: each place is snapped by `PE_WINDOW.encSpot` to flat open ground inside the chunk that holds its nominal cell, its
+ground is kept clear of trees (`PE_RENC.reserved`), its buildings are scenery parts (`PE_RENC.parts`, flagged `use` for the one you walk up to) and its units / herd are spawned when the chunk wakes (`PE_RENC.wake`).
+
+| Place | In the game view | Commands (normal command panel) |
+| --- | --- | --- |
+| bandit camp / fort (tier 3+) | team-1 units from `banditForce`, DEFENSIVE stance, leash `tune.enc.banditLeash`, tents, stakes, towers, campfire, banner | none: fight with the normal commands; cleared = `banditLoot` once ("+N gold"), regrows after `banditRegrowMin` |
+| mercenary camp | stable building | `Hire 4 <unit>`: price = `PE_OW.econ.offersFor` (squad x DEFS cost x markup); units appear beside yours |
+| monastery | church + bell tower | `Rest` (heals units within `healR`), `Take relic` (once; relics pay 24 gold a minute) |
+| relic shrine | small shrine | `Take relic` (once) |
+| ruin | ruined tower and wall | `Search the ruins` (gold cache, regrows after `ruinRegrowMin`) |
+| merchant | market stall | one button per trade offer (refuses when short) |
+| hunting ground | a herd of boars | hunt them; regrows after `huntRegrowMin` once hunted out |
+
+State (sidecar `pe_roam_v1.enc`): `{rec: {id: {sp, cl, us}}, seen, relics, visited, inc}`; ids, never indices. Using a place needs one of your units within `tune.enc.useR` tiles. During the home grace period
+(`PE_OW.tune.graceMin`) camps within `graceRadius x graceZone` cells of home hold Stand Ground. Raid targets (`PE_RENC.targets`, listed on the Map under "Targets", nearest first, tier pips, loot, "Send group") are the
+camps and forts the group has seen. Known limit: there is no monk unit in the engine, so a monastery offers no "Hire monk" yet.

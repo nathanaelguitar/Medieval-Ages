@@ -839,6 +839,7 @@ const PET=(()=>{
 <script src="encounters.js"></script>
 <script src="village.js"></script>
 <script src="livingroad.js"></script>
+<script src="roamenc.js"></script>
 <script src="roam.js"></script>
 <script>
 "use strict";
@@ -2063,6 +2064,7 @@ function checkEnd(){if(over||CAMP||window.PE_VILLAGE&&PE_VILLAGE.active()||windo
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
 function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arms.':'');return}
+ if(!win&&window.PE_ROAM&&PE_ROAM.active&&PE_ROAM.defeat){PE_ROAM.defeat(resigned?'resigned':'lost');return}   /* the open world has no Defeat card of its own: roam.js asks about a different civ */
  if(window.PE_VILLAGE&&PE_VILLAGE.active()){PE_VILLAGE.back();return}   /* in a village, Resign just goes back to the world */
  if(over)return;over=true;try{PE_SAVE.clear()}catch(_){}nativeGameActivity(false);sfx(win?'victory':'defeat');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
@@ -2806,7 +2808,7 @@ function entityAt(wx,wy){
  let best=null,bd=0.3;
  for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
  if(best)return best;
- for(const b of buildings){if(b.dead||b.scenery||(FOG&&!fogShows(b)))continue;const k=b.hh/32;   /* city scenery cannot be picked, ordered against or selected */
+ for(const b of buildings){if(b.dead||(b.scenery&&!b.use)||(FOG&&!fogShows(b)))continue;const k=b.hh/32;   /* city scenery cannot be picked, ordered against or selected; a roam monastery / camp / shrine (b.use) can: it is where you hire and rest */
   if(wx>b.tx-0.3&&wx<b.tx+b.size+0.3&&wy>b.ty-0.3&&wy<b.ty+b.size+0.3)return b;
   if(wx>b.tx-0.3-k&&wx<b.tx+b.size+0.3-k&&wy>b.ty-0.3-k&&wy<b.ty+b.size+0.3-k)return b}
  let br=null;let brd=0.55;
@@ -2859,6 +2861,8 @@ function tap(px,py,mode){
   if(!e||(e.animal&&e.kind!=='sheep')||(!e.kind)){leadSheep(wx,wy);return}
   if(e.kind!=='unit'){leadSheep(wx,wy);return}
   sheepSel=[]}
+ /* roam world: a monastery, mercenary camp, shrine, ruin or merchant is selected (its command panel does the rest), never attacked */
+ if(e&&e.kind==='bld'&&e.use){lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;selection=[e];sfx('sel');refreshPanel(true);return}
  /* With a Town Center or Barracks selected, tapping a resource (or one of your farms) plants the
     rally flag on it, so villagers trained there walk straight out to work instead of just being
     told how much wood is left. */
@@ -3261,8 +3265,8 @@ function refreshPanel(force){
     the two prompts below. A soldier's icon already says what he is. */
  let title='',stats='';
  if(selection.length===1){
-  title=first.kind==='unit'?uname(first.type,first.team):DEFS[first.type].name;
-  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'?bldStats(first):'')+
+  title=first.kind==='unit'?uname(first.type,first.team):first.use&&window.PE_RENC?PE_RENC.title(first):DEFS[first.type].name;
+  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'&&!first.use?bldStats(first):'')+
    (first.kind==='bld'&&!first.done?tr(' (building…)'):'')+
    (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?tr(' · {0}/{1} garrisoned',first.garrison.length,first.gcap):'')+
    (first.type==='ram'&&first.garrison?tr(' · {0}/{1} inside',first.garrison.length,first.gcap):'')+
@@ -3286,12 +3290,13 @@ function refreshPanel(force){
    `</div><div class="pseg pfm${formMode!=='loose'?' set':''}"><button data-fm="1" aria-label="${tr('Formation: {0}',FORM_LABEL[formMode])}" title="${tr('Formation: {0}',FORM_LABEL[formMode])}">${FORM_ICON[formMode]}</button></div>`}
  if(showName||placing||garrisonPick)html+=`<div class="pname">${title}</div>`;
  /* the health bar sits in the row now, not on a line of its own */
- if(selection.length===1){
+ if(selection.length===1&&!first.use){
   const regen=(first.hero||first.leader)&&first.hp<first.maxhp&&time-first.engaged>5;
   html+=`<div class="php inline"><div id="phpf" style="width:${Math.max(0,first.hp/first.maxhp*100)}%"></div></div>`+
    (regen?'<i class="preg" title="'+tr('Recovering')+'">+</i>':'')}
  html+=stats+ctl+`<button class="pclose" id="pcx">✕</button></div>`;
  const acts=[];
+ if(selection.length===1&&first.kind==='bld'&&first.use&&window.PE_RENC)acts.push(...PE_RENC.acts(first));   /* roam encounter building: Hire / Rest / Take relic / Search / Trade */
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
      building with villagers selected used to shelter them, and a misclick emptied the fields. */
@@ -3345,6 +3350,7 @@ function refreshPanel(force){
  el.querySelectorAll('.abtn').forEach(btn=>{
   const a=acts[+btn.dataset.i];
   btn.onclick=()=>{
+   if(a.fn){a.fn();return}
    if(DEFS[a.t]&&DEFS[a.t].size&&a.t!=='tc')startPlace(a.t);
    else if(a.t==='ungarrison')ungarrison(selection[0]);
    else if(a.t==='ground')armGround();
@@ -4942,7 +4948,7 @@ function drawBuilding(b,ghost){
   /* Banner on the sprite path too, planted on the sprite's own top edge rather than the tile
      footprint, so it sits on the roof instead of floating over the middle of the model. */
   if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
-  if(selection.includes(b)||b.hp<b.maxhp)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
+  if((selection.includes(b)||b.hp<b.maxhp)&&!b.use)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
   return}
  ctx.save();if(ghost)ctx.globalAlpha=0.55;
  if(b.type==='palisade'||b.type==='stonewall'||b.type==='gate'){

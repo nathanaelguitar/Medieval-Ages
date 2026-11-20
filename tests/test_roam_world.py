@@ -233,9 +233,9 @@ def main():
         p.click("#roamHud button[data-d=map]")
         p.wait_for_function("PE_OW.isOpen() && PE_OW.state().ready && PE_OW.state().frames > 0", timeout=120000); p.wait_for_timeout(1500)
         mp = ev("""() => { const S = PE_WINDOW.state(), g = PE_ROAM.info().group, st = PE_OW.state(); const cx = S.c0x + (g.gx + .5) / S.F, cy = S.c0y + (g.gy + .5) / S.F;
-            return { army: st.army, cx: cx, cy: cy, chip: document.getElementById('owGoldN').textContent, g: res[0].g, prompt: document.getElementById('owEnterP').style.display, paused: paused, follow: st.follow, roster: PE_OW.econ.roster(), open: st.open }; }""")
+            return { army: st.army, cx: cx, cy: cy, chip: document.getElementById('owGoldN').textContent, g: res[0].g, prompt: document.getElementById('owEnterP').style.display, paused: paused, follow: st.follow, roster: PE_OW.econ.roster(), grp: PE_WINDOW.group().length, open: st.open }; }""")
         check(mp["open"] and abs(mp["army"]["x"] - mp["cx"]) < 2.5 and abs(mp["army"]["y"] - mp["cy"]) < 2.5, "the Map button opens the overview with the army marker at the roam position (%.1f,%.1f vs %.1f,%.1f)" % (mp["army"]["x"], mp["army"]["y"], mp["cx"], mp["cy"]))
-        check(str(mp["g"]) == mp["chip"] and mp["paused"] and mp["prompt"] == "none" and mp["roster"].get("vill") == 3, "the treasury chip is the home stock (%s), the game waits, no Enter prompt, roster %s" % (mp["chip"], mp["roster"]))
+        check(str(mp["g"]) == mp["chip"] and mp["paused"] and mp["prompt"] == "none" and sum(mp["roster"].values()) == mp["grp"] and mp["grp"] >= 1, "the treasury chip is the home stock (%s), the game waits, no Enter prompt, roster %s" % (mp["chip"], mp["roster"]))
         p.screenshot(path=str(out / "roam_map.png"))
         ev("PE_OW.econ.addGold(40)")
         check(ev("res[0].g") == mp["g"] + 40, "gold added on the map goes into the home stock (one economy)")

@@ -26,6 +26,12 @@
 
   var TUNE = E.tune.enc = Object.assign(ENC.tuneDefault(), {
     banditRegrowMin: 180,   // minutes (clock time) until a cleared bandit camp holds a band again
+    ruinRegrowMin: 240,     // roam world (roamenc.js): minutes until a searched ruin holds a gold cache again
+    huntRegrowMin: 120,     // ... until a hunted-out ground holds a herd again
+    useR: 8,                // ... tiles: a monastery, camp, shrine, ruin or merchant is used by a group within this many tiles of it
+    healR: 14,              // ... tiles: Rest heals the player's units within this distance of the monastery
+    banditLeash: 5,         // ... tiles a bandit strays from its post when it answers a foe; then it walks back to camp
+    graceZone: 1.6,         // ... camps closer to home than graceRadius x this stand their ground (hit only what is in weapon reach) while the home grace period (PE_OW.tune.graceMin minutes) lasts
     leaveR: 4,              // a dismissed prompt re-arms once the army is this far from the place
     labelScale: 3,          // map zoom (px per cell) from which a place shows its label
     iconScale: 1            // ... and from which it shows its icon (below that: a coloured dot)
@@ -54,6 +60,7 @@
   function count(r) { var n = 0; for (var k in r) n += r[k]; return n; }
   function regrowMs() { return TUNE.banditRegrowMin * 60000; }
   function cleared(p) {
+    if (root.PE_RENC && root.PE_RENC.active && root.PE_RENC.active()) return root.PE_RENC.cleared(p.id);   // the roam world owns the state of every encounter
     var e = en(); if (!e) return false;
     if (p.kind === 'bandits') { var t = e.cl[p.id]; return !!t && E.nowMs() - t < regrowMs(); }
     return !!e.st.cleared[p.id];
@@ -201,6 +208,7 @@
   function hidePrompt() { shown = null; if (el.box) el.box.style.display = 'none'; }
   function scan() {
     if (!OW.isOpen() || !ensureDom()) return;
+    if (E.isRoam()) { hidePrompt(); return; }                                   // roam world: encounters are real entities in the game view, the map only lists them
     var a = E.army(), e = en(); if (!a || !e) return;
     if (e.st.armyLost && count(soldiers()) > 0) e.st.armyLost = false;
     if (dismissed && Math.hypot(dismissed.x - a.x, dismissed.y - a.y) > TUNE.leaveR) dismissed = null;

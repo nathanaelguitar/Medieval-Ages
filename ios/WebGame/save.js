@@ -42,7 +42,7 @@
         'moving engaged fire sex hd stuckIn sax say wallQ workT workAt workClip workAlt oq garrisoned garrison gcap foe swung stillT ' +
         'runD acqT scoutBack myHitT acq hold leash stance steer steerT detour jstuck tp ammo noAmmoT remT dism disHd ' +
         /* campaign-only (v2): carried so the schema does not change when campaigns are added */
-        'cong fat mor rout sallyT stakeT elevT chargeT spd atk mounted nat tag hero leader captured name route fi').split(' '),
+        'cong fat mor rout sallyT stakeT elevT chargeT spd atk mounted nat tag hero leader captured name route fi enc slot pT').split(' '),
       drop: 'kind dead flash drove lpx lpy gl'.split(' ')
     },
     bld: {
@@ -53,7 +53,7 @@
       drop: 'kind dead flash popT sailT sailV sailA gateOpen'.split(' ')
     },
     res: {
-      save: ('kind tx ty gx gy amt amt0 dead animal hx hy wt wax way face flee fx fy hp maxhp bite hd vT cryT foe slain owner goal').split(' '),
+      save: ('kind tx ty gx gy amt amt0 dead animal hx hy wt wax way face flee fx fy hp maxhp bite hd vT cryT foe slain owner goal enc').split(' '),
       drop: 'flash mv'.split(' ')
     },
     arrow: {

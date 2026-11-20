@@ -48,17 +48,22 @@ def main():
         s1 = ev(sig); ev(E + ".rebuild()"); s2 = ev(sig)
         check(s1 == s2 and len(s1) > 1000, "placement is identical on a rebuild (seeded, no Math.random)")
         P2 = page_of(ctx); open_world(P2); check(P2.evaluate(sig) == s1, "and identical in a fresh page"); P2.close()
-        stats = ev("""(() => { const e = PE_OW.econ, w = PE_OW.world(), g = e.places('gold'); let land = [0, 0, 0, 0], dep = [0, 0, 0, 0], purse = [0, 0, 0, 0];
-          const ring = d => d < 60 ? 0 : d < 140 ? 1 : d < 230 ? 2 : d < 320 ? 3 : -1;
-          for (let i = 0; i < w.W * w.H; i++) if (w.nav[i] & 1) { const x = i % w.W, y = (i - x) / w.W, r = ring(e.distHome(x + .5, y + .5)); if (r >= 0) land[r]++; }
-          for (const p of g) { const r = ring(p.d); if (r >= 0) { dep[r]++; purse[r] += p.amt; } }
-          return { n: g.length, exp: e.expected(), land, dep, purse, camps: e.places('merc').length, regions: new Set(e.places('merc').map(p => p.k)).size }; })()""")
+        # rings: 0-60, 60-140, 140-230, 230-320 and 320+ cells from home (the east bake put real land past the remote distance, so the remote ring is measured
+        # beyond remoteD, where the tuning table adds its remote multiplier). Purses are compared per terrain class (amt / base purse of that class), so a
+        # mountain-heavy ring does not read as "richer" and a plains-heavy one as "poorer" by terrain alone.
+        stats = ev("""(() => { const e = PE_OW.econ, w = PE_OW.world(), g = e.places('gold'), P = e.tune.purse; const N = 5; let land = Array(N).fill(0), dep = Array(N).fill(0), purse = Array(N).fill(0), norm = Array(N).fill(0);
+          const ring = d => d < 60 ? 0 : d < 140 ? 1 : d < 230 ? 2 : d < 320 ? 3 : 4;
+          for (let i = 0; i < w.W * w.H; i++) if (w.nav[i] & 1) { const x = i % w.W, y = (i - x) / w.W, r = ring(e.distHome(x + .5, y + .5)); land[r]++; }
+          for (const p of g) { const r = ring(p.d); dep[r]++; purse[r] += p.amt; norm[r] += p.amt / (P[p.t] || 60); }
+          return { n: g.length, exp: e.expected(), land, dep, purse, norm, camps: e.places('merc').length, regions: new Set(e.places('merc').map(p => p.k)).size }; })()""")
         check(abs(stats["n"] - stats["exp"]) / stats["exp"] < 0.06, f"deposit count {stats['n']} matches the tuning table's expectation {stats['exp']:.0f} within 6%")
-        dens = [stats["dep"][i] / stats["land"][i] * 100 for i in range(4)]
-        avg = [stats["purse"][i] / max(1, stats["dep"][i]) for i in range(4)]
-        print("deposits per 100 land cells by ring (0-60, 60-140, 140-230, 230-320 cells from home):", [round(d, 2) for d in dens], "avg purse", [round(v) for v in avg])
+        dens = [stats["dep"][i] / max(1, stats["land"][i]) * 100 for i in range(5)]
+        avg = [stats["purse"][i] / max(1, stats["dep"][i]) for i in range(5)]
+        nrm = [stats["norm"][i] / max(1, stats["dep"][i]) for i in range(5)]
+        print("deposits per 100 land cells by ring (0-60, 60-140, 140-230, 230-320, 320+ cells from home):", [round(d, 2) for d in dens], "avg purse", [round(v) for v in avg], "per-terrain purse multiple", [round(v, 2) for v in nrm])
+        check(stats["dep"][4] >= 10, "there is remote land to measure (%d deposits past the remote distance)" % stats["dep"][4])
         check(dens[2] > dens[0] * 1.25 and dens[3] > dens[0] * 1.25, "density is higher far from home")
-        check(avg[2] > avg[0] * 1.6 and avg[3] > avg[2], "purses are richer further out, the remote ring richest")
+        check(nrm[2] > nrm[0] * 1.6 and nrm[3] > nrm[1] * 1.4 and nrm[3] >= nrm[2] * 0.95 and nrm[4] > nrm[3] * 1.3, "purses are richer further out (flat past farD), the remote ring (past remoteD) richest, per terrain class")
         check(stats["camps"] >= stats["regions"] * 2 and stats["regions"] >= 10, f"mercenary camps placed in every region ({stats['camps']} camps, {stats['regions']} regions)")
 
         # ---- fog rules: hidden before discovery, shown after

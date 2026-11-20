@@ -49,6 +49,12 @@ def main():
     def warp(p, pl, dx=0.0):
         return p.evaluate("([x, y]) => PE_OW.econ.warp(x, y)", [pl["x"] + dx, pl["y"]])
 
+    def away(p, pl, d=9.0):
+        # walk off the place to land that is actually walkable (the east bake changed the coast and the frontier, so a fixed +9 east can be sea or wilderness)
+        for ox, oy in ((d, 0), (-d, 0), (0, d), (0, -d), (d, d), (-d, -d), (d, -d), (-d, d)):
+            if p.evaluate("([x, y]) => PE_OW.econ.warp(x, y)", [pl["x"] + ox, pl["y"] + oy]): return True
+        return False
+
     def prompt(p): return p.evaluate("PE_LIVINGROAD.prompt()")
     def rows(p): return [r["text"] for r in (prompt(p) or {"rows": []})["rows"]]
     def toast(p): return p.evaluate("document.getElementById('owToast').textContent")
@@ -195,7 +201,7 @@ def main():
         P.screenshot(path=str(out / "road_bandit_prompt_nosoldiers.png"))
         click_row(P, 1); check(prompt(P) is None, "Walk away closes the prompt, the bandits stay put")
         warp(P, bd, 0.3); check(prompt(P) is None, "and it stays closed while the army lingers beside the camp")
-        warp(P, bd, 9); warp(P, bd, 0.2); check(prompt(P) is not None, "walking off and coming back re-arms it")
+        away(P, bd); warp(P, bd, 0.2); check(prompt(P) is not None, "walking off and coming back re-arms it")
 
         # busiest spot for the overview screenshot
         best = ev("""(() => { const L = PE_LIVINGROAD.places(), seen = {}; let b = null;
@@ -247,7 +253,7 @@ def main():
         check(not ev("PE_LIVINGROAD.cleared(%s)" % bp) and prompt(P) is not None, "after the long timer the camp holds a band again")
 
         # ---------------------------------------------------------------- battle 2: defeat, battle 3: Retreat, battle 4: leaving the page
-        ev("PE_OW.econ.setRoster({ vill: 3, swords: 2, pike: 1, monk: 1 })"); warp(P, bd, 9); warp(P, bd)
+        ev("PE_OW.econ.setRoster({ vill: 3, swords: 2, pike: 1, monk: 1 })"); away(P, bd); warp(P, bd)
         click_row(P, 0); wait_battle(P)
         ev("units.filter(u => u.team === 0).forEach(u => { u.dead = true; u.hp = 0; })")
         P.wait_for_function("(document.getElementById('btEnd') || {}).className === 'on'", timeout=10000)
@@ -255,15 +261,15 @@ def main():
         back_to_walk(P)
         check(ev("PE_OW.econ.roster()") == {"vill": 3, "monk": 1} and ext(P)["st"]["armyLost"] and ext(P)["st"]["gameOver"] is False, "defeat: the soldiers are gone, the settlers stay, never a game over %s" % ev("PE_OW.econ.roster()"))
         check(not ev("PE_LIVINGROAD.cleared(%s)" % bp) and ev("PE_OW.state().army") is not None, "the bandits stay; the army is where it was")
-        warp(P, bd, 9); warp(P, bd); check(prompt(P)["rows"][0]["disabled"], "no soldiers left: Attack is disabled again")
-        ev("PE_OW.econ.setRoster({ vill: 3, swords: 3, archer: 3 })"); warp(P, bd, 9); warp(P, bd); click_row(P, 0); wait_battle(P)
+        away(P, bd); warp(P, bd); check(prompt(P)["rows"][0]["disabled"], "no soldiers left: Attack is disabled again")
+        ev("PE_OW.econ.setRoster({ vill: 3, swords: 3, archer: 3 })"); away(P, bd); warp(P, bd); click_row(P, 0); wait_battle(P)
         ev("units.filter(u => u.team === 0 && u.type === 'swords').slice(0, 2).forEach(u => { u.dead = true; u.hp = 0; })")
         P.click("#btRetreat"); P.wait_for_timeout(1200)
         P.wait_for_function("window.PE_OW && PE_OW.isOpen() && PE_OW.state().ready && PE_OW.state().army && PE_OW.state().frames > 0", timeout=60000)
         ev("PE_OW.econ.tune.now = () => Date.now() + 4 * 3600 * 1000")
         check(ev("PE_OW.econ.roster()") == {"vill": 3, "swords": 1, "archer": 3}, "Retreat: back in the walk view, the survivors come back, losses stand %s" % ev("PE_OW.econ.roster()"))
         check(not ev("PE_LIVINGROAD.cleared(%s)" % bp) and ev("localStorage.getItem('pe_save_v1')") is None, "Retreat: the bandits stay, no save slot written")
-        warp(P, bd, 9); warp(P, bd); click_row(P, 0); wait_battle(P)
+        away(P, bd); warp(P, bd); click_row(P, 0); wait_battle(P)
         ev("units.filter(u => u.team === 0 && u.type === 'archer').slice(0, 1).forEach(u => { u.dead = true; u.hp = 0; })")
         P.reload(); P.wait_for_timeout(1500)
         check(ev("localStorage.getItem('pe_save_v1')") is None and ev(SAVES) == [], "leaving the page mid-battle writes no save slot")
