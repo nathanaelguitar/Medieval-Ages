@@ -1844,7 +1844,7 @@ function gunShot(src,c){
  const[px,py]=[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2];
  if(!AC||!sfxG||px<-80||px>cw+80||py<-80||py>ch+80)return;
  /* an authored report (ui bank, three takes taken in turn) with a small random pitch shift; silent until the bank has decoded */
- playS('hand_gonne_shot',Math.min(1,0.5+zoom*0.35)*1.35,0.8)}
+ playS('hand_gonne_shot',Math.min(1,0.5+zoom*0.35)*0.9,0.8)}   /* kept well under the cannon's report (cannon_shot, from the Formigny reference video) */
 /* The hand cannon does not fire the instant he decides to: the priming powder in the touch-hole pan catches first (a short flash and a hiss, the
    sizzle cut from the reference video, hand_gonne_ignite in audio/ui_bank.js), and the charge goes off GUN_LAG later (the video's own gap, about a
    quarter of a second). The ball, the report, the smoke and the recoil all wait for that second beat (updUnit releases u.gl). */
@@ -1863,7 +1863,11 @@ function gunFire(u){const g=u.gl;u.gl=null;if(u.dead||u.garrisoned)return;
 function spawnCannon(src,gx,gy){
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
  arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
-  trav:0,rem:L,h0:12,h1:0,arc:Math.min(12,2+d0*0.7),trail:[],R:D.splash,lane:D.lane||0.8,hit:new Set()})}
+  trav:0,rem:L,h0:12,h1:0,arc:Math.min(12,2+d0*0.7),trail:[],R:D.splash,lane:D.lane||0.8,hit:new Set()});
+ /* the bombard's report: much heavier than the hand cannon's (the Formigny reference video), a fat plume of smoke and a long flash; the muzzle shakes the screen a touch */
+ {const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);parts.push({x:sx+ux*10,y:sy-12,vx:Math.cos(a)*sp+ux*18,vy:Math.sin(a)*sp*0.5-rnd(4,14),g:-6,life:0,max:rnd(1,1.9),r:rnd(4,8),col:'rgba(214,210,200,.55)'})}
+  parts.push({x:sx+ux*11,y:sy-12,vx:0,vy:0,g:0,life:0,max:0.14,r:8,col:'#ffd98a'});shake=Math.max(shake,0.9)}
+ playAt('cannon_shot',src.x,src.y,1)}
 function updBolt(a,dt){
  a.px=a.x;a.py=a.y;
  const st=Math.min(a.sp*dt,a.L-a.trav),nx=a.x+a.ux*st,ny=a.y+a.uy*st,R=DEFS.springald.pierce;
@@ -5256,12 +5260,12 @@ function render(){
    const iron=a.kind==='cannon',[lx,ly]=w2s(a.tx,a.ty),R=(a.R||DEFS.treb.splash)*1.4142,pu=0.55+0.45*p;
    ctx.strokeStyle=iron?'rgba(255,196,140,'+(0.3+0.35*p)+')':'rgba(255,226,170,'+(0.25+0.3*p)+')';ctx.fillStyle=iron?'rgba(255,196,140,'+(0.06+0.08*p)+')':'rgba(255,226,170,'+(0.05+0.07*p)+')';ctx.lineWidth=1.2;
    ctx.beginPath();ctx.ellipse(lx,ly,R*TW2*pu,R*TH2*pu,0,0,7);ctx.fill();ctx.stroke();
-   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(g[0],g[1],4.4-1.8*Math.min(1,h/90),2.1-0.8*Math.min(1,h/90),0,0,7);ctx.fill();
+   const sh=iron?1.5:1;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(g[0],g[1],(4.4-1.8*Math.min(1,h/90))*sh,(2.1-0.8*Math.min(1,h/90))*sh,0,0,7);ctx.fill();
    const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>9)tr.shift()}
-   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle=iron?'rgba(196,190,180,'+(0.34*k)+')':'rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=(iron?2.8:2.2)*k;
+   for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle=iron?'rgba(196,190,180,'+(0.34*k)+')':'rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=(iron?4.6:2.2)*k;
     ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
-   const sg=ctx.createRadialGradient(x-1.1,y-1.2,0.3,x,y,4);sg.addColorStop(0,iron?'#e2e6ea':'#b4b8bc');sg.addColorStop(0.55,iron?'#8d949b':'#7d838a');sg.addColorStop(1,iron?'#3a3f45':'#464b51');
-   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,iron?3.2:(a.R&&a.R<1.2?3:3.7),0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
+   const BR=iron?5.8:(a.R&&a.R<1.2?3:3.7),sg=ctx.createRadialGradient(x-BR*0.3,y-BR*0.32,0.4,x,y,BR*1.1);sg.addColorStop(0,iron?'#e2e6ea':'#b4b8bc');sg.addColorStop(0.55,iron?'#8d949b':'#7d838a');sg.addColorStop(1,iron?'#3a3f45':'#464b51');
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,BR,0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
    continue}
   if(a.kind==='bolt'){
    /* the springald's bolt: a heavy dart on a flat flight along its whole line, with a faint wake */
