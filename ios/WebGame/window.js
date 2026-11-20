@@ -1,0 +1,418 @@
+/* Medieval Ages: SLIDING ACTIVE WINDOW over a global compressed tile map (engine spike, docs/ENGINE_WINDOW_SPIKE.md).
+ *
+ * A plain classic script, inert unless the URL hash starts with #roam. It does two things:
+ *   1. At load time (before the game script) it publishes window.PE_WIN_SIZE (56 or 96, #roam&win=96) so that index.html's
+ *      `const MAP=window.PE_WIN_SIZE||56` sizes every engine array to the window. That is the only change the engine needs.
+ *   2. PE_WINDOW: a global G x G tile map (typed arrays) derived deterministically from the baked world (world_decode.js:
+ *      terrain class, elevation, rivers, settlements), generated lazily per chunk (CH = window/2), resources placed per chunk by a
+ *      seeded generator (no Math.random), and the window machinery: copy the window out of the global map, shift the window
+ *      by one chunk when the group nears the edge, translate every live entity, park the rest as dormant per chunk key
+ *      (an in-memory Map, exportable as JSON), restore them when their chunk returns.
+ *
+ * Global tile (gx,gy): 1 tile = 4000/F m, F world-cell compression (default 4: 1 km per tile, London-Edinburgh ~530 tiles).
+ * Engine tile codes: 0 grass 1 dirt 2 water 3 sand. Engine entities live in LOCAL window coordinates; global = local + origin.
+ */
+(function (root) {
+  'use strict';
+  var H = (root.location && root.location.hash) || '', ON = /^#roam/.test(H);
+  function hp(name, def) { var m = new RegExp('[&?#]' + name + '=([^&]+)').exec(H); return m ? m[1] : def; }
+  if (ON) { var wn = parseInt(hp('win', '56'), 10); root.PE_WIN_SIZE = (wn >= 32 && wn <= 160 && wn % 2 === 0) ? wn : 56; }
+
+  /* ---------------- deterministic helpers (integer hash, no Math.random, no Math.sin) ---------------- */
+  function hash2(a, b, s) {
+    var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(s | 0, 2246822519)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296;
+  }
+  function vn(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function fnv(s, v) { return (Math.imul(s ^ (v | 0), 16777619)) >>> 0; }
+  function clampn(v, a, b) { return v < a ? a : v > b ? b : v; }
+  var now = function () { return root.performance ? root.performance.now() : Date.now(); };
+
+  /* world terrain classes: 0 sea 1 coast 2 lake 3 plains 4 forest 5 hills 6 mountains 7 snow 255 void */
+  var HIL = [0, 0, 0, 0, 0.1, 1.0, 1.7, 2.2], FOR = [0, 0, 0, 0.08, 0.75, 0.25, 0.1, 0];
+  var NLAYER = 7;   /* bytes per global tile: T E FD WD CI DC FL */
+
+  var S = null;     /* the active spike instance */
+
+  function create(world, o) {
+    o = o || {};
+    var G = o.G || 1024, F = o.F || 4, WIN = o.win || 56, CH = WIN / 2, seed = o.seed || 1415, N = G * G, i, j;
+    var NC = Math.ceil(G / CH);
+    var st = {
+      world: world, G: G, F: F, WIN: WIN, CH: CH, NC: NC, seed: seed, margin: o.margin || 8,
+      T: new Uint8Array(N), E: new Uint8Array(N), FD: new Uint8Array(N), WD: new Uint8Array(N), CI: new Uint8Array(N), DC: new Uint8Array(N), FL: new Uint8Array(N),
+      built: new Uint8Array(NC * NC), nBuilt: 0, genMs: 0, ox: 0, oy: 0, dormant: new Map(), log: [], shifts: 0,
+      sites: [], siteB: new Map(), rivB: new Map(), segs: [], busy: false, fade: !!o.fade
+    };
+    /* origin cell: the start settlement (or the middle of the data) sits at the centre of the global map */
+    var cx0 = o.cx, cy0 = o.cy;
+    if (cx0 === undefined) { cx0 = world.W / 2; cy0 = world.H / 2; }
+    st.c0x = cx0 - G / (2 * F); st.c0y = cy0 - G / (2 * F);
+    /* settlements -> sites */
+    for (i = 0; i < world.nodes.length; i++) {
+      var n = world.nodes[i], gx = Math.floor((n.x + 0.5 - st.c0x) * F), gy = Math.floor((n.y + 0.5 - st.c0y) * F);
+      if (gx < 4 || gy < 4 || gx >= G - 4 || gy >= G - 4) continue;
+      st.sites.push({ id: n.id, name: n.n, t: n.t, k: n.k, gx: gx, gy: gy, idx: st.sites.length });
+    }
+    st.sites.forEach(function (s) { addBucket(st, st.siteB, s.gx - 16, s.gy - 16, s.gx + 16, s.gy + 16, s); });
+    /* rivers: polylines (quarter cells) -> global tile segments, bucketed per chunk with a 3 tile margin */
+    for (i = 0; i < world.rivers.length; i++) {
+      var rv = world.rivers[i], p = rv.p, s0 = 0, px = null, py = null;
+      for (j = 0; j + 1 < p.length; j += 2) {
+        var qx = (p[j] / 4 - st.c0x) * F, qy = (p[j + 1] / 4 - st.c0y) * F;
+        if (px !== null) {
+          var L = Math.hypot(qx - px, qy - py);
+          if (!(Math.max(px, qx) < -3 || Math.min(px, qx) > G + 3 || Math.max(py, qy) < -3 || Math.min(py, qy) > G + 3)) {
+            var sg = { ax: px, ay: py, bx: qx, by: qy, s0: s0, L: L, r: rv.m ? 1.25 : 0.8, id: i, off: Math.floor(hash2(i, 77, seed) * 40) };
+            st.segs.push(sg);
+            addBucket(st, st.rivB, Math.min(px, qx) - 3, Math.min(py, qy) - 3, Math.max(px, qx) + 3, Math.max(py, qy) + 3, sg);
+          }
+          s0 += L;
+        }
+        px = qx; py = qy;
+      }
+    }
+    return st;
+  }
+  function addBucket(st, map, x0, y0, x1, y1, item) {
+    var c0 = Math.max(0, Math.floor(x0 / st.CH)), c1 = Math.min(st.NC - 1, Math.floor(x1 / st.CH)), r0 = Math.max(0, Math.floor(y0 / st.CH)), r1 = Math.min(st.NC - 1, Math.floor(y1 / st.CH));
+    for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) { var k = r * st.NC + c, l = map.get(k); if (!l) map.set(k, l = []); l.push(item); }
+  }
+
+  /* ---------------- sampling the world ---------------- */
+  function cellAt(w, fx, fy) { var i = Math.floor(fx), j = Math.floor(fy); return (i < 0 || j < 0 || i >= w.W || j >= w.H) ? 255 : w.terrain[j * w.W + i]; }
+  function bil(w, tab, fx, fy) {
+    var x = fx - 0.5, y = fy - 0.5, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+    function t(a, b) { var c = cellAt(w, a, b); return c > 7 ? 0 : tab[c]; }
+    var a = t(i, j), b = t(i + 1, j), c = t(i, j + 1), d = t(i + 1, j + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function baseWater(st, gx, gy) {
+    var fx = st.c0x + (gx + 0.5) / st.F, fy = st.c0y + (gy + 0.5) / st.F;
+    var jx = fx + (vn(gx * 0.07, gy * 0.07, 11) - 0.5) * 0.9, jy = fy + (vn(gx * 0.07 + 50, gy * 0.07 + 50, 12) - 0.5) * 0.9;
+    var c = cellAt(st.world, jx, jy);
+    return c <= 2 || c > 7;
+  }
+
+  /* ---------------- chunk generation (pure function of the world, the seed and the chunk key) ---------------- */
+  function genChunk(st, cx, cy) {
+    var k = cy * st.NC + cx; if (st.built[k]) return; var t0 = now();
+    var G = st.G, CH = st.CH, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(G, x0 + CH), y1 = Math.min(G, y0 + CH), B = CH + 2, w = st.world, x, y, i;
+    var wb = new Uint8Array(B * B), rv = new Uint8Array(B * B);          /* water (1) with the 1 tile margin; river (1) */
+    for (y = y0 - 1; y <= y1; y++) for (x = x0 - 1; x <= x1; x++) {
+      var bi = (y - y0 + 1) * B + (x - x0 + 1);
+      wb[bi] = (x < 0 || y < 0 || x >= G || y >= G || baseWater(st, x, y)) ? 1 : 0;
+    }
+    var sg = st.rivB.get(k);
+    if (sg) for (i = 0; i < sg.length; i++) {
+      var s = sg[i], steps = Math.max(1, Math.ceil(s.L / 0.35));
+      for (var q = 0; q <= steps; q++) {
+        var f = q / steps, ps = s.s0 + s.L * f;
+        if ((ps + s.off) % 36 < 5) continue;                              /* a ford: the river is not stamped here */
+        var px = s.ax + (s.bx - s.ax) * f, py = s.ay + (s.by - s.ay) * f, rr = s.r;
+        for (y = Math.floor(py - rr); y <= py + rr; y++) for (x = Math.floor(px - rr); x <= px + rr; x++) {
+          if (x < x0 - 1 || x > x1 || y < y0 - 1 || y > y1) continue;
+          var dx = x + 0.5 - px, dy = y + 0.5 - py; if (dx * dx + dy * dy > rr * rr) continue;
+          var bj = (y - y0 + 1) * B + (x - x0 + 1); wb[bj] = 1; rv[bj] = 1;
+        }
+      }
+    }
+    var sites = st.siteB.get(k) || [];
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      var gi = y * G + x, bi2 = (y - y0 + 1) * B + (x - x0 + 1), fx = st.c0x + (x + 0.5) / st.F, fy = st.c0y + (y + 0.5) / st.F;
+      if (wb[bi2]) {
+        st.T[gi] = 2; st.E[gi] = 0; st.FD[gi] = 0; st.DC[gi] = 0; st.CI[gi] = 0;
+        st.WD[gi] = rv[bi2] ? 215 : clampn(Math.round(70 + vn(x * 0.06, y * 0.06, 13) * 150), 60, 255);
+        st.FL[gi] = rv[bi2] ? 1 : 0; continue;
+      }
+      var near = wb[bi2 - 1] || wb[bi2 + 1] || wb[bi2 - B] || wb[bi2 + B];
+      var hil = bil(w, HIL, fx, fy), fo = bil(w, FOR, fx, fy), fl = 0;
+      var sd = 99; for (i = 0; i < sites.length; i++) { var dd = Math.hypot(x + 0.5 - sites[i].gx, y + 0.5 - sites[i].gy); if (dd < sd) sd = dd; }
+      var h = hil + (vn(x * 0.08, y * 0.08, 21) - 0.5) * 1.0 - Math.max(0, 12 - sd) * 0.25;
+      var e = near ? 0 : (h > 1.8 ? 2 : h > 1.05 ? 1 : 0);
+      if (hil > 2.0 && e === 2) fl |= 4;                                    /* snow: impassable rock */
+      var t, ci, rocky = vn(x * 0.12, y * 0.12, 41) > 0.74 - hil * 0.2 && sd > 6;
+      if (near) {
+        if (hash2(x, y, 6) < 0.6 || fo === 0) { t = 3; ci = Math.floor(hash2(x, y, 8) * 4); } else { t = 1; ci = clampn(Math.round(vn(x * 0.3, y * 0.3, 3) * 4), 0, 4); }
+      } else if (rocky || (fl & 4)) { t = 1; ci = clampn(Math.round(vn(x * 0.3, y * 0.3, 3) * 4), 0, 4); }
+      else {
+        t = 0; var nn = vn(x * 0.09, y * 0.09, 4) * 0.34 + vn(x * 0.17, y * 0.17, 1) * 0.44 + vn(x * 0.46, y * 0.46, 2) * 0.22;
+        nn = clampn((nn - 0.5) * 1.45 + 0.55, 0, 1); ci = clampn(Math.round(nn * 6 + (hash2(x, y, 5) - 0.5) * 0.8), 0, 6);
+      }
+      var dc = 0; if (t === 0) { var r = hash2(x, y, 7); dc = r < 0.11 ? 1 : r < 0.16 ? 2 : r < 0.19 ? 3 : r < 0.22 ? 4 : r < 0.242 ? 5 : r < 0.262 ? 6 : 0; }
+      var fdv = near ? 0 : clampn(Math.round(255 * (fo + (vn(x * 0.1, y * 0.1, 31) - 0.5) * 0.6 + (vn(x * 0.3, y * 0.3, 32) - 0.5) * 0.2 - Math.max(0, 8 - sd) * 0.1)), 0, 255);
+      st.T[gi] = t; st.E[gi] = e; st.FD[gi] = fdv; st.WD[gi] = 0; st.CI[gi] = ci; st.DC[gi] = dc; st.FL[gi] = fl;
+    }
+    for (i = 0; i < sites.length; i++) if (sites[i].gx >= x0 && sites[i].gx < x1 && sites[i].gy >= y0 && sites[i].gy < y1) st.FL[sites[i].gy * G + sites[i].gx] |= 2;
+    st.built[k] = 1; st.nBuilt++; st.genMs += now() - t0;
+  }
+  function ensure(st, cx, cy) { if (cx >= 0 && cy >= 0 && cx < st.NC && cy < st.NC) genChunk(st, cx, cy); }
+
+  function chunkSum(st, cx, cy) {
+    ensure(st, cx, cy);
+    var s = 2166136261, G = st.G, CH = st.CH, x, y, gi;
+    for (y = cy * CH; y < Math.min(G, cy * CH + CH); y++) for (x = cx * CH; x < Math.min(G, cx * CH + CH); x++) {
+      gi = y * G + x; s = fnv(s, st.T[gi]); s = fnv(s, st.E[gi]); s = fnv(s, st.FD[gi]); s = fnv(s, st.WD[gi]); s = fnv(s, st.CI[gi]); s = fnv(s, st.DC[gi]); s = fnv(s, st.FL[gi]);
+    }
+    return s;
+  }
+
+  /* resources of one chunk: a pure list of descriptors {kind,x,y,amt,animal} in GLOBAL tile coordinates. Seeded from (seed, chunk) only. */
+  function chunkRes(st, cx, cy) {
+    ensure(st, cx, cy);
+    var CH = st.CH, G = st.G, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(G, x0 + CH), y1 = Math.min(G, y0 + CH), R = mulberry((Math.imul(cx + 1, 73856093) ^ Math.imul(cy + 1, 19349663) ^ Math.imul(st.seed, 83492791)) >>> 0);
+    var out = [], taken = new Set(), x, y, i, sumFD = 0, hillN = 0, land = 0, sites = (st.siteB.get(cy * st.NC + cx) || []).filter(function (s) { return s.gx >= x0 && s.gx < x1 && s.gy >= y0 && s.gy < y1; });
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var gi = y * G + x; if (st.T[gi] < 2) { land++; sumFD += st.FD[gi] / 255; if (st.E[gi]) hillN++; } }
+    function ok(x, y) {
+      if (x < x0 + 1 || y < y0 + 1 || x >= x1 - 1 || y >= y1 - 1) return false;
+      var gi = y * G + x, kk = x + ',' + y; if (st.T[gi] >= 2 || (st.FL[gi] & 4) || taken.has(kk)) return false;
+      for (var s = 0; s < sites.length; s++) if (Math.abs(x - sites[s].gx) <= 2 && Math.abs(y - sites[s].gy) <= 2) return false;
+      return true;
+    }
+    function put(kind, x, y, amt, animal) { taken.add(x + ',' + y); var d = { kind: kind, x: x, y: y, amt: amt }; if (animal) d.animal = true; out.push(d); }
+    function around(cx0, cy0, rmin, rmax, tries, f) {
+      for (var t = 0; t < tries; t++) { var a = R() * 6.2832, r = rmin + R() * (rmax - rmin), x = Math.round(cx0 + Math.cos(a) * r), y = Math.round(cy0 + Math.sin(a) * r); if (f(x, y)) return true; }
+      return false;
+    }
+    function patch(kind, amt, cx0, cy0, rmin, rmax) {
+      return around(cx0, cy0, rmin, rmax, 120, function (x, y) { var c = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]; if (!c.every(function (q) { return ok(q[0], q[1]); })) return false; c.forEach(function (q) { put(kind, q[0], q[1], amt); }); return true; });
+    }
+    function berries(cx0, cy0, rmin, rmax) {
+      return around(cx0, cy0, rmin, rmax, 120, function (x, y) { var c = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1], [x - 1, y]]; if (!c.every(function (q) { return ok(q[0], q[1]); })) return false; c.forEach(function (q) { put('berry', q[0], q[1], 150); }); return true; });
+    }
+    function clump(cx0, cy0, n) { var placed = 0; for (var t = 0; t < n * 4 && placed < n; t++) { var x = Math.round(cx0) + ((R() * 7) | 0) - 3, y = Math.round(cy0) + ((R() * 7) | 0) - 3; if (!ok(x, y) || (x - cx0) * (x - cx0) + (y - cy0) * (y - cy0) > 11) continue; put('tree', x, y, 100); placed++; } }
+    /* home resources of a settlement site, as in village.js homeRes (inside this chunk only) */
+    sites.forEach(function (s) {
+      berries(s.gx, s.gy, 6, 9); patch('stone', 500, s.gx, s.gy, 7, 11); patch('gold', 400, s.gx, s.gy, 8, 13);
+      for (i = 0; i < 2; i++) around(s.gx, s.gy, 6, 13, 60, function (x, y) { if (!ok(x, y)) return false; clump(x, y, 14); return true; });
+    });
+    /* forests from the density layer */
+    var nClump = Math.min(46, Math.round(sumFD / 40));
+    for (i = 0; i < nClump; i++) around(x0 + CH / 2, y0 + CH / 2, 0, CH * 0.75, 40, function (x, y) { if (!ok(x, y)) return false; if (R() * 1.15 > st.FD[y * G + x] / 255) return false; clump(x, y, 14 + ((R() * 4) | 0)); return true; });
+    /* sparse single trees in open land */
+    var lone = Math.round(land * 0.004); for (i = 0; i < lone; i++) around(x0 + CH / 2, y0 + CH / 2, 0, CH * 0.75, 20, function (x, y) { if (!ok(x, y)) return false; put('tree', x, y, 100); return true; });
+    var hs = land ? hillN / land : 0;
+    var nGold = Math.floor(0.3 + hs * 1.6 + R()), nStone = Math.floor(0.25 + hs * 1.4 + R());
+    for (i = 0; i < nGold; i++) patch('gold', 400, x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6);
+    for (i = 0; i < nStone; i++) patch('stone', 500, x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6);
+    if (R() < 0.65) berries(x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6);
+    if (R() < 0.55) around(x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6, 60, function (x, y) { if (!ok(x, y)) return false; [[0, 0], [1, 0], [0, 1]].forEach(function (d) { if (ok(x + d[0], y + d[1])) put('boar', x + d[0], y + d[1], 300, true); }); return true; });
+    return out;
+  }
+  function resSum(list) { var s = 2166136261; list.forEach(function (d) { for (var c = 0; c < d.kind.length; c++) s = fnv(s, d.kind.charCodeAt(c)); s = fnv(s, d.x); s = fnv(s, d.y); s = fnv(s, d.amt); }); return s; }
+
+  /* ---------------- the window: engine arrays <-> global map ---------------- */
+  var PAL = null;
+  function pal() { if (!PAL) PAL = [GRASS, DIRT, null, SAND]; return PAL; }   /* GRASS/DIRT/SAND are the game script's colour tables */
+  function chunkKey(cx, cy) { return cx + ',' + cy; }
+  function winChunks(st, ox, oy) { var l = [], c0 = ox / st.CH, r0 = oy / st.CH, n = st.WIN / st.CH; for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) l.push([c0 + c, r0 + r]); return l; }
+
+  function fillWindow(st) {
+    var ox = st.ox, oy = st.oy, G = st.G, P = pal(), x, y, k, gi, t;
+    winChunks(st, ox, oy).forEach(function (c) { ensure(st, c[0], c[1]); });
+    for (y = 0; y < MAP; y++) for (x = 0; x < MAP; x++) {
+      k = y * MAP + x; gi = (oy + y) * G + ox + x; t = st.T[gi];
+      tiles[k] = t; elev[k] = st.E[gi]; waterD[k] = st.WD[gi]; decor[k] = st.DC[gi];
+      tileCol[k] = t === 2 ? '#3c6ea0' : P[t][st.CI[gi]];
+      grid[k] = (t === 2 || (st.FL[gi] & 4)) ? 0 : 1;
+    }
+    rebuildVH();
+  }
+  function instRes(d, ox, oy) {
+    var x = d.x - ox, y = d.y - oy, r = { kind: d.kind, tx: x, ty: y, gx: x + 0.5, gy: y + 0.5, amt: d.amt, dead: false };
+    if (d.animal) {   /* animals take their idle jitter from the engine (cosmetic only) */
+      r.amt0 = d.amt; r.animal = true; r.hx = x + 0.5; r.hy = y + 0.5; r.wt = 1 + (hash2(d.x, d.y, 3) * 3); r.wax = 0; r.way = 0; r.face = hash2(d.x, d.y, 4) < 0.5 ? 1 : -1; r.flee = 0; r.fx = 0; r.fy = 0;
+      if (d.kind === 'boar') { r.hp = r.maxhp = 60; r.bite = 0; }
+    }
+    return r;
+  }
+  function rebuildIndex() {
+    resMap.clear(); gateAt.clear(); stakeAt.clear();
+    var k, i;
+    for (k = 0; k < MAP * MAP; k++) grid[k] = (tiles[k] === 2 || (S.FL[(S.oy + ((k / MAP) | 0)) * S.G + S.ox + (k % MAP)] & 4)) ? 0 : 1;
+    for (i = 0; i < resources.length; i++) { var r = resources[i]; if (r.dead || r.animal) continue; k = r.ty * MAP + r.tx; resMap.set(k, r); grid[k] = 0; }
+    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') gateBlock(b, true); else gridBlock(b, true); }
+  }
+
+  /* entity translation (local <-> global <-> local): add (dx,dy) to every coordinate an entity carries */
+  function addPt(a, dx, dy) { if (a && a.length >= 2) { a[0] += dx; a[1] += dy; } }
+  function trUnit(u, dx, dy) {
+    u.x += dx; u.y += dy; u.lx += dx; u.ly += dy; u.dx += dx; u.dy += dy;
+    if (u.sax !== undefined) { u.sax += dx; u.say += dy; }
+    if (u.workAt) addPt(u.workAt, dx, dy);
+    if (u.path) for (var i = 0; i < u.path.length; i++) addPt(u.path[i], dx, dy);
+    var o = u.order; if (o) { if (o.x !== undefined) { o.x += dx; o.y += dy; } if (o.ax !== undefined) { o.ax += dx; o.ay += dy; } if (o.pt) { o.pt.x += dx; o.pt.y += dy; } }
+    if (u.oq) u.oq.forEach(function (q) { if (q && q.x !== undefined) { q.x += dx; q.y += dy; } });
+    u.detour = null;
+  }
+  function trBld(b, dx, dy) { b.tx += dx; b.ty += dy; b.cx += dx; b.cy += dy; if (b.gx !== undefined) { b.gx += dx; b.gy += dy; } if (b.rally) { b.rally.x += dx; b.rally.y += dy; } }
+  function trRes(r, dx, dy) {
+    r.tx += dx; r.ty += dy; r.gx += dx; r.gy += dy;
+    if (r.hx !== undefined) { r.hx += dx; r.hy += dy; }
+    if (r.goal && r.goal.length >= 2) addPt(r.goal, dx, dy); else if (r.goal && r.goal.x !== undefined) { r.goal.x += dx; r.goal.y += dy; }
+  }
+  function trArrow(a, dx, dy) { a.x += dx; a.y += dy; a.px += dx; a.py += dy; a.tx += dx; a.ty += dy; }
+
+  function recOf(st, key) { var r = st.dormant.get(key); if (!r) st.dormant.set(key, r = { units: [], buildings: [], res: null, resGen: false }); return r; }
+
+  /* Build the very first window (no entities yet). Returns the instance. */
+  function open(world, o) {
+    S = create(world, o); S.ox = o.ox | 0; S.oy = o.oy | 0;
+    clearWorld(); fillWindow(S); spawnRes(S, winChunks(S, S.ox, S.oy)); rebuildIndex();
+    return S;
+  }
+  function clearWorld() {
+    units = []; buildings = []; resources = []; arrows = []; parts = []; texts = [];
+    resMap.clear(); gateAt.clear(); stakeAt.clear(); selection = []; groups.length = 0; sheepSel = []; stains = []; corpses = [];
+    placing = null; box = null; groundPick = false; garrisonPick = false; selArm = false;
+    if (T.on && typeof tutEnd === 'function') { try { tutEnd(true); } catch (e) {} }
+    T.on = false; tiles.fill(0); decor.fill(0); waterD.fill(0); elev.fill(0); grid.fill(1);
+    for (var i = 0; i < MAP * MAP; i++) tileCol[i] = undefined;
+    FOG = null; uid = 1; time = 0;
+  }
+  function spawnRes(st, chunks) {
+    chunks.forEach(function (c) {
+      var rec = st.dormant.get(chunkKey(c[0], c[1]));
+      if (rec && rec.resGen) { (rec.res || []).forEach(function (r) { trRes(r, -st.ox, -st.oy); resources.push(r); }); rec.res = null; }
+      else { chunkRes(st, c[0], c[1]).forEach(function (d) { resources.push(instRes(d, st.ox, st.oy)); }); recOf(st, chunkKey(c[0], c[1])).resGen = true; }
+    });
+  }
+
+  /* ---------------- the shift ---------------- */
+  function inSet(set, gx, gy, CH) { return set.has(Math.floor(gx / CH) + ',' + Math.floor(gy / CH)); }
+  function shiftTo(nox, noy) {
+    var st = S, t0 = now(); nox = clampn(nox, 0, Math.floor((st.G - st.WIN) / st.CH) * st.CH); noy = clampn(noy, 0, Math.floor((st.G - st.WIN) / st.CH) * st.CH);
+    var dx = nox - st.ox, dy = noy - st.oy; if (!dx && !dy) return null;
+    st.busy = true;
+    var oxO = st.ox, oyO = st.oy, CH = st.CH, i, newSet = new Set(), oldSet = new Set(), newCh = winChunks(st, nox, noy), oldCh = winChunks(st, oxO, oyO);
+    newCh.forEach(function (c) { newSet.add(chunkKey(c[0], c[1])); }); oldCh.forEach(function (c) { oldSet.add(chunkKey(c[0], c[1])); });
+    var nU = units.length, nB = buildings.length, nR = resources.length, parked = { u: 0, b: 0, r: 0 }, back = { u: 0, b: 0, r: 0 };
+    var tg0 = now(); newCh.forEach(function (c) { ensure(st, c[0], c[1]); }); var tGen = now() - tg0;
+    /* 1. partition what lives in the old window */
+    var keepB = [], liveB = new Set();
+    function bldIn(b) { var g0x = b.tx + oxO, g0y = b.ty + oyO; return inSet(newSet, g0x, g0y, CH) && inSet(newSet, g0x + b.size - 0.01, g0y + b.size - 0.01, CH) && inSet(newSet, g0x + b.size - 0.01, g0y, CH) && inSet(newSet, g0x, g0y + b.size - 0.01, CH); }
+    for (i = 0; i < buildings.length; i++) {
+      var b = buildings[i]; if (b.dead) continue;
+      if (bldIn(b)) { trBld(b, oxO - nox, oyO - noy); keepB.push(b); liveB.add(b); }
+      else { trBld(b, oxO, oyO); recOf(st, chunkKey(Math.floor(b.tx / CH), Math.floor(b.ty / CH))).buildings.push(b); parked.b++; }
+    }
+    var keepU = [], liveU = new Set();
+    for (i = 0; i < units.length; i++) {
+      var u = units[i]; if (u.dead) continue;
+      var gh = u.garrisoned && typeof u.garrisoned === 'object' ? u.garrisoned : null, inside;
+      if (gh && gh.kind === 'bld') inside = liveB.has(gh); else inside = inSet(newSet, u.x + oxO, u.y + oyO, CH);   /* a garrisoned man follows his building */
+      if (inside) { trUnit(u, oxO - nox, oyO - noy); keepU.push(u); liveU.add(u); }
+      else { trUnit(u, oxO, oyO); recOf(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; }
+    }
+    var keepR = [], liveR = new Set(), leave = new Map();
+    for (i = 0; i < resources.length; i++) {
+      var r = resources[i]; if (r.dead) continue;
+      if (inSet(newSet, r.tx + oxO, r.ty + oyO, CH)) { trRes(r, oxO - nox, oyO - noy); keepR.push(r); liveR.add(r); }
+      else { trRes(r, oxO, oyO); var kk = chunkKey(Math.floor(r.tx / CH), Math.floor(r.ty / CH)), l = leave.get(kk); if (!l) leave.set(kk, l = []); l.push(r); parked.r++; }
+    }
+    /* a chunk that leaves keeps ITS live resources (depleted ones stay gone): resGen true, res = the survivors */
+    oldCh.forEach(function (c) { var key = chunkKey(c[0], c[1]); if (newSet.has(key)) return; var rec = recOf(st, key); rec.resGen = true; rec.res = leave.get(key) || []; });
+    /* 2. arrows and floating text: keep what is wholly inside, translate */
+    var keepA = [];
+    for (i = 0; i < arrows.length; i++) { var a = arrows[i]; if (a.dead) continue; if ((a.target && !liveU.has(a.target) && !liveB.has(a.target) && !liveR.has(a.target)) || (a.src && !liveU.has(a.src) && !liveB.has(a.src))) continue; if (!inSet(newSet, a.x + oxO, a.y + oyO, CH)) continue; trArrow(a, oxO - nox, oyO - noy); keepA.push(a); }
+    var keepT = []; for (i = 0; i < texts.length; i++) { var tx = texts[i]; tx.x += oxO - nox; tx.y += oyO - noy; keepT.push(tx); }
+    /* 3. the new window */
+    st.ox = nox; st.oy = noy;
+    units = keepU; buildings = keepB; resources = keepR; arrows = keepA; texts = keepT; stains = []; corpses = [];
+    var sdx = (-dx + dy) * TW2, sdy = (-dx - dy) * TH2;                    /* the same shift in iso screen pixels */
+    for (i = 0; i < parts.length; i++) { parts[i].x += sdx; parts[i].y += sdy; }
+    camX += sdx; camY += sdy;
+    fillWindow(st);
+    /* 4. chunks entering the window: restore what slept there, or generate */
+    var enter = newCh.filter(function (c) { return !oldSet.has(chunkKey(c[0], c[1])); });
+    spawnRes(st, enter);
+    enter.forEach(function (c) {
+      var rec = st.dormant.get(chunkKey(c[0], c[1])); if (!rec) return;
+      var us = rec.units; rec.units = []; us.forEach(function (u) { trUnit(u, -nox, -noy); units.push(u); liveU.add(u); back.u++; });
+      var bs = rec.buildings; rec.buildings = [];
+      bs.forEach(function (b) { if (bldIn2(b)) { trBld(b, -nox, -noy); buildings.push(b); liveB.add(b); back.b++; } else rec.buildings.push(b); });
+    });
+    function bldIn2(b) { return inSet(newSet, b.tx, b.ty, CH) && inSet(newSet, b.tx + b.size - 0.01, b.ty + b.size - 0.01, CH) && inSet(newSet, b.tx + b.size - 0.01, b.ty, CH) && inSet(newSet, b.tx, b.ty + b.size - 0.01, CH); }
+    resources.forEach(function (r) { liveR.add(r); });
+    rebuildIndex();
+    /* 5. repair references that now point at sleeping things */
+    var live = function (o) { return !o || typeof o !== 'object' || o.kind === undefined || liveU.has(o) || liveB.has(o) || liveR.has(o); };
+    units.forEach(function (u) {
+      var o = u.order; if (!o) return;
+      if (!live(o.res) || !live(o.b) || !live(o.building) || !live(o.target) || !live(o.ram)) { u.order = { type: 'idle' }; u.path = null; u.nT = 0; }
+      if (u.lastTask && !live(u.lastTask.res)) u.lastTask = null;
+      if (!live(u.gres)) u.gres = null; if (!live(u.lastRes)) u.lastRes = null;
+    });
+    selection = selection.filter(function (e) { return liveU.has(e) || liveB.has(e) || liveR.has(e); });
+    for (i = 0; i < groups.length; i++) if (Array.isArray(groups[i])) groups[i] = groups[i].filter(function (e) { return liveU.has(e) || liveB.has(e); });
+    sheepSel = sheepSel.filter(function (e) { return liveR.has(e); });
+    ptc = buildings.find(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; }) || null; etc = null;
+    recalcPop(); try { refreshPanel(true); } catch (e) {}
+    st.shifts++; st.busy = false;
+    var ms = now() - t0, rec = { n: st.shifts, dx: dx, dy: dy, ms: ms, genMs: tGen, units: nU, bld: nB, res: nR, parked: parked, back: back, ox: nox, oy: noy };
+    st.log.push(rec); if (typeof st.onShift === 'function') try { st.onShift(rec); } catch (e) {}
+    return rec;
+  }
+
+  /* group = the selected units of the player, else all of them; the window follows its centre */
+  function group() {
+    var g = selection.filter(function (e) { return e.kind === 'unit' && e.team === 0 && !e.dead && !e.garrisoned; });
+    if (!g.length) g = units.filter(function (e) { return e.team === 0 && !e.dead && !e.garrisoned; });
+    return g;
+  }
+  function tick() {
+    var st = S; if (!st || st.busy || !started) return null;
+    var g = group(); if (!g.length) return null;
+    var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
+    var m = st.margin, sx = cx < m ? -1 : cx > MAP - m ? 1 : 0, sy = cy < m ? -1 : cy > MAP - m ? 1 : 0;
+    if (sx || sy) return shiftTo(st.ox + sx * st.CH, st.oy + sy * st.CH);
+    /* idle time: warm the chunks the group is heading for, one per tick, so the shift itself is cheap */
+    var px = st.ox / st.CH, py = st.oy / st.CH, n = st.WIN / st.CH;
+    var cand = [];
+    if (cx < MAP * 0.5) cand.push([px - 1, py], [px - 1, py + 1]); else cand.push([px + n, py], [px + n, py + 1]);
+    if (cy < MAP * 0.5) cand.push([px, py - 1], [px + 1, py - 1]); else cand.push([px, py + n], [px + 1, py + n]);
+    for (var i = 0; i < cand.length; i++) { var c = cand[i]; if (c[0] >= 0 && c[1] >= 0 && c[0] < st.NC && c[1] < st.NC && !st.built[c[1] * st.NC + c[0]]) { ensure(st, c[0], c[1]); chunkRes(st, c[0], c[1]); break; } }
+    return null;
+  }
+
+  /* ---------------- dormant state as JSON (PE_SAVE-style: plain data, references become ids or are dropped) ---------------- */
+  function plain(o, drop) { var c = {}; for (var k in o) { if (drop.indexOf(k) >= 0) continue; var v = o[k]; if (v && typeof v === 'object' && !Array.isArray(v) && v.kind !== undefined) continue; c[k] = v; } return c; }
+  function exportDormant() {
+    var out = { v: 1, G: S.G, F: S.F, win: S.WIN, ox: S.ox, oy: S.oy, chunks: [] };
+    S.dormant.forEach(function (rec, key) {
+      if (!rec.units.length && !rec.buildings.length && !(rec.res && rec.res.length) && !rec.resGen) return;
+      out.chunks.push({ k: key, resGen: rec.resGen,
+        units: rec.units.map(function (u) { var c = plain(u, ['garrisoned', 'gres', 'lastRes']); c.order = { type: 'idle' }; c.lastTask = null; c.path = null; return c; }),
+        buildings: rec.buildings.map(function (b) { var c = plain(b, ['focus']); c.garrison = []; c.rallyRes = null; return c; }),
+        res: rec.res ? rec.res.map(function (r) { return plain(r, []); }) : null });
+    });
+    return JSON.stringify(out);
+  }
+  function importDormant(json) {
+    var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map();
+    o.chunks.forEach(function (c) { S.dormant.set(c.k, { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }); });
+    return S.dormant.size;
+  }
+  function dormantCounts() { var u = 0, b = 0, r = 0, ch = 0; S.dormant.forEach(function (rec) { u += rec.units.length; b += rec.buildings.length; r += rec.res ? rec.res.length : 0; ch++; }); return { chunks: ch, units: u, buildings: b, res: r }; }
+  function memory(st) { st = st || S; return { G: st.G, bytesPerTile: NLAYER, bytes: st.T.byteLength * NLAYER, mb: +(st.T.byteLength * NLAYER / 1048576).toFixed(2) }; }
+
+  function siteNear(gx, gy, maxD) {
+    var best = null, bd = maxD || 1e9; if (!S) return null;
+    var k = Math.floor(gy / S.CH) * S.NC + Math.floor(gx / S.CH), l = S.siteB.get(k) || [];
+    l.forEach(function (s) { var d = Math.hypot(s.gx - gx, s.gy - gy); if (d < bd) { bd = d; best = { site: s, d: d }; } });
+    return best;
+  }
+  function buildAll(st) { var t0 = now(); for (var cy = 0; cy < st.NC; cy++) for (var cx = 0; cx < st.NC; cx++) genChunk(st, cx, cy); return now() - t0; }
+
+  root.PE_WINDOW = {
+    on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
+    exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
+    hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
+    hp: hp
+  };
+})(typeof self !== 'undefined' ? self : this);
