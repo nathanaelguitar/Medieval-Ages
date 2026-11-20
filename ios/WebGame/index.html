@@ -1414,7 +1414,7 @@ function voice(set,u){
    (docs/SOUND_DESIGN.md) and it is banked again under its key. [bank key, volume, pitch
    spread in semitones]. If the bank has not finished decoding (or failed to load) the cue is simply silent. */
 const SFXMAP={sel:['ui_select',1.7,0.6],ok:['ui_ok',1.7,0.6],no:['ui_no',1.7,0.6],coin:['ui_coin',1.7,0.6],atk:['ui_attack',1.7,0.6],
- horn:['attack_horn',1,0.15],done:['ui_done',1.7,0.6],crash:['building_collapse',0.9,0.6],victory:['ui_victory',2,0.15],defeat:['ui_defeat',2,0.15],
+ horn:['attack_horn',1,0.15],done:['ui_done',1.7,0.6],crash:['building_collapse',0.9,0.6],victory:['ui_victory',1.2,0.1],defeat:['ui_defeat',1.2,0.1],
  pause:['ui_pause',1.7,0.5],resume:['ui_resume',1.7,0.5]};   /* volumes sit on top of the bank's own relative levels (ui_bank.js: gun 1.0, taps ~0.2-0.5) so a tap lands near -26 dBFS RMS, as the old beeps did */
 function sfx(k){const m=SFXMAP[k];if(m)playS(m[0],m[1],m[2])}
 

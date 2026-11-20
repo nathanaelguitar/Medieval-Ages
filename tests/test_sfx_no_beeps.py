@@ -37,8 +37,8 @@ try { localStorage.setItem('pe_civ', 'eng'); localStorage.setItem('pe_foe', 'sco
 window.PE_SKIP_INTRO = true;
 """
 
-CUES = ["sel", "ok", "no", "coin", "atk", "done", "victory", "defeat"]   # UI / event cues: silent until a picked clip is banked
-PICKED = ["hand_gonne_shot", "hand_gonne_ignite", "cannon_shot", "attack_horn"]                  # the owner's approved clips (cut from his reference videos)
+CUES = ["sel", "ok", "no", "coin", "atk", "done"]   # UI / event cues: silent until a picked clip is banked
+PICKED = ["hand_gonne_shot", "hand_gonne_ignite", "cannon_shot", "attack_horn", "ui_victory", "ui_defeat"]                  # the owner's approved clips (cut from his reference videos)
 
 
 def main():
@@ -67,7 +67,7 @@ def main():
             check(n > 0, f"approved clip {k}: {n} decoded take(s)")
         check(dict(have).get("hand_gonne_shot", 0) >= 2, "hand_gonne_shot keeps its picked takes")
         # no generated UI clips are banked
-        ui = page.evaluate("Object.keys(BANK).filter(k => k.startsWith('ui_') || k === 'war_horn')")
+        ui = page.evaluate("Object.keys(BANK).filter(k => (k.startsWith('ui_') && k !== 'ui_victory' && k !== 'ui_defeat') || k === 'war_horn')")
         check(ui == [], f"no generated UI clips in the bank: {ui}")
         # every UI cue is silent: no oscillator, no buffer source
         for k in CUES:
@@ -75,6 +75,9 @@ def main():
             check(r[0] == 0 and r[1] == 0, f"sfx('{k}') is silent: {r[0]} oscillators, {r[1]} buffer sources")
         r = page.evaluate("""(() => { window.__osc.length = 0; window.__bufsrc = 0; sfx('horn'); return [window.__osc.length, window.__bufsrc]; })()""")
         check(r[0] == 0 and r[1] == 1, f"sfx('horn') plays the owner's Logic horn (attack_horn): {r}")
+        for k in ('victory', 'defeat'):
+            r = page.evaluate("""(k => { window.__osc.length = 0; window.__bufsrc = 0; sfx(k); return [window.__osc.length, window.__bufsrc]; })""", k)
+            check(r[0] == 0 and r[1] == 1, f"sfx('{k}') plays the owner's pick from the Logic samples: {r}")
         # pause / resume are silent too
         page.evaluate("document.getElementById('startBtn').click()")
         page.wait_for_timeout(800)

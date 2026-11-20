@@ -13,3 +13,5 @@ Sources for options: real recordings (public-domain / CC0 libraries with the lic
 and clean takes from the generator only when it passes a listen. Every option card names its source and licence.
 
 Approved (owner, 2026-11-20): the under-attack horn (sfx bank `attack_horn`, made in Logic Pro: a fortissimo G4 stab then a swelling D5). It is also the 'horn' cue now (the enemy army is marching). The owner owns Logic Pro (grandfathered licence).
+
+Approved 2026-11-20 from picker batch 2 (Logic sound library samples; the owner owns Logic Pro): victory = victory_horns (French horns C-G-C into a held chord, timpani, tubular bell), defeat = defeat_gong (gong and low drum). Coin and building-done: silence (owner chose none). Horn alert stays the Logic attack_horn.
