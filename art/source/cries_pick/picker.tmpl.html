@@ -1,1 +1,139 @@
-placeholder
+<title>War Cry Picker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column of cry cards; each card lists its takes as rows (Play, label, Choose); sticky submit bar at the bottom. */
+:root{--bg:#f6f1e8;--card:#fffdf8;--fg:#2a211a;--mute:#66594b;--line:#ddd2c1;--accent:#a3361f;--accent-fg:#fff;--ok:#2d6a3e;--okbg:#e3f0e4;--row:#f3ece0;--play:#2a211a;--play-fg:#f6f1e8;
+--display:"Cinzel",Georgia,serif;--body:"Inter",system-ui,-apple-system,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120e;--card:#211a14;--fg:#f0e6d6;--mute:#a39583;--line:#3b3025;--accent:#e0714f;--accent-fg:#1a0f09;--ok:#8fd19e;--okbg:#1f3324;--row:#2a2118;--play:#f0e6d6;--play-fg:#17120e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17120e;--card:#211a14;--fg:#f0e6d6;--mute:#a39583;--line:#3b3025;--accent:#e0714f;--accent-fg:#1a0f09;--ok:#8fd19e;--okbg:#1f3324;--row:#2a2118;--play:#f0e6d6;--play-fg:#17120e;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);padding-block:20px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:760px;margin:0 auto}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.9rem}h2{font-size:1.35rem;margin:36px 0 4px}
+.lead{color:var(--mute);max-width:65ch;margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cry{font-family:var(--display);font-size:1.45rem;font-weight:700;min-width:0}
+.id{font:600 .72rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.en{color:var(--mute);margin:2px 0 10px}
+.opt{display:flex;align-items:center;gap:12px;background:var(--row);border:2px solid transparent;border-radius:8px;padding:8px 10px;margin-top:8px;flex-wrap:wrap}
+.opt.on{border-color:var(--ok);background:var(--okbg)}
+.play{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--play);color:var(--play-fg);font-size:1.3rem;cursor:pointer;display:grid;place-items:center}
+.play[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.lab{flex:1 1 150px;min-width:0;font-weight:500}
+.tag{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-left:6px}
+.pick{flex:none;min-width:112px;min-height:46px;border-radius:8px;border:2px solid var(--fg);background:transparent;color:var(--fg);font:600 .95rem var(--body);cursor:pointer;padding:0 14px}
+.opt.on .pick{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.opt.none .lab{color:var(--mute)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sub{color:var(--mute);font-size:.9rem;margin:2px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;justify-content:center;z-index:5}
+.bar .msg{flex:1 1 auto;max-width:480px;min-width:0;font-size:.92rem}
+.go{flex:none;min-height:50px;padding:0 26px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-fg);font:700 1rem var(--body);cursor:pointer}
+.go:disabled{opacity:.5;cursor:default}
+.err{color:var(--accent);font-weight:600}.good{color:var(--ok);font-weight:600}
+</style>
+<main>
+<h1>War Cry Picker</h1>
+<p class="lead">Press Play on each take, then Choose your favourite for every cry. Pick None to drop a cry. Nothing is saved until you press Submit; you can come back and change picks, then submit again.</p>
+<div id="app"></div>
+</main>
+<div class="bar"><div class="msg" id="msg" aria-live="polite"></div><button class="go" id="go" type="button">Submit picks</button></div>
+<script>
+const D = /*DATA*/;
+const COLL = "criespick1";
+const sel = {};     // doc id -> {choice, label, clip, lang, ...}
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const audio = new Audio(); let playing = null;
+function setPlaying(btn) {
+  document.querySelectorAll(".play").forEach(b => { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); b.textContent = b === btn ? "■" : "▶"; });
+}
+audio.addEventListener("ended", () => { playing = null; setPlaying(null); });
+function playBtn(file, name) {
+  const b = $(`<button class="play" type="button" aria-pressed="false" aria-label="Play ${esc(name)}">▶</button>`);
+  b.onclick = () => {
+    if (playing === file) { audio.pause(); playing = null; setPlaying(null); return; }
+    audio.src = file; playing = file; setPlaying(b); audio.play().catch(() => { playing = null; setPlaying(null); });
+  };
+  return b;
+}
+// one option row: play (optional), label, choose button
+function row(docId, o, cls) {
+  const r = $(`<div class="opt ${cls || ""}" data-doc="${docId}" data-opt="${o.id}"><div class="lab">${esc(o.label)}${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ""}</div><button class="pick" type="button"></button></div>`);
+  if (o.file) r.prepend(playBtn(o.file, o.label));
+  r.querySelector(".pick").onclick = () => { sel[docId] = {choice: o.id, label: o.label, clip: o.clip, lang: o.lang, ...(o.extra || {})}; paint(); };
+  return r;
+}
+function paint() {
+  document.querySelectorAll(".opt").forEach(r => {
+    const on = sel[r.dataset.doc] && sel[r.dataset.doc].choice === r.dataset.opt;
+    r.classList.toggle("on", !!on);
+    r.querySelector(".pick").textContent = on ? "✓ Chosen" : (r.dataset.opt === "none" ? "Drop it" : (r.dataset.label || "Choose"));
+    r.querySelector(".pick").setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const total = D.sections.reduce((n, s) => n + s.cards.length, 0) + D.fixed.length + D.dropped.length;
+  const n = Object.keys(sel).length;
+  $msg.innerHTML = `${n} of ${total} decided` + (n < total ? ". Undecided items stay as they are." : ".");
+}
+const app = document.getElementById("app"), $msg = document.getElementById("msg");
+D.sections.forEach(s => {
+  app.append($(`<h2>${esc(s.title)}</h2>`), $(`<p class="sub">${s.cards.length} cries. Takes marked "in game now" are what the build plays today.</p>`));
+  s.cards.forEach(c => {
+    const card = $(`<section class="card"><div class="head"><span class="cry">${esc(c.text)}</span><span class="id">${c.id}</span></div><div class="en">${esc(c.en)}</div></section>`);
+    c.options.forEach(o => card.append(row(c.id, {id: o.id, label: o.label, file: o.file, clip: o.src, lang: c.lang, tag: o.inGame ? "in game now" : "", extra: {cry: c.text}})));
+    card.append(row(c.id, {id: "none", label: "None, drop this cry", clip: "", lang: c.lang, extra: {cry: c.text}}, "none"));
+    app.append(card);
+  });
+});
+app.append($(`<h2>Clips fixed for cut-offs</h2>`), $(`<p class="sub">Extra trailing speech was cut at a zero crossing and abrupt ends got a natural fade. Listen to both, then keep one.</p>`));
+D.fixed.forEach(f => {
+  const card = $(`<section class="card"><div class="head"><span class="cry" style="font-size:1.1rem">${esc(f.name)}</span><span class="id">${f.lang}</span></div></section>`);
+  const x = (k) => ({lang: f.lang, extra: {name: f.name}, clip: f.src, ...k});
+  const a = row(f.id, x({id: "original", label: "Before (original)", file: f.before})); a.dataset.label = "Keep original";
+  const b = row(f.id, x({id: "fixed", label: "After (fixed)", file: f.after})); b.dataset.label = "Keep fixed";
+  card.append(a, b); app.append(card);
+});
+app.append($(`<h2>Dropped clips</h2>`), $(`<p class="sub">No clean cut was possible, so these were dropped from the German bank.</p>`));
+D.dropped.forEach(d => {
+  const note = d.name.startsWith("soldier") ? "4.64 s held shout" : "an extra word runs into the line";
+  const card = $(`<section class="card"><div class="head"><span class="cry" style="font-size:1.1rem">${esc(d.name)}</span><span class="id">${d.lang}</span></div><div class="en">${esc(note)}</div></section>`);
+  const x = (k) => ({lang: d.lang, extra: {name: d.name}, clip: d.src, ...k});
+  const a = row(d.id, x({id: "keep_dropped", label: "Keep it dropped"})); a.dataset.label = "Keep dropped";
+  const b = row(d.id, x({id: "restore", label: "Restore it", file: d.file})); b.dataset.label = "Restore";
+  a.prepend(playBtn(d.file, d.name));
+  card.append(a, b); app.append(card);
+});
+paint();
+
+// db: load earlier picks, submit
+let db = null;
+(async () => {
+  try {
+    const c = window.claude && await window.claude.use("db");
+    if (!c) return; db = c;
+    const snap = await Promise.race([db.collection(COLL).get(), new Promise((_, rj) => setTimeout(rj, 10000))]);
+    snap.docs.forEach(d => { const v = d.data(); if (v && v.choice && !sel[d.id]) sel[d.id] = v; });
+    paint();
+  } catch (e) {}
+})();
+document.getElementById("go").onclick = async () => {
+  const go = document.getElementById("go");
+  if (!db) { try { db = window.claude && await window.claude.use("db"); } catch (e) {} }
+  if (!db) { $msg.innerHTML = '<span class="err">Cannot save here. Open this page while signed in.</span>'; return; }
+  const ids = Object.keys(sel); if (!ids.length) { $msg.textContent = "Choose at least one take first."; return; }
+  go.disabled = true; let done = 0;
+  try {
+    for (const id of ids) {
+      await db.doc(COLL + "/" + id).set({...sel[id], submittedAt: new Date().toISOString()});
+      done++; $msg.textContent = `Saving ${done} of ${ids.length}`;
+    }
+    $msg.innerHTML = `<span class="good">Submitted ${done} picks. You can still change them and submit again.</span>`;
+  } catch (e) {
+    $msg.innerHTML = `<span class="err">Saved ${done} of ${ids.length}. Failed: ${esc((e && e.message) || "error")}. Press Submit again.</span>`;
+  }
+  go.disabled = false;
+};
+</script>
