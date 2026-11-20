@@ -49,6 +49,7 @@ window.ES=Object.assign(window.ES||{},{
 "Bombard":"Bombarda",
 "Castle Age":"Edad de los Castillos",
 "Town Center":"Centro urbano",
+"Town Ctr":"C. urbano",
 "Longbowman":"Arquero de arco largo",
 "Scotland":"Escocia",
 "England":"Inglaterra",
