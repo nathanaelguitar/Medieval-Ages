@@ -41,3 +41,5 @@ To re-render one voice from scratch delete `out_de/refs/<v>_seed*.wav` and `out_
 `soldier_de` / `soldier_es` attack cries are Gemini TTS takes (Charon) via `art/pipeline/gemini_battlecries.py` (local takes kept in `game_local_attack/`).
 Free tier = 10 requests per model per day: the Sadachbia and designed-voice comparison takes resume after the reset
 (`--engine prebuilt38 --gemini-voice Sadachbia`, `--engine design`). `fix_voice_tails.py` cleans trailing extra speech / abrupt ends; clips with no clean cut are dropped from the bank.
+
+Owner picks (2026-11-20, `art/out/voice_*/game/voice_cry_picks.json` lists each clip's source): the German attack set is **9 cries** (Hie gut Kaiserlich!, Drauf Brüder!, Haut sie nieder!, Für den Kaiser!, Vorwärts!, Stecht sie nieder!, Zu den Waffen!, Gott mit uns!, Sassa!), the Spanish one 8. `vill_m_de_ack_6` was restored as-is (trailing extra word "her" runs into the line with no gap, so it could not be cut cleanly). Old attack files are in `game_before_picks/`.

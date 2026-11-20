@@ -39,6 +39,10 @@ for v, sets in SETS.items():
             ok = w.getsampwidth() == 2 and w.getnchannels() == 1 and w.getframerate() == 22050 and 0.15 <= dur <= 4 and any(data)
             if not ok:
                 check(False, f"{v}_{s}[{i}] format/duration ({w.getframerate()} Hz, {dur:.2f}s)")
+check(len(bank["soldier_de_attack"]["clips"]) == 9, "soldier_de_attack has the owner's 9 war cries")
+check(len(bank["vill_m_de_ack"]["clips"]) == 15, "vill_m_de_ack has 15 clips (14 + the restored ack_6)")
+es = re.search(r'window\.PE_AUDIO\["voice_es"\]=(\{.*\});\s*$', (ROOT / "ios/WebGame/audio/voice_es_bank.js").read_text(), re.S)
+check(bool(es) and len(json.loads(es.group(1))["soldier_es_attack"]["clips"]) == 8, "voice_es soldier_es_attack has the owner's 8 war cries")
 check(not (set(bank) - {f"{v}_{s}" for v, ss in SETS.items() for s in ss}), "no unexpected sound keys")
 html = (ROOT / "ios/WebGame/index.html").read_text()
 check("loadBank('voice_'+vk)" in html, "index.html loads voice_<civ voice key>")
