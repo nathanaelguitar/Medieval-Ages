@@ -42,12 +42,31 @@ SR = 24000
 PERSONA = {
     "soldier_fr": ("You are a Frankish knight in the year 1100, charging into battle. Shout this Old French "
                    "war cry once, loud, hoarse and fierce, with a French accent: ", "fr"),
+    "soldier_es": ("You are a Castilian soldier of about 1400-1500, charging into battle. Shout this Spanish "
+                   "war cry once, as loud as you can, hoarse and fierce, epic, with a Castilian accent: ", "es"),
 }
+# --engine design (gemini-3.8-flash-tts): a voice the Gemini API designs from a description (POST /v1beta/voices,
+# type "prompted", stored in the project; the id is cached in <out>/gemini/<voice>_voice_id.txt), and the delivery goes
+# in a speech_metadata ``style`` annotation while the text stays the verbatim cry.  Permanent traits (age, accent,
+# timbre) belong in the voice description, the situational delivery in the style.
+DESIGN = {
+    "soldier_es": dict(
+        name="Castilian war veteran", gender="male", lang="es-ES",
+        voice="A hoarse, battle-hardened Castilian man-at-arms in his thirties, deep gravelly voice with a strong "
+              "Castilian Spanish accent, built for roaring war cries.",
+        style="a furious battle roar of a charging soldier, shouted at the top of the lungs, hoarse, fierce and epic, "
+              "one single cry"),
+}
+MODEL_DESIGN = "gemini-3.8-flash-tts"
+API = "https://generativelanguage.googleapis.com/v1beta/"
 # Gemini reads the first spelling; Old French spellings it would misread get a modern stand-in that
 # sounds the same, in the same order as the voice's attack lines (the file numbering follows it).
 SAY = {
     "soldier_fr": ["Monjoie !", "Ferez, barons !", "Sur eux !", "Pour le roi !", "Avant !", "Occiez-les !",
                    "Aux armes !", "Dieu aïe !"],
+    # same order as ES_SOLDIER_LINES["attack"] in make_voices.py
+    "soldier_es": ["¡Santiago!", "¡Santiago y cierra, España!", "¡A ellos!", "¡Por el rey!", "¡Adelante!",
+                   "¡Matadlos!", "¡A las armas!", "¡Dios nos ayude!"],
 }
 
 
@@ -74,11 +93,61 @@ def tts(key, prompt, voice):
     return np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
 
 
+def _post(key, path, body):
+    req = urllib.request.Request(API + path, data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    return json.load(urllib.request.urlopen(req, timeout=180))
+
+
+def design_voice(key, voice, cache):
+    """The stored designed voice id for this voice (created once, then reused from the cache file)."""
+    if cache.exists():
+        return cache.read_text().strip()
+    d = DESIGN[voice]
+    r = _post(key, "voices", {"store": True, "voice": {
+        "model": MODEL_DESIGN, "type": "prompted", "display_name": d["name"], "gender": d["gender"],
+        "language_code": d["lang"], "prompted": {"input": d["voice"]}}})
+    cache.write_text(r["id"])
+    return r["id"]
+
+
+def tts_design(key, text, style, voice_id):
+    r = _post(key, "interactions", {
+        "model": MODEL_DESIGN, "response_format": {"type": "audio"},
+        "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": [
+            {"type": "speech_metadata", "style": style}]}]}],
+        "generation_config": {"speech_config": [{"voice": voice_id}]}})
+    for st in r.get("steps", []):
+        for c in st.get("content", []) if st.get("type") == "model_output" else []:
+            if c.get("type") == "audio" or "data" in c:
+                import io
+                w, sr = sf.read(io.BytesIO(base64.b64decode(c["data"])), dtype="float32")
+                return (w.mean(axis=1) if w.ndim > 1 else w), sr
+    raise RuntimeError("no audio in response")
+
+
+def quality(w, sr):
+    """(duration s, longest silence inside the cry s, loudness dBFS RMS of the voiced part, clipped?)"""
+    env = np.sqrt(np.convolve(w ** 2, np.ones(int(sr * 0.02)) / int(sr * 0.02), mode="same"))
+    on = np.nonzero(env > env.max() * 10 ** (-40 / 20))[0]
+    if len(on) < 2:
+        return 0.0, 0.0, -99.0, False
+    seg = env[on[0]:on[-1]] > env.max() * 10 ** (-40 / 20)
+    gap = best = 0
+    for v in seg:
+        gap = 0 if v else gap + 1
+        best = max(best, gap)
+    voiced = w[on[0]:on[-1]]
+    rms = 20 * np.log10(np.sqrt(np.mean(voiced ** 2)) + 1e-9)
+    return (on[-1] - on[0]) / sr, best / sr, float(rms), bool(np.abs(w).max() >= 0.999)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", default="soldier_fr")
     ap.add_argument("--out", default="out_fr")
     ap.add_argument("--gemini-voice", default="Charon")
+    ap.add_argument("--engine", choices=["prebuilt", "design"], default="prebuilt")
     ap.add_argument("--takes", type=int, default=2)
     ap.add_argument("--picks", type=int, default=2)
     ap.add_argument("--gap", type=float, default=21.0, help="seconds between requests (free-tier rate limit)")
@@ -92,20 +161,26 @@ def main():
     cand.mkdir(parents=True, exist_ok=True)
 
     key = api_key()
+    design = a.engine == "design"
+    voice_id = design_voice(key, a.voice, out / "gemini" / f"{a.voice}_voice_id.txt") if design else None
     for i, text in enumerate(say):
         for t in range(a.takes):
             p = cand / f"{a.voice}_attack_{i}_g{t}.wav"
             if p.exists():
                 continue
             try:
-                w = tts(key, persona + text, a.gemini_voice)
+                if design:
+                    w, SR_ = tts_design(key, text, DESIGN[a.voice]["style"], voice_id)
+                else:
+                    w = tts(key, persona + text, a.gemini_voice)
             except urllib.error.HTTPError as e:
                 mv.log("gemini", e.code, "- stopping; rerun later to continue" if e.code == 429 else e.read()[:200])
                 if e.code == 429:
                     sys.exit(2)
                 continue
-            sf.write(p, w, SR)
-            mv.log("take", p.name, f"{len(w) / SR:.2f}s")
+            sr_out = SR_ if design else SR
+            sf.write(p, w, sr_out)
+            mv.log("take", p.name, f"{len(w) / sr_out:.2f}s")
             time.sleep(a.gap)
 
     from transformers import pipeline
@@ -123,6 +198,9 @@ def main():
             heard = asr({"raw": w, "sampling_rate": sr}, generate_kwargs={"language": lang, "task": "transcribe"})["text"]
             s = max(difflib.SequenceMatcher(None, mv.norm_text(heard), mv.norm_text(x)).ratio()
                     for x in (say[i], display, gloss, *tts_text.split("|")))
+            dur, gap, rms, clip = quality(w, sr)
+            # whisper match first; then a take that is too long, has a long silence inside, clips or is quiet loses
+            s -= 0.15 * (dur > 4.0) + 0.15 * (gap > 0.5) + 0.3 * clip + 0.004 * max(0.0, -22.0 - rms)
             scored.append((s, p, heard))
         scored.sort(key=lambda x: -x[0])
         for k, (s, p, heard) in enumerate(scored[:a.picks]):
@@ -136,7 +214,8 @@ def main():
             files.append(dst.name)
             report.append(f"{dst.name}  {s:.2f}  heard: {heard.strip()}  (from {p.name})")
     man["voices"][a.voice]["attack"]["files"] = files
-    man.setdefault("models", {})[f"{a.voice}/attack"] = f"{MODEL}, prebuilt voice {a.gemini_voice}"
+    man.setdefault("models", {})[f"{a.voice}/attack"] = (f"{MODEL_DESIGN}, designed voice {voice_id}" if design
+                                                  else f"{MODEL}, prebuilt voice {a.gemini_voice}")
     man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False))
     (out / "gemini" / f"{a.voice}_attack_report.txt").write_text("\n".join(report) + "\n")
     print("\n".join(report))

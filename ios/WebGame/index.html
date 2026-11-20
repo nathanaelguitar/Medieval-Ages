@@ -1409,8 +1409,9 @@ function voice(set,u){
  if(LANG==='es'){if((cv==='fr'||cv==='es'||cv==='de')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
  if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
-/* UI and event cues. Every one is an authored clip from audio/ui_bank.js (art/pipeline/make_sfx.py --ui, Stable Audio 3 foley:
-   wooden taps, a leather pouch, drums, a horn), never a synthesised tone: the game has no oscillator beeps. [bank key, volume, pitch
+/* UI and event cues. Never a synthesised tone: the game has no oscillator beeps. 2026-11-20: the generated UI clips were REMOVED (owner: they sounded
+   like chalk on a blackboard, and no sound is better than a bad one). A cue is silent until the owner has picked a clip for it in the sound picker
+   (docs/SOUND_DESIGN.md) and it is banked again under its key. [bank key, volume, pitch
    spread in semitones]. If the bank has not finished decoding (or failed to load) the cue is simply silent. */
 const SFXMAP={sel:['ui_select',1.7,0.6],ok:['ui_ok',1.7,0.6],no:['ui_no',1.7,0.6],coin:['ui_coin',1.7,0.6],atk:['ui_attack',1.7,0.6],
  horn:['war_horn',2.5,0.3],done:['ui_done',1.7,0.6],crash:['building_collapse',0.9,0.6],victory:['ui_victory',2,0.15],defeat:['ui_defeat',2,0.15],
