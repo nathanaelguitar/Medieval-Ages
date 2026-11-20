@@ -42,3 +42,11 @@
 - Humans come last: other players' realms appear only further out and are matched to your strength band; a human realm is never placed beside
   a new player's home. Attacks on you come from a realm you have met (discovered), never from the dark.
 - Everything stays optional: a player who only builds and trades is not forced to fight; pressure rises only as they go looking for it.
+
+## Conquest tribute and starting over (owner, 2026-11-19)
+- Conquered cities pay tribute: gold AND soldiers (a small trickle of that city's own troops, so a Spanish army can hold a few French pikemen).
+  Tribute is automatic (collected into the treasury / spawned at the city), capped while the app is closed, scaled by the city's rank. Conquest
+  is therefore the second income after trade, not just a score.
+- If you fall (your home is lost), it is not a game over: you choose a different civ and start again. Dying should be fun, a reason to try Spain
+  after France, not a punishment. Tuning (to confirm with the owner): the new run keeps what the player learned (discovered map outline, medals),
+  not armies or gold; the old realm stays on the map as an AI realm others can meet.
