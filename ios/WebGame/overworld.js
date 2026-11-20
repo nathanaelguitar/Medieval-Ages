@@ -515,7 +515,7 @@
     if (S.army && dt > 0 && moving()) step(dt);
     var c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    c.fillStyle = 'rgb(58,108,150)'; c.fillRect(0, 0, vw, vh);   // open sea beyond the map
+    c.fillStyle = 'rgb(29,52,68)'; c.fillRect(0, 0, vw, vh);   // open sea beyond the map, the same tone as the dimmed unexplored sea inside it (no visible box edge)
     var lod = sc < 1.5 ? 0 : 1, k = lod ? 3 : 1, img = S.lods[lod];
     var x0 = S.cx - vw / 2 / sc, y0 = S.cy - vh / 2 / sc;                     // top-left of the screen in cell units
     var sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(W, x0 + vw / sc), ey = Math.min(H, y0 + vh / sc);
