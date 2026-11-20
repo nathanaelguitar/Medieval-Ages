@@ -43,7 +43,7 @@
         'runD acqT scoutBack myHitT acq hold leash stance steer steerT detour jstuck tp ammo noAmmoT remT dism disHd ' +
         /* campaign-only (v2): carried so the schema does not change when campaigns are added */
         'cong fat mor rout sallyT stakeT elevT chargeT spd atk mounted nat tag hero leader captured name route fi').split(' '),
-      drop: 'kind dead flash drove lpx lpy'.split(' ')
+      drop: 'kind dead flash drove lpx lpy gl'.split(' ')
     },
     bld: {
       save: ('id team type tx ty size hh hp maxhp done progress paidCost queue garrison gcap rally rallyRes alertT cd cx cy gx gy amt ' +

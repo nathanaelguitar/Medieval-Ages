@@ -1840,11 +1840,25 @@ function gunShot(src,c){
  const sx0=src.x,sy0=src.y,[sx,sy]=w2s(sx0,sy0),dx=c[0]-sx0,dy=c[1]-sy0,dl=Math.hypot(dx,dy)||1;
  for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,vx:Math.cos(a)*sp+dx/dl*14,vy:Math.sin(a)*sp*0.5-rnd(4,12),g:-6,life:0,max:rnd(0.7,1.3),r:rnd(2.6,4.6),col:'rgba(214,210,200,.55)'})}
  parts.push({x:sx+dx/dl*8,y:sy-14,vx:0,vy:0,g:0,life:0,max:0.09,r:4.2,col:'#ffd98a'});
- for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46),g:10,life:0,max:rnd(0.16,0.3),r:rnd(2,3.4),col:i<2?'#fff4cf':'#ffb347'});   /* the touch-hole jet: a short vertical plume of fire above the pan, as in the reference footage */
  const[px,py]=[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2];
  if(!AC||!sfxG||px<-80||px>cw+80||py<-80||py>ch+80)return;
  /* an authored report (ui bank, three takes taken in turn) with a small random pitch shift; silent until the bank has decoded */
  playS('hand_gonne_shot',Math.min(1,0.5+zoom*0.35)*1.35,0.8)}
+/* The hand cannon does not fire the instant he decides to: the priming powder in the touch-hole pan catches first (a short flash and a hiss, the
+   sizzle cut from the reference video, hand_gonne_ignite in audio/ui_bank.js), and the charge goes off GUN_LAG later (the video's own gap, about a
+   quarter of a second). The ball, the report, the smoke and the recoil all wait for that second beat (updUnit releases u.gl). */
+const GUN_LAG=0.26;
+function gunIgnite(src,c){
+ const sx0=src.x,sy0=src.y,[sx,sy]=w2s(sx0,sy0),dx=c[0]-sx0,dy=c[1]-sy0,dl=Math.hypot(dx,dy)||1;
+ parts.push({x:sx+dx/dl*3,y:sy-18,vx:0,vy:0,g:0,life:0,max:0.1,r:2.6,col:'#fff4cf'});   /* the pan flares */
+ for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46),g:10,life:0,max:rnd(0.16,0.3),r:rnd(2,3.4),col:i<2?'#fff4cf':'#ffb347'});   /* the touch-hole jet: a short vertical plume of fire above the pan, as in the reference footage */
+ const[px,py]=[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2];
+ if(!AC||!sfxG||px<-80||px>cw+80||py<-80||py>ch+80)return;
+ playS('hand_gonne_ignite',Math.min(1,0.5+zoom*0.35)*1.2,0.5)}
+function gunFire(u){const g=u.gl;u.gl=null;if(u.dead||u.garrisoned)return;
+ const t=g.t&&!g.t.dead?g.t:null,c=t?closestPoint(t,u.x,u.y):g.c;
+ if(t)spawnArrow(u,t,uatk(u),'shot');
+ gunShot(u,c)}
 function spawnCannon(src,gx,gy){
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
  arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
@@ -2150,7 +2164,7 @@ function combat(u,t,dt){
     if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:tr('Out of arrows'),plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){spawnArrow(u,t,uatk(u),'shot');gunShot(u,c)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){gunIgnite(u,c);u.gl={t,c:[c[0],c[1]],at:time+GUN_LAG};u.fire=time+GUN_LAG}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
@@ -2455,6 +2469,7 @@ function updUnit(u,dt){
     verdict instead of clearing it -- otherwise they glide across the map in their idle pose. */
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
  if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
+ if(u.gl&&time>=u.gl.at)gunFire(u);   /* the hand cannon's charge goes off, one beat after the priming caught */
  if(u.tp&&time>=u.tp.t){if(!u.dead)(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
