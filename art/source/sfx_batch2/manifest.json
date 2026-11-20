@@ -1,0 +1,319 @@
+[
+ {
+  "cue": "victory",
+  "title": "Victory sting",
+  "options": [
+   {
+    "id": "victory_horns",
+    "label": "Horn fanfare",
+    "desc": "French horns rising C-G-C into a held chord, timpani and tubular bell on the last chord",
+    "dur": 3.29,
+    "hi6k_pct": 0.0,
+    "peak_db": -3.0,
+    "rms_db": -19.7,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns/French Horns_stac_mf1/HO-4_stac_mf1_C3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns/French Horns_stac_mf1/HO-4_stac_mf1_G#3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns/French Horns_stac_mf1/HO-4_stac_mf1_C4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns/French Horns_nA_sus_mf/HO-4L_nA_sus_mf_C3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns/French Horns_nA_sus_mf/HO-4L_nA_sus_mf_F#3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/French Horns/French Horns_nA_sus_mf/HO-4L_nA_sus_mf_C4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tubular Bells/Tubular Bells_led_mf/RGL_led_mf_C4.wav"
+    ]
+   },
+   {
+    "id": "victory_trombones",
+    "label": "Trombone chord",
+    "desc": "two trombone stabs then a held C major chord with tuba, timpani and a soft bell",
+    "dur": 3.15,
+    "hi6k_pct": 0.0,
+    "peak_db": -5.3,
+    "rms_db": -19.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_stac_mf1/PO-3_stac_mf1_C3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_stac_mf1/PO-3_stac_mf1_G#3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_C3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_E3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_F#3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_C4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_stac_mf1/PO-3_stac_mf1_E3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_stac_mf1/PO-3_stac_mf1_C4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tuba Solo/Tuba-L_nA_sus_mf/KTU-L_nA_sus_mf_C2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tubular Bells/Tubular Bells_led_mf/RGL_led_mf_E4.wav"
+    ]
+   },
+   {
+    "id": "victory_solo",
+    "label": "Solo horn call",
+    "desc": "solo horn call up a major arpeggio, held top note, timpani and a small bell",
+    "dur": 3.44,
+    "hi6k_pct": 0.0,
+    "peak_db": -3.9,
+    "rms_db": -19.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_F#2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_C3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_E3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_F#3.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Brass/Real Brass/French Horn/French Horn C2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Bell1/Bell 1 C5.wav"
+    ]
+   },
+   {
+    "id": "victory_bells",
+    "label": "Bells and timpani",
+    "desc": "tubular bell arpeggio over a soft horn swell and one timpani stroke (gentler)",
+    "dur": 3.06,
+    "hi6k_pct": 0.0,
+    "peak_db": -3.9,
+    "rms_db": -19.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tubular Bells/Tubular Bells_led_mf/RGL_led_mf_C4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tubular Bells/Tubular Bells_led_mf/RGL_led_mf_E4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tubular Bells/Tubular Bells_led_mf/RGL_led_mf_G#4.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_C3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_G2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tuba Solo/Tuba-L_nA_sus_mf/KTU-L_nA_sus_mf_C2.wav"
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "defeat",
+  "title": "Defeat toll",
+  "options": [
+   {
+    "id": "defeat_gong",
+    "label": "Gong and low drum",
+    "desc": "gong dropped five semitones with a low timpani stroke",
+    "dur": 3.39,
+    "hi6k_pct": 0.0,
+    "peak_db": -6.3,
+    "rms_db": -21.0,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Drums/Single Samples/Gong 1.aif",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav"
+    ]
+   },
+   {
+    "id": "defeat_toll",
+    "label": "Low bell toll",
+    "desc": "tubular bell an octave down, tolled twice, tuba swell and timpani underneath",
+    "dur": 3.09,
+    "hi6k_pct": 0.0,
+    "peak_db": -5.0,
+    "rms_db": -21.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tubular Bells/Tubular Bells_led_mf/RGL_led_mf_F#3.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tuba Solo/Tuba-L_nA_sus_mf/KTU-L_nA_sus_mf_E1.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav"
+    ]
+   },
+   {
+    "id": "defeat_trombones",
+    "label": "Falling trombones",
+    "desc": "two long trombones falling a whole tone over tuba, timpani and a deep gong",
+    "dur": 3.76,
+    "hi6k_pct": 0.0,
+    "peak_db": -8.6,
+    "rms_db": -21.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_G#2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_F#2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tuba Solo/Tuba-L_nA_sus_mf/KTU-L_nA_sus_mf_E1.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Drums/Single Samples/Gong 1.aif"
+    ]
+   },
+   {
+    "id": "defeat_drum",
+    "label": "Deep drum and bell",
+    "desc": "slow deep drum hit with a low cinematic bell and a horn pad",
+    "dur": 3.21,
+    "hi6k_pct": 0.01,
+    "peak_db": -5.0,
+    "rms_db": -21.0,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Sound Effects/Impacts/Deep Drum 6.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Sound Effects/Instruments/Cinematic Bell 02.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_C2.wav"
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "horn",
+  "title": "War horn (incoming attack)",
+  "options": [
+   {
+    "id": "horn_single",
+    "label": "One trombone blast",
+    "desc": "single slow-swelling trombone note with a soft horn an octave up",
+    "dur": 2.22,
+    "hi6k_pct": 0.0,
+    "peak_db": -3.7,
+    "rms_db": -17.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_E2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_E3.wav"
+    ]
+   },
+   {
+    "id": "horn_double",
+    "label": "Two horn blasts",
+    "desc": "two trombone blasts with tuba under them",
+    "dur": 2.34,
+    "hi6k_pct": 0.0,
+    "peak_db": -5.4,
+    "rms_db": -17.0,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_F2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tuba Solo/Tuba-L_nA_sus_mf/KTU-L_nA_sus_mf_F#1.wav"
+    ]
+   },
+   {
+    "id": "horn_tuba",
+    "label": "Deep horn and tuba",
+    "desc": "one long low horn note, tuba and a second horn recording underneath",
+    "dur": 2.28,
+    "hi6k_pct": 0.0,
+    "peak_db": -3.0,
+    "rms_db": -20.3,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Horn Solo/French Horn-L_oV_nA_sus_mf/HO-L_oV_nA_sus_mf_C2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Tuba Solo/Tuba-L_nA_sus_mf/KTU-L_nA_sus_mf_C2.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Brass/Real Brass/French Horn/French Horn C2.wav"
+    ]
+   },
+   {
+    "id": "horn_drum",
+    "label": "Two blasts with low drum",
+    "desc": "two trombone blasts, each hit with a low timpani stroke",
+    "dur": 2.39,
+    "hi6k_pct": 0.0,
+    "peak_db": -3.0,
+    "rms_db": -17.9,
+    "sources": [
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Trombones/Trombones_nA_sus_mf/PO-3L_nA_sus_mf_E2.wav",
+     "/Library/Application Support/GarageBand/Instrument Library/Sampler/Sampler Files/Timpani/Timp_HA_ES_ff1/Tmp_HA_ES_ff1_D#2.wav"
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "done",
+  "title": "Building or unit finished",
+  "options": [
+   {
+    "id": "done_kalimba",
+    "label": "Soft wooden tock",
+    "desc": "low kalimba (wooden mallet) tock with a faint upper layer",
+    "dur": 0.42,
+    "hi6k_pct": 0.26,
+    "peak_db": -9.0,
+    "rms_db": -28.4,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Wooden Mallets/Kalimba/Kalimba D2.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Wooden Mallets/Kalimba/Kalimba D3.wav"
+    ]
+   },
+   {
+    "id": "done_mallet",
+    "label": "Soft metal mallet",
+    "desc": "single low metal-mallet note, short",
+    "dur": 0.44,
+    "hi6k_pct": 0.04,
+    "peak_db": -9.0,
+    "rms_db": -21.6,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Mallet/Mallet C2.wav"
+    ]
+   },
+   {
+    "id": "done_bell",
+    "label": "Small low bell",
+    "desc": "small low bell with a quiet bell layer an octave down",
+    "dur": 0.6,
+    "hi6k_pct": 0.0,
+    "peak_db": -9.0,
+    "rms_db": -22.9,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Cheap Bell/Cheap Bell 13 C3.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Bell1/Bell 1 C4.wav"
+    ]
+   },
+   {
+    "id": "done_sticks",
+    "label": "Wooden stick tock",
+    "desc": "a wooden stick tap pitched down over a low kalimba",
+    "dur": 0.42,
+    "hi6k_pct": 0.18,
+    "peak_db": -9.0,
+    "rms_db": -29.0,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Sound Effects/Foley/Small Wood Sticks.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Wooden Mallets/Kalimba/Kalimba D2.wav"
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "coin",
+  "title": "Coin",
+  "options": [
+   {
+    "id": "coin_tick",
+    "label": "Soft metal tick",
+    "desc": "short metallic hit raised a fifth",
+    "dur": 0.41,
+    "hi6k_pct": 1.19,
+    "peak_db": -7.0,
+    "rms_db": -19.9,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Metallic Hit/Metallic Hit C3.wav"
+    ]
+   },
+   {
+    "id": "coin_ting",
+    "label": "Small bell ting",
+    "desc": "small bell with a tiny metal tick",
+    "dur": 0.44,
+    "hi6k_pct": 2.49,
+    "peak_db": -7.0,
+    "rms_db": -24.2,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Bell1/Bell 1 C5.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Metallic Hit/Metallic Hit C3.wav"
+    ]
+   },
+   {
+    "id": "coin_double",
+    "label": "Double tick",
+    "desc": "two soft metal ticks, a short step up",
+    "dur": 0.42,
+    "hi6k_pct": 1.26,
+    "peak_db": -7.0,
+    "rms_db": -20.4,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Metallic Hit/Metallic Hit C3.wav"
+    ]
+   },
+   {
+    "id": "coin_cheap",
+    "label": "Dull bell coin",
+    "desc": "dull bell note with a high metal tick",
+    "dur": 0.48,
+    "hi6k_pct": 0.05,
+    "peak_db": -7.0,
+    "rms_db": -21.6,
+    "sources": [
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Cheap Bell/Cheap Bell 16 A3.wav",
+     "/Library/Application Support/Logic/Alchemy Samples/Mallets/Metal Mallets/Metallic Hit/Metallic Hit C3.wav"
+    ]
+   }
+  ]
+ }
+]

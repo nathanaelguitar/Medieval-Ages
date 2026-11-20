@@ -1,0 +1,147 @@
+<title>Sound Picker Batch 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column of cue sections; each option is a wide row with a big play disc, label, source line and a Choose button. Brass = actions, moss = chosen. */
+:root{
+  --bg:#eef0ea; --panel:#fbfcf8; --line:#cfd5c8; --ink:#1b2224; --ink2:#4d5a58;
+  --brass:#8a6516; --brass-ink:#fff; --moss:#2f6b3a; --moss-bg:#e0efdf; --warn:#9a3b24;
+  --display:"Alegreya SC",Georgia,serif; --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181a; --panel:#1c2225; --line:#2e373a; --ink:#e9ece4; --ink2:#a3afab;
+  --brass:#d5ac4e; --brass-ink:#1a1405; --moss:#8fd08a; --moss-bg:#1d3320; --warn:#e58a6d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181a; --panel:#1c2225; --line:#2e373a; --ink:#e9ece4; --ink2:#a3afab;
+  --brass:#d5ac4e; --brass-ink:#1a1405; --moss:#8fd08a; --moss-bg:#1d3320; --warn:#e58a6d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);
+  padding-block:20px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font:700 2rem/1.1 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+.lede{color:var(--ink2);margin:8px 0 0;max-width:62ch}
+h2{font:700 1.4rem/1.2 var(--display);margin:0;letter-spacing:.02em}
+.cue{display:flex;flex-direction:column;gap:10px}
+.cuehead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.state{font-size:.85rem;color:var(--ink2)}
+.state.done{color:var(--moss);font-weight:600}
+.opt{display:flex;align-items:center;gap:14px;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.opt.chosen{border-color:var(--moss);background:var(--moss-bg)}
+.play{flex:none;width:64px;height:64px;border-radius:50%;border:0;background:var(--brass);color:var(--brass-ink);font-size:1.5rem;cursor:pointer;display:grid;place-items:center}
+.play[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.play svg{width:26px;height:26px;fill:currentColor}
+.info{flex:1;min-width:0}
+.name{font-weight:600;font-size:1.05rem}
+.meta{font-size:.82rem;color:var(--ink2);overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:6px;color:var(--ink2)}
+.tag.gen{border-color:var(--warn);color:var(--warn)}
+details{font-size:.8rem;color:var(--ink2);margin-top:4px}
+summary{cursor:pointer}
+details a{color:var(--brass);overflow-wrap:anywhere}
+.pick{flex:none;min-width:96px;min-height:48px;border-radius:8px;border:2px solid var(--brass);background:transparent;color:var(--ink);font:600 .95rem var(--body);cursor:pointer;padding:0 12px}
+.chosen .pick{background:var(--moss);border-color:var(--moss);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.none .info .name{font-weight:500}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.barin{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.barin .msg{flex:1;min-width:180px;font-size:.9rem}
+.submit{min-height:52px;padding:0 28px;border-radius:10px;border:0;background:var(--brass);color:var(--brass-ink);font:600 1.05rem var(--body);cursor:pointer}
+.submit:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:480px){.opt{gap:10px}.pick{min-width:84px}.play{width:56px;height:56px}}
+</style>
+<main>
+  <header>
+    <h1>Sound Picker, Batch 2</h1>
+    <p class="lede">Five cues, four options each, plus silence. Select, confirm, denied, attack order, pause and resume stay silent on purpose. Every clip is built from real recorded samples that ship with Logic Pro (horns, trombones, tuba, timpani, bells, mallets), layered, softened and filtered so nothing is shrill. Every card is derived from Logic Pro Sound Library content (licence check pending), so nothing is banked until that is settled and you have chosen.</p>
+  </header>
+  <div id="cues"></div>
+</main>
+<div class="bar"><div class="barin"><div class="msg" id="msg">Loading...</div><button class="submit" id="submit" disabled>Submit picks</button></div></div>
+<script>
+const DATA = /*DATA*/;
+const CLIPS = /*CLIPS*/;
+const FILE = {};
+const picks = {};      // cue -> option id | "none"
+let db = null, userId = null, audio = null, playing = null, saved = {};
+const $ = (s, r=document) => r.querySelector(s);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>', STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
+
+function stopAudio(){ if (audio){ audio.pause(); audio = null; } if (playing){ playing.setAttribute('aria-pressed','false'); playing.innerHTML = PLAY; playing = null; } }
+function play(btn, id){
+  const was = playing === btn; stopAudio(); if (was) return;
+  audio = new Audio('data:audio/wav;base64,' + CLIPS[id]);
+  playing = btn; btn.setAttribute('aria-pressed','true'); btn.innerHTML = STOP;
+  const a = audio; a.onended = () => { if (audio === a) stopAudio(); };
+  a.play().catch(() => stopAudio());
+}
+function lsSave(){ try { localStorage.setItem('sfxpick2-draft', JSON.stringify(picks)); } catch(e){} }
+function lsLoad(){ try { return JSON.parse(localStorage.getItem('sfxpick2-draft') || '{}'); } catch(e){ return {}; } }
+
+function render(){
+  const root = $('#cues'); root.replaceChildren(); root.style.cssText = 'display:flex;flex-direction:column;gap:28px';
+  for (const cue of DATA){
+    const sec = el('section','cue'); const head = el('div','cuehead'); head.append(el('h2',null,cue.title));
+    const st = el('span','state'); head.append(st); sec.append(head);
+    const rows = [];
+    const upd = () => {
+      const p = picks[cue.cue];
+      st.textContent = p ? (p === 'none' ? 'Silence chosen' : 'Chosen: ' + (cue.options.find(o => o.id === p)||{}).label) : 'Not chosen yet';
+      st.className = 'state' + (p ? ' done' : '');
+      rows.forEach(r => { const on = r.dataset.id === p; r.classList.toggle('chosen', on); $('.pick', r).textContent = on ? 'Chosen' : 'Choose'; $('.pick', r).setAttribute('aria-pressed', on); });
+      status();
+    };
+    for (const o of cue.options){
+      const row = el('div','opt'); row.dataset.id = o.id;
+      const b = el('button','play'); b.type='button'; b.innerHTML = PLAY; b.setAttribute('aria-pressed','false'); b.setAttribute('aria-label','Play ' + o.label);
+      b.onclick = () => play(b, o.id);
+      const info = el('div','info'); info.append(el('div','name',o.label));
+      const m = el('div','meta'); const kinds = [...new Set(o.sources.map(s => s.kind))];
+      kinds.forEach(k => m.append(el('span','tag' + (k === 'generated' ? ' gen' : ''), k)));
+      m.append(document.createTextNode(o.dur.toFixed(1) + ' s')); info.append(m); if (o.desc) info.append(el('div','meta',o.desc)); info.append(el('div','meta','Derived from Logic Pro Sound Library content (licence check pending)'));
+      const d = el('details'); d.append(el('summary',null,'Source sample files'));
+      o.sources.forEach(s => { const p = el('div'); p.append(document.createTextNode((s.author || s.file) + ' (' + s.file + '), ' + s.licence + (s.url ? ' ' : '')));
+        if (s.url){ const a = el('a',null,s.url); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; p.append(a); } d.append(p); });
+      info.append(d);
+      const pk = el('button','pick','Choose'); pk.type='button'; pk.onclick = () => { picks[cue.cue] = o.id; lsSave(); upd(); };
+      row.append(b, info, pk); rows.push(row); sec.append(row);
+    }
+    const nr = el('div','opt none'); nr.dataset.id = 'none';
+    const ni = el('div','info'); ni.append(el('div','name','None / silence')); ni.append(el('div','meta','This cue stays silent.'));
+    const np = el('button','pick','Choose'); np.type='button'; np.onclick = () => { picks[cue.cue] = 'none'; lsSave(); upd(); };
+    const sp = el('div'); sp.style.cssText = 'flex:none;width:64px'; nr.append(sp, ni, np); rows.push(nr); sec.append(nr);
+    root.append(sec); upd();
+  }
+}
+function status(){
+  const n = DATA.filter(c => picks[c.cue]).length, left = DATA.length - n, btn = $('#submit');
+  btn.disabled = !db;
+  const base = n + ' of ' + DATA.length + ' cues decided' + (left ? ', ' + left + ' left (they stay silent)' : '');
+  $('#msg').textContent = db ? base : 'Sign in to the page to save. ' + base;
+}
+async function submit(){
+  const btn = $('#submit'); btn.disabled = true; $('#msg').textContent = 'Saving...';
+  try {
+    for (const c of DATA){
+      const p = picks[c.cue] || 'undecided', o = c.options.find(x => x.id === p);
+      await db.doc('sfxpick2/' + c.cue).set({ cue: c.cue, choice: p, label: p === 'none' ? 'silence' : (o ? o.label : 'undecided'), clip: o ? o.id + '.wav' : null, batch: 2, submittedAt: new Date().toISOString() });
+    }
+    $('#msg').textContent = 'Saved. All ' + DATA.length + ' cues written to sfxpick2. You can change picks and submit again.';
+  } catch (e) { $('#msg').textContent = 'Could not save (' + (e && e.code || 'error') + '). Your picks are kept on this page; try Submit again.'; }
+  btn.disabled = !db;
+}
+$('#submit').onclick = submit;
+Object.assign(picks, lsLoad()); render(); status();
+(async () => {
+  try {
+    db = await claude.use('db');
+    if (db){
+      const snap = await db.collection('sfxpick2').get();
+      snap.docs.forEach(d => { const v = d.data(); if (v && v.choice && v.choice !== 'undecided' && !picks[d.id]) picks[d.id] = v.choice; });
+      render();
+    }
+  } catch (e) {}
+  status();
+})();
+</script>
