@@ -1,0 +1,769 @@
+[
+ {
+  "cue": "select",
+  "title": "Select (tap a unit or button)",
+  "options": [
+   {
+    "id": "select_wood",
+    "label": "Wood tap",
+    "dur": 0.19,
+    "hi6k_pct": 0.09,
+    "sources": [
+     {
+      "file": "wooden_02.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "select_leather",
+    "label": "Leather pat",
+    "dur": 0.18,
+    "hi6k_pct": 0.71,
+    "sources": [
+     {
+      "file": "handleSmallLeather.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "select_soft",
+    "label": "Soft thud",
+    "dur": 0.18,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "impactSoft_medium_001.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), Impact Sounds",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "select_book",
+    "label": "Book tap",
+    "dur": 0.17,
+    "hi6k_pct": 0.48,
+    "sources": [
+     {
+      "file": "bookPlace1.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "ok",
+  "title": "Confirm (order accepted, building placed)",
+  "options": [
+   {
+    "id": "ok_knock2",
+    "label": "Two wood knocks",
+    "dur": 0.27,
+    "hi6k_pct": 0.34,
+    "sources": [
+     {
+      "file": "wooden_02.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     },
+     {
+      "file": "wooden_02.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "ok_bell",
+    "label": "Soft bell ding",
+    "dur": 0.82,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "bell_ding2.wav",
+      "url": "https://opengameart.org/content/bell-dingschimes",
+      "licence": "CC0",
+      "author": "OpenGameArt Bell dings/chimes",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "ok_latch",
+    "label": "Wooden latch",
+    "dur": 0.25,
+    "hi6k_pct": 0.8,
+    "sources": [
+     {
+      "file": "key_open_02.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "ok_bookthud",
+    "label": "Book thud",
+    "dur": 0.19,
+    "hi6k_pct": 0.31,
+    "sources": [
+     {
+      "file": "bookPlace2.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "no",
+  "title": "Denied (cannot do that)",
+  "options": [
+   {
+    "id": "no_wood",
+    "label": "Dull wood knock",
+    "dur": 0.21,
+    "hi6k_pct": 0.01,
+    "sources": [
+     {
+      "file": "sfx100v2_wood_hit_02.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx-2",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX #2 (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "no_thud",
+    "label": "Heavy soft thud",
+    "dur": 0.5,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "impactSoft_heavy_001.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), Impact Sounds",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "no_door",
+    "label": "Heavy door shut",
+    "dur": 0.28,
+    "hi6k_pct": 0.06,
+    "sources": [
+     {
+      "file": "door_close_04.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "no_creak",
+    "label": "Short wood creak",
+    "dur": 0.26,
+    "hi6k_pct": 0.01,
+    "sources": [
+     {
+      "file": "creak3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "coin",
+  "title": "Coin (resource gained, trade)",
+  "options": [
+   {
+    "id": "coin_hand",
+    "label": "Coins in the hand",
+    "dur": 0.32,
+    "hi6k_pct": 3.31,
+    "sources": [
+     {
+      "file": "item_coins_01.ogg",
+      "url": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 80 CC0 RPG SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "coin_purse",
+    "label": "Coin purse",
+    "dur": 0.31,
+    "hi6k_pct": 1.47,
+    "sources": [
+     {
+      "file": "handleCoins2.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "coin_pour",
+    "label": "Coins poured",
+    "dur": 0.95,
+    "hi6k_pct": 1.45,
+    "sources": [
+     {
+      "file": "item_coins_04.ogg",
+      "url": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 80 CC0 RPG SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "coin_leather",
+    "label": "Leather pouch and coins",
+    "dur": 0.57,
+    "hi6k_pct": 3.48,
+    "sources": [
+     {
+      "file": "handleSmallLeather.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     },
+     {
+      "file": "item_coins_01.ogg",
+      "url": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 80 CC0 RPG SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "attack",
+  "title": "Attack command",
+  "options": [
+   {
+    "id": "atk_swing",
+    "label": "Blade swing",
+    "dur": 0.15,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "battle/swing.wav",
+      "url": "https://opengameart.org/content/rpg-sound-pack",
+      "licence": "CC0",
+      "author": "OpenGameArt RPG Sound Pack (artisticdude)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "atk_swing_low",
+    "label": "Low swing",
+    "dur": 0.16,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "battle/swing3.wav",
+      "url": "https://opengameart.org/content/rpg-sound-pack",
+      "licence": "CC0",
+      "author": "OpenGameArt RPG Sound Pack (artisticdude)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "atk_drum",
+    "label": "War drum hit",
+    "dur": 0.6,
+    "hi6k_pct": 0.01,
+    "sources": [
+     {
+      "file": "horde_war_drums_by_william_hector.wav",
+      "url": "https://opengameart.org/content/horde-war-drums-loop",
+      "licence": "CC0",
+      "author": "OpenGameArt Horde War Drums loop (William Hector)",
+      "kind": "produced drum loop"
+     }
+    ]
+   },
+   {
+    "id": "atk_cloak",
+    "label": "Cloak snap and swing",
+    "dur": 0.23,
+    "hi6k_pct": 0.06,
+    "sources": [
+     {
+      "file": "inventory/cloth-heavy.wav",
+      "url": "https://opengameart.org/content/rpg-sound-pack",
+      "licence": "CC0",
+      "author": "OpenGameArt RPG Sound Pack (artisticdude)",
+      "kind": "recording"
+     },
+     {
+      "file": "battle/swing2.wav",
+      "url": "https://opengameart.org/content/rpg-sound-pack",
+      "licence": "CC0",
+      "author": "OpenGameArt RPG Sound Pack (artisticdude)",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "done",
+  "title": "Done (building or unit finished)",
+  "options": [
+   {
+    "id": "done_bell_a",
+    "label": "Small bell, long ring",
+    "dur": 1.24,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "bell_ding3.wav",
+      "url": "https://opengameart.org/content/bell-dingschimes",
+      "licence": "CC0",
+      "author": "OpenGameArt Bell dings/chimes",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "done_bell_b",
+    "label": "Hand bell",
+    "dur": 1.08,
+    "hi6k_pct": 0.04,
+    "sources": [
+     {
+      "file": "bell_01.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "done_bell_soft",
+    "label": "Soft chime",
+    "dur": 0.62,
+    "hi6k_pct": 0.11,
+    "sources": [
+     {
+      "file": "pleasing-bell.wav",
+      "url": "https://opengameart.org/content/pleasing-bell-sound-effect",
+      "licence": "CC0",
+      "author": "OpenGameArt Pleasing Bell (BjarneK_92)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "done_bell_low",
+    "label": "Low bell tap",
+    "dur": 0.44,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "impactBell_heavy_002.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), Impact Sounds",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "pause",
+  "title": "Pause",
+  "options": [
+   {
+    "id": "pause_cloth",
+    "label": "Cloth settle",
+    "dur": 0.43,
+    "hi6k_pct": 0.07,
+    "sources": [
+     {
+      "file": "cloth3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "pause_book",
+    "label": "Book closing",
+    "dur": 0.18,
+    "hi6k_pct": 0.51,
+    "sources": [
+     {
+      "file": "bookClose.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "pause_gong",
+    "label": "Low soft gong",
+    "dur": 0.82,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "gong_02.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "pause_leather",
+    "label": "Leather drop",
+    "dur": 0.28,
+    "hi6k_pct": 0.35,
+    "sources": [
+     {
+      "file": "dropLeather.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "resume",
+  "title": "Resume",
+  "options": [
+   {
+    "id": "resume_book",
+    "label": "Book opening",
+    "dur": 0.1,
+    "hi6k_pct": 2.93,
+    "sources": [
+     {
+      "file": "bookOpen.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "resume_cloth",
+    "label": "Cloth lift",
+    "dur": 0.52,
+    "hi6k_pct": 0.16,
+    "sources": [
+     {
+      "file": "cloth1.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "resume_wood",
+    "label": "Wood knock",
+    "dur": 0.29,
+    "hi6k_pct": 0.01,
+    "sources": [
+     {
+      "file": "wooden_01.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "resume_bell",
+    "label": "Higher bell ding",
+    "dur": 0.7,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "bell_ding4.wav",
+      "url": "https://opengameart.org/content/bell-dingschimes",
+      "licence": "CC0",
+      "author": "OpenGameArt Bell dings/chimes",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "victory",
+  "title": "Victory (1 to 4 s)",
+  "options": [
+   {
+    "id": "vic_fanfare",
+    "label": "Brass fanfare (software)",
+    "dur": 2.34,
+    "hi6k_pct": 0.2,
+    "sources": [
+     {
+      "file": "fanfare_3.ogg",
+      "url": "https://opengameart.org/content/classic-fanfare-lick",
+      "licence": "CC0",
+      "author": "OpenGameArt Classic fanfare lick (MedicineStorm, GarageBand)",
+      "kind": "software brass"
+     }
+    ]
+   },
+   {
+    "id": "vic_win",
+    "label": "Warm win chord (software)",
+    "dur": 1.8,
+    "hi6k_pct": 0.2,
+    "sources": [
+     {
+      "file": "Win_sound.wav",
+      "url": "https://opengameart.org/content/win-sound-effect",
+      "licence": "CC0",
+      "author": "OpenGameArt Win sound effect (Snabisch)",
+      "kind": "software"
+     }
+    ]
+   },
+   {
+    "id": "vic_bells",
+    "label": "Three bells rising",
+    "dur": 1.42,
+    "hi6k_pct": 0.57,
+    "sources": [
+     {
+      "file": "bell_ding2.wav",
+      "url": "https://opengameart.org/content/bell-dingschimes",
+      "licence": "CC0",
+      "author": "OpenGameArt Bell dings/chimes",
+      "kind": "recording"
+     },
+     {
+      "file": "bell_ding3.wav",
+      "url": "https://opengameart.org/content/bell-dingschimes",
+      "licence": "CC0",
+      "author": "OpenGameArt Bell dings/chimes",
+      "kind": "recording"
+     },
+     {
+      "file": "bell_ding1.wav",
+      "url": "https://opengameart.org/content/bell-dingschimes",
+      "licence": "CC0",
+      "author": "OpenGameArt Bell dings/chimes",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "vic_tongue",
+    "label": "Tongue drum ring",
+    "dur": 2.55,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "mystery_sting.ogg",
+      "url": "https://opengameart.org/content/mystery-sting",
+      "licence": "CC0",
+      "author": "OpenGameArt Mystery Sting (steel tongue drum)",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "defeat",
+  "title": "Defeat (1 to 4 s)",
+  "options": [
+   {
+    "id": "def_trumpet",
+    "label": "Lone trumpet (software)",
+    "dur": 1.1,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "losetrumpet.wav",
+      "url": "https://opengameart.org/content/game-over-trumpet-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt Game Over Trumpet SFX (Bosca Ceoil)",
+      "kind": "software trumpet"
+     }
+    ]
+   },
+   {
+    "id": "def_gong",
+    "label": "Gong and low thud",
+    "dur": 1.13,
+    "hi6k_pct": 0.07,
+    "sources": [
+     {
+      "file": "gong_01.ogg",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     },
+     {
+      "file": "impactSoft_heavy_001.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), Impact Sounds",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "def_bell",
+    "label": "Low bell toll",
+    "dur": 1.69,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "impactBell_heavy_001.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl), Impact Sounds",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "def_sad",
+    "label": "Sinking tone (software)",
+    "dur": 3.0,
+    "hi6k_pct": 0.12,
+    "sources": [
+     {
+      "file": "game_over_bad_chest.wav",
+      "url": "https://opengameart.org/content/game-over-bad-chest-sfx",
+      "licence": "CC0",
+      "author": "OpenGameArt Game Over - Bad chest SFX (Felis Chaus)",
+      "kind": "software"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "horn",
+  "title": "War horn (attack alert)",
+  "options": [
+   {
+    "id": "horn_a",
+    "label": "Long horn blast",
+    "dur": 2.8,
+    "hi6k_pct": 0.01,
+    "sources": [
+     {
+      "file": "theircoming3.ogg",
+      "url": "https://opengameart.org/content/their-coming-generic-horn-sound",
+      "licence": "CC0",
+      "author": "OpenGameArt Their Coming (generic horn sound)",
+      "kind": "synth horn (software)"
+     }
+    ]
+   },
+   {
+    "id": "horn_b",
+    "label": "Short horn note",
+    "dur": 2.0,
+    "hi6k_pct": 0.3,
+    "sources": [
+     {
+      "file": "theircoming.ogg",
+      "url": "https://opengameart.org/content/their-coming-generic-horn-sound",
+      "licence": "CC0",
+      "author": "OpenGameArt Their Coming (generic horn sound)",
+      "kind": "synth horn (software)"
+     }
+    ]
+   },
+   {
+    "id": "horn_drums",
+    "label": "War drums",
+    "dur": 2.8,
+    "hi6k_pct": 0.02,
+    "sources": [
+     {
+      "file": "horde_war_drums_by_william_hector.wav",
+      "url": "https://opengameart.org/content/horde-war-drums-loop",
+      "licence": "CC0",
+      "author": "OpenGameArt Horde War Drums loop (William Hector)",
+      "kind": "produced drum loop"
+     }
+    ]
+   },
+   {
+    "id": "horn_gen",
+    "label": "Low horn call (generated)",
+    "dur": 2.58,
+    "hi6k_pct": 0.0,
+    "sources": [
+     {
+      "file": "generated additive synthesis",
+      "url": "",
+      "licence": "generated here (no source)",
+      "kind": "generated"
+     }
+    ]
+   }
+  ]
+ }
+]
