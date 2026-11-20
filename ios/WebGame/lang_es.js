@@ -40,7 +40,7 @@ window.ES=Object.assign(window.ES||{},{
 "Castle and Lion":"Castillo y León",
 "Red · Castle and Lion":"Rojo · Castillo y León",
 "Spain, Castle and Lion":"España, Castillo y León",
-"Mounted Hand Cannoneer":"Espingardero a caballo",
+"Conquistador":"Conquistador",
 "Crossbowman":"Ballestero",
 "Long Swordsman":"Espadachín de espada larga",
 "Two-Handed Swordsman":"Espadachín de dos manos",

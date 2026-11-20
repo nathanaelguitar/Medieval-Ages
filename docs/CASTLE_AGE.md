@@ -437,7 +437,9 @@ All of it is in `art/source/castle_age/`. The prompts are in `prompts/` and the 
   - Stocky, short-legged proportions, and uneven rotation. Not needed for production: the Longbowman reuses the archer sprites.
 - `castle_source_codex.png` → `med_castle.png` (+ `_red`, `_mask`, `.json`): the strongest piece, ready for phase 1 step 1.
 
-## Spain and the Mounted Hand Cannoneer (user, 2026-11-18)
+## Spain and the Conquistador (the Mounted Hand Cannoneer; user, 2026-11-18, renamed 2026-11-19)
+
+**2026-11-19:** the unit is called the Conquistador (`mhc`), hits for 17, and is trained at the CASTLE (`DEFS.mhc.at='castle'`, `CIV.spa.unique`, hotkey Q), not the Stable, which keeps Spain's Mounted Crossbowman. The AI queues it from a finished Castle. The notes below still describe the earlier Stable version.
 
 Spain (`spa`) is the French civ in every number: knights x1.5 vs archers (and vs mounted shooters), Crossbowmen at the Castle Age from `CIV._all`. What changes is the voice (Castilian, the `voice_es` bank: `vill_m_es` / `vill_f_es` / `soldier_es`, made by `art/pipeline/make_voices.py`, Chatterbox Multilingual `language_id="es"`, Kokoro seeds `em_alex` / `ef_dora` / `em_santa`) and one unique unit: the Stable trains the **Mounted Hand Cannoneer** (`mhc`) in place of the Mounted Crossbowman (`CIV.spa.mshoot`).
 

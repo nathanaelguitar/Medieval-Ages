@@ -910,7 +910,7 @@ const DEFS={
     he gets down (u.dism: `dismount` s before the first arrow, combat()), then shoots with the Longbowman's range and rate (the archer line, ARCH: 5.5 + England's archerRng 1 + 1 for the age = 7.5; 1.5 s); to move he
     gets back up first (`remount` s standing, remount()). Dismounted he is drawn as the foot Longbowman (the archer set, rideSet()) with his riderless
     pony beside him (drawPony, manifest_pony.js), his shots are a man's on foot (no brace), and that pause is when hobelars and knights catch him. */
- mhc:{name:'Mounted Hand Cannoneer',hp:75,atk:20,rng:4,cdr:3.4,spd:3.2,ranged:true,gun:true,cost:{w:70,g:90},t:14,minAge:3,at:'stable',mounted:true,dismount:0.8,remount:0.6},   /* Spain's unique unit (CIV spa mshoot),
+ mhc:{name:'Conquistador',hp:75,atk:17,rng:4,cdr:3.4,spd:3.2,ranged:true,gun:true,cost:{w:70,g:90},t:14,minAge:3,at:'castle',mounted:true,dismount:0.8,remount:0.6},   /* Spain's unique unit (CIV spa mshoot),
     Castle Age, the Stable: a horseman with a hand cannon (the espingarda, a handgonne on a short stock), rides to the fight and DISMOUNTS TO SHOOT like the Mounted Longbowman (dismount/remount, drawn on foot as the archer set beside his pony). NOT the archer line (ARCH): it
     does not take the crossbow's attack or reload but its own, a heavy ball on a slow load (20 per 3.4 s, 5.9 dps against the crossbowman's 4.5),
     range 4 in the Castle Age (+1 an age in urng()). The ball ignores mail and plate: BONUS x1.5 against knights and men-at-arms (not x3 as an archer's bolt
@@ -985,7 +985,7 @@ const CIV={
  fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']},
  /* Spain (spa; added 2026-11-18): the French civ in every number (knights x1.5 vs archers, Crossbowmen at III from CIV._all) with Castilian voices
     (voice_es bank) and one unique unit: its Stable trains the Mounted Hand Cannoneer in place of the Mounted Crossbowman (mshoot). */
- spa:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['es','es'],mshoot:['mhc','mhc']}};
+ spa:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['es','es'],unique:['mhc','mhc']}};   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman */
 const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France'),spa:tr('Spain')};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range 5.5 -> 6.5 (the age's +1), HP 50 -> 55. Longbow = range
@@ -1187,7 +1187,7 @@ const keys=new Set();
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
-HK.mxbow='E';HK.mlong='E';HK.mhc='E';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
+HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
@@ -2570,6 +2570,8 @@ function aiThink(){
   if(HOB_ON&&hobs<2)tryQueue(st,'hob');   /* the two scouts sit outside the army cap */
   else if(mil.length<LV.milCap&&kn<Math.ceil(mil.length*LV.knight))tryQueue(st,'knight')
   else{const ms=civ(1,'mshoot');if(LV.ms&&MS_ON[ms]&&mil.length<LV.milCap&&mil.filter(u=>u.type===ms).length<Math.ceil(mil.length*LV.ms))tryQueue(st,ms)}}
+ {const u=civ(1,'unique'),cs=buildings.find(b=>b.team===1&&b.type==='castle'&&b.done&&!b.dead&&!b.queue.length);   /* the civ's unique unit, from its Castle */
+  if(u&&cs&&LV.ms&&MS_ON[u]&&mil.length<LV.milCap&&mil.filter(x=>x.type===u).length<Math.ceil(mil.length*LV.ms))tryQueue(cs,u)}
  aiScouts();
  aiSiege(my,saving);
  if(mil.length<LV.milCap&&!(saving&&!ageBusy(1))){const q=raxs.filter(b=>b.done&&b.queue.length<LV.rq).sort((a,b)=>a.queue.length-b.queue.length)[0];
@@ -3266,7 +3268,8 @@ function refreshPanel(force){
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
-  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':civ(0,'mshoot')==='mhc'?'M. Cannon':'M. Crossbow',c:civ(0,'mshoot')==='mhc'?'70w 90g':'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
+  if(counts.castle&&sameBlds()&&first.done&&!CAMP&&civ(0,'unique')&&MS_ON[civ(0,'unique')])acts.push({l:DEFS[civ(0,'unique')].name,s:DEFS[civ(0,'unique')].name,c:'70w 90g',t:civ(0,'unique'),q:1});   /* a civ's unique unit, trained at the Castle */
+  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
