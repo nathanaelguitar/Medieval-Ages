@@ -234,7 +234,7 @@
       if (started && !V) return fail('busy');
       if (V && V.id !== spec.id) return fail('busy');
       var slot = 's' + spec.id, myc = spec.civ || 'sco', foe = spec.foe || FOE_DEF[myc] || 'eng';
-      V = { id: spec.id, slot: slot, name: spec.name || spec.id, t: spec.t, enemy: !!spec.foe, civ: myc, foe: foe, restored: false };
+      V = { id: spec.id, slot: slot, name: spec.name || spec.id, t: spec.t, enemy: !!spec.foe, civ: myc, foe: foe, restored: false, army: Object.assign({}, spec.army || {}) };   /* the world's roster, which an encounter will use later */
       var snap = root.PE_SAVE && PE_SAVE.has(slot) ? PE_SAVE.load(slot) : null;
       if (snap) {
         var hr = PE_SAVE.hydrate(snap, { paused: true, gate: false, audio: false });
@@ -268,7 +268,7 @@
   }
   root.PE_VILLAGE = {
     enter: enter, back: back, generate: generate, active: function () { return !!V; }, slot: function () { return V ? V.slot : undefined; },
-    info: function () { return V ? { id: V.id, name: V.name, t: V.t, enemy: V.enemy, restored: V.restored, slot: V.slot } : null; },
+    info: function () { return V ? { id: V.id, name: V.name, t: V.t, enemy: V.enemy, restored: V.restored, slot: V.slot, army: Object.assign({}, V.army) } : null; },
     ranks: RANKS
   };
 })(typeof self !== 'undefined' ? self : this);

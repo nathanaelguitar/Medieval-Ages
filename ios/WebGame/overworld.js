@@ -15,6 +15,7 @@
  * (1 px per cell, rebuilt only when the army crosses half a cell or a place is found, one drawImage per frame). State (army, discovered ids,
  * civ) lives in localStorage 'pe_world_v1'. Marches run in real time only while the screen is open. All knobs are in TUNE below.
  *
+ *   Slice 4 (the world economy): ECON table above, places registry (gold deposits, mercenary camps), treasury + army roster in pe_world_v1; PE_OW.econ.*
  *   window.PE_OW  open() close() isOpen() whenReady() state() setView(cx,cy,sc) screenOf(id) enabled()
  *                 orderTo(cx,cy) sendArmy(id) goTo(id) setFollow(bool) advance(sec) reveal(ids|'all') tune
  */
@@ -55,7 +56,7 @@
     dotScale: 0.5, coinScale: 1.6, campScale: 1.0,    // map zoom (px per cell) from which markers show as dots / sprites
     discoverPurse: { 1: 400, 2: 250, 3: 150, 4: 80 }, // one-time purse for discovering a settlement by rank (also grows with distance from home)
     startGold: 100,
-    startRoster: { swords: 4, archer: 3 },            // the modest escort of the home region (unit types are DEFS keys)
+    startRoster: { vill: 3 },                         // AoE start (owner): a settler party of 3 villagers, no soldiers; troops come from villages or camps (unit types are DEFS keys)
     campsPerRegion: 3, homeCamp: 1, campMin: 3, campMax: 7,   // mercenary camps near settlements (hash picked); homeCamp = extra camps near the start town
     offers: 3, squad: 4, markup: 1.6, resValue: { g: 1, f: 0.5, w: 0.5, s: 0.75 },   // price of a squad = squad x (DEFS cost in gold terms) x markup
     pool: [['swords', 'archer', 'pike'], ['swords', 'archer', 'pike', 'hob'], ['swords', 'archer', 'pike', 'hob', 'knight']],   // offer pool by distance tier
@@ -453,7 +454,7 @@
   function specOf(n) {
     var foe = null;
     for (var civ in REALM) if (civ !== S.civ && REALM[civ].indexOf(n.k) >= 0) foe = civ;     // held by a rival realm: a quiet neighbour lives there
-    return { id: n.id, name: n.n, t: n.t, k: n.k, civ: S.civ, foe: foe, p: profileOf(n) };
+    return { id: n.id, name: n.n, t: n.t, k: n.k, civ: S.civ, foe: foe, p: profileOf(n), army: S.eco ? Object.assign({}, S.eco.r) : {} };
   }
   function enter(id) {
     var n = S.ids && S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' };
@@ -521,7 +522,236 @@
       return cv;
     }
     S.spr = [mk(false), mk(true)];
+    S.coin = [coinSprite(false), coinSprite(true)]; S.campSpr = campSprite();
   }
+
+  /* ---- world economy (slice 4): treasury, army roster, and a PLACES registry. A place is { id, kind, x, y, ... } with cell-centre x,y; places live in
+     blocks (S.pb) so contact and drawing only look at the blocks near the army / in view. Other slices add kinds with PE_OW.registerKind(name,
+     { touch(p, quiet), draw(c, X, Y, sc, p) }) and generators with PE_OW.registerPlaces(fn) (fn adds places through PE_OW.addPlace; it runs when the
+     world is built, so it must be deterministic: use PE_OW.hash). ---- */
+  var KINDS = S.kinds, GENS = [];
+  var FALLBACK_COST = { vill: { f: 50 }, swords: { f: 60, g: 20 }, archer: { w: 40, g: 30 }, pike: { f: 45, w: 25 }, hob: { f: 80 }, knight: { f: 70, g: 80 } };
+  var ROSTER_ORDER = ['vill', 'swords', 'archer', 'pike', 'hob', 'knight'];
+  function h32(a, b, c) {                          // deterministic hash of three ints, uniform in [0,1)
+    var h = (ECON.seed | 0) ^ Math.imul(a | 0, -1640531535);
+    h = Math.imul(h ^ (h >>> 15), -2048144789) ^ Math.imul((b | 0) + 2135587861, -1028477387);
+    h = Math.imul(h ^ (h >>> 13), 668265263) ^ Math.imul((c | 0) + 374761393, -1640531535);
+    h ^= h >>> 16; return (h >>> 0) / 4294967296;
+  }
+  function strHash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+  function nowMs() { return ECON.now ? ECON.now() : Date.now(); }
+  function r5(v) { return Math.max(5, Math.round(v / 5) * 5); }
+  function distHome(x, y) { return S.home ? Math.hypot(x - S.home.x, y - S.home.y) : 0; }
+  function densMul(d) { return 1 + (ECON.farMul - 1) * Math.min(1, d / ECON.farD); }
+  function richMul(d) { var m = 1 + (ECON.purseFar - 1) * Math.min(1, d / ECON.farD); return d > ECON.remoteD ? m * ECON.remoteMul : m; }
+  function cleanRoster(r) { var o = {}; for (var k in (r || {})) { var n = Math.floor(r[k]); if (isFinite(n) && n > 0) o[k] = n; } return o; }
+  function rosterTotal() { var n = 0; for (var k in S.eco.r) n += S.eco.r[k]; return n; }
+  function addPlace(p) {
+    p.lit = false; S.places.push(p);
+    var bx = Math.floor(p.x / ECON.block), by = Math.floor(p.y / ECON.block), k = by * S.pbw + bx; (S.pb[k] || (S.pb[k] = [])).push(p); return p;
+  }
+  function blockCells(bx, by) {                     // walkable cells of one block, and the expected number of gold deposits there
+    var w = S.w, W = w.W, B = ECON.block, cells = [], e = 0;
+    for (var y = by * B; y < Math.min(w.H, (by + 1) * B); y++) for (var x = bx * B; x < Math.min(W, (bx + 1) * B); x++) {
+      var i = y * W + x; if (!walkable(i)) continue; cells.push(i);
+      var r = ECON.goldPer100[w.terrain[i]]; if (r) e += r / 100 * (ECON.regionMul[w.region[i]] || 1);
+    }
+    return { cells: cells, e: e * densMul(distHome(bx * B + B / 2, by * B + B / 2)) };
+  }
+  function genGold() {
+    var w = S.w, W = w.W, B = ECON.block, nbx = S.pbw, nby = Math.ceil(w.H / B);
+    for (var by = 0; by < nby; by++) for (var bx = 0; bx < nbx; bx++) {
+      var bc = blockCells(bx, by), cells = bc.cells; if (!cells.length) continue;
+      var k = Math.floor(bc.e + h32(bx, by, 1));
+      for (var j = 0; j < k && cells.length; j++) {
+        var ci = Math.floor(h32(bx, by, 10 + j) * cells.length), i = cells.splice(ci, 1)[0], x = i % W, y = (i - x) / W, t = w.terrain[i], d = distHome(x + 0.5, y + 0.5);
+        var amt = r5((ECON.purse[t] || 60) * richMul(d) * (1 + (h32(i, 2, 3) * 2 - 1) * ECON.jitter));
+        addPlace({ id: 'g' + i, kind: 'gold', x: x + 0.5, y: y + 0.5, i: i, t: t, k: w.region[i], amt: amt, d: d });
+      }
+    }
+  }
+  function placeCamp(n, tag) {
+    var w = S.w, W = w.W, hn = strHash(n.id);
+    for (var t = 0; t < 16; t++) {
+      var ang = h32(hn, tag, 5 + t) * 6.2832, r = ECON.campMin + h32(hn, tag, 40 + t) * (ECON.campMax - ECON.campMin);
+      var cx = Math.floor(n.x + 0.5 + Math.cos(ang) * r), cy = Math.floor(n.y + 0.5 + Math.sin(ang) * r);
+      if (cx < 0 || cy < 0 || cx >= W || cy >= w.H || !walkable(cy * W + cx)) continue;
+      var clash = false; for (var q = 0; q < S.places.length; q++) { var o = S.places[q]; if (o.kind === 'merc' && Math.hypot(o.x - cx - 0.5, o.y - cy - 0.5) < 3) { clash = true; break; } }
+      if (clash) continue;
+      return addPlace({ id: 'm' + (cy * W + cx), kind: 'merc', x: cx + 0.5, y: cy + 0.5, i: cy * W + cx, near: n.id, d: distHome(cx + 0.5, cy + 0.5), k: n.k });
+    }
+    return null;
+  }
+  function genCamps() {
+    var nodes = S.w.nodes, byReg = {}, i, j;
+    for (i = 0; i < nodes.length; i++) if (nodes[i].k) (byReg[nodes[i].k] || (byReg[nodes[i].k] = [])).push(nodes[i]);
+    for (var k in byReg) {
+      var l = byReg[k].slice().sort(function (a, b) { return h32(strHash(a.id), 71, 0) - h32(strHash(b.id), 71, 0); });
+      for (j = 0; j < ECON.campsPerRegion && j < l.length; j++) placeCamp(l[j], j);
+    }
+    var hn = S.ids[HOME[S.civ]]; for (j = 0; j < ECON.homeCamp; j++) placeCamp(hn, 100 + j);   // a camp close to the start town, so the first hour has one to find
+  }
+  function buildPlaces() {
+    var w = S.w; S.pbw = Math.ceil(w.W / ECON.block); S.pbh = Math.ceil(w.H / ECON.block); S.places = []; S.pb = {};
+    genGold(); genCamps(); for (var i = 0; i < GENS.length; i++) GENS[i]();
+    litAll();
+  }
+  function nearPlaces(x, y, r, f) {                 // call f(p, dist) for every place within r cells of (x, y)
+    var B = ECON.block, rr = Math.ceil(r / B), bx = Math.floor(x / B), by = Math.floor(y / B);
+    for (var dy = -rr; dy <= rr; dy++) for (var dx = -rr; dx <= rr; dx++) {
+      var cx = bx + dx, cy = by + dy; if (cx < 0 || cy < 0 || cx >= S.pbw || cy >= S.pbh) continue;
+      var l = S.pb[cy * S.pbw + cx]; if (!l) continue;
+      for (var i = 0; i < l.length; i++) { var d = Math.hypot(l[i].x - x, l[i].y - y); if (d <= r) f(l[i], d); }
+    }
+  }
+  function litNode(n) { if (S.pb) nearPlaces(n.x + 0.5, n.y + 0.5, ECON.litR, function (p) { p.lit = true; }); }
+  function litAll() { if (S.pb) for (var id in S.disc) if (S.ids[id]) litNode(S.ids[id]); }
+  function placeVisible(p) { return p.lit || !!(S.eco && S.eco.sn[p.id]); }   // discovered: lit by a discovered settlement, or seen by the army (saved)
+
+  function goldAvail(p) {
+    var t = S.eco.tk[p.id]; if (!t) return true;
+    if (nowMs() - t >= ECON.regrowMin * 60000) { delete S.eco.tk[p.id]; return true; }
+    return false;
+  }
+  function touchGold(p) {
+    if (!goldAvail(p)) return false;
+    S.eco.tk[p.id] = nowMs(); S.eco.g += p.amt; S.floats.push({ x: p.x, y: p.y, t0: performance.now(), txt: '+' + p.amt });
+    toast(T('+{0} gold', p.amt)); syncHud(); saveState(); dirty(); return true;
+  }
+  function discoverPurse(n) {                       // one-time purse; a settlement is in S.disc forever after, so it can never pay twice
+    var amt = r5((ECON.discoverPurse[n.t] || 60) * richMul(distHome(n.x + 0.5, n.y + 0.5)));
+    S.eco.g += amt; S.floats.push({ x: n.x + 0.5, y: n.y + 0.5, t0: performance.now(), txt: '+' + amt }); syncHud(); return amt;
+  }
+  /* ---- army roster and mercenaries ---- */
+  function unitCost(type) {                         // DEFS cost in gold terms (the engine's table when present)
+    var cost = (typeof DEFS !== 'undefined' && DEFS[type] && DEFS[type].cost) || FALLBACK_COST[type] || { g: 50 }, v = 0;
+    for (var r in cost) v += cost[r] * (ECON.resValue[r] || 0.5);
+    return v * ECON.markup;
+  }
+  function unitName(type) { return (typeof DEFS !== 'undefined' && DEFS[type] && DEFS[type].name) || type; }
+  function offersOf(p) {
+    var tier = p.d >= ECON.tierD[1] ? 2 : p.d >= ECON.tierD[0] ? 1 : 0, pool = ECON.pool[Math.min(tier, ECON.pool.length - 1)].slice(), hp = strHash(p.id);
+    pool.sort(function (a, b) { return h32(hp, strHash(a), 9) - h32(hp, strHash(b), 9); });
+    return pool.slice(0, ECON.offers).map(function (t) { return { type: t, n: ECON.squad, price: r5(unitCost(t) * ECON.squad) }; });
+  }
+  function hire(idx, campId) {
+    var p = campId ? S.places.filter(function (q) { return q.id === campId; })[0] : S.merc;
+    if (!p || p.kind !== 'merc' || !S.army) return { ok: false, reason: 'nocamp' };
+    if (Math.hypot(p.x - S.army.x, p.y - S.army.y) > ECON.leaveMerc) return { ok: false, reason: 'far' };
+    var o = offersOf(p)[idx]; if (!o) return { ok: false, reason: 'nooffer' };
+    if (S.eco.g < o.price) { toast(T('Not enough gold.')); return { ok: false, reason: 'gold', price: o.price, gold: S.eco.g }; }
+    S.eco.g -= o.price; S.eco.r[o.type] = (S.eco.r[o.type] || 0) + o.n;
+    toast(T('Hired {0} {1}', o.n, unitName(o.type))); S.chipKey = ''; syncHud(); mercRows(); saveState(); dirty();
+    return { ok: true, type: o.type, n: o.n, price: o.price, gold: S.eco.g };
+  }
+  function econStep(quiet) {                        // after every move: mark what the army sees, pick up what it touches, open or close a camp prompt
+    var a = S.army; if (!a || !S.pb || !S.eco || S.sailing) return;
+    var camp = null, cd = 1e9, spot = 0, touched = [];
+    nearPlaces(a.x, a.y, ECON.seeR, function (p, d) {
+      if (!S.eco.sn[p.id]) { S.eco.sn[p.id] = 1; if (p.kind === 'merc' && !p.lit) spot++; }
+      if (d <= ECON.touchR && KINDS[p.kind] && KINDS[p.kind].touch) touched.push(p);
+      if (p.kind === 'merc' && d < cd) { cd = d; camp = p; }
+    });
+    for (var i = 0; i < touched.length; i++) KINDS[touched[i].kind].touch(touched[i], quiet);
+    if (spot && !quiet) toast(T('Mercenary camp spotted'));
+    if (S.mercOff && Math.hypot(S.mercOff.x - a.x, S.mercOff.y - a.y) > ECON.leaveMerc) S.mercOff = null;
+    if (camp && cd <= ECON.touchMerc && S.mercOff !== camp) { if (S.merc !== camp) { S.merc = camp; mercRows(); } }
+    else if (S.merc && Math.hypot(S.merc.x - a.x, S.merc.y - a.y) > ECON.leaveMerc) { S.merc = null; }
+    mercShow();
+  }
+  /* ---- drawing: markers on the existing overlay, only blocks in view, only discovered places ---- */
+  function drawPlaces(c, x0, y0, sc, vw, vh) {
+    S.pn = 0; if (!S.pb || sc < ECON.dotScale) return;
+    var B = ECON.block, b0 = Math.max(0, Math.floor(x0 / B)), b1 = Math.min(S.pbw - 1, Math.floor((x0 + vw / sc) / B)), r0 = Math.max(0, Math.floor(y0 / B)), r1 = Math.min(S.pbh - 1, Math.floor((y0 + vh / sc) / B));
+    for (var by = r0; by <= r1; by++) for (var bx = b0; bx <= b1; bx++) {
+      var l = S.pb[by * S.pbw + bx]; if (!l) continue;
+      for (var i = 0; i < l.length; i++) {
+        var p = l[i], def = KINDS[p.kind]; if (!def || !def.draw || !placeVisible(p)) continue;
+        def.draw(c, (p.x - x0) * sc, (p.y - y0) * sc, sc, p); S.pn++;
+      }
+    }
+  }
+  KINDS.gold = {
+    touch: touchGold,
+    draw: function (c, X, Y, sc, p) {
+      if (!goldAvail(p)) return;
+      if (sc < ECON.coinScale) { c.fillStyle = '#f2c230'; c.strokeStyle = '#2a1c05'; c.lineWidth = 1; c.beginPath(); c.arc(X, Y, 2.4, 0, 6.2832); c.fill(); c.stroke(); return; }
+      c.drawImage(S.coin[p.amt >= ECON.bigAt ? 1 : 0], X - 10, Y - 10, 20, 20);
+    }
+  };
+  KINDS.merc = {
+    draw: function (c, X, Y, sc) {
+      if (sc < ECON.campScale) { c.fillStyle = '#b8322a'; c.strokeStyle = '#1b1408'; c.lineWidth = 1; c.beginPath(); c.arc(X, Y, 3, 0, 6.2832); c.fill(); c.stroke(); return; }
+      c.drawImage(S.campSpr, X - 13, Y - 22, 26, 30);
+    }
+  };
+  function drawFloats(c, x0, y0, sc) {
+    var now = performance.now(), live = [];
+    c.font = '700 15px Palatino,Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    for (var i = 0; i < S.floats.length; i++) {
+      var f = S.floats[i], age = (now - f.t0) / 1300; if (age >= 1) continue; live.push(f);
+      var X = (f.x - x0) * sc, Y = (f.y - y0) * sc - 14 - age * 34; c.globalAlpha = Math.min(1, 2 * (1 - age));
+      c.lineWidth = 3.5; c.strokeStyle = 'rgba(30,18,0,.9)'; c.strokeText(f.txt, X, Y); c.fillStyle = '#ffd24a'; c.fillText(f.txt, X, Y);
+    }
+    c.globalAlpha = 1; c.textAlign = 'start'; S.floats = live;
+  }
+  var ICON = {
+    vill: function (c, x, y) { c.beginPath(); c.arc(x - 3, y - 3, 2.2, 0, 6.2832); c.arc(x + 3, y - 3, 2.2, 0, 6.2832); c.fill(); c.beginPath(); c.moveTo(x - 6, y + 6); c.quadraticCurveTo(x - 3, y - 1, x, y + 5); c.quadraticCurveTo(x + 3, y - 1, x + 6, y + 6); c.stroke(); },
+    swords: function (c, x, y) { c.beginPath(); c.moveTo(x - 4, y + 5); c.lineTo(x + 4, y - 5); c.moveTo(x - 4, y + 1); c.lineTo(x, y + 5); c.stroke(); },
+    archer: function (c, x, y) { c.beginPath(); c.arc(x - 4, y, 7, -1.1, 1.1); c.stroke(); c.beginPath(); c.moveTo(x - 4 + 7 * Math.cos(-1.1), y + 7 * Math.sin(-1.1)); c.lineTo(x - 4 + 7 * Math.cos(1.1), y + 7 * Math.sin(1.1)); c.moveTo(x - 6, y); c.lineTo(x + 5, y); c.stroke(); },
+    pike: function (c, x, y) { c.beginPath(); c.moveTo(x, y + 7); c.lineTo(x, y - 3); c.stroke(); c.beginPath(); c.moveTo(x - 2.5, y - 3); c.lineTo(x, y - 8); c.lineTo(x + 2.5, y - 3); c.closePath(); c.fill(); }
+  };
+  function chipSprite() {                           // compact roster chip, drawn once per roster change: an icon and a count per unit type
+    var r = S.eco.r, key = JSON.stringify(r) + S.civ; if (S.chipKey === key) return S.chip;
+    S.chipKey = key; var types = ROSTER_ORDER.filter(function (k) { return r[k] > 0; }).concat(Object.keys(r).filter(function (k) { return ROSTER_ORDER.indexOf(k) < 0 && r[k] > 0; }));
+    if (!types.length) { S.chip = null; return null; }
+    var seg = 36, w = types.length * seg + 6, h = 20, cv = doc.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
+    var c = cv.getContext('2d'); c.scale(2, 2);
+    c.fillStyle = 'rgba(10,14,9,.88)'; c.strokeStyle = '#c9a253'; c.lineWidth = 1; c.beginPath();
+    if (c.roundRect) c.roundRect(0.5, 0.5, w - 1, h - 1, 9); else c.rect(0.5, 0.5, w - 1, h - 1);
+    c.fill(); c.stroke();
+    c.strokeStyle = '#ecd29a'; c.fillStyle = '#ecd29a'; c.lineWidth = 1.5; c.lineCap = 'round'; c.font = '700 12px Palatino,Georgia,serif'; c.textBaseline = 'middle';
+    for (var i = 0; i < types.length; i++) {
+      var x = 14 + i * seg, t = types[i];
+      if (ICON[t]) ICON[t](c, x, h / 2); else c.fillText(unitName(t).charAt(0), x - 4, h / 2 + 1);
+      c.fillText(String(r[t]), x + 9, h / 2 + 1);
+    }
+    return (S.chip = cv);
+  }
+  function coinSprite(big) {
+    var cv = doc.createElement('canvas'); cv.width = 40; cv.height = 40; var c = cv.getContext('2d'); c.scale(2, 2);
+    function coin(x, y, r) {
+      var g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); g.addColorStop(0, '#fff0a0'); g.addColorStop(1, '#d19a14');
+      c.fillStyle = g; c.strokeStyle = '#3a2704'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(120,80,0,.7)'; c.lineWidth = 0.8; c.beginPath(); c.arc(x, y, r * 0.58, 0, 6.2832); c.stroke();
+    }
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(10, 15, 8, 2.6, 0, 0, 6.2832); c.fill();
+    if (big) { coin(6.5, 11, 4.6); coin(13.5, 11.5, 4.6); coin(10, 7, 5); } else coin(10, 9.5, 5.4);
+    return cv;
+  }
+  function campSprite() {
+    var cv = doc.createElement('canvas'); cv.width = 52; cv.height = 60; var c = cv.getContext('2d'); c.scale(2, 2);
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(13, 26, 11, 3, 0, 0, 6.2832); c.fill();
+    c.lineJoin = 'round'; c.fillStyle = '#d8c79a'; c.strokeStyle = '#1b1408'; c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(2, 25); c.lineTo(13, 9); c.lineTo(24, 25); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#3b2a14'; c.beginPath(); c.moveTo(10, 25); c.lineTo(13, 17); c.lineTo(16, 25); c.closePath(); c.fill();
+    c.strokeStyle = '#1b1408'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(13, 9); c.lineTo(13, 2); c.stroke();
+    c.fillStyle = '#b8322a'; c.beginPath(); c.moveTo(13, 2); c.lineTo(22, 4.5); c.lineTo(13, 7); c.closePath(); c.fill(); c.lineWidth = 1; c.stroke();
+    return cv;
+  }
+  /* ---- HUD (treasury, top bar) and the non-blocking Hire prompt ---- */
+  function syncHud() { if (el.goldN && S.eco) el.goldN.textContent = String(S.eco.g); }
+  function mercRows() {
+    if (!el.merc || !S.merc || !S.eco) return;
+    var offs = offersOf(S.merc); el.mRows.innerHTML = '';
+    offs.forEach(function (o, i) {
+      var b = doc.createElement('button'); b.className = 'owMRow' + (S.eco.g < o.price ? ' poor' : ''); b.setAttribute('data-i', i);
+      var s1 = doc.createElement('span'); s1.textContent = o.n + ' × ' + unitName(o.type);
+      var s2 = doc.createElement('em'); s2.textContent = String(o.price);
+      b.appendChild(s1); b.appendChild(s2); b.addEventListener('click', function () { hire(i); }); el.mRows.appendChild(b);
+    });
+  }
+  function mercShow() { if (el.merc) el.merc.style.display = S.merc && S.open && !S.sailing ? '' : 'none'; }
 
   /* ---- simulation: one step of dt seconds (march, steer, discover, follow) ---- */
   function steerStep(dt) {
@@ -773,22 +1003,27 @@
     '#owBtns{display:flex;gap:8px;margin-top:9px}#owBtns button{flex:1;padding:8px 6px;font-size:14px}#owSend,#owEnter{background:#7a5a1c !important;color:#fff3d0 !important}#owOv #owEnterP{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + env(safe-area-inset-bottom));background:rgba(122,90,28,.94);color:#fff3d0;font-size:16px;padding:10px 20px;border-radius:22px;box-shadow:0 4px 14px rgba(0,0,0,.5)}#owCard~#owEnterP{z-index:2}' +
     '#owToast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 40px);text-align:center;background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:18px;padding:7px 16px;font-size:14px;color:#ffe9a8;opacity:0;transition:opacity .25s;pointer-events:none}#owToast.on{opacity:1}' +
     '#owHint{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:10px;line-height:1.35;color:rgba(239,232,214,.9);background:rgba(10,14,9,.86);border-top:1px solid rgba(201,162,83,.35);padding:5px 10px calc(5px + env(safe-area-inset-bottom));pointer-events:none}' +
+    '#owGold{display:flex;align-items:center;gap:6px;background:rgba(10,14,9,.82);border:1px solid #c9a253;border-radius:16px;padding:4px 12px 4px 8px;font-size:15px;font-weight:700;color:#ffe08a;pointer-events:none}#owGold i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a0,#d19a14);border:1.5px solid #3a2704;box-sizing:border-box}' +
+    '#owMerc{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(34px + env(safe-area-inset-bottom));width:min(250px,calc(100% - 90px));background:rgba(10,14,9,.9);border:1px solid #c9a253;border-radius:12px;padding:8px 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.5);z-index:1}' +
+    '#owMerc .owMH{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}#owMerc .owMH b{font-size:15px;color:#ecd29a;letter-spacing:.03em}#owOv #owMX{padding:0 8px;font-size:18px;line-height:24px;border-radius:8px}' +
+    '#owOv .owMRow{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;padding:7px 10px;font-size:13px;background:#7a5a1c;color:#fff3d0}#owOv .owMRow em{font-style:normal;color:#ffe08a;white-space:nowrap}#owOv .owMRow em::after{content:"";display:inline-block;width:10px;height:10px;margin-left:5px;border-radius:50%;background:#e8b422;border:1px solid #3a2704;vertical-align:-1px}#owOv .owMRow.poor{opacity:.55}' +
     '#owLoad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;letter-spacing:.08em;color:#ecd29a;background:#0e120c}';
 
   function buildDom() {
     if (el.ov) return;
     var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
     var ov = doc.createElement('div'); ov.id = 'owOv';
-    ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div><button id="owFollow"></button></div>' +
+    ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div><div id="owGold" title="Gold"><i></i><b id="owGoldN">0</b></div><button id="owFollow"></button></div>' +
       '<div id="owZoom"><button id="owIn" aria-label="Zoom in">+</button><button id="owOut" aria-label="Zoom out">−</button></div>' +
-      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button><button id="owEnter" style="display:none"></button></div></div><button id="owEnterP" style="display:none"></button><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
+      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button><button id="owEnter" style="display:none"></button></div></div><button id="owEnterP" style="display:none"></button><div id="owMerc" style="display:none"><div class="owMH"><b id="owMT"></b><button id="owMX" aria-label="Close">×</button></div><div id="owMRows"></div></div><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
     doc.body.appendChild(ov);
     el = { ov: ov, cv: ov.querySelector('#owCv'), card: ov.querySelector('#owCard'), cName: ov.querySelector('#owName'), cSub: ov.querySelector('#owSub'),
            cPort: ov.querySelector('#owPort'), load: ov.querySelector('#owLoad'), hint: ov.querySelector('#owHint'),
-           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), enter: ov.querySelector('#owEnter'), prompt: ov.querySelector('#owEnterP'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend') };
+           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), enter: ov.querySelector('#owEnter'), prompt: ov.querySelector('#owEnterP'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend'), goldN: ov.querySelector('#owGoldN'), merc: ov.querySelector('#owMerc'), mRows: ov.querySelector('#owMRows') };
     S.ctx = el.cv.getContext('2d');
     ov.querySelector('#owBack').textContent = T('Back'); ov.querySelector('#owTitle').textContent = T('World');
-    el.enter.textContent = T('Enter');
+    el.enter.textContent = T('Enter'); ov.querySelector('#owMT').textContent = T('Hire mercenaries'); ov.querySelector('#owGold').title = T('Gold');
+    ov.querySelector('#owMX').addEventListener('click', function () { S.mercOff = S.merc; S.merc = null; mercShow(); });
     el.enter.addEventListener('click', function () { if (S.sel) enter(S.sel); });
     el.prompt.addEventListener('click', function () { if (S.promptId) enter(S.promptId); });
     el.go.textContent = T('Go'); el.send.textContent = T('Send army');
@@ -825,10 +1060,10 @@
       S.sc = S.vw / TUNE.followZoom; S.followSc = S.sc; S.follow = true; S.inited = true;
     }
     if (S.follow) { S.cx = S.army.x; S.cy = S.army.y; }
-    clampView(); syncFollowBtn(); S.last = 0; syncEnter(); dirty();
+    clampView(); syncFollowBtn(); S.last = 0; syncEnter(); syncHud(); mercShow(); dirty();
   }
   function close() {
-    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null;
+    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
   }
   function state() {
@@ -841,7 +1076,18 @@
     var n = S.ids && S.ids[id]; if (!n) return null;
     return [(n.x + 0.5 - (S.cx - S.vw / 2 / S.sc)) * S.sc, (n.y + 0.5 - (S.cy - S.vh / 2 / S.sc)) * S.sc];
   }
-  root.PE_OW = { open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
+  var ECO_API = {
+    tune: ECON, gold: function () { return S.eco ? S.eco.g : 0; }, addGold: function (n) { S.eco.g += n; syncHud(); saveState(); },
+    roster: function () { return S.eco ? Object.assign({}, S.eco.r) : {}; }, troops: function () { return S.eco ? rosterTotal() : 0; },
+    places: function (kind) { return (S.places || []).filter(function (p) { return !kind || p.kind === kind; }); },
+    visible: placeVisible, avail: function (p) { return goldAvail(p); }, seen: function (id) { return !!(S.eco && S.eco.sn[id]); },
+    offers: function (id) { var p = S.places.filter(function (q) { return q.id === id; })[0]; return p ? offersOf(p) : []; },
+    camp: function () { return S.merc ? S.merc.id : null; }, hire: hire, unitCost: unitCost,
+    expected: function () { var e = 0, nby = Math.ceil(S.w.H / ECON.block); for (var by = 0; by < nby; by++) for (var bx = 0; bx < S.pbw; bx++) e += blockCells(bx, by).e; return e; },
+    home: function () { return S.home; }, distHome: distHome, richMul: richMul, densMul: densMul, rebuild: function () { buildPlaces(); }, floats: function () { return S.floats.length; }, drawn: function () { return S.pn | 0; },
+    registerKind: function (name, def) { KINDS[name] = def; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
+  };
+  root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
                  enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
 
   /* ---- the menu card (only when enabled) ---- */
