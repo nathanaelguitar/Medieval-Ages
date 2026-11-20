@@ -50,3 +50,5 @@
 - If you fall (your home is lost), it is not a game over: you choose a different civ and start again. Dying should be fun, a reason to try Spain
   after France, not a punishment. Tuning (to confirm with the owner): the new run keeps what the player learned (discovered map outline, medals),
   not armies or gold; the old realm stays on the map as an AI realm others can meet.
+- Refinement (owner): switching civ is only an offer. After a loss the card asks "Want to try a different civ?" with the civ picker as one
+  option and "Start again as <your civ>" as the default; nothing forces a change.
