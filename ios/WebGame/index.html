@@ -1408,9 +1408,9 @@ function voice(set,u){
 /* UI and event cues. Every one is an authored clip from audio/ui_bank.js (art/pipeline/make_sfx.py --ui, Stable Audio 3 foley:
    wooden taps, a leather pouch, drums, a horn), never a synthesised tone: the game has no oscillator beeps. [bank key, volume, pitch
    spread in semitones]. If the bank has not finished decoding (or failed to load) the cue is simply silent. */
-const SFXMAP={sel:['ui_select',0.9,0.6],ok:['ui_ok',0.9,0.6],no:['ui_no',0.9,0.6],coin:['ui_coin',0.9,0.6],atk:['ui_attack',0.9,0.6],
- horn:['war_horn',0.9,0.3],done:['ui_done',0.9,0.6],crash:['building_collapse',0.9,0.6],victory:['ui_victory',0.9,0.15],defeat:['ui_defeat',0.9,0.15],
- pause:['ui_pause',0.9,0.5],resume:['ui_resume',0.9,0.5]};
+const SFXMAP={sel:['ui_select',1.7,0.6],ok:['ui_ok',1.7,0.6],no:['ui_no',1.7,0.6],coin:['ui_coin',1.7,0.6],atk:['ui_attack',1.7,0.6],
+ horn:['war_horn',2.5,0.3],done:['ui_done',1.7,0.6],crash:['building_collapse',0.9,0.6],victory:['ui_victory',2,0.15],defeat:['ui_defeat',2,0.15],
+ pause:['ui_pause',1.7,0.5],resume:['ui_resume',1.7,0.5]};   /* volumes sit on top of the bank's own relative levels (ui_bank.js: gun 1.0, taps ~0.2-0.5) so a tap lands near -26 dBFS RMS, as the old beeps did */
 function sfx(k){const m=SFXMAP[k];if(m)playS(m[0],m[1],m[2])}
 
 /* ============ terrain ============ */
@@ -1844,7 +1844,7 @@ function gunShot(src,c){
  const[px,py]=[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2];
  if(!AC||!sfxG||px<-80||px>cw+80||py<-80||py>ch+80)return;
  /* an authored report (ui bank, three takes taken in turn) with a small random pitch shift; silent until the bank has decoded */
- playS('hand_gonne_shot',Math.min(1,0.5+zoom*0.35),0.8)}
+ playS('hand_gonne_shot',Math.min(1,0.5+zoom*0.35)*1.35,0.8)}
 function spawnCannon(src,gx,gy){
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
  arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,

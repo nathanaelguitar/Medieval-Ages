@@ -57,7 +57,7 @@ def main():
 
     out = {}
     for name in a.sounds:
-        files = sorted(glob.glob(os.path.join(a.out, "masters", f"{name}_p*.wav")))
+        files = sorted(glob.glob(os.path.join(a.out, "masters", f"{name}_*p*.wav")))
         if not files:
             continue
         negs = NEG_SOUND.get(name, NEG)

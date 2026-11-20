@@ -208,11 +208,12 @@ SOUNDS = {
          "A distant black powder gun shot across a battlefield: a dull deep boom with a soft crack and a long low rolling echo, single shot, outdoor",
          "A heavy iron hand gonne firing: one thunderous low boom and a snapping crack with a burst of smoky hiss, no echo, close mic, dry, single shot",
          "A single flintlock musket blast in an empty courtyard: a loud bang with a brief ringing echo from stone walls, one shot, no voices, no music"],
-        (0.5, 1.4), 2.5, (200, 3800), -15, 3),
+        (0.35, 1.3), 1.5, (200, 3800), -15, 3),
 }
 UI_SOUNDS = ["ui_select", "ui_ok", "ui_no", "ui_coin", "ui_pause", "ui_resume", "ui_attack", "ui_done", "war_horn", "ui_victory", "ui_defeat",
              "hand_gonne_shot"]
 # sounds with a long tail / several hits by design: the dryness and single-onset score terms do not apply
+HIT_WINDOW = {"ui_select", "ui_ok", "ui_no", "ui_coin", "ui_pause", "ui_resume", "ui_attack", "ui_done"}
 TONAL_OK = {"war_horn", "ui_victory"}
 TAIL_OK = {"war_horn", "ui_victory", "ui_defeat", "hand_gonne_shot"}
 ONSETS = {"bow_release": 2, "building_collapse": 2, "ui_done": 2, "ui_resume": 2}
@@ -325,7 +326,7 @@ def envelope(x, sr, win_ms=8, hop_ms=2):
     return env, h
 
 
-def trim(x, sr, lo, hi, fade_out_ms):
+def trim(x, sr, lo, hi, fade_out_ms, hit=False):
     """Attack-tight trim: the first sample above -30 dB re peak is the transient; cut at the last
     zero crossing before it (at most 2 ms earlier) and fade in over 1.5 ms, so the hit lands
     within ~2 ms of t=0. End where the 8 ms RMS envelope stays under -45 dB re peak for 50 ms;
@@ -337,7 +338,10 @@ def trim(x, sr, lo, hi, fade_out_ms):
     env0, hop0 = envelope(x, sr)
     pk0 = int(np.argmax(env0))
     i = pk0
-    while i > 0 and env0[i] > env0[pk0] * 10 ** (-24 / 20):
+    # hit=True (UI taps and thuds, HIT_WINDOW): the model often returns a bed of room noise with several little events; a single hit is wanted, so
+    # the clip starts at the loudest event, walking back only until it falls 10 dB (not 24), at most 12 ms
+    walk = 10 if hit else 24
+    while i > 0 and env0[i] > env0[pk0] * 10 ** (-walk / 20) and (not hit or (pk0 - i) * hop0 < 0.012 * sr):
         i -= 1
     region = max(0, i * hop0 - int(0.01 * sr))
     peak = np.abs(x).max() + 1e-9
@@ -498,7 +502,7 @@ def stage_post(args):
                 model_id = f"stabilityai/stable-audio-3-{model_id}"
             manifest["models"][model_id] = next((v for k, v in LICENSES.items() if k.rstrip("*") in model_id), "unknown")
             x = x.mean(axis=1)
-            y, start = trim(x, sr, lo, hi, FADE_OUT_MS.get(name, 25))
+            y, start = trim(x, sr, lo, hi, FADE_OUT_MS.get(name, 25), hit=name in HIT_WINDOW)
             mwav = masters / f"{wav.stem}.wav"
             sf.write(mwav, y, sr, subtype="PCM_16")
             m = metrics(y, sr, x)
