@@ -81,3 +81,7 @@
 - Stranded rule follows from this: the check is "a living villager AND enough resources for the cheapest production building you can build"
   (not necessarily a Town Center, which needs 275 wood + 100 stone). If the cheapest production building is the owner's "about 50 wood" one,
   that is the threshold; confirm against DEFS when implementing so the number is read from the data, never hard-coded.
+- Correction (owner): 50 wood is a LUMBER CAMP, and that is enough to come back: one villager + 50 wood -> lumber camp -> gather wood -> a mining
+  camp for stone -> a new Town Center (275 wood, 100 stone), then train villagers again. So the stranded rule is:
+  stranded (= defeated) when you have NO villager, OR (no production building AND no gathering camp AND less than the cost of a lumber camp,
+  50 wood, AND no resource drop-off to carry to). Any villager with 50 wood or an existing drop-off camp is NOT stranded. Read the camp cost from DEFS.

@@ -651,27 +651,37 @@
     '#owBar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));pointer-events:none}' +
     '#owOv button{font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.82);border:1px solid #c9a253;border-radius:10px;padding:8px 14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}' +
     '#owTitle{font-size:16px;letter-spacing:.08em;text-shadow:0 1px 3px #000;color:#ecd29a}' +
-    '#owZoom{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}' +
+    '#owFollow{margin-left:auto;font-size:13px;padding:7px 12px}' +
+    '#owZoom{position:absolute;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}' +
     '#owZoom button{width:42px;height:42px;padding:0;font-size:22px;line-height:1}' +
-    '#owCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(34px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 140px));background:rgba(10,14,9,.9);border:1px solid #c9a253;border-radius:12px;padding:10px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}' +
+    '#owCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 150px));background:rgba(10,14,9,.9);border:1px solid #c9a253;border-radius:12px;padding:10px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}' +
     '#owCard[hidden]{display:none}#owCard b{display:block;font-size:19px;letter-spacing:.04em;color:#ecd29a}#owCard span{display:block;margin-top:3px;font-size:13px;color:#d9d1bd}' +
     '#owCard #owPort{font-style:italic;color:#9cc9e8}' +
-    '#owHint{position:absolute;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));text-align:center;font-size:10px;color:rgba(239,232,214,.62);text-shadow:0 1px 2px #000;padding:0 10px;pointer-events:none}' +
+    '#owBtns{display:flex;gap:8px;margin-top:9px}#owBtns button{flex:1;padding:8px 6px;font-size:14px}#owSend{background:#7a5a1c !important;color:#fff3d0 !important}' +
+    '#owToast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 40px);text-align:center;background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:18px;padding:7px 16px;font-size:14px;color:#ffe9a8;opacity:0;transition:opacity .25s;pointer-events:none}#owToast.on{opacity:1}' +
+    '#owHint{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:10px;line-height:1.35;color:rgba(239,232,214,.9);background:rgba(10,14,9,.86);border-top:1px solid rgba(201,162,83,.35);padding:5px 10px calc(5px + env(safe-area-inset-bottom));pointer-events:none}' +
     '#owLoad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;letter-spacing:.08em;color:#ecd29a;background:#0e120c}';
 
   function buildDom() {
     if (el.ov) return;
     var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
     var ov = doc.createElement('div'); ov.id = 'owOv';
-    ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div></div>' +
+    ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div><button id="owFollow"></button></div>' +
       '<div id="owZoom"><button id="owIn" aria-label="Zoom in">+</button><button id="owOut" aria-label="Zoom out">−</button></div>' +
-      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span></div><div id="owHint"></div><div id="owLoad"></div>';
+      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button></div></div><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
     doc.body.appendChild(ov);
     el = { ov: ov, cv: ov.querySelector('#owCv'), card: ov.querySelector('#owCard'), cName: ov.querySelector('#owName'), cSub: ov.querySelector('#owSub'),
-           cPort: ov.querySelector('#owPort'), load: ov.querySelector('#owLoad'), hint: ov.querySelector('#owHint') };
+           cPort: ov.querySelector('#owPort'), load: ov.querySelector('#owLoad'), hint: ov.querySelector('#owHint'),
+           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend') };
     S.ctx = el.cv.getContext('2d');
     ov.querySelector('#owBack').textContent = T('Back'); ov.querySelector('#owTitle').textContent = T('World');
-    el.hint.textContent = T('Drag to move, pinch to zoom.') + ' ' + T('Map data: Natural Earth (public domain), Copernicus DEM, GeoNames (CC BY 4.0).');
+    el.go.textContent = T('Go'); el.send.textContent = T('Send army');
+    el.go.addEventListener('click', function () { if (S.sel) goTo(S.sel); });
+    el.send.addEventListener('click', function () { if (S.sel) sendArmy(S.sel); });
+    el.follow.addEventListener('click', function () { setFollow(!S.follow); });
+    syncFollowBtn();
+    root.addEventListener('pagehide', saveState);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) saveState(); });
     ov.querySelector('#owBack').addEventListener('click', close);
     ov.querySelector('#owIn').addEventListener('click', function () { zoomAt(1.6, S.vw / 2, S.vh / 2); });
     ov.querySelector('#owOut').addEventListener('click', function () { zoomAt(1 / 1.6, S.vw / 2, S.vh / 2); });
@@ -682,31 +692,41 @@
     doc.addEventListener('keydown', function (e) { if (S.open && e.key === 'Escape') close(); });
   }
 
+  var CREDITS = 'Map data: Natural Earth (public domain), Copernicus DEM, GeoNames (CC BY 4.0).';
+  function syncFollowBtn() {
+    if (!el.follow) return;
+    el.follow.textContent = S.follow ? T('Whole map') : T('Follow army');
+    el.hint.textContent = (S.follow ? T('Tap land to march, drag to steer, pinch to zoom.') : T('Drag to move, pinch to zoom, tap land to march.')) + ' ' + T(CREDITS);
+  }
   async function open() {
     buildDom(); S.open = true; el.ov.style.display = 'block'; el.load.style.display = 'flex'; el.load.textContent = T('Loading the map...');
     resize();
     try { await prepare(); } catch (e) { el.load.textContent = T('The map could not be loaded.'); return; }
     if (!S.open) return;
     el.load.style.display = 'none'; resize();
-    if (!S.inited) {                                          // first view: the Channel, about 150 cells (600 km) across
-      var p = S.w.project(-1.0, 49.0); S.cx = p[0]; S.cy = p[1]; S.sc = S.vw / 150; S.inited = true;
+    initWorld();
+    if (!S.inited) {                                          // first view: follow the army, about 120 cells (480 km) across
+      S.sc = S.vw / TUNE.followZoom; S.followSc = S.sc; S.follow = true; S.inited = true;
     }
-    clampView(); dirty();
+    if (S.follow) { S.cx = S.army.x; S.cy = S.army.y; }
+    clampView(); syncFollowBtn(); S.last = 0; dirty();
   }
   function close() {
-    S.open = false; S.pointers = {}; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; S.sel = null;
+    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; S.sel = null;
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
   }
   function state() {
     return { open: S.open, ready: S.ready, sc: S.sc, cx: S.cx, cy: S.cy, minSc: S.minSc, maxSc: MAXSC, vw: S.vw, vh: S.vh, frames: S.frames, lod: S.lod,
-             selected: S.sel, drawn: S.drawn.length, lastMs: S.lastMs, prepMs: S.prepMs || null, cardShown: !!(el.card && !el.card.hidden), err: S.err };
+             selected: S.sel, drawn: S.drawn.length, lastMs: S.lastMs, prepMs: S.prepMs || null, cardShown: !!(el.card && !el.card.hidden), err: S.err,
+             army: S.army ? { x: S.army.x, y: S.army.y } : null, civ: S.civ, follow: S.follow, discovered: Object.keys(S.disc), moving: moving(), sailing: !!S.sailing,
+             route: S.path ? S.route : null, routeInfo: S.routeInfo || null, toast: el.toast ? el.toast.textContent : '', pulses: S.pulses.length };
   }
   function screenOf(id) {
     var n = S.ids && S.ids[id]; if (!n) return null;
     return [(n.x + 0.5 - (S.cx - S.vw / 2 / S.sc)) * S.sc, (n.y + 0.5 - (S.cy - S.vh / 2 / S.sc)) * S.sc];
   }
   root.PE_OW = { open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
-                 enabled: enabled, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
+                 enabled: enabled, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
 
   /* ---- the menu card (only when enabled) ---- */
   function addCard() {
