@@ -52,3 +52,5 @@
   not armies or gold; the old realm stays on the map as an AI realm others can meet.
 - Refinement (owner): switching civ is only an offer. After a loss the card asks "Want to try a different civ?" with the civ picker as one
   option and "Start again as <your civ>" as the default; nothing forces a change.
+- Decided (owner): when you start again, your old realm stays on the map as an AI realm. Any of its towns that were conquered keep paying tribute
+  to their conqueror (the conqueror may be you in an earlier run's world, another AI, or a human).
