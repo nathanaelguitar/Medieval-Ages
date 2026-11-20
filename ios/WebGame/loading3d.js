@@ -19,6 +19,7 @@ function start(host,api){
  const cv=document.createElement('canvas');host.insertBefore(cv,host.firstChild);
  let R;
  try{R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false,stencil:false})}catch(e){cv.remove();throw e}
+ window.PE_L3D=1;                                  /* the error reporter names the scene when it was up (a file:// script's errors arrive without a message) */
  R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
  const scene=new T.Scene();scene.background=new T.Color(0x06080a);scene.fog=new T.FogExp2(0x07090a,0.085);
@@ -200,10 +201,14 @@ function start(host,api){
  function size(){const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;R.setSize(w,h,false);
   cam.aspect=w/h;cam.fov=Math.max(40,Math.min(72,2*Math.atan(Math.tan(0.665)/cam.aspect)*180/Math.PI));cam.updateProjectionMatrix()}
  addEventListener('resize',size);size();
- let raf=0,last=0,tAcc=0,t=0,frames=0,dead=false;
+ let raf=0,last=0,tAcc=0,t=0,frames=0,dead=false,lost=false;
+ /* a lost WebGL context (the system took the GPU back) or a throw in a frame: stop drawing and let the plain CSS card show; stop() still tears everything down */
+ const giveUp=e=>{if(lost)return;lost=true;cancelAnimationFrame(raf);cv.classList.remove('on');if(e&&api&&api.fail)try{api.fail(e)}catch(_){}};
+ cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();giveUp(0)});
  const ev=new T.Vector3();
  function frame(ts){
-  if(dead)return;raf=requestAnimationFrame(frame);
+  if(dead||lost)return;raf=requestAnimationFrame(frame);
+  try{
   const now=performance.now(),dt=Math.min(0.05,last?(ts-last)/1000:0.016);last=ts;t+=dt;
   for(const s of sticks)stickStep(s,now,dt);
   skinStep(now);
@@ -226,11 +231,12 @@ function start(host,api){
   kick*=Math.exp(-dt*9);
   cam.position.set(CAM.x+Math.sin(t*0.5)*0.012,CAM.y+Math.sin(t*0.83)*0.008-kick*0.012,CAM.z);cam.lookAt(LOOK.x,LOOK.y+kick*0.01,LOOK.z);
   R.render(scene,cam);
-  if(++frames===2)cv.classList.add('on')}
+  if(++frames===2)cv.classList.add('on')
+  }catch(e){giveUp(e)}}
  /* compile the shaders off the main thread where the browser can (KHR_parallel_shader_compile), then start drawing */
- const run=()=>{if(!dead)raf=requestAnimationFrame(frame)};
+ const run=()=>{if(!dead&&!lost)raf=requestAnimationFrame(frame)};
  try{R.compileAsync(scene,cam).then(run,run)}catch(_){run()}
- return{stop(){if(dead)return;dead=true;cancelAnimationFrame(raf);removeEventListener('resize',size);
+ return{stop(){if(dead)return;dead=true;window.PE_L3D=0;cancelAnimationFrame(raf);removeEventListener('resize',size);
   scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const m=Array.isArray(o.material)?o.material:[o.material];m.forEach(x=>x.dispose())}if(o.dispose&&o.isInstancedMesh)o.dispose()});
   trash.forEach(x=>x.dispose());
   try{R.dispose();R.forceContextLoss()}catch(_){}

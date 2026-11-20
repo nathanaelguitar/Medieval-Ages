@@ -658,8 +658,15 @@ const PET=(()=>{
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(PET_URL,new Blob([body],{type:'text/plain'}))))
    fetch(PET_URL,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(_){}}
  function ev(e,p){if(!enabled())return;q.push({e,t:Date.now()-t0,p:p||{}});if(q.length>=12)flush();else if(!tmr)tmr=setTimeout(flush,20000)}
- addEventListener('error',x=>{if(nerr++<5)ev('err',{m:(String(x.message||'')+' @'+(x.lineno|0)+':'+(x.colno|0)+' '+String(x.error&&x.error.stack||'').split('\n').slice(1,4).map(l=>l.trim().replace(/https?:\/\/[^\s)]*\//g,'')).join(' < ')).slice(0,400),l:x.lineno|0})});
- addEventListener('unhandledrejection',x=>{if(nerr++<5)ev('err',{m:('rejection: '+String(x.reason&&(x.reason.stack||x.reason.message)||x.reason)).slice(0,400),l:0})});
+ /* Runtime errors. The same message is sent once (a loop that throws every frame filled the cap of 5 with one bug and hid the
+    rest), the file and line come with it, and the loading scene is named when it was up: a script loaded from file:// in the iOS
+    web view reports its errors as the opaque "Script error." at 0:0, with nothing else to go on. */
+ const seen=new Set();
+ function err(m,l){m=String(m).slice(0,400);const k=m.slice(0,160);if(nerr>=5||seen.has(k))return;seen.add(k);nerr++;ev('err',{m,l:l|0})}
+ addEventListener('error',x=>{
+  const f=String(x.filename||'').split(/[\\/]/).pop().split('?')[0],opaque=!x.lineno&&!x.colno&&!f;
+  err(String(x.message||'')+' @'+(f?f+':':'')+(x.lineno|0)+':'+(x.colno|0)+(opaque&&window.PE_L3D?' [load3d]':'')+' '+String(x.error&&x.error.stack||'').split('\n').slice(1,4).map(l=>l.trim().replace(/https?:\/\/[^\s)]*\//g,'')).join(' < '),x.lineno)});
+ addEventListener('unhandledrejection',x=>err('rejection: '+String(x.reason&&(x.reason.stack||x.reason.message)||x.reason),0));
  /* Explicit player feedback: sent only when they press Send, so it ignores the stats toggle. */
  function post(path,o){if(!PET_URL)return false;
   const body=JSON.stringify(Object.assign({iid,plat,day,v:window.OE_VERSION||''},o));
@@ -667,7 +674,7 @@ const PET=(()=>{
  /* Optional email signup: its own request, readable answer, never tied to the install id. */
  function notify(email,on){if(!PET_URL)return Promise.reject(0);
   return fetch(PET_URL+'/notify',{method:'POST',body:JSON.stringify({email,on:on?1:0,plat,lang:(navigator.language||'').slice(0,5)})}).then(r=>{if(!r.ok)throw 0})}
- return{ev,flush,post,notify,enabled,has:!!PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
+ return{ev,err,flush,post,notify,enabled,has:!!PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
 </script>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="vig"></div>
@@ -1252,6 +1259,19 @@ function initAudio(){if(AC)return;try{
  AC=new (window.AudioContext||window.webkitAudioContext)();
  audioGateG=AC.createGain();audioGateG.gain.value=muted?0:1;audioGateG.connect(AC.destination);
  masterG=AC.createGain();masterG.gain.value=0.35*volSfx/70;masterG.connect(audioGateG)}catch(_) {}}
+/* resume()/suspend() return promises, and on iOS the first one after the app comes back from the background is often refused
+   ("Failed to start the audio device": the system has not given the audio session back yet). Called bare, that was an unhandled
+   rejection (68 events from 40 installs in a week, 67 of them after a background event). Every call goes through these: a refusal
+   is swallowed, retried a few times shortly after, and once more on the player's next tap; it never throws and never stops play. */
+let acBad=false,acTries=0,acRetryT=0;
+function acResume(){
+ if(!AC||AC.state==='closed')return;if(AC.state==='running'){acBad=false;return}
+ try{const p=AC.resume();
+  if(p&&p.then)p.then(()=>{acBad=false;acTries=0},()=>{acBad=true;if(acTries++<3&&!acRetryT)acRetryT=setTimeout(()=>{acRetryT=0;if(!paused&&!document.hidden)acResume()},400*acTries)});
+  else acBad=false}
+ catch(_){acBad=true}}
+function acSuspend(){try{const p=AC&&AC.state==='running'&&AC.suspend&&AC.suspend();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
+for(const t of['pointerdown','touchend','click','keydown'])addEventListener(t,()=>{if(acBad&&!paused){acTries=0;acResume()}},true);
 /* Background music: the march plays now and then under the game, quietly, then rests for a
    minute or two so the board's own sounds carry. It has its own gain (not masterG) so it can sit
    well under the effects, and because it runs in the same AudioContext, pausing the game (which
@@ -1315,9 +1335,9 @@ function musicTick(){
 setInterval(musicTick,500);
 /* title music: after the intro film (the iOS app plays it natively and says when it is done) */
 function startTitleMusic(){if(titleMusic)return;titleMusic=true;musicRestUntil=performance.now()+3500;   /* a beat of silence after the film */
- initAudio();if(AC&&AC.resume)AC.resume();initMusic()}
+ initAudio();acResume();initMusic()}
 addEventListener('oe-intro-done',()=>{const i=window.OE_INTRO;if(i)PET.ev('intro',{skip:i.skip?1:0,t:Math.round(i.t||0)});startTitleMusic()});
-addEventListener('pointerdown',()=>{if(!started&&!titleMusic&&!document.getElementById('introOv'))startTitleMusic();else if(titleMusic&&AC&&AC.state==='suspended')AC.resume()},true);
+addEventListener('pointerdown',()=>{if(!started&&!titleMusic&&!document.getElementById('introOv'))startTitleMusic();else if(titleMusic&&AC&&AC.state==='suspended')acResume()},true);
 function setMusic(on){
  musicOn=on;try{localStorage.setItem('pe_music',on?'on':'off')}catch(_){}
  if(!on)musicFade(1,0);else musicRestUntil=0;
@@ -3987,7 +4007,7 @@ const PELoad=(()=>{
  const DR={on:false,g:null,bus:null,nz:null,p0:0,i:0,hits:0};
  const drumVol=()=>musicOn?0.6*volMusic/70:0;
  function drumsStart(){DR.on=true;DR.p0=performance.now()+420;DR.i=0;
-  try{initAudio();if(!AC)return;const p=AC.resume&&AC.resume();if(p&&p.catch)p.catch(()=>{});
+  try{initAudio();if(!AC)return;acResume();
    const sr=AC.sampleRate,g=AC.createGain(),bus=AC.createGain(),wet=AC.createGain(),cv=AC.createConvolver();
    const nz=AC.createBuffer(1,Math.floor(sr*0.25),sr),nd=nz.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
    const ir=AC.createBuffer(2,Math.floor(sr*1.3),sr);   /* an open field at night: a short dark tail */
@@ -4012,14 +4032,14 @@ const PELoad=(()=>{
  function drumsStop(){DR.on=false;const g=DR.g;DR.g=DR.bus=DR.nz=null;if(!g||!AC)return;
   try{const t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+0.45)}catch(_){}
   setTimeout(()=>{try{g.disconnect()}catch(_){}},1900)}
- ov.addEventListener('pointerdown',()=>{try{initAudio();if(AC&&AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}}catch(_){}});
+ ov.addEventListener('pointerdown',()=>{try{initAudio();acResume()}catch(_){}});
  /* ---- the three.js scene: only where WebGL exists, only while the card is up ---- */
  const S3={state:0,h:null};
  function glOK(){if(/[?&]load3d=0\b/.test(location.search))return false;   /* ?load3d=0: the plain card, as on a device without WebGL */
   try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;
   const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(_){return false}}
  function scene3d(){if(S3.state||!glOK())return;S3.state=1;
-  const go=()=>{if(!open||S3.h)return;try{S3.h=window.PE_LOAD3D.start(ov,{step:STEP,pat:PAT,p0:()=>DR.p0,arms:CAMP?CAMP.side:myCiv})}catch(_){S3.h=null}};
+  const go=()=>{if(!open||S3.h)return;try{S3.h=window.PE_LOAD3D.start(ov,{step:STEP,pat:PAT,p0:()=>DR.p0,arms:CAMP?CAMP.side:myCiv,fail:e=>PET.err('load3d: '+String(e&&(e.stack||e.message)||e).split('\n').slice(0,3).join(' < ').replace(/https?:\/\/[^\s)]*\//g,''),0)})}catch(e){S3.h=null;PET.err('load3d start: '+String(e&&e.message||e),0)}};
   const need=[];if(!window.THREE)need.push('vendor/three.min.js');if(!window.PE_LOAD3D)need.push('loading3d.js');
   const next=()=>{if(!need.length){go();return}const sc=document.createElement('script');sc.src=need.shift();sc.onload=next;sc.onerror=()=>{};document.head.appendChild(sc)};
   next()}
@@ -5564,7 +5584,7 @@ function setPaused(on,bare){
  $('pmMain').style.display='';$('pmConfirm').style.display='none';
  $('pauseOv').style.display=paused?'flex':'none';
  if(MAC)setPointerRegion(!paused&&mouse.in&&document.elementFromPoint(mouse.x,mouse.y)===cv);
- if(paused){if(AC&&AC.suspend)AC.suspend()}else if(AC&&AC.resume)AC.resume();
+ if(paused)acSuspend();else acResume();
  nativeGameActivity(started&&!over&&!paused);lastT=0}
 
 /* ============ historical campaign: The Wars of Scottish Independence ============
@@ -6399,7 +6419,7 @@ function campBrief(){
   $('bfHint').textContent=campVoice&&AC&&AC.state!=='running'?tr('Tap anywhere to hear the narrator'):'';
   if(performance.now()-t0<20000)setTimeout(tryPlay,250)};
  tryPlay()}
-$('briefOv').addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')try{AC.resume()}catch(_){}});
+$('briefOv').addEventListener('pointerdown',()=>acResume());
 function bfVoiceBtn(){$('bfVoice').innerHTML=ICO_SPK+(campVoice
  ?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#e3c27a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
  :'<path d="m16 9 5 6m0-6-5 6" stroke="#e3c27a" stroke-width="1.8" stroke-linecap="round"/></svg>')}
@@ -6407,7 +6427,7 @@ $('bfVoice').addEventListener('click',e=>{e.stopPropagation();campVoice=!campVoi
  if(!campVoice)campHush();else if(BF.open){BF.said=false;campSay(`camp_${CAMP.m}${CAMP.side[0]}_brief`)&&(BF.said=true)}bfVoiceBtn()});
 function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
- initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');
+ initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');
  /* The player's own civ speaks its own language. This was missing here, so a French campaign
     player heard the Middle English set: voice() tries <base>_<civ>_<set> and falls back to the
     English clip when the bank was never loaded. The bank is named for the civ's VOICE key, not
@@ -6653,8 +6673,8 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  /* The menu pauses the game, which suspends audio; while a slider moves, let it play so the new
     level can be heard, and suspend again shortly after if the game is still paused. */
  let previewT=null;
- const preview=()=>{if(!AC)return;if(AC.state==='suspended')AC.resume();clearTimeout(previewT);
-  previewT=setTimeout(()=>{if(paused&&AC.suspend)AC.suspend()},1500)};
+ const preview=()=>{if(!AC)return;acResume();clearTimeout(previewT);
+  previewT=setTimeout(()=>{if(paused)acSuspend()},1500)};
  vs.addEventListener('input',()=>{volSfx=+vs.value;try{localStorage.setItem('pe_vol_sfx',volSfx)}catch(_){}applyVolumes();preview()});
  vs.addEventListener('change',()=>sfx('sel'));                       /* a blip to hear the new level */
  vs.addEventListener('pointerup',()=>vs.blur());vs.addEventListener('pointercancel',()=>vs.blur());
@@ -6682,7 +6702,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    if(L.getItem('pe_tut_go')){L.removeItem('pe_tut_go');setTimeout(()=>$('tutBtn').click(),400)}}catch(_){}}
  $('startBtn').addEventListener('click',()=>{
   if(started||PELoad.busy())return;
-  initAudio();if(AC&&AC.resume)AC.resume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
+  initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
   /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
   PELoad.gate(tr(wantTut?'Learn to Play':'Skirmish'),()=>{
@@ -6972,13 +6992,13 @@ $('pmTut').addEventListener('click',()=>{const b=$('pmTut');
  if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Restart match & replay?');return}
  try{localStorage.removeItem(TUT_KEY);localStorage.setItem('pe_tut_full','1');localStorage.setItem('pe_tut_go','1');localStorage.setItem('pe_level_next',level)}catch(_){}location.hash='menu';location.reload()});
 $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.ask;b.textContent=tr('Replay tutorial');const l=$('pmLang');delete l.dataset.ask;l.textContent=langLbl()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.resume)AC.resume();lastT=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){acTries=0;acResume()}lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY is a later const */
 requestAnimationFrame(frame);
 /* First battle: no briefing card. One line of setup over the live map, then three short hints. */
 function firstBattle(){const M=CAMP.M,S=M[CAMP.side],el=$('firstLine');
- const wake=()=>{try{initAudio();if(AC&&AC.resume)AC.resume()}catch(_){}};addEventListener('pointerdown',wake,{once:true,capture:true});
+ const wake=()=>{try{initAudio();acResume()}catch(_){}};addEventListener('pointerdown',wake,{once:true,capture:true});
  if(CAMP_BOOT.first)PET.ev('first',{m:CAMP.m});
  /* the loading card (up since first paint) comes off once the armies' sprites are in; the setup line starts then */
  PELoad.gate(M.name,()=>{
