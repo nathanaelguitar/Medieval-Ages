@@ -21,11 +21,15 @@
   }
   var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra' };
   /* size and wealth by rank: 4 = hamlet (market town), 3 = town, 2 = city, 1 = great city */
+  /* AoE style (owner, 2026-11-20): every village starts exactly like a skirmish in the Feudal Age: a Town Center, 3 villagers and the standard
+     starting stock, and the player builds everything else. The rank only changes how rich the land around it is (`rich` scales the gold and
+     stone patches and the number of tree groves), never what the player starts with. */
+  var START_RES = { w: 350, f: 600, g: 250, s: 100 };
   var RANKS = {
-    4: { vills: 4, houses: 2, farms: 1, extra: [], res: { w: 300, f: 400, g: 120, s: 60 }, foeV: 2 },
-    3: { vills: 6, houses: 4, farms: 2, extra: ['woodyard'], res: { w: 350, f: 500, g: 180, s: 100 }, foeV: 3 },
-    2: { vills: 9, houses: 6, farms: 3, extra: ['woodyard', 'mill', 'mine', 'market'], res: { w: 450, f: 600, g: 250, s: 150 }, foeV: 3 },
-    1: { vills: 12, houses: 9, farms: 4, extra: ['woodyard', 'mill', 'mine', 'market', 'barracks', 'tower'], res: { w: 600, f: 800, g: 400, s: 250 }, foeV: 4 }
+    4: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 2, rich: 0.8 },
+    3: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 3, rich: 1.0 },
+    2: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 3, rich: 1.3 },
+    1: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 4, rich: 1.6 }
   };
   var C = 28;   /* MAP / 2 (56); MAP is not defined yet when this script loads */
 
@@ -188,9 +192,9 @@
       if (s1) { ftc = mkBuilding(1, 'tc', s1[0], s1[1], true); place(R, 1, 'house', ftc, 4, 8); }
       ptc = tc; etc = ftc;
       homeRes(R, tc); if (ftc) homeRes(R, ftc);
-      var nForest = 3 + Math.round((P.forest || 0) * 9);
+      var nForest = Math.max(3, Math.round((3 + (P.forest || 0) * 9) * rk.rich));
       for (i = 0; i < nForest; i++) around(R, C, C, 4, 24, 60, function (x, y) { if (!okRes(x, y)) return false; trees(R, x, y, 14 + ((R() * 4) | 0)); return true; });
-      patch(R, 'gold', 400, C, C, 6, 22); patch(R, 'stone', 500, C, C, 6, 22);
+      patch(R, 'gold', Math.round(400 * rk.rich), C, C, 6, 22); patch(R, 'stone', Math.round(500 * rk.rich), C, C, 6, 22);
       for (i = 0; i < 3; i++) around(R, C, C, 8, 22, 60, function (x, y) { if (!okRes(x, y)) return false; [[0, 0], [1, 0], [0, 1]].forEach(function (d) { if (okRes(x + d[0], y + d[1])) putAnimal(R, 'boar', x + d[0], y + d[1], 300); }); return true; });
       for (i = 0; i < 2; i++) around(R, C, C, 8, 22, 60, function (x, y) { if (!okRes(x, y)) return false; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { if (okRes(x + d[0], y + d[1])) putAnimal(R, 'sheep', x + d[0], y + d[1], 120); }); return true; });
       var kinds = ['berry', 'tree', 'berry', 'tree', 'gold', 'tree', 'berry', 'boar', 'tree', 'stone', 'tree', 'berry'];
