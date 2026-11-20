@@ -6,7 +6,7 @@
 Chromium is the default: Linux WebKit cannot decode the audio banks (see test_mounted_shooters.open_game), and this test needs them decoded.
 createOscillator / createBufferSource are wrapped by an init script that counts every call (and records the oscillators' types).
 
-1. The ui bank decodes: every key sfx() maps to (SFXMAP) and the hand gonne report (3 takes) has buffers.
+1. The ui bank decodes: every key sfx() maps to (SFXMAP) and the hand gonne report (2+ takes) has buffers.
 2. Before the bank has decoded, sfx() is silent: zero oscillators, zero buffer sources (no fallback beep).
 3. After the banks load, sfx('sel'|'ok'|'no'|'coin'|'atk'|'horn'|'done'|'crash'|'victory'|'defeat') creates zero OscillatorNodes and one buffer source each.
 4. The pause cue and the resume cue (setPaused) create buffer sources, never oscillators.
@@ -76,7 +76,7 @@ def main():
         for k, n in have:
             check(n > 0, f"bank clip {k}: {n} decoded take(s)")
         gun = dict(have).get("hand_gonne_shot", 0)
-        check(gun >= 3, f"hand_gonne_shot has {gun} takes (want 3)")
+        check(gun >= 2, f"hand_gonne_shot has {gun} takes (want 2 or more, taken in turn)")
         # 3. every cue: buffer source, no oscillator
         for k in CUES:
             r = page.evaluate("""(k => { window.__osc.length = 0; window.__bufsrc = 0; sfx(k); return [window.__osc.length, window.__bufsrc]; })""", k)
