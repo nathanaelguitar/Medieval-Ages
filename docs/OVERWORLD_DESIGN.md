@@ -77,3 +77,7 @@
 - Open world: a new Town Center is how you found/claim a village on ground that is free; it ties in with the stranded rule (50 wood + a villager).
 - Engine work (not done yet): add Town Center to the Castle Age build list for the player and the AI; change checkEnd() (index.html) to
   "no Town Centers left" instead of "the first one"; AI to expand sparingly; keep the one-TC start; test the skirmish win/loss still triggers.
+- Cost (owner): a Town Center costs 275 wood and 100 stone.
+- Stranded rule follows from this: the check is "a living villager AND enough resources for the cheapest production building you can build"
+  (not necessarily a Town Center, which needs 275 wood + 100 stone). If the cheapest production building is the owner's "about 50 wood" one,
+  that is the threshold; confirm against DEFS when implementing so the number is read from the data, never hard-coded.

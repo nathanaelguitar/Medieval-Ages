@@ -269,6 +269,7 @@
   }
   function walkPath(fx, fy, tx, ty) { // exact start point, target cell -> straightened waypoints (start excluded), or null
     var cells = astar(Math.floor(fx), Math.floor(fy), tx, ty); if (!cells) return null;
+    if (cells.length === 1) return [{ x: tx + 0.5, y: ty + 0.5 }];
     var pts = [{ x: fx, y: fy }].concat(cells.slice(1)); pts[pts.length - 1] = { x: tx + 0.5, y: ty + 0.5 };
     var out = [], i = 0, last = pts.length - 1;
     while (i < last) {
@@ -473,11 +474,13 @@
     S.cx = W * S.sc <= vw ? W / 2 : Math.max(hw, Math.min(W - hw, S.cx));
     S.cy = H * S.sc <= vh ? H / 2 : Math.max(hh, Math.min(H - hh, S.cy));
   }
-  function setView(cx, cy, sc) { if (!S.w) return; S.cx = cx; S.cy = cy; if (sc) S.sc = sc; clampView(); dirty(); return state(); }
+  function setView(cx, cy, sc) { if (!S.w) return; if (S.follow) { S.follow = false; syncFollowBtn(); } S.cx = cx; S.cy = cy; if (sc) S.sc = sc; clampView(); dirty(); return state(); }
   function zoomAt(f, ax, ay) {
+    if (S.follow && S.army) { ax = S.vw / 2; ay = S.vh / 2; }
     var wx = S.cx + (ax - S.vw / 2) / S.sc, wy = S.cy + (ay - S.vh / 2) / S.sc;
     S.sc = Math.max(S.minSc, Math.min(MAXSC, S.sc * f));
     S.cx = wx - (ax - S.vw / 2) / S.sc; S.cy = wy - (ay - S.vh / 2) / S.sc;
+    if (S.follow && S.army) { S.cx = S.army.x; S.cy = S.army.y; S.followSc = S.sc; }
     clampView(); dirty();
   }
   function resize() {
@@ -500,7 +503,9 @@
 
   function draw() {
     S.raf = 0; if (!S.open || !S.ready) return;
-    var t0 = performance.now(), c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
+    var t0 = performance.now(), dt = S.last ? Math.min(0.1, (t0 - S.last) / 1000) : 0; S.last = t0;
+    if (S.army && dt > 0 && moving()) step(dt);
+    var c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
     c.fillStyle = '#0e120c'; c.fillRect(0, 0, vw, vh);
     var lod = sc < 1.5 ? 0 : 1, k = lod ? 3 : 1, img = S.lods[lod];
@@ -511,12 +516,13 @@
       c.drawImage(img, sx * k, sy * k, (ex - sx) * k, (ey - sy) * k, (sx - x0) * sc, (sy - y0) * sc, (ex - sx) * sc, (ey - sy) * sc);
     }
     S.lod = lod;
+    if (S.fog && ex > sx && ey > sy) { c.imageSmoothingEnabled = true; c.drawImage(S.fog, sx, sy, ex - sx, ey - sy, (sx - x0) * sc, (sy - y0) * sc, (ex - sx) * sc, (ey - sy) * sc); }
     // settlements
     var nodes = S.w.nodes, drawn = [], boxes = [], sel = S.sel;
     c.font = '600 11px Palatino,Georgia,serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var order = [];
     for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i]; if (!visible(n, sc)) continue;
+      var n = nodes[i]; if (!S.disc[n.id] || !visible(n, sc)) continue;
       var X = (n.x + 0.5 - x0) * sc, Y = (n.y + 0.5 - y0) * sc;
       if (X < -20 || Y < -20 || X > vw + 20 || Y > vh + 20) continue;
       order.push([n, X, Y]);
@@ -548,7 +554,23 @@
         c.lineWidth = 2.2; c.strokeStyle = '#ffd24a'; c.beginPath(); c.arc(X, Y, RAD[sn.t] + 6, 0, 6.2832); c.stroke();
       }
     }
+    // march line, pulses, army banner
+    var A = S.army;
+    if (A && S.path) {
+      c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = 'rgba(255,236,170,.9)'; c.beginPath(); c.moveTo((A.x - x0) * sc, (A.y - y0) * sc);
+      for (i = S.path.i; i < S.path.pts.length; i++) c.lineTo((S.path.pts[i].x - x0) * sc, (S.path.pts[i].y - y0) * sc);
+      c.stroke(); c.setLineDash([]);
+    }
+    var nowT = performance.now(), live = [];
+    for (i = 0; i < S.pulses.length; i++) {
+      var pu = S.pulses[i], age = (nowT - pu.t0) / 1100; if (age >= 1) continue; live.push(pu);
+      c.lineWidth = 3; c.strokeStyle = 'rgba(255,224,120,' + (0.9 * (1 - age)).toFixed(2) + ')'; c.beginPath();
+      c.arc((pu.x - x0) * sc, (pu.y - y0) * sc, 8 + age * 38, 0, 6.2832); c.stroke();
+    }
+    S.pulses = live;
+    if (A && S.spr) { var AX = (A.x - x0) * sc, AY = (A.y - y0) * sc; if (AX > -40 && AY > -50 && AX < vw + 40 && AY < vh + 40) c.drawImage(S.spr[S.sailing ? 1 : 0], AX - 14, AY - 36, 32, 42); }
     S.drawn = drawn; S.frames++; S.lastMs = performance.now() - t0;
+    if (moving() || S.pulses.length) S.raf = root.requestAnimationFrame(draw); else S.last = 0;
   }
   function dirty() { S.dirty = true; if (!S.raf && S.open && S.ready) S.raf = root.requestAnimationFrame(draw); }
 
@@ -558,7 +580,7 @@
     if (!n) { el.card.hidden = true; dirty(); return; }
     var regs = S.w.manifest.regions, rn = '';
     for (var i = 0; i < regs.length; i++) if (regs[i].id === n.k) rn = regs[i].name;
-    var prov = S.w.admin1 && S.w.admin1[n.a] && S.w.admin1[n.a] !== n.n ? S.w.admin1[n.a] : '';
+    var prov = n.t > 1 && S.w.admin1 && S.w.admin1[n.a] && S.w.admin1[n.a] !== n.n ? S.w.admin1[n.a] : '';   // great cities show the region only (no borough names)
     el.cName.textContent = n.n;
     el.cSub.textContent = T(RANK[n.t] || 'Town') + (rn ? ' · ' + rn : '') + (prov ? ' · ' + prov : '');
     el.cPort.textContent = n.port ? T(n.port === 2 ? 'River port: ships can dock here.' : 'Seaport: ships can dock here.') : '';
@@ -591,20 +613,31 @@
     var p = pos(e), ks = Object.keys(S.pointers);
     if (ks.length === 1) {
       if (S.tap && !S.tap.moved && Math.hypot(p[0] - S.tap.x, p[1] - S.tap.y) > 7) S.tap.moved = true;
-      if (!S.tap || S.tap.moved) { S.cx -= (p[0] - old[0]) / S.sc; S.cy -= (p[1] - old[1]) / S.sc; clampView(); dirty(); }
+      if (!S.tap || S.tap.moved) {
+        if (S.follow && S.army) { S.steer = true; S.steerP = p; S.path = null; if (!S.raf) startMotion(); }      // Walk style: the drag steers the army
+        else { S.cx -= (p[0] - old[0]) / S.sc; S.cy -= (p[1] - old[1]) / S.sc; clampView(); dirty(); }
+      }
       S.pointers[e.pointerId] = p;
     } else if (ks.length >= 2) {
       var m0 = pmid(), d0 = pdist(); S.pointers[e.pointerId] = p; var m1 = pmid(), d1 = pdist();
-      S.cx -= (m1[0] - m0[0]) / S.sc; S.cy -= (m1[1] - m0[1]) / S.sc;
+      S.steer = false;
+      if (!S.follow) { S.cx -= (m1[0] - m0[0]) / S.sc; S.cy -= (m1[1] - m0[1]) / S.sc; }
       if (d0 > 0 && d1 > 0) zoomAt(d1 / d0, m1[0], m1[1]); else { clampView(); dirty(); }
       if (S.tap) S.tap.moved = true;
     }
     e.preventDefault();
   }
+  function tapAt(px, py) {             // settlement card first; a tap on empty ground only closes an open card, else the army marches there
+    var n = hit(px, py);
+    if (n) { showCard(n); return; }
+    if (!el.card.hidden) { showCard(null); return; }
+    orderTo(Math.floor(S.cx + (px - S.vw / 2) / S.sc), Math.floor(S.cy + (py - S.vh / 2) / S.sc));
+  }
   function onUp(e) {
     var p = S.pointers[e.pointerId]; if (!p) return;
     delete S.pointers[e.pointerId];
-    if (e.type === 'pointerup' && S.tap && !S.tap.moved && Object.keys(S.pointers).length === 0) showCard(hit(S.tap.x, S.tap.y));
+    if (S.steer) { S.steer = false; S.steerP = null; saveState(); }
+    if (e.type === 'pointerup' && S.tap && !S.tap.moved && Object.keys(S.pointers).length === 0) tapAt(S.tap.x, S.tap.y);
     if (!Object.keys(S.pointers).length) S.tap = null;
   }
   function onWheel(e) {
