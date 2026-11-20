@@ -28,6 +28,7 @@ h1{font-size:1.9rem}h2{font-size:1.35rem;margin:36px 0 4px}
 .opt.on .pick{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .opt.none .lab{color:var(--mute)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fold summary{cursor:pointer;color:var(--mute);font-size:.9rem;margin-top:10px;min-height:32px;display:flex;align-items:center}
 .sub{color:var(--mute);font-size:.9rem;margin:2px 0 0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;justify-content:center;z-index:5}
 .bar .msg{flex:1 1 auto;max-width:480px;min-width:0;font-size:.92rem}
@@ -37,7 +38,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
 <main>
 <h1>War Cry Picker</h1>
-<p class="lead">Press Play on each take, then Choose your favourite for every cry. Pick None to drop a cry. Nothing is saved until you press Submit; you can come back and change picks, then submit again.</p>
+<p class="lead">Press Play on each take, then Choose your favourite for every cry. Pick None to drop a cry, or Needs Gemini to ask for a new take in the custom voice. Tap a chosen take again to unchoose it. Nothing is saved until you press Submit; you can come back and change picks, then submit again.</p>
 <div id="app"></div>
 </main>
 <div class="bar"><div class="msg" id="msg" aria-live="polite"></div><button class="go" id="go" type="button">Submit picks</button></div>
@@ -64,14 +65,18 @@ function playBtn(file, name) {
 function row(docId, o, cls) {
   const r = $(`<div class="opt ${cls || ""}" data-doc="${docId}" data-opt="${o.id}"><div class="lab">${esc(o.label)}${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ""}</div><button class="pick" type="button"></button></div>`);
   if (o.file) r.prepend(playBtn(o.file, o.label));
-  r.querySelector(".pick").onclick = () => { sel[docId] = {choice: o.id, label: o.label, clip: o.clip, lang: o.lang, ...(o.extra || {})}; paint(); };
+  r.querySelector(".pick").onclick = () => {
+    if (sel[docId] && sel[docId].choice === o.id) delete sel[docId];   // tap again = unchoose
+    else sel[docId] = {choice: o.id, label: o.label, clip: o.clip, lang: o.lang, ...(o.extra || {})};
+    paint();
+  };
   return r;
 }
 function paint() {
   document.querySelectorAll(".opt").forEach(r => {
     const on = sel[r.dataset.doc] && sel[r.dataset.doc].choice === r.dataset.opt;
     r.classList.toggle("on", !!on);
-    r.querySelector(".pick").textContent = on ? "✓ Chosen" : (r.dataset.opt === "none" ? "Drop it" : (r.dataset.label || "Choose"));
+    r.querySelector(".pick").textContent = on ? "✓ Chosen" : (r.dataset.opt === "none" ? "Drop it" : r.dataset.opt === "want_gemini" ? "Make it" : (r.dataset.label || "Choose"));
     r.querySelector(".pick").setAttribute("aria-pressed", on ? "true" : "false");
   });
   const total = D.sections.reduce((n, s) => n + s.cards.length, 0) + D.fixed.length + D.dropped.length;
@@ -83,7 +88,14 @@ D.sections.forEach(s => {
   app.append($(`<h2>${esc(s.title)}</h2>`), $(`<p class="sub">${s.cards.length} cries. Takes marked "in game now" are what the build plays today.</p>`));
   s.cards.forEach(c => {
     const card = $(`<section class="card"><div class="head"><span class="cry">${esc(c.text)}</span><span class="id">${c.id}</span></div><div class="en">${esc(c.en)}</div></section>`);
-    c.options.forEach(o => card.append(row(c.id, {id: o.id, label: o.label, file: o.file, clip: o.src, lang: c.lang, tag: o.inGame ? "in game now" : "", extra: {cry: c.text}})));
+    const mk = o => row(c.id, {id: o.id, label: o.label, file: o.file, clip: o.src, lang: c.lang, tag: o.inGame ? "in game now" : "", extra: {cry: c.text}});
+    c.options.filter(o => !o.demoted).forEach(o => card.append(mk(o)));
+    const dem = c.options.filter(o => o.demoted);
+    if (dem.length) {   // Charon takes are folded away when the cry has custom-voice takes
+      const det = $(`<details class="fold" data-doc="${c.id}"><summary>Earlier Charon takes (${dem.length})</summary></details>`);
+      dem.forEach(o => det.append(mk(o))); card.append(det);
+    }
+    card.append(row(c.id, {id: "want_gemini", label: "Needs Gemini: make this one with the custom voice", clip: "", lang: c.lang, extra: {cry: c.text}}, "none"));
     card.append(row(c.id, {id: "none", label: "None, drop this cry", clip: "", lang: c.lang, extra: {cry: c.text}}, "none"));
     app.append(card);
   });
@@ -109,13 +121,14 @@ D.dropped.forEach(d => {
 paint();
 
 // db: load earlier picks, submit
-let db = null;
+let db = null; let loaded = new Set();   // doc ids that exist in the db
 (async () => {
   try {
     const c = window.claude && await window.claude.use("db");
     if (!c) return; db = c;
     const snap = await Promise.race([db.collection(COLL).get(), new Promise((_, rj) => setTimeout(rj, 10000))]);
-    snap.docs.forEach(d => { const v = d.data(); if (v && v.choice && !sel[d.id]) sel[d.id] = v; });
+    snap.docs.forEach(d => { const v = d.data(); if (v && v.choice) { loaded.add(d.id); if (!sel[d.id]) sel[d.id] = v; } });
+    document.querySelectorAll("details.fold").forEach(f => { if (f.querySelector('.opt[data-opt="' + (sel[f.dataset.doc] || {}).choice + '"]')) f.open = true; });
     paint();
   } catch (e) {}
 })();
@@ -123,16 +136,21 @@ document.getElementById("go").onclick = async () => {
   const go = document.getElementById("go");
   if (!db) { try { db = window.claude && await window.claude.use("db"); } catch (e) {} }
   if (!db) { $msg.innerHTML = '<span class="err">Cannot save here. Open this page while signed in.</span>'; return; }
-  const ids = Object.keys(sel); if (!ids.length) { $msg.textContent = "Choose at least one take first."; return; }
-  go.disabled = true; let done = 0;
+  const ids = Object.keys(sel), gone = [...loaded].filter(id => !sel[id]);
+  if (!ids.length && !gone.length) { $msg.textContent = "Choose at least one take first."; return; }
+  go.disabled = true; let done = 0; const total = ids.length + gone.length;
   try {
     for (const id of ids) {
       await db.doc(COLL + "/" + id).set({...sel[id], submittedAt: new Date().toISOString()});
-      done++; $msg.textContent = `Saving ${done} of ${ids.length}`;
+      loaded.add(id); done++; $msg.textContent = `Saving ${done} of ${total}`;
     }
-    $msg.innerHTML = `<span class="good">Submitted ${done} picks. You can still change them and submit again.</span>`;
+    for (const id of gone) {   // unchosen since the last save: remove the saved pick
+      await db.doc(COLL + "/" + id).delete();
+      loaded.delete(id); done++; $msg.textContent = `Saving ${done} of ${total}`;
+    }
+    $msg.innerHTML = `<span class="good">Submitted ${ids.length} picks` + (gone.length ? `, removed ${gone.length}` : "") + `. You can still change them and submit again.</span>`;
   } catch (e) {
-    $msg.innerHTML = `<span class="err">Saved ${done} of ${ids.length}. Failed: ${esc((e && e.message) || "error")}. Press Submit again.</span>`;
+    $msg.innerHTML = `<span class="err">Saved ${done} of ${total}. Failed: ${esc((e && e.message) || "error")}. Press Submit again.</span>`;
   }
   go.disabled = false;
 };

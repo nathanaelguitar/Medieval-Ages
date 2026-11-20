@@ -3,6 +3,7 @@
 
 ART_DIR = art/out. Writes OUT_DIR/index.html (from art/source/cries_pick/picker.tmpl.html) and OUT_DIR/clips/*.wav.
 Same take set as the audition page: per cry the old local take plus the Gemini takes that were rendered.
+Custom-voice takes (gemini/custom/{stem}_{i}_g10|g11.wav) come first as custom1/custom2; Charon is demoted for those cries.
 Dropped/identical-before-after clips follow the audition: unchanged fixes are left out of the fixed section.
 """
 import hashlib, json, shutil, sys
@@ -18,7 +19,8 @@ ES = [("¡Santiago!", "St James! (Spain's patron saint)"), ("¡Santiago y cierra
       ("¡Matadlos!", "Kill them!"), ("¡A las armas!", "To arms!"), ("¡Dios nos ayude!", "God help us!")]
 DE = [("Hie gut Kaiserlich!", "Here, good imperial! (the Emperor's side)"), ("Drauf, Brüder!", "Charge them, brothers!"),
       ("Haut sie nieder!", "Cut them down!"), ("Für den Kaiser!", "For the Emperor!"), ("Vorwärts!", "Forward!"),
-      ("Stecht sie nieder!", "Stab them down!"), ("Zu den Waffen!", "To arms!"), ("Gott mit uns!", "God with us!")]
+      ("Stecht sie nieder!", "Stab them down!"), ("Zu den Waffen!", "To arms!"), ("Gott mit uns!", "God with us!"),
+      ("Sassa!", "At them! (the Teutonic Knights' cry)")]
 LANGS = [
     ('es', 'Spanish soldiers', ES, 'soldier_es_attack', [
         ('charon38', 'Charon (Gemini 3.8 Flash-Lite)', 'gemini/audition/soldier_es_attack_{i}_CharonLt.wav'),
@@ -40,14 +42,19 @@ for lang, title, cries, stem, opts in LANGS:
     cards = []
     for i, (text, en) in enumerate(cries):
         c = dict(id=f'{lang}_{i+1}', n=i + 1, text=text, en=en, lang=lang, options=[])
-        cand = [('old', 'Old local take (Chatterbox)', base / 'game_local_attack' / f'{stem}_{2*i+1}.wav')]
+        custom = [(f'custom{k+1}', f'Custom voice, take {k+1}', base / 'gemini/custom' / f'{stem}_{i}_g1{k}.wav') for k in range(2)]
+        custom = [x for x in custom if x[2].exists()]
+        cand = custom + [('old', 'Old local take (Chatterbox)', base / 'game_local_attack' / f'{stem}_{2*i+1}.wav')]
         cand += [(o, l, base / p.format(i=i)) for o, l, p in opts]
+        demote = bool(custom)   # cries with a custom take: Charon rows are folded away in the page
         for oid, label, f in cand:
             if not f.exists(): continue
             c['options'].append(dict(id=oid, label=label, file=clip(f, f'{lang}_{i+1}_{oid}.wav'),
-                                     src=str(f.relative_to(art.parent.parent)), inGame=md5(f) in ingame))
+                                     src=str(f.relative_to(art.parent.parent)), inGame=md5(f) in ingame,
+                                     demoted=demote and oid.startswith('charon')))
         cards.append(c)
     sections.append(dict(lang=lang, title=title, cards=cards))
+# Sassa! (Teutonic Knights): no old take, no Charon; only the custom takes (loop above yields exactly those)
 
 fixed = []
 for lang in ('es', 'de'):
