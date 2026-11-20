@@ -32,3 +32,13 @@
 - Anyone can set their own stance freely; an Ally stance counts only when both sides set Ally (shown as a small "mutual" tick). Breaking an
   alliance takes effect at once and tells the other side.
 - AI realms answer with simple rules (mutual enemies, proximity, strength) and never nag; a first-time player is not asked to manage this.
+
+## Pacing: peaceful start, danger grows with exploration (owner, 2026-11-19)
+- Start peaceful: the player begins in a quiet home region building a village. A grace period with no attacks (length in the tuning table, set long
+  enough to finish the first build-up); nothing in the home region can attack early.
+- First opponents are low-level AI realms near home (weak armies, slow to attack, easy diplomacy defaults: Neutral until provoked).
+- Strength scales with distance from home: the further the army explores, the stronger the AI realms it finds. The tier is visible on the
+  settlement card (a small skull/pips rating), so exploring is a choice, never a surprise.
+- Humans come last: other players' realms appear only further out and are matched to your strength band; a human realm is never placed beside
+  a new player's home. Attacks on you come from a realm you have met (discovered), never from the dark.
+- Everything stays optional: a player who only builds and trades is not forced to fight; pressure rises only as they go looking for it.
