@@ -223,6 +223,7 @@ def main():
     ap.add_argument("--takes", type=int, default=2)
     ap.add_argument("--picks", type=int, default=2)
     ap.add_argument("--pick-from", default="", help="comma list of take tags that may become game files (default: the engine's own tag)")
+    ap.add_argument("--min-score", type=float, default=0.75, help="Whisper match a take needs to become a game file")
     ap.add_argument("--no-pick", action="store_true", help="only generate takes and write audition clips; leave the game files alone")
     ap.add_argument("--no-gen", action="store_true", help="skip the API; just score / pick the takes on disk")
     ap.add_argument("--gap", type=float, default=21.0, help="seconds between requests (free-tier rate limit)")
@@ -280,7 +281,7 @@ def main():
             w, note, _unc = finish_clip(w, sr)
             heard = asr({"raw": w, "sampling_rate": sr}, generate_kwargs={"language": lang, "task": "transcribe"})["text"]
             s = max(difflib.SequenceMatcher(None, mv.norm_text(heard), mv.norm_text(x)).ratio()
-                    for x in (say[i], display, gloss, *tts_text.split("|")))
+                    for x in (say[i], display, *tts_text.split("|")))   # not the English gloss: a cry read in English must not pass
             dur, gap, rms, clip = quality(w, sr)
             # whisper match first; then a take that is too long, has a long silence inside, clips or is quiet loses
             s -= 0.15 * (dur > 4.0) + 0.15 * (gap > 0.5) + 0.3 * clip + 0.004 * max(0.0, -22.0 - rms)
@@ -301,16 +302,21 @@ def main():
         if a.no_pick:
             continue
         pool = [x for x in scored if x[1].stem.rsplit("_", 1)[1].rstrip("0123456789") in pick_tags]
-        for k, (s, p, heard, w, sr, note) in enumerate(pool[:a.picks]):
-            n = i * a.picks + k + 1
+        good = [x for x in pool if x[0] >= a.min_score] or pool[:1]       # a take Whisper cannot recognise is not a pick
+        for k, (s, p, heard, w, sr, note) in enumerate(good[:a.picks]):
+            n = len(files) + 1
             dst = game / f"{a.voice}_attack_{n}.wav"
             keep.mkdir(exist_ok=True)
-            if dst.exists() and not (keep / dst.name).exists():
-                shutil.copy2(dst, keep / dst.name)
+            for old in game.glob(f"{a.voice}_attack_*.wav"):           # the local takes stay beside the Gemini ones
+                if not (keep / old.name).exists():
+                    shutil.copy2(old, keep / old.name)
             render(w, sr, dst)
             files.append(dst.name)
             report.append(f"{dst.name}  {s:.2f}  heard: {heard.strip()}  {note}  (from {p.name})")
     if not a.no_pick:
+        for stale in game.glob(f"{a.voice}_attack_*.wav"):             # numbering is sequential; drop leftovers (backed up in keep)
+            if stale.name not in files:
+                stale.unlink()
         man_p = game / "voice_manifest.json"
         man = json.loads(man_p.read_text())
         man["voices"][a.voice]["attack"]["files"] = files

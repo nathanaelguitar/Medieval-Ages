@@ -119,7 +119,7 @@
   /* ---- palette ---- */
   var COL = {                         // terrain class -> [r,g,b]
     0: [58, 108, 150], 1: [92, 152, 190], 2: [84, 140, 184], 3: [176, 190, 118], 4: [96, 134, 78],
-    5: [168, 158, 106], 6: [140, 122, 100], 7: [236, 238, 240], 255: [58, 108, 150]   // the void outside the data is drawn as open sea, never black (owner)
+    5: [168, 158, 106], 6: [140, 122, 100], 7: [236, 238, 240], 255: [44, 54, 58]   // the void east of the data is fog of war (owner); the void west of it is open Atlantic, drawn as sea (see cellColours)
   };
   var MAXSC = 16;
 
@@ -515,7 +515,8 @@
     if (S.army && dt > 0 && moving()) step(dt);
     var c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    c.fillStyle = 'rgb(29,52,68)'; c.fillRect(0, 0, vw, vh);   // open sea beyond the map, the same tone as the dimmed unexplored sea inside it (no visible box edge)
+    c.fillStyle = 'rgb(22,27,29)'; c.fillRect(0, 0, vw, vh);   // fog of war beyond the map to the east
+    { var mid = (W / 2 - (S.cx - vw / 2 / sc)) * sc; if (mid > 0) { c.fillStyle = 'rgb(29,52,68)'; c.fillRect(0, 0, Math.min(vw, mid), vh); } }   // open Atlantic to the west, the same tone as the dimmed sea inside the map
     var lod = sc < 1.5 ? 0 : 1, k = lod ? 3 : 1, img = S.lods[lod];
     var x0 = S.cx - vw / 2 / sc, y0 = S.cy - vh / 2 / sc;                     // top-left of the screen in cell units
     var sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(W, x0 + vw / sc), ey = Math.min(H, y0 + vh / sc);

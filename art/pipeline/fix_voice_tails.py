@@ -39,6 +39,8 @@ def main():
     a = ap.parse_args()
     from transformers import pipeline
     asr = pipeline("automatic-speech-recognition", model="openai/whisper-small", device="cpu")
+    import torch
+    torch.set_grad_enabled(False)
     d = Path(a.dir)
     orig = d / "tails_orig"
     if not a.dry:
@@ -56,7 +58,7 @@ def main():
             w, sr = sf.read(src, dtype="float32")
             w = w.mean(axis=1) if w.ndim > 1 else w
             r = asr({"raw": w, "sampling_rate": sr}, return_timestamps="word",
-                    generate_kwargs={"language": lang, "task": "transcribe"})
+                    generate_kwargs={"language": lang, "task": "transcribe", "max_new_tokens": 48})   # a looping decode must not eat memory
             chunks = [c for c in r.get("chunks", []) if c["timestamp"][1] is not None]
             notes, exp_end = [], None
             exp = expected(v, kind)
@@ -64,8 +66,8 @@ def main():
                 best, bk = 0.0, len(chunks)
                 for k in range(1, len(chunks) + 1):
                     sc = max(difflib.SequenceMatcher(None, mv.norm_text("".join(c["text"] for c in chunks[:k])), e).ratio() for e in exp)
-                    if sc > best + 0.02:
-                        best, bk = sc, k
+                    if sc >= best - 1e-6:                 # an exact tie keeps the longer prefix ("Drauf, Brueder!" is a valid line)
+                        best, bk = max(best, sc), k
                 if bk < len(chunks):
                     exp_end = chunks[bk - 1]["timestamp"][1]
                     notes.append(f"extra words: '{''.join(c['text'] for c in chunks[bk:]).strip()}'")
