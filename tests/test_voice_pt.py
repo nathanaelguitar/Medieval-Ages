@@ -39,8 +39,8 @@ for v, sets in SETS.items():
             ok = w.getsampwidth() == 2 and w.getnchannels() == 1 and w.getframerate() == 22050 and 0.15 <= dur <= 4 and any(data)
             if not ok:
                 check(False, f"{v}_{s}[{i}] format/duration ({w.getframerate()} Hz, {dur:.2f}s)")
-check(len(bank["soldier_pt_attack"]["clips"]) == 16, "soldier_pt_attack has 16 clips (9 cries; the Deus nos ajude take that Whisper misheard is dropped)")
-check(len(bank["soldier_pt_select"]["clips"]) == 4 and len(bank["vill_m_pt_ack"]["clips"]) == 16 and len(bank["vill_f_pt_work"]["clips"]) == 3, "line counts match the German structure (4 select, 8x2 ack, 3 work)")
+check(len(bank["soldier_pt_attack"]["clips"]) == 9, "soldier_pt_attack has 9 clips (one per cry, the owner's picks 2026-11-20)")
+check(len(bank["soldier_pt_select"]["clips"]) == 3 and len(bank["vill_m_pt_ack"]["clips"]) == 16 and len(bank["vill_f_pt_work"]["clips"]) == 3, "line counts match the German structure (soldier 3 select; villagers 4 select, 8x2 ack, 3 work)")
 check(not (set(bank) - {f"{v}_{s}" for v, ss in SETS.items() for s in ss}), "no unexpected sound keys")
 html = (ROOT / "ios/WebGame/index.html").read_text()
 check("loadBank('voice_'+vk)" in html, "index.html loads voice_<civ voice key>")

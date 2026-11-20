@@ -3,11 +3,11 @@
 Status: bank built, **inert**. No civ declares `voice:['pt','pt']` and neither the Portuguese civ nor the Arcabuzeiro exists in `index.html`
 (art comes later). The only `index.html` change is `'pt'` in the Spanish-UI branch of `voice()` next to fr/es/de.
 
-## Bank (`ios/WebGame/audio/voice_pt_bank.js`, `window.PE_AUDIO["voice_pt"]`, 66 clips, ~4.6 MB)
+## Bank (`ios/WebGame/audio/voice_pt_bank.js`, `window.PE_AUDIO["voice_pt"]`, 58 clips, ~5.5 MB)
 | key | lines | clips |
 | --- | --- | --- |
-| `soldier_pt_select` | Meu senhor! / Pronto! / Senhor! / Mandai! | 4 |
-| `soldier_pt_attack` | 9 cries (below) | 16 |
+| `soldier_pt_select` | Meu senhor! / Pronto! / Mandai! ("Senhor!" dropped by the owner) | 3 |
+| `soldier_pt_attack` | 9 cries, one clip each, owner's picks (table below) | 9 |
 | `vill_m_pt_*`, `vill_f_pt_*` select | Senhor? / Que mandais? / Meu senhor? / Sim? | 4 each |
 | ack | Sim, senhor. / De bom grado. / Às vossas ordens. / Assim farei, senhor. / Já vou. / Como mandais. / Agora mesmo, senhor. / Será feito. | 16 each (2 per line) |
 | work | Ao bosque. / Vou cortar lenha. / Aos campos. | 3 each |
@@ -47,5 +47,27 @@ Read picks with ArtifactData `list` on `criespick_pt`: docs `pt_cry_<n>` (choice
 `pt_<voice>_<set>_<n>` (choice keep|drop; n = bank file number). `want_gemini` = render another custom take with `--only <index> --start 20`.
 
 ## Results (2026-11-20)
-Whisper (pt) check of all 66 bank clips: 0 failing (no extra words, no abrupt ends). Fixed during the run: vill_f select "Senhor?" and soldier "Avante!" re-picked
+Whisper (pt) check of all 66 clips (before the picks): 0 failing (no extra words, no abrupt ends). Fixed during the run: vill_f select "Senhor?" and soldier "Avante!" re-picked
 (misheard takes), the second custom "Deus nos ajude!" take dropped (heard "Teus nozachude"; kept in `game/dropped/`). "Às armas!" is heard by Whisper as "Azarmas" (natural liaison).
+
+## Owner picks applied (2026-11-20, picker collection `criespick_pt`)
+**Owner feedback: he finds the local Chatterbox Portuguese ACCENT BETTER than Gemini's custom voice. For any future Portuguese work prefer Chatterbox and do NOT spend more Gemini quota on Portuguese.**
+Villagers: owner does not care and picked nothing, every villager clip unchanged.
+
+Soldier attack (bank order = cry order, one clip per cry; `voice_cry_picks.json` beside the manifest):
+| # | cry | source |
+| --- | --- | --- |
+| 1 | Portugal! Portugal! | custom voice take 1 (gemini/custom/soldier_pt_attack_0_g10.wav, raw, finished) |
+| 2 | São Jorge! | local Chatterbox (game_local_attack/soldier_pt_attack_3.wav) |
+| 3 | Pelo rei! | custom voice take 2 (custom/soldier_pt_attack_2_g11.wav, raw, finished) |
+| 4 | Por Portugal! | local Chatterbox take 2 (attack_8.wav) |
+| 5 | Aviz! | custom voice take 2 (custom/soldier_pt_attack_4_g11.wav, raw, finished) |
+| 6 | Avante! | local Chatterbox take 2 (attack_12.wav) |
+| 7 | Matai-os! | local Chatterbox (attack_13.wav) |
+| 8 | Às armas! | local Chatterbox (attack_15.wav) |
+| 9 | Deus nos ajude! | local Chatterbox (attack_17.wav) |
+
+Soldier select: Meu senhor! (1), Pronto! (2), Mandai! (3, was 4); "Senhor!" dropped (game/dropped/).
+Previous attack files + manifest: `art/out/voice_pt/game_before_picks/`; old attack files also in `game/dropped/old_*`.
+Applied with `art/pipeline/apply_pt_picks.py` (raw takes: finish_clip + trim_fade_norm + 22.05 kHz mono PCM16, -3 dBFS, natural decay, 18 ms fade), then fix_voice_tails.py (0 of 12 changed)
+and check_voice_clips.py (Whisper pt, tail check): 12 soldier clips, 0 failing. Whisper hears "Às armas!" as "Azarmas" (score 0.86, natural liaison). Bank 5.5 MB (< 6 MB).
