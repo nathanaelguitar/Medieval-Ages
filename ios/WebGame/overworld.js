@@ -744,7 +744,16 @@
                  enabled: enabled, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
 
   /* ---- the menu card (only when enabled) ---- */
+  /* a hidden switch for testing on a phone (no URL hash there): press and hold the game title for 2 seconds on the main menu to turn the World card on or off */
+  function titleSwitch() {
+    var t = doc.querySelector('#startOv .title'); if (!t || t._owSw) return; t._owSw = 1;
+    var timer = 0;
+    function go() { try { var on = root.localStorage.getItem('pe_world') === '1'; if (on) root.localStorage.removeItem('pe_world'); else root.localStorage.setItem('pe_world', '1'); } catch (_) { return; } root.location.reload(); }
+    t.addEventListener('pointerdown', function () { clearTimeout(timer); timer = setTimeout(go, 2000); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (e) { t.addEventListener(e, function () { clearTimeout(timer); }); });
+  }
   function addCard() {
+    titleSwitch();
     if (!enabled()) return;
     var mm = doc.getElementById('mainMenu'), learn = doc.getElementById('mmLearn');
     if (!mm || doc.getElementById('mmWorld')) return;

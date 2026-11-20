@@ -1373,7 +1373,9 @@ function setMuted(on,post=true){
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
- /* ES-AUDIO: the base voice and Early Scots unit banks are English speech and are not fetched in Spanish (voice_fr, Old French, and voice_es, Castilian, still are).
+ /* VOICES-DE (inert): audio/voice_de_bank.js, the German set for the Holy Roman Empire (soldier_de = Doppelsoeldner + HRE soldiers, vill_m_de, vill_f_de), loads through
+    loadBank('voice_'+civ(0,'voice')) like voice_fr / voice_es once a civ declares voice:['de','de'] in CIV. No civ does yet; see docs/VOICES_DE.md.
+    ES-AUDIO: the base voice and Early Scots unit banks are English speech and are not fetched in Spanish (voice_fr, Old French, and voice_es, Castilian, still are).
     The narrator and campaign narration banks have Spanish twins, audio/es_<name>_bank.js (same sound keys), fetched instead of the English ones. */
  if(LANG==='es'&&/^(voice$|voice_sco)/.test(name))return;
  const file=LANG==='es'&&/^(narr|camp_)/.test(name)?'es_'+name:name;
@@ -1404,7 +1406,7 @@ function voice(set,u){
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */
- if(LANG==='es'){if((cv==='fr'||cv==='es')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
+ if(LANG==='es'){if((cv==='fr'||cv==='es'||cv==='de')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
  if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
 /* UI and event cues. Every one is an authored clip from audio/ui_bank.js (art/pipeline/make_sfx.py --ui, Stable Audio 3 foley:
