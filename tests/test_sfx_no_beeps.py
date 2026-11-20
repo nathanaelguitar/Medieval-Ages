@@ -37,8 +37,8 @@ try { localStorage.setItem('pe_civ', 'eng'); localStorage.setItem('pe_foe', 'sco
 window.PE_SKIP_INTRO = true;
 """
 
-CUES = ["sel", "ok", "no", "coin", "atk", "horn", "done", "victory", "defeat"]   # UI / event cues: silent until a picked clip is banked
-PICKED = ["hand_gonne_shot", "hand_gonne_ignite", "cannon_shot"]                  # the owner's approved clips (cut from his reference videos)
+CUES = ["sel", "ok", "no", "coin", "atk", "done", "victory", "defeat"]   # UI / event cues: silent until a picked clip is banked
+PICKED = ["hand_gonne_shot", "hand_gonne_ignite", "cannon_shot", "attack_horn"]                  # the owner's approved clips (cut from his reference videos)
 
 
 def main():
@@ -73,6 +73,8 @@ def main():
         for k in CUES:
             r = page.evaluate("""(k => { window.__osc.length = 0; window.__bufsrc = 0; sfx(k); return [window.__osc.length, window.__bufsrc]; })""", k)
             check(r[0] == 0 and r[1] == 0, f"sfx('{k}') is silent: {r[0]} oscillators, {r[1]} buffer sources")
+        r = page.evaluate("""(() => { window.__osc.length = 0; window.__bufsrc = 0; sfx('horn'); return [window.__osc.length, window.__bufsrc]; })()""")
+        check(r[0] == 0 and r[1] == 1, f"sfx('horn') plays the owner's Logic horn (attack_horn): {r}")
         # pause / resume are silent too
         page.evaluate("document.getElementById('startBtn').click()")
         page.wait_for_timeout(800)
