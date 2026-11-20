@@ -261,6 +261,7 @@ def main():
     ap.add_argument("--no-gen", action="store_true", help="skip the API; just score / pick the takes on disk")
     ap.add_argument("--only", default="", help="comma list of cry indices to render (default all); --charged renders the CHARGED table")
     ap.add_argument("--charged", action="store_true")
+    ap.add_argument("--start", type=int, default=0, help="first take number (use 10 to add fresh takes beside older ones)")
     ap.add_argument("--gap", type=float, default=21.0, help="seconds between requests (free-tier rate limit)")
     a = ap.parse_args()
 
@@ -284,7 +285,7 @@ def main():
     for i, text in enumerate(say):
         if only and i not in only:
             continue
-        for t in range(0 if a.no_gen else a.takes):
+        for t in range(a.start, a.start + (0 if a.no_gen else a.takes)):
             p = cand / f"{a.voice}_attack_{i}_{tag}{t}.wav"
             if p.exists():
                 continue
