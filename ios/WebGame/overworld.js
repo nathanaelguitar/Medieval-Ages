@@ -36,7 +36,8 @@
     sailMul: 2.2,         // ships cover the sea lanes this much faster than the army walks
     followZoom: 120,      // follow view shows about this many cells across the screen
     graceMin: 45,         // minutes with no attacks on the home region (read by the RTS / AI slice, not used by the map yet)
-    saveMs: 1500          // while marching, save the world state at most this often
+    saveMs: 1500,         // while marching, save the world state at most this often
+    enterR: 2.5           // the army can enter a discovered settlement this close (the 'Enter <name>' prompt appears inside it)
   };
   var STATE_KEY = 'pe_world_v1';
   /* quiet start settlement per civ (small towns, away from the contested coasts) and the banner colour of the civ */
@@ -126,7 +127,7 @@
   var S = { ready: false, loading: null, open: false, w: null, cv: null, ctx: null, vw: 0, vh: 0, dpr: 1, cx: 0, cy: 0, sc: 1, minSc: 0.5,
             dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null,
             army: null, civ: 'sco', disc: {}, path: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
-            fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null };
+            enterOn: null, enterReady: null, near: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null };
   var el = {};
 
   function loadScript(src) {
@@ -348,10 +349,10 @@
       if (sr) { pts = sr.pts; route = 'sail'; toast(T('The army sails from {0} to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
     }
     if (!pts || !pts.length) { toast(T('No way across from here.')); return { ok: false, reason: 'noroute' }; }
-    S.path = { pts: pts, i: 0 }; S.steer = false; S.route = route; if (route === 'walk') S.routeInfo = null;
+    S.enterOn = null; S.path = { pts: pts, i: 0 }; S.steer = false; S.route = route; if (route === 'walk') S.routeInfo = null;
     startMotion(); return { ok: true, route: route };
   }
-  function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); return orderTo(n.x, n.y); }
+  function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); var r = orderTo(n.x, n.y); if (r.ok) S.enterOn = id; return r; }   // arriving opens the settlement
   function goTo(id) {                  // jump the CAMERA only; the army stays where it is
     var n = S.ids[id]; if (!n || !S.disc[id]) return null;
     S.follow = false; S.cx = n.x + 0.5; S.cy = n.y + 0.5; S.sc = Math.max(S.sc, 3); clampView(); syncFollowBtn(); showCard(null); dirty(); return state();
@@ -398,6 +399,48 @@
     var c = S.fog.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, S.w.W, S.w.H); c.drawImage(S.fogBase, 0, 0);
     c.globalCompositeOperation = 'destination-out'; holeAt(c, a.x, a.y, TUNE.sight * 1.1); S.fogAt = [a.x, a.y];
   }
+
+  /* ---- entering a settlement (slice 3): the village instance lives in village.js ---- */
+  var REALM = { sco: [3], eng: [1, 2, 4], fra: [5, 6, 7, 8, 9, 10, 11], spa: [12, 13, 14, 15] };   // regions held by a playable civ's realm; any other region is neutral ground
+  function nearestSettlement() {          // the nearest discovered settlement within enterR of the army (not at sea)
+    var a = S.army, best = null, bd = TUNE.enterR; if (!a || S.sailing || !S.w) return null;
+    for (var id in S.disc) { var n = S.ids[id]; if (!n) continue; var d = Math.hypot(n.x + 0.5 - a.x, n.y + 0.5 - a.y); if (d <= bd) { bd = d; best = n; } }
+    return best;
+  }
+  function syncEnter() {                  // the small prompt in the walk view, and the Enter button on an open card
+    if (!el.prompt) return;
+    var n = S.open && S.ready ? nearestSettlement() : null;
+    S.promptId = n ? n.id : null;
+    el.prompt.style.display = n ? '' : 'none'; if (n) el.prompt.textContent = T('Enter {0}', n.n);
+    if (S.sel) { var sn = S.ids[S.sel], ok = !!(sn && n && n.id === sn.id); el.enter.style.display = ok ? '' : 'none'; }
+  }
+  function profileOf(n) {                 // what the ground round the settlement is like (9 x 9 cells), for the village's terrain
+    var w = S.w, W = w.W, H = w.H, tot = 0, c = { sea: 0, lake: 0, forest: 0, hills: 0, mtn: 0 }, sx = 0, sy = 0, river = 0;
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+      var x = n.x + dx, y = n.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; tot++;
+      var i = y * W + x, t = w.terrain[i];
+      if (t <= 1) { c.sea++; sx += dx; sy += dy; } else if (t === 2) c.lake++; else if (t === 4) c.forest++; else if (t === 5) c.hills++; else if (t >= 6 && t !== 255) c.mtn++;
+      if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2 && (w.river[i] & 1)) river = Math.max(river, (w.river[i] & 2) ? 2 : 1);
+    }
+    var tx = sx + sy, ty = sy - sx, L = Math.hypot(tx, ty);       // world (east, south) to village tile axes: x = (dx+dy)/2, y = (dy-dx)/2
+    function f(v, k) { return Math.round(Math.min(1, v / tot * k) * 100) / 100; }
+    return { sea: f(c.sea, 2), sd: L > 0 ? [Math.round(tx / L * 100) / 100, Math.round(ty / L * 100) / 100] : null, lake: c.lake > 3 ? 1 : 0, river: river, forest: f(c.forest, 2), hills: f(c.hills, 2), mtn: f(c.mtn, 2) };
+  }
+  function specOf(n) {
+    var foe = null;
+    for (var civ in REALM) if (civ !== S.civ && REALM[civ].indexOf(n.k) >= 0) foe = civ;     // held by a rival realm: a quiet neighbour lives there
+    return { id: n.id, name: n.n, t: n.t, k: n.k, civ: S.civ, foe: foe, p: profileOf(n) };
+  }
+  function enter(id) {
+    var n = S.ids && S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' };
+    var near = nearestSettlement(); if (!near || near.id !== id) { toast(T('The army must be at the settlement.')); return { ok: false, reason: 'far' }; }
+    if (!root.PE_VILLAGE) return { ok: false, reason: 'novillage' };
+    saveState();
+    var r = root.PE_VILLAGE.enter(specOf(n));
+    if (!r.ok) { toast(T('Could not enter {0}.', n.n)); return r; }
+    close(); return r;
+  }
+  function runEnter() { var id = S.enterReady; S.enterReady = null; if (id) enter(id); }
 
   /* ---- persistence ---- */
   function loadState() {
@@ -467,20 +510,20 @@
       while (rem > 1e-9 && S.path) {
         var p = S.path.pts[S.path.i], sp = TUNE.walkSpeed * (p.s ? TUNE.sailMul : 1), dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), can = sp * rem;
         S.sailing = !!p.s;
-        if (d <= can) { a.x = p.x; a.y = p.y; rem -= d / sp; if (++S.path.i >= S.path.pts.length) { S.path = null; S.sailing = false; arrived = true; } }
+        if (d <= can) { a.x = p.x; a.y = p.y; rem -= d / sp; if (++S.path.i >= S.path.pts.length) { S.path = null; S.sailing = false; arrived = true; if (S.enterOn) { S.enterReady = S.enterOn; S.enterOn = null; } } }
         else { a.x += dx / d * can; a.y += dy / d * can; rem = 0; }
         moved = true;
       }
     }
     if (!moved) return;
     if (!S.sailing && walkAt(a.x, a.y)) S.lastLand = { x: a.x, y: a.y };
-    discoverNear(TUNE.sight, false); buildFog();
+    discoverNear(TUNE.sight, false); buildFog(); syncEnter();
     if (S.follow) { S.cx = a.x; S.cy = a.y; clampView(); }
     if (arrived || performance.now() - S.saveAt > TUNE.saveMs) saveState();
   }
   function advance(sec) {              // run the simulation without the frame loop (tests, and a future app-closed catch-up)
-    var n = Math.ceil(sec / 0.05), dt = sec / Math.max(1, n); for (var i = 0; i < n; i++) step(dt);
-    saveState(); dirty(); return state();
+    var n = Math.ceil(sec / 0.05), dt = sec / Math.max(1, n); for (var i = 0; i < n && !S.enterReady; i++) step(dt);
+    saveState(); dirty(); runEnter(); return state();
   }
   function moving() { return !!(S.path || (S.steer && S.steerP)); }
 
@@ -513,7 +556,7 @@
   /* ---- settlements ---- */
   var RANK = ['', 'Great city', 'City', 'Town', 'Market town'];
   function visible(n, sc) {
-    if (n.t === 1) return true;
+    if (n.t === 1 || (S.near && S.near.indexOf(n.id) >= 0)) return true;   // places close to the army always show, so the walk view never needs the map
     if (n.t === 2) return sc >= 0.9;
     if (n.t === 3) return sc >= (n.cur ? 1.4 : 2.2);
     return sc >= (n.cur ? 2.6 : 4.5);
@@ -524,6 +567,7 @@
     S.raf = 0; if (!S.open || !S.ready) return;
     var t0 = performance.now(), dt = S.last ? Math.min(0.1, (t0 - S.last) / 1000) : 0; S.last = t0;
     if (S.army && dt > 0 && moving()) step(dt);
+    if (S.enterReady) { runEnter(); return; }
     var c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
     c.fillStyle = 'rgb(29,36,39)'; c.fillRect(0, 0, vw, vh);   // fog of war beyond the map to the east
@@ -538,6 +582,7 @@
     S.lod = lod;
     if (S.fog && ex > sx && ey > sy) { c.imageSmoothingEnabled = true; c.drawImage(S.fog, sx, sy, ex - sx, ey - sy, (sx - x0) * sc, (sy - y0) * sc, (ex - sx) * sc, (ey - sy) * sc); }
     // settlements
+    if (S.army) { S.near = []; for (var ni = 0; ni < S.w.nodes.length; ni++) { var nn = S.w.nodes[ni]; if (S.disc[nn.id] && Math.abs(nn.x + 0.5 - S.army.x) < 10 && Math.abs(nn.y + 0.5 - S.army.y) < 10) S.near.push(nn.id); } }
     var nodes = S.w.nodes, drawn = [], boxes = [], sel = S.sel;
     c.font = '600 11px Palatino,Georgia,serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var order = [];
@@ -560,7 +605,7 @@
       drawn.push({ id: n.id, x: X, y: Y, r: r });
     }
     for (i = order.length - 1; i >= 0 && boxes.length < 60; i--) {          // labels, biggest first, no overlaps
-      n = order[i][0]; if (n.t > 2 && sc < (n.cur ? 2.2 : 3.2)) continue; if (n.t === 2 && sc < 1.2) continue;
+      n = order[i][0]; if (!(S.near && S.near.indexOf(n.id) >= 0)) { if (n.t > 2 && sc < (n.cur ? 2.2 : 3.2)) continue; if (n.t === 2 && sc < 1.2) continue; }
       X = order[i][1]; Y = order[i][2];
       var tw = c.measureText(n.n).width, bx = X + RAD[n.t] + 4, by = Y - 7, ok = true;
       for (var q = 0; q < boxes.length; q++) { var bo = boxes[q]; if (bx < bo[2] && bx + tw > bo[0] && by < bo[3] && by + 14 > bo[1]) { ok = false; break; } }
@@ -616,7 +661,7 @@
     el.cName.textContent = n.n;
     el.cSub.textContent = T(RANK[n.t] || 'Town') + (rn ? ' · ' + rn : '') + (prov ? ' · ' + prov : '');
     el.cPort.textContent = n.port ? T(n.port === 2 ? 'River port: ships can dock here.' : 'Seaport: ships can dock here.') : '';
-    el.cPort.style.display = n.port ? '' : 'none';
+    el.cPort.style.display = n.port ? '' : 'none'; syncEnter();
     el.card.hidden = false; dirty();
   }
   function hit(px, py) {
@@ -646,7 +691,7 @@
     if (ks.length === 1) {
       if (S.tap && !S.tap.moved && Math.hypot(p[0] - S.tap.x, p[1] - S.tap.y) > 7) S.tap.moved = true;
       if (!S.tap || S.tap.moved) {
-        if (S.follow && S.army) { S.steer = true; S.steerP = p; S.path = null; if (!S.raf) startMotion(); }      // Walk style: the drag steers the army
+        if (S.follow && S.army) { S.steer = true; S.steerP = p; S.path = null; S.enterOn = null; if (!S.raf) startMotion(); }      // Walk style: the drag steers the army
         else { S.cx -= (p[0] - old[0]) / S.sc; S.cy -= (p[1] - old[1]) / S.sc; clampView(); dirty(); }
       }
       S.pointers[e.pointerId] = p;
@@ -689,7 +734,7 @@
     '#owCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 150px));background:rgba(10,14,9,.9);border:1px solid #c9a253;border-radius:12px;padding:10px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}' +
     '#owCard[hidden]{display:none}#owCard b{display:block;font-size:19px;letter-spacing:.04em;color:#ecd29a}#owCard span{display:block;margin-top:3px;font-size:13px;color:#d9d1bd}' +
     '#owCard #owPort{font-style:italic;color:#9cc9e8}' +
-    '#owBtns{display:flex;gap:8px;margin-top:9px}#owBtns button{flex:1;padding:8px 6px;font-size:14px}#owSend{background:#7a5a1c !important;color:#fff3d0 !important}' +
+    '#owBtns{display:flex;gap:8px;margin-top:9px}#owBtns button{flex:1;padding:8px 6px;font-size:14px}#owSend,#owEnter{background:#7a5a1c !important;color:#fff3d0 !important}#owOv #owEnterP{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + env(safe-area-inset-bottom));background:rgba(122,90,28,.94);color:#fff3d0;font-size:16px;padding:10px 20px;border-radius:22px;box-shadow:0 4px 14px rgba(0,0,0,.5)}#owCard~#owEnterP{z-index:2}' +
     '#owToast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 40px);text-align:center;background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:18px;padding:7px 16px;font-size:14px;color:#ffe9a8;opacity:0;transition:opacity .25s;pointer-events:none}#owToast.on{opacity:1}' +
     '#owHint{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:10px;line-height:1.35;color:rgba(239,232,214,.9);background:rgba(10,14,9,.86);border-top:1px solid rgba(201,162,83,.35);padding:5px 10px calc(5px + env(safe-area-inset-bottom));pointer-events:none}' +
     '#owLoad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;letter-spacing:.08em;color:#ecd29a;background:#0e120c}';
@@ -700,13 +745,16 @@
     var ov = doc.createElement('div'); ov.id = 'owOv';
     ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div><button id="owFollow"></button></div>' +
       '<div id="owZoom"><button id="owIn" aria-label="Zoom in">+</button><button id="owOut" aria-label="Zoom out">−</button></div>' +
-      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button></div></div><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
+      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button><button id="owEnter" style="display:none"></button></div></div><button id="owEnterP" style="display:none"></button><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
     doc.body.appendChild(ov);
     el = { ov: ov, cv: ov.querySelector('#owCv'), card: ov.querySelector('#owCard'), cName: ov.querySelector('#owName'), cSub: ov.querySelector('#owSub'),
            cPort: ov.querySelector('#owPort'), load: ov.querySelector('#owLoad'), hint: ov.querySelector('#owHint'),
-           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend') };
+           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), enter: ov.querySelector('#owEnter'), prompt: ov.querySelector('#owEnterP'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend') };
     S.ctx = el.cv.getContext('2d');
     ov.querySelector('#owBack').textContent = T('Back'); ov.querySelector('#owTitle').textContent = T('World');
+    el.enter.textContent = T('Enter');
+    el.enter.addEventListener('click', function () { if (S.sel) enter(S.sel); });
+    el.prompt.addEventListener('click', function () { if (S.promptId) enter(S.promptId); });
     el.go.textContent = T('Go'); el.send.textContent = T('Send army');
     el.go.addEventListener('click', function () { if (S.sel) goTo(S.sel); });
     el.send.addEventListener('click', function () { if (S.sel) sendArmy(S.sel); });
@@ -741,10 +789,10 @@
       S.sc = S.vw / TUNE.followZoom; S.followSc = S.sc; S.follow = true; S.inited = true;
     }
     if (S.follow) { S.cx = S.army.x; S.cy = S.army.y; }
-    clampView(); syncFollowBtn(); S.last = 0; dirty();
+    clampView(); syncFollowBtn(); S.last = 0; syncEnter(); dirty();
   }
   function close() {
-    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; S.sel = null;
+    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null;
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
   }
   function state() {
@@ -758,7 +806,7 @@
     return [(n.x + 0.5 - (S.cx - S.vw / 2 / S.sc)) * S.sc, (n.y + 0.5 - (S.cy - S.vh / 2 / S.sc)) * S.sc];
   }
   root.PE_OW = { open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
-                 enabled: enabled, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
+                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
 
   /* ---- the menu card (only when enabled) ---- */
   /* a hidden switch for testing on a phone (no URL hash there): press and hold the game title for 2 seconds on the main menu to turn the World card on or off */
@@ -779,6 +827,7 @@
     b.appendChild(h); b.appendChild(sp);
     b.addEventListener('click', function () { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} open(); });
     mm.insertBefore(b, learn || null);
+    try { if (root.localStorage.getItem('pe_ow_return') === '1') { root.localStorage.removeItem('pe_ow_return'); setTimeout(open, 0); } } catch (_) {}   // back from a village: straight to the walk view
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', addCard); else addCard();
 })(typeof self !== 'undefined' ? self : this);

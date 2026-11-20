@@ -834,6 +834,7 @@ const PET=(()=>{
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
 <script src="overworld.js"></script>
+<script src="village.js"></script>
 <script>
 "use strict";
 applyLang();   /* static HTML text (the table is lang_es.js) */
@@ -2052,11 +2053,12 @@ function kill(t){
   /* the heavy shake and crash belong to YOUR buildings falling (and to the defeat itself, see end/campEnd); the enemy's falling, which is how you win, stays calm */
   if(t.team===0){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);
   if(t.type==='tc')checkEnd()}}
-function checkEnd(){if(over||CAMP)return;
+function checkEnd(){if(over||CAMP||window.PE_VILLAGE&&PE_VILLAGE.active())return;   /* a village is never won or lost (open world: losing a town is not defeat) */
  if(!buildings.some(b=>!b.dead&&b.team===1&&b.type==='tc'))end(true);
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
 function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arms.':'');return}
+ if(window.PE_VILLAGE&&PE_VILLAGE.active()){PE_VILLAGE.back();return}   /* in a village, Resign just goes back to the world */
  if(over)return;over=true;try{PE_SAVE.clear()}catch(_){}nativeGameActivity(false);sfx(win?'victory':'defeat');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
  const hasNext=win&&level<LEVELS.length;
@@ -7035,7 +7037,7 @@ $('ppause').addEventListener('click',()=>{const b=$('pmTut');delete b.dataset.as
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){acTries=0;acResume()}lastT=0;
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 /* Autosave a skirmish: every 20 s while it is being played, and whenever the page is hidden or closed (a phone call, the app switcher). */
-function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;PE_SAVE.autosave()}catch(_){}}
+function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;PE_SAVE.autosave(window.PE_VILLAGE?PE_VILLAGE.slot():undefined)}catch(_){}}
 setInterval(()=>{if(!paused&&!document.hidden)(window.requestIdleCallback||setTimeout)(autosaveNow)},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosaveNow()});
 window.addEventListener('pagehide',autosaveNow);

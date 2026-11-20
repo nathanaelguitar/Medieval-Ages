@@ -95,3 +95,18 @@
 - Update (owner, 2026-11-20): an Italian civ is planned too. The overworld start-town table should get an Italian home region (e.g. a northern
   Italian city-state such as Genoa, Venice or Florence; the data already covers the peninsula) when the civ lands. Order so far: Spain, Holy
   Roman Empire, Italy (Portuguese later).
+
+## Roaming and encounters (owner, 2026-11-20)
+- You can walk from one city to another entirely in the walk view, never opening the map. The map is optional (see Controls).
+- The road is alive. Along the way the army can meet, in the walk view and in sight before contact (a small marker and a one-line toast, never
+  from the dark; the player can steer away or fight):
+  - Bandits / raiders: a band that blocks or chases the army. Contact drops into a short RTS skirmish on a small map with the army you have
+    (escape by walking off is allowed while they are still approaching). Reward: gold and loot; they scale with distance from home, none in the
+    home region during the grace period.
+  - Mercenaries: a camp where you can buy troops for gold (price listed, one tap), the owner's idea. Good for expensive armies (armies cost a lot).
+  - Relics and shrines: collectible relics (docs/MONASTERY_RELICS.md), shown on the map once found, with a small bonus each.
+  - Monasteries: a place to rest and heal the army, hire monks, and sometimes receive a relic (docs/MONASTERY_RELICS.md).
+  - Smaller finds: an abandoned camp or ruin with a gold cache, a wandering merchant (sell or buy resources), a hunting ground (food).
+- Rules: encounters are placed deterministically from the world seed (same road, same finds), visible on approach, optional where possible, never
+  a fail state (a lost skirmish costs some troops or gold, never the game: see the defeat rule), and never required to progress.
+- Tuning lives in the same table as gold density (encounter chance per cell walked, scaled by distance from home, bandit strength tiers).
