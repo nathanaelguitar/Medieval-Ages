@@ -50,7 +50,7 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--parch);bor
 </style>
 <main>
 <h1>Minimap Options</h1>
-<p class="lead">Four ways to replace the small square minimap in the open world. Each one is drawn live from the real baked world, with a simulated explored area around a home start and a wandering route. Tap a minimap to watch it open into the full world map, and tap again to come back. Pick one, or write what you want instead.</p>
+<p class="lead">Four ways to replace the small square minimap in the open world. Each one is drawn live from the real baked world, with a simulated explored area around a home start and a wandering route. Tap a minimap to watch it open into the full map, framed on what you have found with the unknown still fogged around it (the game’s overview shows the whole world), and tap again to come back. Pick one, or write what you want instead.</p>
 <div class="ctl">
   <div><label>Screen</label><span class="seg" id="devSeg"><button type="button" data-v="phone" aria-pressed="true">Phone, landscape</button><button type="button" data-v="mac" aria-pressed="false">Mac window</button></span></div>
   <div><label>Home start</label><span class="seg" id="startSeg"><button type="button" data-v="stirling" aria-pressed="true">Stirling</button><button type="button" data-v="paris" aria-pressed="false">Paris</button></span></div>
@@ -88,7 +88,7 @@ const cityById = id => D.cities.find(c => c.id === id);
 function buildScenario(key) {
   const hc = key === 'paris' ? cityById('fr-paris') : cityById('sc-stirling');
   const home = { x: hc.x, y: hc.y, name: hc.n };
-  const offs = [[0,0],[6,2],[10,7],[9,14],[6,20],[8,27],[12,33],[10,38],[4,35],[1,29],[-3,22],[-6,15],[-8,8],[-4,2],[-8,-4],[-13,-8]];
+  const offs = [[0,0],[6,2],[10,7],[9,14],[6,20],[3,26],[8,30],[13,34],[11,40],[15,47],[21,52],[24,60],[28,67]];
   const wp = offs.map(o => [home.x + o[0], home.y + o[1]]);
   // Catmull-Rom sample
   const pts = [], P = i => wp[clamp(i, 0, wp.length - 1)];
@@ -105,7 +105,7 @@ function buildScenario(key) {
   const mc = document.createElement('canvas'); mc.width = WM; mc.height = HM; const mx = mc.getContext('2d');
   const disc = (x, y, r) => { const g = mx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.96)'); g.addColorStop(1, 'rgba(255,255,255,0)'); mx.fillStyle = g; mx.fillRect(x - r, y - r, 2 * r, 2 * r); };
   disc(home.x, home.y, 7.5);
-  for (let d = 0; d <= L; d += .7) { const p = at(d); disc(p.x, p.y, 4.6 + 1.6 * vnoise(d * .17, 3.1) + 1.2 * vnoise(d * .5, 9.7)); }
+  for (let d = 0; d <= L; d += .7) { const p = at(d); disc(p.x, p.y, 5.8 + 1.8 * vnoise(d * .17, 3.1) + 1.4 * vnoise(d * .5, 9.7)); }
   const md = mx.getImageData(0, 0, WM, HM).data, M = new Float32Array(WM * HM);
   let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
   for (let i = 0; i < M.length; i++) { M[i] = md[i * 4 + 3] / 255; if (M[i] > .3) { const x = i % WM, y = (i / WM) | 0; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; } }
@@ -139,9 +139,10 @@ function makeView(cx, cy, s, px, py, iso) {
   const e = px - (a * cx + c * cy), f = py - (b * cx + d * cy);
   return { a, b, c, d, e, f, s, iso, cx, cy, map: (x, y) => [a * x + c * y + e, b * x + d * y + f] };
 }
-function fitView(w, h, iso, pad) {
-  const s = iso ? Math.min((w - 2 * pad) / ((WM + HM) * .7071), (h - 2 * pad) / ((WM + HM) * .35355)) : Math.min((w - 2 * pad) / WM, (h - 2 * pad) / HM);
-  return { cx: WM / 2, cy: HM / 2, s };
+function fitView(w, h, iso, pad) {   // framed on what has been found, plus a wide margin of fog
+  const b = SC.bb, bw = b.x1 - b.x0 + 90, bh = b.y1 - b.y0 + 90, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const s = iso ? Math.min((w - 2 * pad) / ((bw + bh) * .7071), (h - 2 * pad) / ((bw + bh) * .35355)) : Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
+  return { cx, cy, s };
 }
 const dirName = (dx, dy) => ['N','NE','E','SE','S','SW','W','NW'][Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360 / 45) % 8];
 
@@ -168,20 +169,21 @@ function rose(ctx, x, y, r, a) {
 /* the map content: base land, fog, graticule, then units / buildings / cities / camera frame, all through one view */
 function paintMap(ctx, st, v, cam, now, o) {
   const w = st.w, h = st.h;
-  ctx.fillStyle = '#56697a'; ctx.fillRect(0, 0, w, h);
-  ctx.save(); ctx.transform(v.a, v.b, v.c, v.d, v.e, v.f); ctx.imageSmoothingQuality = 'high'; ctx.imageSmoothingEnabled = v.s < 3.4;   // close up the land is drawn as crisp 8 km pixels, the mist always stays soft
+  ctx.fillStyle = '#8095a2'; ctx.fillRect(0, 0, w, h);
+  ctx.save(); ctx.transform(v.a, v.b, v.c, v.d, v.e, v.f); ctx.imageSmoothingQuality = 'high'; ctx.imageSmoothingEnabled = true;
   ctx.drawImage(WORLD.base, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(SC.fog, 0, 0);
   if (o.grid) { ctx.strokeStyle = 'rgba(232,217,180,.13)'; ctx.lineWidth = 1 / v.s; ctx.setLineDash([3 / v.s, 5 / v.s]); ctx.beginPath(); for (let x = 0; x <= WM; x += 25) { ctx.moveTo(x, 0); ctx.lineTo(x, HM); } for (let y = 0; y <= HM; y += 25) { ctx.moveTo(0, y); ctx.lineTo(WM, y); } ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = 'rgba(201,162,74,.5)'; ctx.lineWidth = 1.5 / v.s; ctx.strokeRect(0, 0, WM, HM); }
   ctx.restore();
   const m = v.map, big = o.big;
-  if (o.incognita) { const q = m(WM * .66, HM * .66); halo(ctx, 'Terra incognita', q[0], q[1], 'rgba(235,240,244,.75)', 15 + 5 * big, '600', o.incognita); }
+  if (o.incognita) { const q = m(SC.bb.x1 + 34, (SC.bb.y0 + SC.bb.y1) / 2); halo(ctx, 'Terra incognita', q[0], q[1], 'rgba(235,240,244,.75)', 15 + 5 * big, '600', o.incognita); }
   // region names fade in over explored land
   if (o.regions) SC.labels.forEach((l, i) => { const q = m(l.x, l.y), a = sstep(0, 1, (now - st.lblT - i * .6) / 1.4) * o.regions; if (a > .01) halo(ctx, l.name.toUpperCase(), q[0], q[1], '#f4e6bc', o.rsize, '700', a); });
   // discovered cities
   for (const c of SC.disc) { const q = m(c.x, c.y), r = (c.t <= 1 ? 3.4 : c.t === 2 ? 2.8 : 2.2) * (1 + .35 * big);
     ctx.fillStyle = '#f2dc9a'; ctx.strokeStyle = '#2b1d08'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); ctx.fill(); ctx.stroke();
     if (o.cityNames && (c.t <= o.cityNames)) halo(ctx, c.n, q[0], q[1] + r + 7, '#f4e6bc', 9.5 + 2 * big, '600', .95); }
+  if (o.cityNames) halo(ctx, SC.home.name, m(SC.home.x, SC.home.y)[0], m(SC.home.x, SC.home.y)[1] + 13 + 2 * big, '#ffe08a', 10.5 + 2 * big, '700', .95);
   // buildings
   const hq = m(SC.home.x, SC.home.y), sq = (x, y, s, col) => { ctx.fillStyle = col; ctx.strokeStyle = '#120d05'; ctx.lineWidth = 1; ctx.fillRect(x - s / 2, y - s / 2, s, s); ctx.strokeRect(x - s / 2, y - s / 2, s, s); };
   SC.homers.forEach(o2 => { const q = m(SC.home.x + o2[0], SC.home.y + o2[1]); sq(q[0], q[1], 3 + big, '#e8d9b4'); });
@@ -213,8 +215,8 @@ function vignette(ctx, cx, cy, r, a, strength) { const g = ctx.createRadialGradi
 
 const DESIGNS = [
  { id: 'A', name: 'Scrying glass', rec: true, S: { phone: 150, mac: 190 }, iso: false, rimW: 6, r0(S) { return S / 2 - 6; },
-   view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 12.5 }; },
-   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 14, cityNames: e > .5 ? 3 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 14 }; },
+   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 14, cityNames: e > .5 ? 1 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
    rim(ctx, c, rad, st, e, now) { const a = 1 - sstep(.5, .95, e); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 9;
      ctx.strokeStyle = goldGrad(ctx, c.x, c.y, rad); ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 3, 0, TAU); ctx.stroke(); ctx.shadowBlur = 0;
      ctx.strokeStyle = '#1c1306'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 6.4, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(c.x, c.y, rad + .4, 0, TAU); ctx.stroke();
@@ -227,7 +229,7 @@ const DESIGNS = [
    anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
  { id: 'B', name: 'Round vignette world map', S: { phone: 132, mac: 170 }, iso: false, r0(S) { return S / 2 - 3; },
    view0(st, cam) { const b = SC.bb, bw = b.x1 - b.x0 + 8, bh = b.y1 - b.y0 + 8; return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, s: st.r0 * 1.78 / Math.hypot(bw, bh) }; },
-   mapOpts(e) { return { big: e, pin: true, regions: 1, rsize: lerp(9, 15, e), cityNames: e > .5 ? 2 : 0, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   mapOpts(e) { return { big: e, pin: true, regions: 1, rsize: lerp(9, 15, e), cityNames: e > .5 ? 1 : 0, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
    rim(ctx, c, rad, st, e) { const a = 1 - sstep(.4, .9, e); vignette(ctx, c.x, c.y, rad, 1, lerp(.78, .62, e)); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a;
      ctx.strokeStyle = 'rgba(8,6,3,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 1.5, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#d8c48f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TAU); ctx.stroke(); ctx.restore(); },
    over0() {},
@@ -235,7 +237,7 @@ const DESIGNS = [
    anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
  { id: 'C', name: 'Isometric lens', S: { phone: 140, mac: 180 }, iso: true, r0(S) { return S / 2 - 5; },
    view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 14 * st.z }; },
-   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 13, cityNames: e > .5 ? 3 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 13, cityNames: e > .5 ? 1 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
    rim(ctx, c, rad, st, e) { const a = 1 - sstep(.5, .95, e); vignette(ctx, c.x, c.y, rad, 1, lerp(.55, .5, e)); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
      const g = ctx.createLinearGradient(c.x, c.y - rad, c.x, c.y + rad); g.addColorStop(0, '#9a7a46'); g.addColorStop(.5, '#4a3a1c'); g.addColorStop(1, '#2a2010');
      ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 3.5, 0, TAU); ctx.stroke(); ctx.shadowBlur = 0; ctx.strokeStyle = '#e8d29a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TAU); ctx.stroke();
@@ -250,7 +252,7 @@ const DESIGNS = [
    anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
  { id: 'D', name: 'Compass + corner map', S: { phone: 96, mac: 124 }, iso: false, r0(S) { return S / 2 - 11; },
    view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 20 }; },
-   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 14, cityNames: e > .5 ? 3 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 14, cityNames: e > .5 ? 1 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
    rim(ctx, c, rad, st, e) { const a = 1 - sstep(.4, .9, e); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; const R = rad + (e < .01 ? 11 : 11); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
      ctx.strokeStyle = '#1b160e'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 5.5, 0, TAU); ctx.stroke(); ctx.shadowBlur = 0;
      ctx.strokeStyle = goldGrad(ctx, c.x, c.y, R); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.x, c.y, R - .75, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TAU); ctx.stroke();
@@ -270,7 +272,7 @@ const DESIGNS = [
      if (city) tg.push([city.c.x, city.c.y, '#f0d58a', `${city.c.n}: ${Math.round(city.d * KM)} km ${dirName(city.c.x - cam.x, city.c.y - cam.y)}`]);
      tg.push([SC.camp.x, SC.camp.y, '#ff9b4a', `Camp: ${Math.round(Math.hypot(SC.camp.x - cam.x, SC.camp.y - cam.y) * KM)} km ${dirName(SC.camp.x - cam.x, SC.camp.y - cam.y)}`]);
      ctx.setLineDash([6, 5]); tg.forEach(t => { const q = m(t[0], t[1]); ctx.strokeStyle = t[2]; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cs[0], cs[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }); ctx.setLineDash([]);
-     tg.forEach((t, i) => { const q = m(t[0], t[1]); halo(ctx, t[3], q[0] + 6, q[1] - 14 - i * 0, t[2], 11, '600'); });
+     tg.forEach((t, i) => { const q = m(t[0], t[1]); halo(ctx, t[3], q[0] + 6, q[1] - 14 - i * 14, t[2], 11, '600'); });
      ctx.restore(); rose(ctx, st.w - 56, st.h - 62, 26, a); hint(ctx, st, 'Tap to shrink back to the compass', a); },
    anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
 ];
@@ -376,7 +378,7 @@ new ResizeObserver(() => stages.forEach(s => { if (!s.tiny) s.fit(false); })).ob
 
 function setDev(v) { dev = v; document.body.classList.toggle('mac', v === 'mac'); document.querySelectorAll('#devSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   stages.forEach(s => { if (!s.tiny) s.setSize(DEV[v].w, DEV[v].h); }); }
-function setStart(v) { startKey = v; document.querySelectorAll('#startSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); SC = buildScenario(v); stages.forEach(s => { s.lblT = last; }); }
+function setStart(v) { startKey = v; document.querySelectorAll('#startSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); SC = buildScenario(v); stages.forEach(s => { s.lblT = last; s.fit(true); }); }
 $('#devSeg').onclick = e => { const b = e.target.closest('button'); if (b) setDev(b.dataset.v); };
 $('#startSeg').onclick = e => { const b = e.target.closest('button'); if (b) setStart(b.dataset.v); };
 
