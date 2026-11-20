@@ -560,9 +560,18 @@
     // march line, pulses, army banner
     var A = S.army;
     if (A && S.path) {
-      c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = 'rgba(255,236,170,.9)'; c.beginPath(); c.moveTo((A.x - x0) * sc, (A.y - y0) * sc);
-      for (i = S.path.i; i < S.path.pts.length; i++) c.lineTo((S.path.pts[i].x - x0) * sc, (S.path.pts[i].y - y0) * sc);
-      c.stroke(); c.setLineDash([]);
+      var ptsN = S.path.pts.length;
+      for (var pass = 0; pass < 2; pass++) {   // a dark under-stroke, then the bright dashes: readable over both sea and snow
+        c.setLineDash([7, 6]); c.lineCap = 'round'; c.lineWidth = pass ? 3.2 : 6; c.strokeStyle = pass ? 'rgba(255,240,180,.98)' : 'rgba(20,14,6,.55)';
+        c.beginPath(); c.moveTo((A.x - x0) * sc, (A.y - y0) * sc);
+        for (i = S.path.i; i < ptsN; i++) c.lineTo((S.path.pts[i].x - x0) * sc, (S.path.pts[i].y - y0) * sc);
+        c.stroke();
+      }
+      c.setLineDash([]);
+      var E = S.path.pts[ptsN - 1], EX = (E.x - x0) * sc, EY = (E.y - y0) * sc;   // the destination: a ring with a dot
+      c.lineWidth = 3; c.strokeStyle = 'rgba(20,14,6,.6)'; c.beginPath(); c.arc(EX, EY, 9, 0, 6.2832); c.stroke();
+      c.lineWidth = 2; c.strokeStyle = '#ffe9a0'; c.beginPath(); c.arc(EX, EY, 9, 0, 6.2832); c.stroke();
+      c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(EX, EY, 2.6, 0, 6.2832); c.fill();
     }
     var nowT = performance.now(), live = [];
     for (i = 0; i < S.pulses.length; i++) {
@@ -571,7 +580,10 @@
       c.arc((pu.x - x0) * sc, (pu.y - y0) * sc, 8 + age * 38, 0, 6.2832); c.stroke();
     }
     S.pulses = live;
-    if (A && S.spr) { var AX = (A.x - x0) * sc, AY = (A.y - y0) * sc; if (AX > -40 && AY > -50 && AX < vw + 40 && AY < vh + 40) c.drawImage(S.spr[S.sailing ? 1 : 0], AX - 14, AY - 36, 32, 42); }
+    if (A && S.spr) { var AX = (A.x - x0) * sc, AY = (A.y - y0) * sc; if (AX > -50 && AY > -60 && AX < vw + 50 && AY < vh + 50) {
+      c.lineWidth = 3; c.strokeStyle = 'rgba(20,14,6,.55)'; c.beginPath(); c.arc(AX, AY, 13, 0, 6.2832); c.stroke();   // a ring on the ground so the marker never gets lost on busy terrain
+      c.lineWidth = 1.6; c.strokeStyle = CIVCOL[S.civ] || '#2f6fd0'; c.beginPath(); c.arc(AX, AY, 13, 0, 6.2832); c.stroke();
+      c.drawImage(S.spr[S.sailing ? 1 : 0], AX - 20, AY - 50, 44, 58); } }
     S.drawn = drawn; S.frames++; S.lastMs = performance.now() - t0;
     if (moving() || S.pulses.length) S.raf = root.requestAnimationFrame(draw); else S.last = 0;
   }

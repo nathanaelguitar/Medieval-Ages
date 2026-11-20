@@ -28,6 +28,13 @@ Trial only, not wired into the game:
     ssh spark 'cd ~/voice && nice -n 10 venv/bin/python make_voices.py post --voices vill_m_fr,vill_f_fr,soldier_fr --out out_fr --no-f0'
     rsync -a --delete --exclude candidates spark:~/voice/out_fr/ art/out/voice_fr/
 
+German side (Holy Roman Empire, Early New High German c. 1500; voices vill_m_de / vill_f_de / soldier_de, the soldier set is also the
+Doppelsoeldner).  Kokoro has no German voice, so the seed is two-stage (``mtl_seed``): English Kokoro seed -> Chatterbox Multilingual
+language_id="de" re-render -> refs/<v>_seed.wav.  Full recipe and Spark rules: docs/VOICES_DE.md.  Not wired to any civ:
+
+    ssh spark 'cd ~/voice && ~/bin/spark-claim -n "medieval voices" -d "HRE German seeds" -m 10 -g -- nice -n 10 venv/bin/python make_voices.py seeds --voices vill_m_de,vill_f_de,soldier_de --out out_de'
+    (then gen / post the same way with --no-f0 on post; rsync spark:~/voice/out_de/ art/out/voice_de/; pack_audio.py voice_de ...)
+
 Models
     ResembleAI/chatterbox  (0.5B English TTS; model card: ``license: mit``, "Don't use this model
         to do bad things.")  Every clip carries Resemble's imperceptible Perth watermark; it is
@@ -260,6 +267,52 @@ ES_SOLDIER_LINES = {
     ],
 }
 
+# German (Early New High German, c. 1500: Maximilian's Landsknechte, the Holy Roman Empire) for the Imperial side; the Doppelsoeldner
+# (two-handed swordsman) speaks the soldier set.  Chatterbox Multilingual (language_id="de").  Written in modern spelling with period
+# wording (Ihr/Euch, "Zu Befehl", "Wohlan", "Hie gut Kaiserlich!"): Early New High German orthography would be misread by a TTS, so the
+# spelling hints are phonetic nudges only ("Hie" -> "Hier" as the alternate).  Whisper (de) hears modern German; judge intelligibility.
+DE_VILL_LINES = {
+    "select": [
+        ("Herr?", "Herr?", "lord?"),
+        ("Was wünscht Ihr?|Was wollt Ihr?", "Was wünscht Ihr?", "what do you wish?"),
+        ("Mein Herr?", "Mein Herr?", "my lord?"),
+        ("Ja?|Jawohl?", "Ja?", "yes?"),
+    ],
+    "ack": [
+        ("Ja, Herr.", "Ja, Herr.", "yes, lord."),
+        ("Gern, Herr.|Sehr gern, Herr.", "Gern, Herr.", "gladly, lord."),
+        ("Zu Befehl.|Zu Befehl, Herr.", "Zu Befehl.", "at your command."),
+        ("Wie Ihr wollt.|Wie Ihr befehlt.", "Wie Ihr wollt.", "as you wish."),
+        ("Ich geh schon.|Ich gehe schon.", "Ich geh schon.", "I am going."),
+        ("Wohlan, Herr.|Wohlan.", "Wohlan, Herr.", "very well, lord."),
+        ("Sogleich, Herr.|Gleich, Herr.", "Sogleich, Herr.", "at once, lord."),
+        ("Es soll geschehen.|Es soll geschehn.", "Es soll geschehen.", "it shall be done."),
+    ],
+    "work": [
+        ("Zum Wald.|Hinaus in den Wald.", "Zum Wald.", "to the wood."),
+        ("Ich will fällen.|Ich fäll das Holz.", "Ich will fällen.", "I will fell."),
+        ("Auf die Felder.|Hinaus auf die Felder.", "Auf die Felder.", "to the fields."),
+    ],
+}
+DE_SOLDIER_LINES = {
+    "select": [
+        ("Mein Herr!", "Mein Herr!", "my lord!"),
+        ("Bereit!", "Bereit!", "ready!"),
+        ("Herr!", "Herr!", "lord!"),
+        ("Befehlt!", "Befehlt!", "command!"),
+    ],
+    "attack": [
+        ("Hie gut Kaiserlich!|Hier, gut kaiserlich!", "Hie gut Kaiserlich!", "here, loyal to the emperor!"),
+        ("Drauf!|Drauf, Brüder!", "Drauf!", "at them!"),
+        ("Haut sie nieder!", "Haut sie nieder!", "cut them down!"),
+        ("Für den Kaiser!", "Für den Kaiser!", "for the emperor!"),
+        ("Vorwärts!", "Vorwärts!", "forward!"),
+        ("Stecht sie nieder!|Stecht zu!", "Stecht sie nieder!", "run them through!"),
+        ("Zu den Waffen!", "Zu den Waffen!", "to arms!"),
+        ("Gott mit uns!", "Gott mit uns!", "god with us!"),
+    ],
+}
+
 # (exaggeration, cfg_weight, temperature) grid per set kind
 GRID_CALM = [(0.5, 0.5, 0.8), (0.7, 0.4, 0.8)]
 GRID_ALERT = [(0.6, 0.4, 0.8), (0.8, 0.3, 0.8)]
@@ -371,6 +424,28 @@ VOICES["soldier_es"] = dict(
     shout_texts=["¡Santiago! ¡Santiago y cierra, España! ¡A ellos! ¡Matadlos a todos!",
                  "¡Por el rey! ¡A las armas! ¡Adelante, y hacedlos pedazos!"])
 
+# German: Kokoro has no German voice at all, so the seed is a two-stage reference (mtl_seed): Kokoro reads an ENGLISH seed in a
+# neighbouring voice (refs/<v>_seed_en.wav), then Chatterbox Multilingual renders the German `seed_text` from it with language_id "de"
+# and that becomes refs/<v>_seed.wav (the timbre carries over, the accent is German).  Same idea as the soldier's shout reference.
+VOICES["vill_m_de"] = dict(
+    kokoro="bm_lewis", lang="b", mtl="de", mtl_seed=True, seed_en="The harvest is in and the barns are full. We will mend the fence by the north field before the rains come.",
+    lines=DE_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="Die Ernte ist eingebracht und die Scheunen sind voll. Wir bessern den Zaun am Nordfeld aus, "
+              "bevor der Regen kommt, dann treiben wir die Schafe vom Hügel herunter und sehen nach der Mühle.")
+VOICES["vill_f_de"] = dict(
+    kokoro="af_heart", lang="a", mtl="de", mtl_seed=True, seed_en="The bread is baked and the water drawn. Take the pails down to the river, and mind the geese by the gate.",
+    lines=DE_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="Das Brot ist gebacken und das Wasser geholt. Trag die Eimer hinunter zum Fluss, und nimm dich "
+              "vor den Gänsen am Tor in Acht, sie zwicken dir in die Finger, wenn du sie lässt.")
+VOICES["soldier_de"] = dict(
+    kokoro="am_onyx", lang="a", mtl="de", mtl_seed=True, seed_en="Hold the line and keep your shields up. The enemy will come at the gate before dawn, and when they do we will meet them with steel.",
+    lines=DE_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Haltet die Linie und hebt die Schilde. Der Feind kommt vor der Morgendämmerung ans Tor, "
+              "und wenn er kommt, empfangen wir ihn mit Stahl. Keiner läuft davon. Keiner ergibt sich.",
+    shout_texts=["Hie gut Kaiserlich! Drauf, Brüder! Haut sie nieder! Stecht sie alle nieder!",
+                 "Für den Kaiser! Zu den Waffen! Vorwärts, und schlagt sie in Stücke!"])
+
 PICKS_PER_LINE = {"select": 1, "ack": 2, "work": 1, "attack": 2}
 VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
           "vill_m": {"select": 0.8, "ack": 0.8, "work": 0.8},
@@ -380,6 +455,7 @@ for _v in ("vill_m", "vill_f", "soldier"):
     VOLUME[_v + "_sco"] = VOLUME[_v]
     VOLUME[_v + "_fr"] = VOLUME[_v]
     VOLUME[_v + "_es"] = VOLUME[_v]
+    VOLUME[_v + "_de"] = VOLUME[_v]
 
 
 def log(*a):
@@ -415,8 +491,9 @@ def stage_seeds(out, voices):
         if lang not in pipes:
             pipes[lang] = KPipeline(lang_code=lang, repo_id="hexgrad/Kokoro-82M")
         pipe = pipes[lang]
-        wav = np.concatenate([np.asarray(a, dtype=np.float32) for _, _, a in pipe(cfg["seed_text"], voice=cfg["kokoro"])])
-        path = refs / f"{v}_seed.wav"
+        txt = cfg.get("seed_en") if cfg.get("mtl_seed") else cfg["seed_text"]      # mtl_seed: Kokoro reads English, stage_gen re-renders it
+        wav = np.concatenate([np.asarray(a, dtype=np.float32) for _, _, a in pipe(txt, voice=cfg["kokoro"])])
+        path = refs / (f"{v}_seed_en.wav" if cfg.get("mtl_seed") else f"{v}_seed.wav")
         sf.write(path, wav, SR_GEN)
         (refs / f"{v}_seed.json").write_text(json.dumps(
             {"model": "hexgrad/Kokoro-82M (Apache-2.0)", "voice": cfg["kokoro"], "text": cfg["seed_text"],
@@ -504,6 +581,15 @@ def stage_gen(out, voices, sets, good, max_takes, use_asr=True):
             asrs[lang] = Asr(lang) if use_asr else None
         model, asr = models[lang], asrs[lang]
         ref = out / "refs" / f"{v}_seed.wav"
+        if cfg.get("mtl_seed") and not ref.exists():
+            en = out / "refs" / f"{v}_seed_en.wav"
+            model.prepare_conditionals(str(en), exaggeration=0.5)
+            w = gen_take(model, cfg["seed_text"], 0.5, 0.5, 0.8, 4242, lang)
+            sf.write(ref, w, SR_GEN)
+            (out / "refs" / f"{v}_seed.json").write_text(json.dumps(
+                {"from": f"{en.name} (Kokoro {cfg['kokoro']}, English) rendered by Chatterbox Multilingual language_id={lang}",
+                 "text": cfg["seed_text"], "seconds": len(w) / SR_GEN}, indent=2))
+            log("mtl seed", v, f"{len(w) / SR_GEN:.1f}s")
         if cfg.get("shout_ref"):
             ref = build_shout_ref(model, asr, out, v, cfg)
         vdir = cand / v
