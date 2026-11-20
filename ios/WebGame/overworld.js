@@ -119,7 +119,7 @@
   /* ---- palette ---- */
   var COL = {                         // terrain class -> [r,g,b]
     0: [58, 108, 150], 1: [92, 152, 190], 2: [84, 140, 184], 3: [176, 190, 118], 4: [96, 134, 78],
-    5: [168, 158, 106], 6: [140, 122, 100], 7: [236, 238, 240], 255: [14, 18, 12]
+    5: [168, 158, 106], 6: [140, 122, 100], 7: [236, 238, 240], 255: [58, 108, 150]   // the void outside the data is drawn as open sea, never black (owner)
   };
   var MAXSC = 16;
 
@@ -142,8 +142,13 @@
     var rg = {}, regs = w.manifest.regions;
     for (i = 0; i < regs.length; i++) { var c = regs[i].color; rg[regs[i].id] = [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
     for (i = 0; i < n; i++) m[i] = w.elevMeters(w.elev[i]);
+    for (y = 0; y < H; y++) {
+      var first = 0; while (first < W && w.terrain[y * W + first] === 255) first++;   // the first cell of data in this row: the void to its left is open Atlantic, drawn as ocean (owner)
+      for (x = 0; x < first; x++) { i = y * W + x; col[i * 3] = COL[0][0]; col[i * 3 + 1] = COL[0][1]; col[i * 3 + 2] = COL[0][2]; }
+    }
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       i = y * W + x; var t = w.terrain[i], b = COL[t] || COL[3], r = b[0], g = b[1], bl = b[2];
+      if (t === 255 && col[i * 3] === COL[0][0] && col[i * 3 + 1] === COL[0][1] && col[i * 3 + 2] === COL[0][2]) continue;   // west void already ocean
       if (t >= 3 && t !== 255) {
         var e = Math.min(1, m[i] / 2600);
         r += (205 - r) * e * 0.35; g += (190 - g) * e * 0.3; bl += (170 - bl) * e * 0.3;      // higher ground: paler, drier
@@ -510,7 +515,7 @@
     if (S.army && dt > 0 && moving()) step(dt);
     var c = S.ctx, sc = S.sc, vw = S.vw, vh = S.vh, W = S.w.W, H = S.w.H;
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    c.fillStyle = '#0e120c'; c.fillRect(0, 0, vw, vh);
+    c.fillStyle = 'rgb(58,108,150)'; c.fillRect(0, 0, vw, vh);   // open sea beyond the map
     var lod = sc < 1.5 ? 0 : 1, k = lod ? 3 : 1, img = S.lods[lod];
     var x0 = S.cx - vw / 2 / sc, y0 = S.cy - vh / 2 / sc;                     // top-left of the screen in cell units
     var sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(W, x0 + vw / sc), ey = Math.min(H, y0 + vh / sc);

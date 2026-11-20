@@ -42,6 +42,8 @@ SR = 24000
 PERSONA = {
     "soldier_fr": ("You are a Frankish knight in the year 1100, charging into battle. Shout this Old French "
                    "war cry once, loud, hoarse and fierce, with a French accent: ", "fr"),
+    "soldier_de": ("You are a Landsknecht of about 1500, a Doppelsoeldner of the Holy Roman Empire, charging into battle. "
+                   "Shout this German war cry once, as loud as you can, hoarse and fierce, epic, with a German accent: ", "de"),
     "soldier_es": ("You are a Castilian soldier of about 1400-1500, charging into battle. Shout this Spanish "
                    "war cry once, as loud as you can, hoarse and fierce, epic, with a Castilian accent: ", "es"),
 }
@@ -57,6 +59,12 @@ DESIGN = {
         style="a furious battle roar of a charging soldier, shouted at the top of the lungs, hoarse, fierce and epic, "
               "one single cry"),
 }
+# --engine prebuilt38: a prebuilt voice (--gemini-voice) on a 3.8 model through the same interactions call; STYLE is its delivery.
+STYLE = {
+    "soldier_de": "a furious battle roar of a charging Landsknecht, shouted at the top of the lungs, hoarse, fierce and epic, "
+                  "with a German accent, one single cry",
+    "soldier_es": DESIGN["soldier_es"]["style"] + ", with a Castilian accent",
+}
 MODEL_DESIGN = "gemini-3.8-flash-tts"
 API = "https://generativelanguage.googleapis.com/v1beta/"
 # Gemini reads the first spelling; Old French spellings it would misread get a modern stand-in that
@@ -65,6 +73,9 @@ SAY = {
     "soldier_fr": ["Monjoie !", "Ferez, barons !", "Sur eux !", "Pour le roi !", "Avant !", "Occiez-les !",
                    "Aux armes !", "Dieu aïe !"],
     # same order as ES_SOLDIER_LINES["attack"] in make_voices.py
+    # same order as DE_SOLDIER_LINES["attack"] in make_voices.py (the TTS reads the modern spelling)
+    "soldier_de": ["Hier, gut kaiserlich!", "Drauf, Brüder!", "Haut sie nieder!", "Für den Kaiser!", "Vorwärts!",
+                   "Stecht sie nieder!", "Zu den Waffen!", "Gott mit uns!"],
     "soldier_es": ["¡Santiago!", "¡Santiago y cierra, España!", "¡A ellos!", "¡Por el rey!", "¡Adelante!",
                    "¡Matadlos!", "¡A las armas!", "¡Dios nos ayude!"],
 }
@@ -81,11 +92,11 @@ def api_key():
     sys.exit("no GEMINI_API_KEY")
 
 
-def tts(key, prompt, voice):
+def tts(key, prompt, voice, model=MODEL):
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
-    req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
+    req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                                  data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "x-goog-api-key": key})
     r = json.load(urllib.request.urlopen(req, timeout=120))
@@ -111,17 +122,23 @@ def design_voice(key, voice, cache):
     return r["id"]
 
 
-def tts_design(key, text, style, voice_id):
+def tts_design(key, text, style, voice_id, model=MODEL_DESIGN):
+    """voice_id is a designed ``voice_...`` id or a prebuilt voice name; both go in speech_config."""
     r = _post(key, "interactions", {
-        "model": MODEL_DESIGN, "response_format": {"type": "audio"},
-        "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": [
-            {"type": "speech_metadata", "style": style}]}]}],
+        "model": model, "response_format": {"type": "audio"},
+        "input": [{"type": "user_input", "content": [
+            {"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "style": style}]}
+            if "3.8" in model else {"type": "text", "text": "Shout this as " + style + ": " + text}]}],   # 3.1 has no speech_metadata
         "generation_config": {"speech_config": [{"voice": voice_id}]}})
     for st in r.get("steps", []):
         for c in st.get("content", []) if st.get("type") == "model_output" else []:
             if c.get("type") == "audio" or "data" in c:
                 import io
-                w, sr = sf.read(io.BytesIO(base64.b64decode(c["data"])), dtype="float32")
+                raw = base64.b64decode(c["data"])
+                if raw[:4] == b"RIFF":
+                    w, sr = sf.read(io.BytesIO(raw), dtype="float32")
+                else:                              # 3.1 sends headerless 16-bit 24 kHz PCM
+                    w, sr = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0, SR
                 return (w.mean(axis=1) if w.ndim > 1 else w), sr
     raise RuntimeError("no audio in response")
 
@@ -142,14 +159,72 @@ def quality(w, sr):
     return (on[-1] - on[0]) / sr, best / sr, float(rms), bool(np.abs(w).max() >= 0.999)
 
 
+def _env_db(w, sr, ms=5.0):
+    n = max(1, int(sr * ms / 1000))
+    e = np.sqrt(np.convolve(w ** 2, np.ones(n) / n, mode="same"))
+    return 20 * np.log10(e / (np.abs(w).max() + 1e-9) + 1e-9)
+
+
+def finish_clip(w, sr, exp_end=None, fade_ms=18.0, gap_cut=True):
+    """End a clip the way a sound editor would (owner's rule).  Returns (wave, note, uncertain).
+
+    * Extra speech after the real line: leave the real line's natural decay alone and cut ~10 ms BEFORE the extra speech
+      begins (its onset: the envelope rises above -35 dB re peak after a dip below -45 dB), on the nearest zero crossing
+      earlier than that point, then a 8 ms fade.  The scan starts at exp_end (seconds, the last expected word's end from
+      Whisper) or, without it, at the first dip of > 0.45 s.  An extra line with no dip below -45 dB cannot be cut cleanly:
+      the clip is kept and flagged uncertain (cut by hand).
+    * No extra speech: keep the tail until the envelope falls below -50 dB, then a fade of ``fade_ms``.
+    """
+    w = w.astype(np.float32).copy()
+    db = _env_db(w, sr)
+    loud = np.nonzero(db > -35)[0]
+    if len(loud) == 0:
+        return w, "silent", True
+    note, unc, cut = "", False, None
+    quiet = db < -45
+    k = int((exp_end if exp_end is not None else 0) * sr)
+    k = min(max(k, loud[0]), len(w) - 1)
+    # first dip after the real line's end (or, with no expected end, after the first sound)
+    while k < len(w) and not quiet[k]:
+        k += 1
+    dip0 = k
+    while k < len(w):
+        if db[k] > -35:                                    # an onset after a dip
+            if exp_end is not None or (gap_cut and (k - dip0) > 0.45 * sr):
+                cut = k
+            break
+        k += 1
+    if cut is not None:
+        c = max(loud[0], cut - int(sr * 0.010))
+        zc = np.nonzero(np.signbit(w[:c]) != np.signbit(w[1:c + 1]))[0]
+        c = int(zc[-1]) if len(zc) else c
+        w = w[:c]
+        f = int(sr * 0.008)
+        w[-f:] *= np.linspace(1, 0, f, dtype=np.float32)
+        return w, f"cut extra speech at {c / sr:.2f}s (onset {cut / sr:.2f}s)", False
+    if exp_end is not None and loud[-1] > (exp_end + 0.25) * sr and not np.any(quiet[int(exp_end * sr):loud[-1]]):
+        note, unc = "extra speech runs into the line with no gap: cut by hand", True
+    below = np.nonzero(db > -50)[0]
+    end = min(len(w), below[-1] + 1 if len(below) else len(w))
+    w = w[:end]
+    f = min(len(w) // 2, int(sr * fade_ms / 1000))
+    abrupt = np.sqrt(np.mean(w[-int(sr * 0.008):] ** 2)) / (np.abs(w).max() + 1e-9) > 0.05
+    w[-f:] *= np.linspace(1, 0, f, dtype=np.float32)
+    return w, (note + ("; " if note else "") + ("abrupt end faded" if abrupt else "")).strip("; "), unc
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", default="soldier_fr")
     ap.add_argument("--out", default="out_fr")
     ap.add_argument("--gemini-voice", default="Charon")
-    ap.add_argument("--engine", choices=["prebuilt", "design"], default="prebuilt")
+    ap.add_argument("--engine", choices=["prebuilt", "design", "prebuilt38"], default="prebuilt")
+    ap.add_argument("--model", default=MODEL_DESIGN, help="design/prebuilt38 engines; gemini-3.8-flash-lite-tts has its own free quota")
     ap.add_argument("--takes", type=int, default=2)
     ap.add_argument("--picks", type=int, default=2)
+    ap.add_argument("--pick-from", default="", help="comma list of take tags that may become game files (default: the engine's own tag)")
+    ap.add_argument("--no-pick", action="store_true", help="only generate takes and write audition clips; leave the game files alone")
+    ap.add_argument("--no-gen", action="store_true", help="skip the API; just score / pick the takes on disk")
     ap.add_argument("--gap", type=float, default=21.0, help="seconds between requests (free-tier rate limit)")
     a = ap.parse_args()
 
@@ -162,23 +237,30 @@ def main():
 
     key = api_key()
     design = a.engine == "design"
-    voice_id = design_voice(key, a.voice, out / "gemini" / f"{a.voice}_voice_id.txt") if design else None
+    voice_id = design_voice(key, a.voice, out / "gemini" / f"{a.voice}_voice_id.txt") if design else (
+        a.gemini_voice if a.engine == "prebuilt38" else None)
+    tag = ("l" if "lite" in a.model else "g") if design else (a.gemini_voice if a.engine == "prebuilt38" else "g")
+    if a.engine == "prebuilt" and "2.5" in a.model:
+        tag = a.gemini_voice + ("Pro" if "pro" in a.model else "Fl")
     for i, text in enumerate(say):
-        for t in range(a.takes):
-            p = cand / f"{a.voice}_attack_{i}_g{t}.wav"
+        for t in range(0 if a.no_gen else a.takes):
+            p = cand / f"{a.voice}_attack_{i}_{tag}{t}.wav"
             if p.exists():
                 continue
             try:
-                if design:
-                    w, SR_ = tts_design(key, text, DESIGN[a.voice]["style"], voice_id)
+                if a.engine != "prebuilt":
+                    style = DESIGN[a.voice]["style"] if design else STYLE[a.voice]
+                    w, SR_ = tts_design(key, text, style, voice_id, a.model)
                 else:
-                    w = tts(key, persona + text, a.gemini_voice)
+                    w = tts(key, persona + text, a.gemini_voice, a.model if "2.5" in a.model else MODEL)
             except urllib.error.HTTPError as e:
-                mv.log("gemini", e.code, "- stopping; rerun later to continue" if e.code == 429 else e.read()[:200])
-                if e.code == 429:
-                    sys.exit(2)
+                mv.log("gemini", e.code, e.read()[:400], "- stopping; rerun later to continue" if e.code == 429 else "")
+                sys.exit(2)                      # 429 or anything else: stop, never hammer
+            except (KeyError, IndexError, RuntimeError) as e:     # the model answered without audio (it sometimes does)
+                mv.log("no audio for", p.name, repr(e))
+                time.sleep(a.gap)
                 continue
-            sr_out = SR_ if design else SR
+            sr_out = SR_ if a.engine != "prebuilt" else SR
             sf.write(p, w, sr_out)
             mv.log("take", p.name, f"{len(w) / sr_out:.2f}s")
             time.sleep(a.gap)
@@ -187,36 +269,55 @@ def main():
     asr = pipeline("automatic-speech-recognition", model="openai/whisper-small", device="cpu")
     game = out / "game"
     keep = out / "game_local_attack"
-    keep.mkdir(exist_ok=True)
-    man_p = game / "voice_manifest.json"
-    man = json.loads(man_p.read_text())
+    aud = out / "gemini" / "audition"
+    aud.mkdir(exist_ok=True)
+    pick_tags = [t for t in (a.pick_from.split(",") if a.pick_from else [tag]) if t]
     files, report = [], []
     for i, (tts_text, display, gloss) in enumerate(lines):
         scored = []
-        for p in sorted(cand.glob(f"{a.voice}_attack_{i}_g*.wav")):
+        for p in sorted(cand.glob(f"{a.voice}_attack_{i}_*.wav")):
             w, sr = sf.read(p, dtype="float32")
+            w, note, _unc = finish_clip(w, sr)
             heard = asr({"raw": w, "sampling_rate": sr}, generate_kwargs={"language": lang, "task": "transcribe"})["text"]
             s = max(difflib.SequenceMatcher(None, mv.norm_text(heard), mv.norm_text(x)).ratio()
                     for x in (say[i], display, gloss, *tts_text.split("|")))
             dur, gap, rms, clip = quality(w, sr)
             # whisper match first; then a take that is too long, has a long silence inside, clips or is quiet loses
             s -= 0.15 * (dur > 4.0) + 0.15 * (gap > 0.5) + 0.3 * clip + 0.004 * max(0.0, -22.0 - rms)
-            scored.append((s, p, heard))
+            scored.append((s, p, heard, w, sr, note))
         scored.sort(key=lambda x: -x[0])
-        for k, (s, p, heard) in enumerate(scored[:a.picks]):
-            n = i * a.picks + k + 1
-            dst = game / f"{a.voice}_attack_{n}.wav"
-            if dst.exists() and not (keep / dst.name).exists():
-                shutil.copy2(dst, keep / dst.name)
-            w, sr = sf.read(p, dtype="float32")
+
+        def render(w, sr, dst):
             w, _ = mv.trim_fade_norm(w, sr)
             sf.write(dst, mv.resample(w, sr, mv.SR_GAME), mv.SR_GAME, subtype="PCM_16")
+
+        seen = set()                          # the best take of every voice tag for the audition page
+        for s, p, heard, w, sr, note in scored:
+            t = p.stem.rsplit("_", 1)[1].rstrip("0123456789")
+            if t not in seen:
+                seen.add(t)
+                render(w, sr, aud / f"{a.voice}_attack_{i}_{t}.wav")
+                report.append(f"audition {a.voice}_attack_{i}_{t}  {s:.2f}  heard: {heard.strip()}  {note}  (from {p.name})")
+        if a.no_pick:
+            continue
+        pool = [x for x in scored if x[1].stem.rsplit("_", 1)[1].rstrip("0123456789") in pick_tags]
+        for k, (s, p, heard, w, sr, note) in enumerate(pool[:a.picks]):
+            n = i * a.picks + k + 1
+            dst = game / f"{a.voice}_attack_{n}.wav"
+            keep.mkdir(exist_ok=True)
+            if dst.exists() and not (keep / dst.name).exists():
+                shutil.copy2(dst, keep / dst.name)
+            render(w, sr, dst)
             files.append(dst.name)
-            report.append(f"{dst.name}  {s:.2f}  heard: {heard.strip()}  (from {p.name})")
-    man["voices"][a.voice]["attack"]["files"] = files
-    man.setdefault("models", {})[f"{a.voice}/attack"] = (f"{MODEL_DESIGN}, designed voice {voice_id}" if design
-                                                  else f"{MODEL}, prebuilt voice {a.gemini_voice}")
-    man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False))
+            report.append(f"{dst.name}  {s:.2f}  heard: {heard.strip()}  {note}  (from {p.name})")
+    if not a.no_pick:
+        man_p = game / "voice_manifest.json"
+        man = json.loads(man_p.read_text())
+        man["voices"][a.voice]["attack"]["files"] = files
+        man.setdefault("models", {})[f"{a.voice}/attack"] = (
+            f"{a.model}, designed voice {voice_id}" if design else f"{a.model if a.engine == 'prebuilt38' else MODEL}, "
+            f"prebuilt voice {a.gemini_voice}")
+        man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False))
     (out / "gemini" / f"{a.voice}_attack_report.txt").write_text("\n".join(report) + "\n")
     print("\n".join(report))
 
