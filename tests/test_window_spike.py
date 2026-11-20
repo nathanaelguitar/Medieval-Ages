@@ -29,6 +29,19 @@ def pct(a, p):
     return a[min(len(a) - 1, int(len(a) * p))] if a else None
 
 
+def baseline(browser):
+    """the unchanged skirmish (#sandbox, no roam) in the same browser and viewport: frame gaps and render cost, to compare with the roam numbers"""
+    res = {}
+    with sync_playwright() as pw:
+        br = getattr(pw, browser).launch(); ctx = br.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=1)
+        q = ctx.new_page(); q.add_init_script(INIT); q.goto(URL + "#sandbox"); q.wait_for_timeout(5000)
+        g2 = q.evaluate("""new Promise(res => { const g = []; let last = performance.now(), t0 = last; const f = () => { const n = performance.now(); g.push(n - last); last = n; if (n - t0 < 6000) requestAnimationFrame(f); else res(g); }; requestAnimationFrame(f); })""")[5:]
+        res["baseline_frames"] = {"n": len(g2), "mean": sum(g2) / len(g2), "p95": pct(g2, .95), "max": max(g2)}
+        res["baseline_render"] = q.evaluate("(() => { const N = 200, t0 = performance.now(); for (let i = 0; i < N; i++) render(); return { render_ms: (performance.now() - t0) / N, units: units.length, resources: resources.length, buildings: buildings.length }; })()")
+        br.close()
+    return res
+
+
 def run(browser, win, out, bench, G=1024, F=4, start="fr-reims"):
     errors, fails, res = [], [], {}
 
@@ -164,20 +177,11 @@ def run(browser, win, out, bench, G=1024, F=4, start="fr-reims"):
             res["terrain_check"] = ev("""(() => { let bad = 0; const M = MAP; for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const e = elev[y * M + x]; if (x + 1 < M && Math.abs(e - elev[y * M + x + 1]) > 1) bad++; if (y + 1 < M && Math.abs(e - elev[(y + 1) * M + x]) > 1) bad++; } return { elev_jumps_gt1: bad }; })()""")
             res["heap_mb"] = ev("performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null")
             # memory and build cost of the global map
-            res["global"] = {}; h0 = 0
+            res["global"] = {}
             for g_ in (1024, 2048):
-                h0 = ev("performance.memory ? performance.memory.usedJSHeapSize : 0")
                 res["global"][str(g_)] = ev("""(g) => { const S0 = PE_WINDOW.state(); const S = PE_WINDOW.create(S0.world, { G: g, F: S0.F, win: S0.WIN, cx: S0.world.nodes.filter(n => n.id === '%s')[0].x + 0.5, cy: S0.world.nodes.filter(n => n.id === '%s')[0].y + 0.5 });
                   const ms = PE_WINDOW.buildAll(S); let land = 0, water = 0, hill = 0; for (let i = 0; i < S.T.length; i++) { if (S.T[i] === 2) water++; else land++; if (S.E[i]) hill++; }
                   return { G: g, chunks: S.NC * S.NC, build_ms: ms, per_chunk_ms: ms / (S.NC * S.NC), bytes: S.T.byteLength * 7, mb: S.T.byteLength * 7 / 1048576, land, water, hill, sites: S.sites.length, segs: S.segs.length }; }""" % (start, start), g_)
-        if bench:
-            print("stage: baseline", flush=True)
-        if bench:   # baseline: the unchanged skirmish in the same browser (a #sandbox game, no roam), same viewport
-            p.close(); ctx.close(); ctx = br.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=1)   # one page at a time: the Spark scope is small
-            q = ctx.new_page(); q.add_init_script(INIT); q.goto(URL + "#sandbox"); q.wait_for_timeout(5000)
-            g2 = q.evaluate("""new Promise(res => { const g = []; let last = performance.now(), t0 = last; const f = () => { const n = performance.now(); g.push(n - last); last = n; if (n - t0 < 6000) requestAnimationFrame(f); else res(g); }; requestAnimationFrame(f); })""")[5:]
-            res["baseline_frames"] = {"n": len(g2), "mean": sum(g2) / len(g2), "p95": pct(g2, .95), "max": max(g2)}
-            res["baseline_render"] = q.evaluate("(() => { const N = 200, t0 = performance.now(); for (let i = 0; i < N; i++) render(); return { render_ms: (performance.now() - t0) / N, units: units.length, resources: resources.length, buildings: buildings.length }; })()")
         br.close()
     return res, errors, fails
 
@@ -186,7 +190,10 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--browser", default="webkit"); ap.add_argument("--win", type=int, default=56)
     ap.add_argument("--out", default="/tmp/ow_preview"); ap.add_argument("--bench", action="store_true"); ap.add_argument("--json", default="")
     ap.add_argument("--start", default="fr-reims"); ap.add_argument("--g", type=int, default=1024); ap.add_argument("--f", type=int, default=4)
+    ap.add_argument("--baseline", action="store_true", help="only measure the plain skirmish (no roam) for comparison")
     a = ap.parse_args(); Path(a.out).mkdir(parents=True, exist_ok=True)
+    if a.baseline:
+        print(json.dumps(baseline(a.browser), indent=1)); return
     res, errors, fails = run(a.browser, a.win, a.out, a.bench, a.g, a.f, a.start)
     if a.bench or a.json:
         txt = json.dumps(res, indent=1, default=str)
