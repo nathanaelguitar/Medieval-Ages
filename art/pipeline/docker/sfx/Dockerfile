@@ -3,7 +3,10 @@
 # deps are listed by hand. PyPI torchaudio wheels do not dlopen against NVIDIA's torch 2.10.0a0,
 # and the model only needs torchaudio.transforms.Resample, so a tiny pure-torch shim stands in.
 #   docker build -t sa3-sfx art/pipeline/docker/sfx      (on the Spark: ~/sfx/docker)
-FROM nvcr.io/nvidia/pytorch:25.11-py3
+# BASE can be any image built on nvcr.io/nvidia/pytorch:25.11-py3 (the Spark's trellis2 image works when the NGC base has been pruned:
+#   docker build --build-arg BASE=trellis2:latest -t sa3-sfx ~/sfx/docker)
+ARG BASE=nvcr.io/nvidia/pytorch:25.11-py3
+FROM ${BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY torchaudio_shim /tmp/torchaudio_shim
 RUN pip install --no-cache-dir --no-deps /tmp/torchaudio_shim \

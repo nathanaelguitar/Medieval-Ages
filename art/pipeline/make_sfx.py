@@ -25,6 +25,13 @@ from the repo root on the Mac:
     ssh spark '~/sfx/run.sh python /work/make_sfx.py post --out /work/out'
     rsync -a --delete spark:~/sfx/out/ art/out/sfx/
 
+The UI / game-event cues (ui_select ... hand_gonne_shot, UI_SOUNDS) replace the beeps index.html used to synthesise. They are their own run, with
+their own --out so the main bank's game/ folder is untouched, and pack into audio/ui_bank.js:
+
+    ssh spark 'HF_HUB_OFFLINE=1 ~/sfx/run.sh python /work/make_sfx.py gen --ui --out /work/out_ui --seeds 6'
+    ssh spark '~/sfx/run.sh python /work/make_sfx.py post --ui --out /work/out_ui'
+    python3 art/pipeline/pack_audio.py ui art/out/sfx_ui/game/sfx_manifest.json
+
 Stages (``all`` runs them in order; each can be rerun alone):
     gen   GPU: every prompt x seed -> out/candidates/<sound>/<sound>_p<i>_s<seed>.wav (+ .json)
     post  CPU: mono, attack-tight trim (cut at the zero crossing just before the transient,
@@ -132,8 +139,84 @@ SOUNDS = {
          "Knight's couched lance driving into a wooden shield, heavy punchy wood-and-iron thump with a short splintering crunch, one thrust impact, close foley, dry, no reverb",
          "Spear or lance point thrusting hard into padded armour and wood, deep solid thud and brief wooden shaft stress, single impact, dry recording, no high metallic ring"],
         (0.22, 0.58), 1.6, (350, 3800), -17, 4),
+    # ---- UI and game-event cues (added 2026-11-19): every beep the game used to synthesise at run time (sfx() / gunShot() in
+    # index.html) is a real foley clip instead. Run with --ui (see the docstring); they pack into ui_bank.js, not sfx_bank.js.
+    # Short tactile medieval taps and thuds, never a tone: the post stage rejects a clip whose spectrum is one sinusoidal peak.
+    "ui_select": (
+        ["Soft single tap of a fingertip on a wooden table, a short dry wooden tick, close mic, no reverb, no ringing, one tap",
+         "Light leather strap tick: one quiet tap of a leather pouch against wood, very short, dry foley, one hit",
+         "A single light tick of a quill tip touching parchment on a desk, a tiny dry papery tap, close mic, one tick"],
+        (0.04, 0.16), 2.0, (500, 6500), -22, 3),
+    "ui_ok": (
+        ["A muted wooden knock: one firm but soft knuckle knock on an oak door, short and dry, no ring, close mic",
+         "Quill pressed onto vellum with a crisp small scratch and click, a single confirm stamp feel, dry foley, no tone",
+         "A wooden stamp pressed down on parchment: a soft dull thock with a faint paper rustle, one hit, dry"],
+        (0.08, 0.26), 1.5, (400, 5000), -20, 3),
+    "ui_no": (
+        ["Dull low wooden thud, a closed fist dropping onto a thick oak table once, heavy and dead, no echo, no buzz, no ring, dry",
+         "Heavy leather-wrapped mallet hitting a padded wooden block with one dead muffled thump, close mic, dry foley",
+         "A single muffled thump of a wooden crate set down on a dirt floor, dull and short, no ring, dry"],
+        (0.1, 0.28), 1.5, (120, 2500), -19, 3),
+    "ui_coin": (
+        ["A few copper coins clinking together once inside a small leather pouch, a short soft metallic jingle, no ringing tone, close mic, dry",
+         "A single coin dropped into a leather purse of coins, one quick clink and a muffled jingle, foley, dry",
+         "A handful of old silver pennies jingling briefly in a cloth bag, short dry foley, one shake"],
+        (0.1, 0.3), 1.5, (1200, 9000), -21, 3),
+    "ui_pause": (
+        ["A soft cloth and leather rustle, a quiet quick fabric movement as a cloak is drawn closed, short, gentle, dry foley, no tone",
+         "A single gentle low thump of a hand on a stretched leather war drum, soft and short, dry, no ringing",
+         "A soft leather pouch set down on a wooden table, a short gentle rustle and low thud, dry foley"],
+        (0.12, 0.38), 1.5, (150, 4000), -22, 3),
+    "ui_resume": (
+        ["A quick light cloth snap and leather creak, a cloak lifted and tossed over a shoulder, short, dry foley, no tone",
+         "Two soft quick taps on a leather drum skin, gentle, short, dry, no ringing",
+         "A short leather strap pulled tight with a faint creak and a soft tap, dry foley"],
+        (0.12, 0.38), 1.5, (150, 4500), -22, 3),
+    "ui_attack": (
+        ["A single low war drum hit with a short metallic sword scrape, quick and punchy, dry, no melody, no ringing tone",
+         "A sword half drawn from a leather scabbard with one short scrape and a dull thump, a single quick foley hit, dry",
+         "A short deep hide drum strike with a brief steel rasp, single hit, close mic, dry"],
+        (0.15, 0.5), 1.5, (200, 5000), -18, 3),
+    "ui_done": (
+        ["Two quick carpenter's mallet knocks on a timber beam, hollow wooden thock thock, short, dry, close mic, no ringing tone",
+         "A wooden peg hammered home with a mallet, two crisp thocks, carpentry foley, dry",
+         "A hammer taps twice on the edge of an anvil with a soft iron clink, short, dry foley"],
+        (0.2, 0.6), 1.5, (300, 5000), -19, 3),
+    "war_horn": (
+        ["A single short blast of a medieval war horn, one low brassy bellow with a natural breathy attack, outdoors, no melody, no music, dry",
+         "A ram's horn blown once: a raw, rough, low horn call with harmonics and breath noise, about one second, a single note, no reverb",
+         "A cavalry battle horn call, one strong brass-like blast, hoarse and breathy, medieval, single sound, close mic, dry"],
+        (0.9, 2.0), 3.0, (150, 2800), -19, 3),
+    "ui_victory": (
+        ["A short triumphant medieval fanfare on two natural brass horns, three rising notes ending on a held note, no drums, dry, no reverb",
+         "A sword pommel hammering a steel shield three times in victory, ringing metallic clangs fading out, dry foley",
+         "A short heroic call of a medieval herald trumpet, two rising notes then a long held note, one fanfare, dry"],
+        (1.2, 2.6), 4.0, (200, 4000), -19, 3),
+    "ui_defeat": (
+        ["A slow low war drum roll fading away, deep muffled hide drum beats slowing down and dying out, somber, dry",
+         "A distant masonry collapse: a deep rumble of falling stones and a final dull thud, fading, dry foley",
+         "Three slow heavy drum thuds on a big leather drum, each one quieter, mournful, no melody, close mic"],
+        (1.0, 2.4), 3.5, (80, 2500), -20, 3),
+    # the Spanish Conquistador's report: the owner's audition priority. Varied takes on the same event: the dry crack, the flash-in-the-pan hiss before
+    # the boom, a close mic vs a distant one, and a short stone-walled echo tail (a hand gonne is a bang, never a tone)
+    "hand_gonne_shot": (
+        ["A single black powder hand cannon shot: a sharp loud crack and boom of an early firearm with a short rolling echo tail, outdoors, no music",
+         "A medieval hand gonne fired once: an explosive muzzle blast and a deep boom, followed by a brief smoke hiss and distant echo, one shot, outdoor foley",
+         "A single arquebus gunshot, loud flat crack with a low boom and a short tail in an open field, one shot, no voices",
+         "Flash in the pan: a short sharp hiss of priming powder igniting, then a heavy boom of a black powder handgun a split second later, one shot, close mic, dry",
+         "A muzzle crack of a medieval black powder hand cannon with a short echo bouncing off stone castle walls, one shot, a quick slapback tail, no music",
+         "A distant black powder gun shot across a battlefield: a dull deep boom with a soft crack and a long low rolling echo, single shot, outdoor",
+         "A heavy iron hand gonne firing: one thunderous low boom and a snapping crack with a burst of smoky hiss, no echo, close mic, dry, single shot",
+         "A single flintlock musket blast in an empty courtyard: a loud bang with a brief ringing echo from stone walls, one shot, no voices, no music"],
+        (0.5, 1.4), 2.5, (200, 3800), -15, 3),
 }
-FADE_OUT_MS = {"building_collapse": 80, "boar_death": 60}
+UI_SOUNDS = ["ui_select", "ui_ok", "ui_no", "ui_coin", "ui_pause", "ui_resume", "ui_attack", "ui_done", "war_horn", "ui_victory", "ui_defeat",
+             "hand_gonne_shot"]
+# sounds with a long tail / several hits by design: the dryness and single-onset score terms do not apply
+TONAL_OK = {"war_horn", "ui_victory"}
+TAIL_OK = {"war_horn", "ui_victory", "ui_defeat", "hand_gonne_shot"}
+ONSETS = {"bow_release": 2, "building_collapse": 2, "ui_done": 2, "ui_resume": 2}
+FADE_OUT_MS = {"building_collapse": 80, "boar_death": 60, "war_horn": 120, "ui_victory": 150, "ui_defeat": 200, "hand_gonne_shot": 120}
 TAGS = {"small-sfx-base": "", "small-sfx": "ss_", "medium-base": "mb_", "medium": "md_", "tangoflux": "tf_"}
 LICENSES = {
     "stabilityai/stable-audio-3-*": "Stability AI Community License: commercial use permitted under US$1M annual "
@@ -310,7 +393,20 @@ def metrics(x, sr, raw):
     # first sample above -30 dB re peak, in ms, after the trim (attack tightness)
     attack_ms = round(float(np.argmax(np.abs(x) > peak * 10 ** (-30 / 20))) / sr * 1000, 2)
     clip = float((np.abs(raw) >= 0.999).mean())
-    return {"duration": round(len(x) / sr, 3), "peak_db": round(db(peak), 1), "rms_db": round(db(rms), 1),
+    # pure-tone guard: share of the spectral power within +-4 % of the strongest peak, and how many distinct peaks stand within 30 dB of it.
+    # A sine (a synthesised beep) is one peak holding nearly all the power; foley and brass have several or none.
+    pw = spec ** 2
+    pi = int(np.argmax(pw))
+    band = (freqs > freqs[pi] * 0.96) & (freqs < freqs[pi] * 1.04)
+    tone_frac = float(pw[band].sum() / (pw.sum() + 1e-12))
+    lg = 20 * np.log10(spec / (spec.max() + 1e-12) + 1e-9)
+    pk_idx = [i for i in range(2, len(lg) - 2) if lg[i] > -30 and lg[i] == lg[i - 2:i + 3].max()]
+    tone_peaks, last_f = 0, -1e9
+    for i in pk_idx:
+        if freqs[i] - last_f > 60:
+            tone_peaks += 1
+            last_f = freqs[i]
+    return {"tone_frac": round(tone_frac, 3), "tone_peaks": tone_peaks, "duration": round(len(x) / sr, 3), "peak_db": round(db(peak), 1), "rms_db": round(db(rms), 1),
             "crest_db": round(db(peak / rms), 1), "decay30_ms": int(dec * hop / sr * 1000),
             "centroid_hz": int(centroid), "onsets": onsets, "attack_ms": attack_ms,
             "clip_pct": round(clip * 100, 2)}
@@ -325,14 +421,21 @@ def score(m, name):
     elif d > hi:
         s -= (d - hi) / hi * 6
     s += min(m["crest_db"], 24) / 4                       # punchy
-    s -= max(0, m["decay30_ms"] - 150) / 100              # dry
+    if name not in TAIL_OK:
+        s -= max(0, m["decay30_ms"] - 150) / 100          # dry
+    if name in TONAL_OK:                                   # a horn / brass line is tonal by nature: reject only a bare sine (one peak)
+        if m["tone_peaks"] <= 1 and m["tone_frac"] > 0.35:
+            s -= 12
+    elif m["tone_frac"] > 0.6 or (m["tone_peaks"] <= 1 and m["tone_frac"] > 0.35):
+        s -= 12                                            # one sinusoidal peak = a beep: never picked
     c = m["centroid_hz"]
     if c < clo:
         s -= (clo - c) / clo * 3
     elif c > chi:
         s -= (c - chi) / chi * 3
-    want = 2 if name in ("bow_release", "building_collapse") else 1
-    s -= abs(m["onsets"] - want) * 1.5
+    want = ONSETS.get(name, 1)
+    if name not in TAIL_OK:
+        s -= abs(m["onsets"] - want) * 1.5
     s -= min(m["clip_pct"], 5) * 1.0                      # decoder clipping = distortion
     s -= max(0, m["attack_ms"] - 3) * 0.5                 # hit must land within a few ms of t=0
     if m["rms_db"] < -30:
@@ -474,7 +577,8 @@ def main():
     ap.add_argument("--out", default="out")
     ap.add_argument("--engine", choices=["sa3", "tangoflux"], default="sa3")
     ap.add_argument("--model", default="small-sfx-base", choices=list(TAGS), help="sa3 checkpoint")
-    ap.add_argument("--sounds", nargs="*", default=list(SOUNDS))
+    ap.add_argument("--sounds", nargs="*", help="default: every sound except UI_SOUNDS (or UI_SOUNDS with --ui)")
+    ap.add_argument("--ui", action="store_true", help="only the UI / game-event cues (UI_SOUNDS): use with --out /work/out_ui --rate22 <all of them>")
     ap.add_argument("--seeds", type=int, default=8)
     ap.add_argument("--seed0", type=int, default=1)
     ap.add_argument("--steps", type=int)
@@ -486,6 +590,11 @@ def main():
     ap.add_argument("--rate22", nargs="*", help="sounds to store at 22.05 kHz (low-frequency thuds)")
     ap.add_argument("--pick", nargs="*", help="override picks: sound=p0_s3,p1_s2")
     args = ap.parse_args()
+    if not args.sounds:
+        args.sounds = list(UI_SOUNDS) if args.ui else [n for n in SOUNDS if n not in UI_SOUNDS]
+    if args.ui:
+        if not args.rate22:
+            args.rate22 = list(UI_SOUNDS)          # short clips: 22.05 kHz mono keeps the bank small
     for s in args.sounds:
         if s not in SOUNDS:
             sys.exit(f"unknown sound {s}; have {list(SOUNDS)}")

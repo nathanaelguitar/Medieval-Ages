@@ -922,7 +922,7 @@ const DEFS={
     does not take the crossbow's attack or reload but its own, a heavy ball on a slow load (20 per 3.4 s, 5.9 dps against the crossbowman's 4.5),
     range 4 in the Castle Age (+1 an age in urng()). The ball ignores mail and plate: BONUS x1.5 against knights and men-at-arms (not x3 as an archer's bolt
     is against infantry). The
-    shot is flat and fast with a puff of powder smoke (spawnArrow kind 'shot'), and the report is synthesised (gunShot()). Until it has its own baked set it
+    shot is flat and fast with a puff of powder smoke (spawnArrow kind 'shot'), and the report is a sampled clip (gunShot()). Until it has its own baked set it
     wears the Mounted Crossbowman's (DIR_UNIT.mhc). */
  jn:{name:'Jinete',hp:70,atk:6,rng:4,cdr:1.5,spd:3.3,ranged:true,cost:{w:60,g:60},t:12,minAge:3,at:'stable',mounted:true,kite:2.2},   /* the Nasrid javelin
  skirmisher (docs/CASTLE_AGE.md "Light cavalry"), dev/test roster: the Stable button shows once its set loads (MS_ON.jn), any civ, Castle Age. A
@@ -1258,7 +1258,8 @@ try{muted=typeof window.OE_MUTED==='boolean'?window.OE_MUTED:localStorage.getIte
 function initAudio(){if(AC)return;try{
  AC=new (window.AudioContext||window.webkitAudioContext)();
  audioGateG=AC.createGain();audioGateG.gain.value=muted?0:1;audioGateG.connect(AC.destination);
- masterG=AC.createGain();masterG.gain.value=0.35*volSfx/70;masterG.connect(audioGateG)}catch(_) {}}
+ masterG=AC.createGain();masterG.gain.value=0.35*volSfx/70;masterG.connect(audioGateG);
+ setTimeout(()=>loadBank('ui'),0)}catch(_) {}}   /* the UI cue clips (sfx()), small, so the menus have their sounds from the first tap */
 /* resume()/suspend() return promises, and on iOS the first one after the app comes back from the background is often refused
    ("Failed to start the audio device": the system has not given the audio session back yet). Called bare, that was an unhandled
    rejection (68 events from 40 installs in a week, 67 of them after a background event). Every call goes through these: a refusal
@@ -1364,7 +1365,7 @@ function setMuted(on,post=true){
    into AudioBuffers, so a sound fires on the frame it is triggered. Each play takes the next take
    round-robin and a small random pitch shift, so a long fight never repeats one waveform. World
    sounds only play for things on screen and scale a little with zoom. A bank that is missing
-   simply plays nothing, and the old synthesized beeps stay for UI feedback. */
+   simply plays nothing: there are no synthesised fallback beeps (UI cues are the ui bank, see sfx()). */
 const BANK={};let sfxG=null;
 function loadBank(name){
  if(!AC)return;
@@ -1402,16 +1403,13 @@ function voice(set,u){
  if(LANG==='es'){if((cv==='fr'||cv==='es')&&playS(v+'_'+cv+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900);return}
  /* a civ with its own voice (Scotland: Early Scots) tries <base>_<civ>_<set> first, then the English set if that clip is missing */
  if((cv&&playS(v+'_'+cv+'_'+set,1,0.5))||playS(v+'_'+set,1,0.5))voiceT=now+(set==='attack'?1300:900)}
-function tone(type,f0,f1,dur,vol,delay=0){if(!AC)return;const t=AC.currentTime+delay;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(masterG);o.start(t);o.stop(t+dur+0.02)}
-function sfx(k){if(!AC)return;switch(k){
- case 'sel':tone('sine',640,880,0.07,0.5);break;
- case 'ok':tone('sine',440,620,0.09,0.45);break;
- case 'coin':tone('triangle',880,1180,0.08,0.3);break;
- case 'atk':tone('sawtooth',180,80,0.14,0.5);break;
- case 'horn':tone('sawtooth',196,196,0.5,0.35);tone('sawtooth',294,294,0.5,0.25,0.05);break;
- case 'done':tone('sine',523,523,0.12,0.45);tone('sine',659,659,0.14,0.45,0.1);break;
- case 'crash':tone('square',110,40,0.4,0.55);tone('sawtooth',70,30,0.5,0.35);break;
- case 'no':tone('square',180,140,0.12,0.35);break;}}
+/* UI and event cues. Every one is an authored clip from audio/ui_bank.js (art/pipeline/make_sfx.py --ui, Stable Audio 3 foley:
+   wooden taps, a leather pouch, drums, a horn), never a synthesised tone: the game has no oscillator beeps. [bank key, volume, pitch
+   spread in semitones]. If the bank has not finished decoding (or failed to load) the cue is simply silent. */
+const SFXMAP={sel:['ui_select',0.9,0.6],ok:['ui_ok',0.9,0.6],no:['ui_no',0.9,0.6],coin:['ui_coin',0.9,0.6],atk:['ui_attack',0.9,0.6],
+ horn:['war_horn',0.9,0.3],done:['ui_done',0.9,0.6],crash:['building_collapse',0.9,0.6],victory:['ui_victory',0.9,0.15],defeat:['ui_defeat',0.9,0.15],
+ pause:['ui_pause',0.9,0.5],resume:['ui_resume',0.9,0.5]};
+function sfx(k){const m=SFXMAP[k];if(m)playS(m[0],m[1],m[2])}
 
 /* ============ terrain ============ */
 /* Smooth value noise. Terrain colour is picked from a coherent field rather than per tile,
@@ -1833,9 +1831,8 @@ function spawnBolt(src,target,dmg){
    shot to the aim point, hurting every unit it passes within `lane` of (less toward the edge), then
    bursts with `splash` at the end. An enemy building in the way takes the ball times `bld` and stops
    it. The gun's own side takes half, as with the mangonel's stone. */
-/* The hand cannon's report and powder smoke. There is no gun sample in the sfx bank, so the bang is synthesised: a burst of noise with a
-   fast decay over a short low thump, a little different each time. Only heard when the muzzle is on screen, like playAt. */
-let gunNoise=null;
+/* The hand cannon's report and powder smoke. The bang is an authored clip (hand_gonne_shot in audio/ui_bank.js: black-powder reports made
+   with Stable Audio 3, art/pipeline/make_sfx.py --ui), three takes in turn with a small pitch shift. Only heard when the muzzle is on screen, like playAt. */
 function gunShot(src,c){
  const sx0=src.x,sy0=src.y,[sx,sy]=w2s(sx0,sy0),dx=c[0]-sx0,dy=c[1]-sy0,dl=Math.hypot(dx,dy)||1;
  for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,vx:Math.cos(a)*sp+dx/dl*14,vy:Math.sin(a)*sp*0.5-rnd(4,12),g:-6,life:0,max:rnd(0.7,1.3),r:rnd(2.6,4.6),col:'rgba(214,210,200,.55)'})}
@@ -1843,13 +1840,8 @@ function gunShot(src,c){
  for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46),g:10,life:0,max:rnd(0.16,0.3),r:rnd(2,3.4),col:i<2?'#fff4cf':'#ffb347'});   /* the touch-hole jet: a short vertical plume of fire above the pan, as in the reference footage */
  const[px,py]=[(sx-camX)*zoom+cw/2,(sy-camY)*zoom+ch/2];
  if(!AC||!sfxG||px<-80||px>cw+80||py<-80||py>ch+80)return;
- try{
-  if(!gunNoise){const n=Math.floor(AC.sampleRate*0.5),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;gunNoise=b}
-  const t=AC.currentTime,v=Math.min(1,0.5+zoom*0.35)*0.7,ns=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
-  ns.buffer=gunNoise;ns.playbackRate.value=0.85+Math.random()*0.3;f.type='lowpass';f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(380,t+0.28);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.34);ns.connect(f);f.connect(g);g.connect(sfxG);ns.start(t,Math.random()*0.1,0.4);
-  const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+0.16);
-  og.gain.setValueAtTime(v*0.9,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(og);og.connect(sfxG);o.start(t);o.stop(t+0.22)}catch(_){}}
+ /* an authored report (ui bank, three takes taken in turn) with a small random pitch shift; silent until the bank has decoded */
+ playS('hand_gonne_shot',Math.min(1,0.5+zoom*0.35),0.8)}
 function spawnCannon(src,gx,gy){
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
  arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
@@ -2039,7 +2031,7 @@ function checkEnd(){if(over||CAMP)return;
  else if(!buildings.some(b=>!b.dead&&b.team===0&&b.type==='tc'))end(false)}
 /* Winning unlocks the next level; a defeat or resign never does. */
 function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arms.':'');return}
- if(over)return;over=true;nativeGameActivity(false);sfx(win?'done':'crash');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
+ if(over)return;over=true;nativeGameActivity(false);sfx(win?'victory':'defeat');if(!win)shake=Math.max(shake,9);PET.ev('end',{win:!!win,lv:level,t:Math.round(time),r:!!resigned});
  if(win&&level<LEVELS.length&&level>=unlocked){unlocked=level+1;try{localStorage.setItem('pe_level_unlocked',unlocked)}catch(_){}}
  const hasNext=win&&level<LEVELS.length;
  /* Rating prompt (native, once per app version): only after a win on level 2 or later, ~1.5 s after the
@@ -2418,7 +2410,7 @@ function ageBanner(){
  const e=$('ageBanner');if(!e)return;
  e.innerHTML=tr('Castle Age')+'<small>'+tr(civ(0,'archerName')===tr('Longbowman')?'Your archers are now Longbowmen':civ(0,'archerName')===tr('Crossbowman')?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')===tr('Long Swordsman')?'<br>'+tr('Your men-at-arms take up the longsword'):swLine(0,'swordsName')===tr('Two-Handed Swordsman')?'<br>'+tr('Your men-at-arms take up the two-handed sword'):'')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
- sfx('horn');setTimeout(()=>sfx('done'),380);setTimeout(()=>{sfx('horn');sfx('done')},900)}
+ sfx('victory')}
 function tryQueue(b,type){const d=DEFS[type];
  if(d.at&&(b.type!==d.at||!b.done)){if(b.team===0){toast(tr('Trained at a finished {0}',DEFS[d.at].name));sfx('no')}return}
  if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast(tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
@@ -5577,17 +5569,21 @@ const PERF={n:0,up:0,rd:0,worst:0,last:0,t0:0,sil:0,silMax:0,
 /* Pause sits with the resource pills because that row is already the player's status strip, and
    `time` drives every idle cycle, so freezing it stops the whole board rather than just movement. */
 function setPaused(on,bare){
- paused=on;$('pauseOv').classList.toggle('bare',!!(on&&bare));   /* bare: F3/P, no menu card */
+ const wasPaused=paused;paused=on;$('pauseOv').classList.toggle('bare',!!(on&&bare));   /* bare: F3/P, no menu card */
  const b=$('ppause');
  b.classList.toggle('on',paused);
  b.innerHTML=ICO_GEAR;b.title=tr('Settings');
  $('pmMain').style.display='';$('pmConfirm').style.display='none';
  $('pauseOv').style.display=paused?'flex':'none';
  if(MAC)setPointerRegion(!paused&&mouse.in&&document.elementFromPoint(mouse.x,mouse.y)===cv);
- if(paused)acSuspend();else acResume();
+ /* a soft cloth/drum cue each way (the audio context is suspended a beat after the pause cue so it is heard whole) */
+ clearTimeout(pauseSuspT);
+ if(paused){if(!wasPaused&&started&&!over)sfx('pause');pauseSuspT=setTimeout(()=>{if(paused)acSuspend()},wasPaused?0:320)}
+ else{acResume();if(wasPaused&&started&&!over)sfx('resume')}
  nativeGameActivity(started&&!over&&!paused);lastT=0}
 
 /* ============ historical campaign: The Wars of Scottish Independence ============
+let pauseSuspT=0;
    Three battles, each playable from either side on the same map with the same events; only the
    objectives, briefing and narration are mirrored. Team 0 is always the player: CAMP.team maps the
    two nations (sco, eng) onto teams, and setSide() puts Scotland in blue under the Lion Rampant and
@@ -6348,7 +6344,8 @@ $('objBox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('
  const d=e.target.closest&&e.target.closest('div[data-h]');if(!d||!d.dataset.h||!CAMP)return;
  const h=heroOf(d.dataset.h);if(!h||h.dead||(FOG&&!fogShows(h)))return;if(h.team===0){selection=[h];sheepSel=[];refreshPanel(true);sfx('sel')}centreOn([h])});
 function campEnd(win,why){
- if(over||!CAMP)return;over=true;nativeGameActivity(false);sfx(win?'done':'crash');if(!win)shake=Math.max(shake,9);hintEnd();campHush();PET.ev('camp_end',{win:!!win,c:CAMP.camp,m:CAMP.m,s:CAMP.side,t:Math.round(time)});
+ if(over||!CAMP)return;over=true;nativeGameActivity(false);sfx(win?'victory':'defeat');if(!win)shake=Math.max(shake,9);hintEnd();campHush();PET.ev('camp_end',{win:!!win,c:CAMP.camp,m:CAMP.m,s:CAMP.side,t:Math.round(time)});
+ if(win)try{CAMP.wins=(parseInt(localStorage.getItem('pe_wins'),10)||0)+1;localStorage.setItem('pe_wins',String(CAMP.wins))}catch(_){}   /* campaign wins on this install, for the rating prompt */
  const M=CAMP.M,s=CAMP.side,camp=CAMP.camp;
  if(win&&CAMP.m<campMissions(camp).length-1)try{localStorage.setItem('pe_last_camp',camp+':'+s+':'+(CAMP.m+1))}catch(_){}
  if(win&&CAMP.m+1>campUnlocked(camp,s))try{localStorage.setItem(CAMP_KEY[camp][s],String(CAMP.m+1))}catch(_){}
