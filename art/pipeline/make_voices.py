@@ -310,6 +310,7 @@ DE_SOLDIER_LINES = {
         ("Stecht sie nieder!|Stecht zu!", "Stecht sie nieder!", "run them through!"),
         ("Zu den Waffen!", "Zu den Waffen!", "to arms!"),
         ("Gott mit uns!", "Gott mit uns!", "god with us!"),
+        ("Sassa!", "Sassa!", "at them! (the Teutonic Knights' cry, owner 2026-11-20)"),
     ],
 }
 

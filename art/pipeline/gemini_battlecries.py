@@ -81,7 +81,7 @@ SAY = {
     # same order as ES_SOLDIER_LINES["attack"] in make_voices.py
     # same order as DE_SOLDIER_LINES["attack"] in make_voices.py (the TTS reads the modern spelling)
     "soldier_de": ["Hier, gut kaiserlich!", "Drauf, Brüder!", "Haut sie nieder!", "Für den Kaiser!", "Vorwärts!",
-                   "Stecht sie nieder!", "Zu den Waffen!", "Gott mit uns!"],
+                   "Stecht sie nieder!", "Zu den Waffen!", "Gott mit uns!", "Sassa!"],
     "soldier_es": ["¡Santiago!", "¡Santiago y cierra, España!", "¡A ellos!", "¡Por el rey!", "¡Adelante!",
                    "¡Matadlos!", "¡A las armas!", "¡Dios nos ayude!"],
 }
