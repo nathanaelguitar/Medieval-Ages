@@ -89,3 +89,6 @@
 ## Civ roadmap (owner, 2026-11-19)
 - After Spain, the next civ is the Holy Roman Empire, with the Doppelsöldner as its unique unit (Castle-trained like the Conquistador once added).
   The overworld start-town table should carry a Holy Roman home region (central Europe: e.g. a German/Austrian/Bohemian capital) when the civ lands.
+- Update (owner): the Doppelsöldner art is already made (assets on the Spark); only its voice lines are still to record. HRE also gets an
+  infantry Hand Cannoneer (HC); Spain keeps the mounted one (Conquistador). To do when the Spark is reachable: locate the Doppelsöldner assets,
+  wire the unit, record voice lines (Early German / Landsknecht-flavoured, same pipeline as voice_fr), make the on-foot HC set.
