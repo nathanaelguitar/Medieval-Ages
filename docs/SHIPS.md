@@ -17,6 +17,12 @@ Later civ changes (not now):
 - Scotland could swap the Galley for a Birlinn (flavour).
 Until then the four ships above are available to every civ (a per-civ ship table `CIV.ships` can narrow this later without touching the units).
 
+## Ages (owner, 2026-11-19: Feudal Age gets only the smaller ships)
+- Feudal Age: Galley and Caravel (the small, fast ships; raiding, scouting, light escort; the Galley can ferry a small party).
+- Castle Age: adds the Cog (the big transport and archer platform).
+- Imperial Age (a few months out): adds the Carrack (cannon ship). Until Imperial exists, the Carrack stays disabled behind its age gate.
+Same age gating as the land units (`minAge` on each ship); a port needs a Harbor of at least that age to build the ship.
+
 ## Rules for version 1
 - No ship-to-ship RTS battles. A sea encounter between fleets resolves on the overworld in seconds (strength and numbers, with a simple dice-free comparison so it is deterministic).
 - A Harbor (port settlements only) builds ships; it is the only naval building.
