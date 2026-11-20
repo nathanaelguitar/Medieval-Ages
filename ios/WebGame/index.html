@@ -831,12 +831,14 @@ const PET=(()=>{
 <script src="sprites/manifest_springald.js"></script>
 <script src="sprites/manifest_bombard.js"></script>
 <script src="sprites/manifest_masks.js"></script>
+<script src="window.js"></script>
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
 <script src="overworld.js"></script>
 <script src="encounters.js"></script>
 <script src="village.js"></script>
 <script src="livingroad.js"></script>
+<script src="roam.js"></script>
 <script>
 "use strict";
 applyLang();   /* static HTML text (the table is lang_es.js) */
@@ -845,7 +847,7 @@ const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
-const MAP=56,TW=64,TH=32,TW2=32,TH2=16;
+const MAP=window.PE_WIN_SIZE||56,TW=64,TH=32,TW2=32,TH2=16;   /* PE_WIN_SIZE: only set by window.js under #roam (sliding-window spike, docs/ENGINE_WINDOW_SPIKE.md) */
 /* Elevation (user, 2026-10-27: "add hills to my game ... if you have the high ground you inflict
    more damage"). One byte per tile beside `tiles`: 0 is the flat board, 1..ELEV_MAX are steps.
    A hill never blocks a man: it changes how hard a blow lands where it is struck (see the
