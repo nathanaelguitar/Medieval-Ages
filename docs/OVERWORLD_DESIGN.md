@@ -54,3 +54,10 @@
   option and "Start again as <your civ>" as the default; nothing forces a change.
 - Decided (owner): when you start again, your old realm stays on the map as an AI realm. Any of its towns that were conquered keep paying tribute
   to their conqueror (the conqueror may be you in an earlier run's world, another AI, or a human).
+
+## Sieges leave ruins; AI towns rebuild (owner, 2026-11-19)
+- A siege can destroy a town completely (buildings razed). Nothing is permanently deleted: the town stays on the map as a ruin.
+- AI realms rebuild their towns on their own at a normal pace (same build times and costs a player would pay, no cheats), so a razed AI town
+  is back after a while, and a player cannot farm one forever. A rebuilt town starts at a low rank/size and regrows.
+- A razed town pays little or no tribute until it recovers, so wrecking a city trades long-term income for short-term loot.
+- The same applies to a player's own razed town: it can be rebuilt (resources permitting), and nobody is eliminated by one lost siege.
