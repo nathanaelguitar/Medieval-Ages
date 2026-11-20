@@ -39,6 +39,29 @@
     saveMs: 1500,         // while marching, save the world state at most this often
     enterR: 2.5           // the army can enter a discovered settlement this close (the 'Enter <name>' prompt appears inside it)
   };
+  /* ---- world economy (slice 4, docs/OVERWORLD_DESIGN.md "gold first"): ONE tuning table. Placement is a pure function of ECON.seed, the map and the
+     civ's home (no Math.random): the same map every time. Distances in cells (1 cell = 4 km); times in minutes. ---- */
+  var ECON = {
+    seed: 20261120,
+    block: 8,                                         // placement block (cells): at most a few deposits per block, so they never clump
+    goldPer100: { 3: 0.9, 4: 1.1, 5: 1.8, 6: 2.4, 7: 2.0 },   // gold deposits per 100 land cells by terrain class (3 plain, 4 forest, 5 hills, 6 mountain, 7 snow)
+    farMul: 2, farD: 220,                             // density grows linearly to this multiple at farD cells from home (richer further out)
+    regionMul: {},                                    // optional per region id density multiplier, e.g. { 9: 1.5 }
+    purse: { 3: 60, 4: 75, 5: 100, 6: 140, 7: 120 }, // gold in one deposit by terrain class, near home
+    purseFar: 3, remoteD: 320, remoteMul: 1.6,        // purse x3 at farD; x1.6 more past remoteD: remote places hold the richest
+    jitter: 0.2, bigAt: 160,                          // +-20% per deposit (hash of the cell); a deposit this big draws as a heavier coin pile
+    regrowMin: 90,                                    // minutes until a collected deposit holds gold again (clock time, also while the app is closed)
+    touchR: 1.1, seeR: 12, litR: 9,                   // pick-up radius; a place is discovered inside seeR of the army, or litR of a discovered settlement
+    dotScale: 0.5, coinScale: 1.6, campScale: 1.0,    // map zoom (px per cell) from which markers show as dots / sprites
+    discoverPurse: { 1: 400, 2: 250, 3: 150, 4: 80 }, // one-time purse for discovering a settlement by rank (also grows with distance from home)
+    startGold: 100,
+    startRoster: { swords: 4, archer: 3 },            // the modest escort of the home region (unit types are DEFS keys)
+    campsPerRegion: 3, homeCamp: 1, campMin: 3, campMax: 7,   // mercenary camps near settlements (hash picked); homeCamp = extra camps near the start town
+    offers: 3, squad: 4, markup: 1.6, resValue: { g: 1, f: 0.5, w: 0.5, s: 0.75 },   // price of a squad = squad x (DEFS cost in gold terms) x markup
+    pool: [['swords', 'archer', 'pike'], ['swords', 'archer', 'pike', 'hob'], ['swords', 'archer', 'pike', 'hob', 'knight']],   // offer pool by distance tier
+    tierD: [110, 230],                                // tier 1 from this distance from home, tier 2 from the second
+    touchMerc: 1.8, leaveMerc: 3.2                    // the prompt opens inside touchMerc and closes (or re-arms) outside leaveMerc
+  };
   var STATE_KEY = 'pe_world_v1';
   /* quiet start settlement per civ (small towns, away from the contested coasts) and the banner colour of the civ */
   var HOME = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos' };
@@ -127,7 +150,7 @@
   var S = { ready: false, loading: null, open: false, w: null, cv: null, ctx: null, vw: 0, vh: 0, dpr: 1, cx: 0, cy: 0, sc: 1, minSc: 0.5,
             dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null,
             army: null, civ: 'sco', disc: {}, path: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
-            enterOn: null, enterReady: null, near: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null };
+            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null };
   var el = {};
 
   function loadScript(src) {
@@ -375,10 +398,11 @@
       var n = nodes[i]; if (S.disc[n.id]) continue;
       if (Math.hypot(n.x + 0.5 - a.x, n.y + 0.5 - a.y) <= r) { S.disc[n.id] = 1; found.push(n); }
     }
+    for (i = 0; i < found.length; i++) litNode(found[i]);
     if (found.length && !quiet) {
-      var now = performance.now();
-      for (i = 0; i < found.length; i++) S.pulses.push({ x: found[i].x + 0.5, y: found[i].y + 0.5, t0: now });
-      toast(T('Discovered {0}', found[0].n) + (found.length > 1 ? ' +' + (found.length - 1) : ''));
+      var now = performance.now(), purse = 0;
+      for (i = 0; i < found.length; i++) { S.pulses.push({ x: found[i].x + 0.5, y: found[i].y + 0.5, t0: now }); purse += discoverPurse(found[i]); }
+      toast(T('Discovered {0}', found[0].n) + (found.length > 1 ? ' +' + (found.length - 1) : '') + (purse ? ' · ' + T('+{0} gold', purse) : ''));
     }
     if (found.length) { buildFogBase(); S.fogAt = null; if (!quiet) saveState(); }
     return found.length;
@@ -449,27 +473,36 @@
   }
   function saveState() {
     if (!S.army) return; var p = S.sailing && S.lastLand ? S.lastLand : S.army; S.saveAt = performance.now();
-    try { root.localStorage.setItem(STATE_KEY, JSON.stringify({ v: 1, civ: S.civ, x: +p.x.toFixed(2), y: +p.y.toFixed(2), disc: Object.keys(S.disc) })); } catch (_) {}
+    var o = { v: 1, civ: S.civ, x: +p.x.toFixed(2), y: +p.y.toFixed(2), disc: Object.keys(S.disc) };
+    if (S.eco) o.e = { g: S.eco.g, r: S.eco.r, tk: S.eco.tk, sn: Object.keys(S.eco.sn) };
+    try { root.localStorage.setItem(STATE_KEY, JSON.stringify(o)); } catch (_) {}
   }
   function initWorld() {
     if (S.army) return;
     var st = loadState(), civ = null; try { civ = root.localStorage.getItem('pe_civ'); } catch (_) {}
     if (!HOME[civ]) civ = 'sco';
     S.disc = {};
-    if (st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y))) {
-      S.civ = st.civ; S.army = { x: st.x, y: st.y };
+    var restored = st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y));
+    if (restored) civ = st.civ;
+    S.civ = civ; S.home = { x: S.ids[HOME[civ]].x + 0.5, y: S.ids[HOME[civ]].y + 0.5 };
+    S.eco = restored && st.e && isFinite(st.e.g) ? { g: Math.max(0, Math.floor(st.e.g)), r: cleanRoster(st.e.r), tk: st.e.tk && typeof st.e.tk === 'object' ? st.e.tk : {}, sn: {} } : { g: ECON.startGold, r: cleanRoster(ECON.startRoster), tk: {}, sn: {} };
+    if (restored && st.e && Array.isArray(st.e.sn)) for (var q = 0; q < st.e.sn.length; q++) S.eco.sn[st.e.sn[q]] = 1;
+    buildPlaces();
+    if (restored) {
+      S.army = { x: st.x, y: st.y };
       for (var i = 0; i < st.disc.length; i++) if (S.ids[st.disc[i]]) S.disc[st.disc[i]] = 1;
       discoverNear(TUNE.sight, true);
     } else {
-      S.civ = civ; var h = S.ids[HOME[civ]]; S.army = { x: h.x + 0.5, y: h.y + 0.5 };
+      var h = S.ids[HOME[civ]]; S.army = { x: h.x + 0.5, y: h.y + 0.5 };
       discoverNear(TUNE.startSight, true); S.disc[h.id] = 1; buildFogBase();
     }
+    litAll(); econStep(true);
     S.lastLand = { x: S.army.x, y: S.army.y }; S.sailing = false; buildSprites(); buildFog(); saveState();
   }
   function reveal(ids) {               // test / debug hook: mark settlements discovered ('all' or a list of ids)
     var list = ids === 'all' ? S.w.nodes.map(function (n) { return n.id; }) : ids || [];
     for (var i = 0; i < list.length; i++) if (S.ids[list[i]]) S.disc[list[i]] = 1;
-    buildFogBase(); S.fogAt = null; buildFog(); saveState(); dirty();
+    litAll(); buildFogBase(); S.fogAt = null; buildFog(); saveState(); dirty();
   }
 
   /* ---- the army marker: banner sprites pre-rendered once (2x), one drawImage per frame ---- */
@@ -517,7 +550,7 @@
     }
     if (!moved) return;
     if (!S.sailing && walkAt(a.x, a.y)) S.lastLand = { x: a.x, y: a.y };
-    discoverNear(TUNE.sight, false); buildFog(); syncEnter();
+    discoverNear(TUNE.sight, false); econStep(false); buildFog(); syncEnter();
     if (S.follow) { S.cx = a.x; S.cy = a.y; clampView(); }
     if (arrived || performance.now() - S.saveAt > TUNE.saveMs) saveState();
   }
@@ -613,6 +646,7 @@
       boxes.push([bx, by, bx + tw, by + 14]);
       c.lineWidth = 3; c.strokeStyle = 'rgba(14,18,10,.8)'; c.strokeText(n.n, bx, Y); c.fillStyle = '#f4ecd6'; c.fillText(n.n, bx, Y);
     }
+    drawPlaces(c, x0, y0, sc, vw, vh);
     if (sel) {
       var sn = S.ids[sel]; if (sn) {
         X = (sn.x + 0.5 - x0) * sc; Y = (sn.y + 0.5 - y0) * sc;
@@ -645,9 +679,11 @@
     if (A && S.spr) { var AX = (A.x - x0) * sc, AY = (A.y - y0) * sc; if (AX > -50 && AY > -60 && AX < vw + 50 && AY < vh + 50) {
       c.lineWidth = 3; c.strokeStyle = 'rgba(20,14,6,.55)'; c.beginPath(); c.arc(AX, AY, 13, 0, 6.2832); c.stroke();   // a ring on the ground so the marker never gets lost on busy terrain
       c.lineWidth = 1.6; c.strokeStyle = CIVCOL[S.civ] || '#2f6fd0'; c.beginPath(); c.arc(AX, AY, 13, 0, 6.2832); c.stroke();
-      c.drawImage(S.spr[S.sailing ? 1 : 0], AX - 20, AY - 50, 44, 58); } }
+      c.drawImage(S.spr[S.sailing ? 1 : 0], AX - 20, AY - 50, 44, 58);
+      if (S.eco) { var ch = chipSprite(); if (ch) c.drawImage(ch, AX - ch.width / 4, AY + 16, ch.width / 2, ch.height / 2); } } }
+    drawFloats(c, x0, y0, sc);
     S.drawn = drawn; S.frames++; S.lastMs = performance.now() - t0;
-    if (moving() || S.pulses.length) S.raf = root.requestAnimationFrame(draw); else S.last = 0;
+    if (moving() || S.pulses.length || S.floats.length) S.raf = root.requestAnimationFrame(draw); else S.last = 0;
   }
   function dirty() { S.dirty = true; if (!S.raf && S.open && S.ready) S.raf = root.requestAnimationFrame(draw); }
 

@@ -118,3 +118,9 @@
   the player's choice. They may sit on the road, so sometimes a fight is the only way through (a way around may exist: more reason for the walk
   view to show them early). You can always disengage and walk away. If you lose your army you walk back to base and raise a new one (troops are
   expensive, so it hurts, but it is never a game over: see the defeat and stranded rules).
+
+## Starting state: AoE style (owner, 2026-11-20)
+- You build everything. Every start, in the world and in every village, is exactly a skirmish start in the Feudal Age: a Town Center and 3 villagers
+  with the standard starting stock (350 wood, 600 food, 250 gold, 100 stone), nothing pre-built, no soldiers.
+- The world army therefore starts as a small settler party (villagers only). Soldiers come from training them in a village you built up, or from
+  hiring mercenaries with gold found on the road. Settlement rank only changes how rich the surrounding land is, never the starting kit.
