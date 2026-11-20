@@ -172,3 +172,9 @@ normal commands), not as an abstract map you click around. Decision for the next
   (steppe and forest fading into impassable wilderness / mountains / sea), not the current diagonal cut through Germany and Poland.
 - This brings back roaming in the game view (see the chunked-world note), but on a compressed scale, with the village-as-home and the raid meta layer
   on top (see Reference points). Research task: how AoE2 campaign maps compress geography (scale, landmarks, travel time, edges) -> docs/WORLD_COMPRESSION.md.
+- Engine decision (owner, 2026-11-20: "figure out how you want the engine to do it, C or JavaScript, streamed if heavy, all in if not"): stay in
+  JavaScript (the game, saves, UI and tests are JS; a C port is out of scope). The world is a global compressed tile map held as typed arrays;
+  the RTS engine simulates a sliding ACTIVE WINDOW around the player's group and everything outside is dormant (stored per chunk, saved with SaveV1
+  keys). Roaming keeps going to the east edge; minutes of play, not hours; cities look like real European cities (see below).
+- Cities: neutral and AI cities are generated from a city-layout generator (walls, gate, church or cathedral, market square, river/harbour side, keep or castle,
+  houses by rank and region style) so they read as real places; famous landmarks can get hand-made silhouettes later through the art pipeline.

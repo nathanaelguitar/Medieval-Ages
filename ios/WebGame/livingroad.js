@@ -171,11 +171,11 @@
       var firstRelic = d.relicId && !e.st.monasteryVisited[p.id], left = (d.monksAvailable != null ? d.monksAvailable : 1) - (e.st.monksHired[p.id] || 0);
       if (e.wd > 0) line = T('Wounded: {0}', e.wd);
       if (e.wd > 0 || firstRelic) rows.push({ text: T('Rest'), fn: function () { act(p, {}); } });
-      if (left > 0) rows.push({ text: T('Hire a monk'), price: d.monkCost, off: E.gold() < d.monkCost, fn: function () { act(p, { action: 'hireMonk' }); } });
+      if (left > 0) rows.push({ text: T('Hire a monk'), price: d.monkCost, off: E.gold() < d.monkCost, soft: true, fn: function () { act(p, { action: 'hireMonk' }); } });
       return rows.length ? { title: title, line: line, rows: rows } : null;
     }
     if (cleared(p)) return null;
-    if (p.kind === 'relic') return { title: title, line: '', rows: [{ text: T('Collect'), fn: function () { act(p, {}); } }] };
+    if (p.kind === 'relic') return { title: T(relicName(d.relicId)), line: '', rows: [{ text: T('Collect'), fn: function () { act(p, {}); } }] };
     if (p.kind === 'ruin') return { title: title, line: '', rows: [{ text: T('Search'), fn: function () { act(p, {}); } }] };
     if (p.kind === 'hunt') return { title: title, line: '', rows: [{ text: T('Hunt'), fn: function () { act(p, {}); } }] };
     if (p.kind === 'merchant') {

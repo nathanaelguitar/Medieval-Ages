@@ -1,0 +1,174 @@
+# Overworld design decisions (owner, 2026-11-19)
+
+1. Controls stay minimal: tap the map to move the army (it travels on its own); tap a discovered settlement to jump the camera there
+   (the camera moves, not the army). No travel menus, logistics systems or extra mechanics. Nothing may feel like work.
+2. Two play styles on one world state (army position + discovered settlements):
+   - Walk: steer the army (drag, or tap a spot and it auto-walks); the camera follows; cities are discovered by proximity (sight radius).
+   - Map: pan/zoom the whole map, jump the camera to a discovered settlement, send the army with one tap.
+   Discovery only comes from the army being near a place, in both styles. A button flips between follow-army and whole-map.
+   Reaching a city, enemy or encounter drops into the existing RTS battle view. Water: the army boards a ship at a port and sails itself.
+3. Armies are expensive, so the world must be rich in resources, gold above all, spread all over the map (see below).
+
+## Resource density (gold first)
+- Gold: mines/deposits and treasure caches everywhere, not only near big towns; every region has several within a day's walk, remote places
+  hold the richest ones (reward for exploring). Also settlements pay gold income when held, and discovering a place can pay a one-time purse.
+- Food/wood/stone: plentiful at every settlement; no scarcity that sends the player to a menu.
+- Tuning knobs live in one table (per terrain/region: gold nodes per 100 cells, purse size, income per settlement rank) so they can be
+  adjusted from analytics. Retention goal: the player should rarely be stuck without gold to raise an army.
+
+## Trade (owner, 2026-11-19)
+- Gold also comes from trading with allies: trade carts built at your Market (overland) and trade cogs built at your Port (by sea).
+- Pay scales with the distance between the two ends, so far allies are worth more; a cog route pays more per trip than a cart route.
+- Minimal friction: pick an allied settlement once and the cart or cog runs the route on its own, delivering gold each trip, also while the app
+  is closed (capped, like other idle gains). No cargo or price menus.
+- Carts and cogs can be raided on the way (a reason to escort or to hold the road); a lost one costs only its build price.
+- Needs an ally with a Market (carts) or Port (cogs); allied AI settlements and friends' settlements both count. Cog needs the ship rules in docs/SHIPS.md.
+
+## Diplomacy (owner, 2026-11-19; supersedes the earlier "no diplomacy" call)
+- As easy as Age of Empires: ONE small panel listing each other player/realm with a three-way stance toggle: Enemy / Neutral / Ally. Nothing else
+  (no treaties, tribute screens, negotiations or timers).
+- Ally: shared sight (their settlements count as discovered), trade routes allowed (carts/cogs), their armies do not fight yours, friends
+  can co-defend a siege. Neutral: no fighting, no trade, no shared sight. Enemy: at war; the default for AI realms and for anyone attacking you.
+- Anyone can set their own stance freely; an Ally stance counts only when both sides set Ally (shown as a small "mutual" tick). Breaking an
+  alliance takes effect at once and tells the other side.
+- AI realms answer with simple rules (mutual enemies, proximity, strength) and never nag; a first-time player is not asked to manage this.
+
+## Pacing: peaceful start, danger grows with exploration (owner, 2026-11-19)
+- Start peaceful: the player begins in a quiet home region building a village. A grace period with no attacks (length in the tuning table, set long
+  enough to finish the first build-up); nothing in the home region can attack early.
+- First opponents are low-level AI realms near home (weak armies, slow to attack, easy diplomacy defaults: Neutral until provoked).
+- Strength scales with distance from home: the further the army explores, the stronger the AI realms it finds. The tier is visible on the
+  settlement card (a small skull/pips rating), so exploring is a choice, never a surprise.
+- Humans come last: other players' realms appear only further out and are matched to your strength band; a human realm is never placed beside
+  a new player's home. Attacks on you come from a realm you have met (discovered), never from the dark.
+- Everything stays optional: a player who only builds and trades is not forced to fight; pressure rises only as they go looking for it.
+
+## Conquest tribute and starting over (owner, 2026-11-19)
+- Conquered cities pay tribute: gold AND soldiers (a small trickle of that city's own troops, so a Spanish army can hold a few French pikemen).
+  Tribute is automatic (collected into the treasury / spawned at the city), capped while the app is closed, scaled by the city's rank. Conquest
+  is therefore the second income after trade, not just a score.
+- If you fall (your home is lost), it is not a game over: you choose a different civ and start again. Dying should be fun, a reason to try Spain
+  after France, not a punishment. Tuning (to confirm with the owner): the new run keeps what the player learned (discovered map outline, medals),
+  not armies or gold; the old realm stays on the map as an AI realm others can meet.
+- Refinement (owner): switching civ is only an offer. After a loss the card asks "Want to try a different civ?" with the civ picker as one
+  option and "Start again as <your civ>" as the default; nothing forces a change.
+- Decided (owner): when you start again, your old realm stays on the map as an AI realm. Any of its towns that were conquered keep paying tribute
+  to their conqueror (the conqueror may be you in an earlier run's world, another AI, or a human).
+
+## Sieges leave ruins; AI towns rebuild (owner, 2026-11-19)
+- A siege can destroy a town completely (buildings razed). Nothing is permanently deleted: the town stays on the map as a ruin.
+- AI realms rebuild their towns on their own at a normal pace (same build times and costs a player would pay, no cheats), so a razed AI town
+  is back after a while, and a player cannot farm one forever. A rebuilt town starts at a low rank/size and regrows.
+- A razed town pays little or no tribute until it recovers, so wrecking a city trades long-term income for short-term loot.
+- The same applies to a player's own razed town: it can be rebuilt (resources permitting), and nobody is eliminated by one lost siege.
+- Defeat rule (owner): you are NOT defeated by losing a town or a siege. You are defeated only if you resign, or every last villager AND every
+  production building you own is destroyed. Until then you can rebuild (resources permitting), including a razed home town. Only a real
+  defeat or a resignation triggers the "Want to try a different civ?" card.
+- Stranded rule (owner): "defeated" is checked practically, not only literally. If you have no Town Center (or other production building) AND
+  no villager who could found one (a villager alive plus enough wood for the cheapest production building, about 50 wood), you are
+  stranded and treated as defeated: nothing you can do would get you back. Same card, same "Want to try a different civ?" offer.
+  Soldiers alone do not save you. A villager with the wood does. (Skirmish and campaign keep their current end rules.)
+
+## Town Centers: unlimited from the Castle Age (owner, 2026-11-19)
+- Before the Castle Age you have your one starting Town Center. From the Castle Age you can build as many Town Centers as you like (normal cost,
+  built by villagers anywhere on land you can reach), so expanding to a new site, mine or settlement is always possible.
+- Each Town Center is a production building, trains villagers, raises the pop cap, shoots, and shelters units, so losing the original one is
+  no longer the end (skirmish end rule: defeat when your LAST Town Center falls once multiple are allowed; see below).
+- Open world: a new Town Center is how you found/claim a village on ground that is free; it ties in with the stranded rule (50 wood + a villager).
+- Engine work (not done yet): add Town Center to the Castle Age build list for the player and the AI; change checkEnd() (index.html) to
+  "no Town Centers left" instead of "the first one"; AI to expand sparingly; keep the one-TC start; test the skirmish win/loss still triggers.
+- Cost (owner): a Town Center costs 275 wood and 100 stone.
+- Stranded rule follows from this: the check is "a living villager AND enough resources for the cheapest production building you can build"
+  (not necessarily a Town Center, which needs 275 wood + 100 stone). If the cheapest production building is the owner's "about 50 wood" one,
+  that is the threshold; confirm against DEFS when implementing so the number is read from the data, never hard-coded.
+- Correction (owner): 50 wood is a LUMBER CAMP, and that is enough to come back: one villager + 50 wood -> lumber camp -> gather wood -> a mining
+  camp for stone -> a new Town Center (275 wood, 100 stone), then train villagers again. So the stranded rule is:
+  stranded (= defeated) when you have NO villager, OR (no production building AND no gathering camp AND less than the cost of a lumber camp,
+  50 wood, AND no resource drop-off to carry to). Any villager with 50 wood or an existing drop-off camp is NOT stranded. Read the camp cost from DEFS.
+
+## Civ roadmap (owner, 2026-11-19)
+- After Spain, the next civ is the Holy Roman Empire, with the Doppelsöldner as its unique unit (Castle-trained like the Conquistador once added).
+  The overworld start-town table should carry a Holy Roman home region (central Europe: e.g. a German/Austrian/Bohemian capital) when the civ lands.
+- Update (owner): the Doppelsöldner art is already made (assets on the Spark); only its voice lines are still to record. HRE also gets an
+  infantry Hand Cannoneer (HC); Spain keeps the mounted one (Conquistador). To do when the Spark is reachable: locate the Doppelsöldner assets,
+  wire the unit, record voice lines (Early German / Landsknecht-flavoured, same pipeline as voice_fr), make the on-foot HC set.
+- Update (owner, 2026-11-20): an Italian civ is planned too. The overworld start-town table should get an Italian home region (e.g. a northern
+  Italian city-state such as Genoa, Venice or Florence; the data already covers the peninsula) when the civ lands. Order so far: Spain, Holy
+  Roman Empire, Italy (Portuguese later).
+
+## Roaming and encounters (owner, 2026-11-20)
+- You can walk from one city to another entirely in the walk view, never opening the map. The map is optional (see Controls).
+- The road is alive. Along the way the army can meet, in the walk view and in sight before contact (a small marker and a one-line toast, never
+  from the dark; the player can steer away or fight):
+  - Bandits / raiders: a band that blocks or chases the army. Contact drops into a short RTS skirmish on a small map with the army you have
+    (escape by walking off is allowed while they are still approaching). Reward: gold and loot; they scale with distance from home, none in the
+    home region during the grace period.
+  - Mercenaries: a camp where you can buy troops for gold (price listed, one tap), the owner's idea. Good for expensive armies (armies cost a lot).
+  - Relics and shrines: collectible relics (docs/MONASTERY_RELICS.md), shown on the map once found, with a small bonus each.
+  - Monasteries: a place to rest and heal the army, hire monks, and sometimes receive a relic (docs/MONASTERY_RELICS.md).
+  - Smaller finds: an abandoned camp or ruin with a gold cache, a wandering merchant (sell or buy resources), a hunting ground (food).
+- Rules: encounters are placed deterministically from the world seed (same road, same finds), visible on approach, optional where possible, never
+  a fail state (a lost skirmish costs some troops or gold, never the game: see the defeat rule), and never required to progress.
+- Tuning lives in the same table as gold density (encounter chance per cell walked, scaled by distance from home, bandit strength tiers).
+
+## Walk view is complete on its own (owner, 2026-11-20)
+- The open world must be fully playable without ever opening the map: World opens into the zoomed-in follow-army walk view, a small "Whole map" / "Follow army" button flips views (default follow), and a non-blocking "Enter <name>" prompt appears when the army is within a few cells of a discovered settlement (tap to enter, ignore to keep walking). Back from a village returns to the walk view at the same spot. The map style (Go, Send army) stays as the alternative.
+- Entering a settlement (slice 3): village.js opens a 56x56 village on the skirmish engine, seeded by the settlement id and the terrain round its cell; saved per settlement in SaveV1 slot `pe_save_v1:s<id>`; a quiet neighbour only where a rival realm holds the place; no attacks in the grace period (TUNE.graceMin).
+- Refinement (owner, 2026-11-20): bandits are on DEFENSIVE stance. They do not chase or ambush; they guard their spot, so picking a fight with them is
+  the player's choice. They may sit on the road, so sometimes a fight is the only way through (a way around may exist: more reason for the walk
+  view to show them early). You can always disengage and walk away. If you lose your army you walk back to base and raise a new one (troops are
+  expensive, so it hurts, but it is never a game over: see the defeat and stranded rules).
+
+## Starting state: AoE style (owner, 2026-11-20)
+- You build everything. Every start, in the world and in every village, is exactly a skirmish start in the Feudal Age: a Town Center and 3 villagers
+  with the standard starting stock (350 wood, 600 food, 250 gold, 100 stone), nothing pre-built, no soldiers.
+- The world army therefore starts as a small settler party (villagers only). Soldiers come from training them in a village you built up, or from
+  hiring mercenaries with gold found on the road. Settlement rank only changes how rich the surrounding land is, never the starting kit.
+
+## Most of the game is IN-GAME, not the map (owner, 2026-11-20)
+The overview map is a convenience. The world itself is played in the real game view (the RTS ground view with units, buildings, terrain and the
+normal commands), not as an abstract map you click around. Decision for the next architecture step ("the chunked world"):
+- The world is a grid of CHUNKS. One chunk is one 56x56 RTS map generated deterministically from the baked world cells it covers (terrain, rivers,
+  coast, forest, hills, resources from the same data and seed as villages today), so what you walk through looks like the real land.
+- You roam in the game view: your selected group (settlers and soldiers) walks off the edge of a chunk and arrives, in the same game view, in the
+  neighbouring chunk (a short fade, no menu, no map). Units you leave behind stay where they are, working, and chunks save themselves
+  (SaveV1 per chunk key) so anything you built is there when you return.
+- Settlements are real places in their chunk (a town site you can see on the ground, a ruin, a camp), not an 'Enter' button. A neutral town's land is
+  yours to settle: found your own village by building a Town Center (275 wood, 100 stone; unlimited from the Castle Age) and build everything yourself.
+- Encounters live in chunks as real units and camps: bandits stand on defensive stance in their camp where you can see them, mercenary camps and
+  monasteries are buildings you walk up to and use, gold deposits are real gold mines, relics are real objects. Battles happen right there with the
+  same RTS commands (no separate battle screen).
+- The overview map shows where you are and lets you jump the camera or send a group, but nothing requires it.
+- Time scale: chunk-to-chunk travel is compressed so crossing a region takes minutes, not hours (tuning knob).
+- Build order: (1) streaming/chunk transitions with a travelling group and per-chunk saves, (2) settlements, camps and gold as real objects in chunks,
+  (3) bandits/mercenaries/monasteries as in-chunk entities, (4) the overview map becomes optional chrome. The existing overworld, village and
+  encounter code is reused: the village generator becomes the chunk generator, PE_ENC places the entities, the economy table drives resources.
+
+## Reference points: AoE gameplay, Clash of Clans meta, NOT Total War (owner, 2026-11-20; refines the chunked-world note above)
+- The game is an AoE-style RTS first: you build a village, gather, train and fight in the real game view with the normal RTS commands. It is NOT a
+  Total War style strategy map where armies march around a campaign map and battles are separate screens.
+- The meta layer borrows from Clash of Clans: your VILLAGE is home. It is persistent (it keeps growing between sessions, resources and gold mines
+  fill, tribute and trade pay in), it is the thing you invest in, and the world is where you go to RAID targets for loot and to find allies/rivals:
+  1. Home village: AoE-style start (TC + 3 villagers, Feudal), you build everything. Always playable in the game view, no map needed.
+  2. Targets: nearby sites to attack (bandit camps, neutral and AI towns, later human bases), found by scouting and listed/shown on an optional
+     map. Choosing one sends your army automatically (a short travel time, no micromanagement, no army-on-a-map moves).
+  3. Raid: the target is played as a real RTS map (their base with towers, walls, defenders on defensive stance); you attack with the army you trained
+     or hired, using the normal commands. Loot is capped per target (so it is a raid, not a farm), a defeated camp re-grows later.
+  4. Returns: loot, relics, mercenary offers and tribute feed the home village; losing a raid costs troops, never the village.
+  5. Defence: others (AI first, humans later) can raid your village asynchronously; the 60 s staging window and shield/grace rules already
+     decided apply. Friends can help defend. Your village is saved so you can come back to what you built.
+- Roaming on foot between chunks stays an OPTIONAL way to explore and discover places (scouting), not the core loop. The chunk generator is
+  reused for the target maps (the same seeded generator that builds villages builds raid maps).
+- Consequence for the build order: (1) the home village as the persistent hub and the World as an optional 'Targets' layer; (2) raid maps with
+  defensive bases and loot caps; (3) scouting/roaming and the overview map as the way to find targets; (4) async raids on home. The streamed-chunk
+  travel idea is on hold unless the owner asks for it again.
+
+## Open map, compressed like AoE2 campaign scenarios, no dark edges (owner, 2026-11-20)
+- Reference: Age of Empires 2 campaign scenarios compress real regions and events into one playable map that is still exciting and feels open. We do
+  the same: the world is ONE continuous open map, geography compressed (a region that is days of travel is minutes of play), landmarks and cities
+  kept in their real relative places so it still feels like Europe.
+- Unlike AoE there are NO dark/blacked-out edges around the map: you can keep going until the real edge of the world, which is Eastern Europe. The
+  edge is natural terrain (a frontier, never a black border or fog wall): the baked data must be extended east so the edge is a believable frontier
+  (steppe and forest fading into impassable wilderness / mountains / sea), not the current diagonal cut through Germany and Poland.
+- This brings back roaming in the game view (see the chunked-world note), but on a compressed scale, with the village-as-home and the raid meta layer
+  on top (see Reference points). Research task: how AoE2 campaign maps compress geography (scale, landmarks, travel time, edges) -> docs/WORLD_COMPRESSION.md.
