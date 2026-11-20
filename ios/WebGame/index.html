@@ -840,6 +840,7 @@ const PET=(()=>{
 <script src="village.js"></script>
 <script src="livingroad.js"></script>
 <script src="roamenc.js"></script>
+<script src="endless.js"></script>
 <script src="roam.js"></script>
 <script>
 "use strict";
@@ -1724,7 +1725,9 @@ function findPath(sx,sy,gx,gy,team){
    open.push({x:nx,y:ny,g:ng,f:ng+oct(nx,ny)});
   }}
  return null}
-function setPath(u,tx,ty){u.dx=tx;u.dy=ty;
+function setPath(u,tx,ty){
+ if(window.PE_ROAM&&PE_ROAM.far&&PE_ROAM.far(u,tx,ty))return;   /* roam: a target past the window is walked to by hops (the window follows) */
+ u.dx=tx;u.dy=ty;
  u.path=findPath(Math.floor(u.x),Math.floor(u.y),Math.floor(tx),Math.floor(ty),u.team);u.pi=0;
  if(u.path){if(u.path.length){const l=u.path[u.path.length-1];if(dist2(l[0],l[1],tx,ty)>0.05)u.path.push([tx,ty])}else u.path=[[tx,ty]]}}
 function navTo(u,tx,ty){if(u.path||time<u.nT)return;u.nT=time+0.7;setPath(u,tx,ty)}
@@ -2800,13 +2803,13 @@ function selectType(type){
    foot point wins. */
 function unitAtScreen(px,py){
  const[wx,wy]=scr2wS(px,py);let best=null,bd=1e9;
- for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;
+ for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u))||(window.PE_ENDLESS&&PE_ENDLESS.hides(u)))continue;
   const[sx,sy]=w2s(u.x,u.y),dx=wx-sx,dy=wy-sy;
   const tb=u.type==='treb',eg=!tb&&isEngine(u);if(Math.abs(dx)<(tb?28:eg?20:10)&&dy<5&&dy>(tb?-70:eg?-46:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
  return best}
 function entityAt(wx,wy){
  let best=null,bd=0.3;
- for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u)))continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
+ for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u))||(window.PE_ENDLESS&&PE_ENDLESS.hides(u)))continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
  if(best)return best;
  for(const b of buildings){if(b.dead||(b.scenery&&!b.use)||(FOG&&!fogShows(b)))continue;const k=b.hh/32;   /* city scenery cannot be picked, ordered against or selected; a roam monastery / camp / shrine (b.use) can: it is where you hire and rest */
   if(wx>b.tx-0.3&&wx<b.tx+b.size+0.3&&wy>b.ty-0.3&&wy<b.ty+b.size+0.3)return b;
@@ -2978,7 +2981,9 @@ function scr2w(px,py){
  for(let n=0;n<26;n++){const m=(lo+hi)/2;if(g(m)>0)hi=m;else lo=m}
  const v=(lo+hi)/2;
  return[(v+u)/2,(v-u)/2]}
-function clampCam(){camX=clamp(camX,-MAP*TW2+60,MAP*TW2-60);camY=clamp(camY,40,MAP*TH+70)}
+function clampCam(){if(window.PE_ENDLESS&&PE_ENDLESS.on()){PE_ENDLESS.clampCam();return}   /* roam: the camera may go anywhere in the endless world */
+ camX=clamp(camX,-MAP*TW2+60,MAP*TW2-60);camY=clamp(camY,40,MAP*TH+70)}
+const zMin=()=>window.PE_ENDLESS&&PE_ENDLESS.on()?PE_ENDLESS.K.zmin:0.5;
 const joyZone=$('joyZone'),joyNub=$('joyNub'),joyBase=$('joyBase');
 function joyUpdate(e){
  const r=joyBase.getBoundingClientRect();
@@ -3057,7 +3062,7 @@ cv.addEventListener('pointermove',e=>{
  if(pinch&&ptrs.size>=2){
   const pts=[...ptrs.values()];
   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-  zoom=clamp(pinch.z0*d/pinch.d0,0.5,1.9);
+  zoom=clamp(pinch.z0*d/pinch.d0,zMin(),1.9);
   const mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
   camX=pinch.wx-(mx-cw/2)/zoom;camY=pinch.wy-(my-ch/2)/zoom;clampCam();
   followMute=2.5;
@@ -3102,7 +3107,7 @@ function setPointerRegion(active){
 function syncPointerRegion(){
  if(MAC)setPointerRegion(started&&!paused&&!over&&mouse.in&&document.elementFromPoint(mouse.x,mouse.y)===cv)}
 function zoomAt(px,py,nz){
- nz=clamp(nz,0.5,1.9);if(nz===zoom)return false;
+ nz=clamp(nz,zMin(),1.9);if(nz===zoom)return false;
  const wx=(px-cw/2)/zoom+camX,wy=(py-ch/2)/zoom+camY;
  zoom=nz;camX=wx-(px-cw/2)/zoom;camY=wy-(py-ch/2)/zoom;clampCam();followMute=2.5;return true}
 /* AppKit distinguishes a notched wheel from a trackpad before WebKit's synthetic DOM event can.
@@ -3136,7 +3141,7 @@ addEventListener('gesturechange',e=>{
  if(!MAC)return;
  e.preventDefault();
  if(!pinchGesture)return;
- zoom=clamp(pinchGesture.z*e.scale,0.5,1.9);
+ zoom=clamp(pinchGesture.z*e.scale,zMin(),1.9);
  camX=pinchGesture.wx-(e.clientX-cw/2)/zoom;camY=pinchGesture.wy-(e.clientY-ch/2)/zoom;
  clampCam();followMute=2.5;
 },{passive:false});
@@ -3179,6 +3184,7 @@ $('sword').addEventListener('pointerdown',e=>{
 
 const mmNav=e=>{
  e.preventDefault();e.stopPropagation();
+ if(window.PE_ENDLESS&&PE_ENDLESS.mmNav(e,mm))return;   /* roam: tap the world minimap, the camera goes there */
  const r=mm.getBoundingClientRect(),k=150/(MAP*TW);
  const px=(e.clientX-r.left)*(mm.width/r.width),py=(e.clientY-r.top)*(mm.height/r.height);
  camX=px/k-MAP*TW2;camY=(py-4)/k;clampCam();followMute=2.5};
@@ -5095,6 +5101,7 @@ function drawBuilding(b,ghost){
  ctx.restore();
  if(!ghost&&(selection.includes(b)||b.hp<b.maxhp))drawBar((A[0]+C[0])/2,A[1]-h-12,34,b.hp/b.maxhp)}
 function renderMM(){
+ if(window.PE_ENDLESS&&PE_ENDLESS.drawMM(mctx,mm))return;   /* roam: the minimap of the world */
  const W=mm.width,H=mm.height,k=150/(MAP*TW);
  const mX=wx=>(wx+MAP*TW2)*k,mY=wy=>wy*k+4;
  mctx.setTransform(1,0,0,1,0,0);
@@ -5180,6 +5187,8 @@ function render(){
     loop was interchangeable with this one; with hills it is not, because a raised tile's bank has
     to be covered by the ground in front of it and never the other way round. Same tiles, same
     culling, one extra add per tile. */
+ const RE=window.PE_ENDLESS&&PE_ENDLESS.on();   /* roam: the ghost ground continues the world past the window on every side */
+ if(RE)PE_ENDLESS.drawGround(ctx,L,R,T,B,zoom);
  for(let v=0;v<=2*(MAP-1);v++){
   const xa=Math.max(0,v-(MAP-1)),xb=Math.min(MAP-1,v);
   for(let x=xa;x<=xb;x++){
@@ -5244,6 +5253,7 @@ function render(){
   const sx=(r.tx-r.ty)*TW2,sy=(r.tx+r.ty)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
   if(FOG&&!(r.animal?fogSees(r.gx,r.gy):fogExplored(r.gx,r.gy)))continue;   /* fog: trees once explored, animals in sight */
+  if(RE&&r.animal&&PE_ENDLESS.hides(r))continue;
   dl.push([r.gx+r.gy,0,r])}   /* gx+gy == tx+ty+1 for static nodes, and stays correct for moving game */
  for(const b of buildings){if(b.dead)continue;
   const sx=(b.cx-b.cy)*TW2,sy=(b.cx+b.cy)*TH2;
@@ -5251,10 +5261,12 @@ function render(){
   if(FOG&&!fogShows(b))continue;
   /* farms are flat ground, so they sort behind whoever is working them */
   dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b])}
+ if(RE)for(const b of PE_ENDLESS.ghostB(L,R,T,B,zoom))dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b]);
  for(const u of units){if(u.dead)continue;
   const sx=(u.x-u.y)*TW2,sy=(u.x+u.y)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
   if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;
+  if(RE&&PE_ENDLESS.hides(u))continue;
   dl.push([u.x+u.y,2,u])}
  corpses=corpses.filter(c=>time-c.born<CORPSE_LIFE);
  for(const c of corpses){const sx=(c.x-c.y)*TW2,sy=(c.x+c.y)*TH2;
@@ -5351,6 +5363,7 @@ function render(){
   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
  ctx.globalAlpha=1;
  drawFog();
+ if(RE)PE_ENDLESS.drawFog(ctx);
  drawStandards();
  if(CAMP)drawCampLabels();
  // floating texts

@@ -113,6 +113,7 @@
       var st = PW.state(); st.onShift = function () { R.need = true; };
       R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
       started = true; over = false;
+      if (root.PE_ENDLESS) PE_ENDLESS.begin({ fog: side && side.fog, fresh: !restored, home: R.home });   // the fog of war and the world minimap (endless.js); an old save without fog is fogged but for the start region
       ['startOv', 'introOv', 'endOv'].forEach(function (x) { var e = doc.getElementById(x); if (e) e.style.display = 'none'; });
       selection = units.filter(function (u) { return u.team === 0 && !u.dead; });
       try { $('pmLevel').textContent = T('World'); } catch (_) {}
@@ -134,46 +135,58 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
 
   /* ------------------------------------------------- walking: the group has a GLOBAL goal -------------------------------------------------- */
-  R.go = function (gx, gy) { var st = PW.state(); R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.gw = null; R.camFree = false; R.need = true; steer();
-    try { var g0 = R.info().group; if (typeof toast === 'function' && R.goal) toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(R.goal.x - g0.gx, R.goal.y - g0.gy)))); } catch (_) {}
-    return R.goal; };
-  R.cancelGoal = function (why) {
-    if (!R.goal) return; R.goal = null; R.gw = null;
-    PW.group().forEach(function (u) { if (u.order && u.order.type === 'move' && u.order.rg) { u.order = { type: 'idle' }; u.path = null; } });
-    try { if (why && typeof toast === 'function') toast(T(why)); } catch (_) {}
+  /* Every walk has a GLOBAL goal, kept per unit (u.rgoal = {x, y, am}); hops of 20 tiles are planned inside the window and re-planned after every
+     shift, so a unit keeps walking across any number of windows and the window follows the selected group. A click on the ghost ground, a Map "Send
+     army", the Home button and a far attack-move all end up here (index.html setPath calls R.far for any own target outside the window). */
+  function isGoalUnit(u) { return u.rgoal && !u.dead && u.team === 0; }
+  function gClamp(st, gx, gy) { return { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; }
+  R.go = function (gx, gy, list) {
+    var st = PW.state(), g = gClamp(st, gx, gy); R.goal = g; R.need = true; R.free = false;
+    (list || PW.group()).forEach(function (u) { u.rgoal = { x: g.x, y: g.y, am: false }; });
+    steer(); return R.goal;
+  };
+  R.far = function (u, tx, ty) {                                           // called from setPath: true when the target is past the window (the order is then walked by hops)
+    if (!R.active || !R.ready || u.team !== 0 || u.hopping) return false;
+    if (tx >= 1 && ty >= 1 && tx < MAP - 1 && ty < MAP - 1) return false;
+    var st = PW.state(), g = gClamp(st, tx + st.ox, ty + st.oy), am = !!(u.order && u.order.type === 'amove');
+    u.rgoal = { x: g.x, y: g.y, am: am }; R.goal = g; R.need = true; R.free = false; R.fars = (R.fars || 0) + 1;
+    stepUnit(u, 0, 1, st); return true;
   };
   function clampTo(v, a, b) { return v < a ? a : v > b ? b : v; }
   function passTile(x, y) { for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) if (passable(x + i, y + j, 0)) return [x + i, y + j]; return null; }
   var ANG = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.14];
-  function steer() {
-    if (!R.goal) return; var st = PW.state(), g = PW.group(), gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, done = 0, hop = MAP >= 90 ? 30 : 20;
-    /* a command the player gives (build, gather, attack, a move of his own) always wins over the long walk: the walk is cancelled, never fought */
-    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && ((o.type !== 'idle' && o.type !== 'move') || (o.type === 'move' && !o.rg))) { R.cancelGoal('Walk cancelled: new orders'); return; } }
-    /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
-    if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
-      if (!R.gw || R.gw.goal !== R.goal) R.gw = { goal: R.goal, t: time, d: dd + st.ox * 0 };
-      else if (dd < R.gw.d - 3) { R.gw.t = time; R.gw.d = dd; }
-      else if (time - R.gw.t > 14 && dd > 4) { R.cancelGoal('No way through there: the group stopped'); return; } }
-    g.forEach(function (u, idx) {
-      var vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
-      if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) { done++; return; }
-      if (!R.need && u.path && u.path.length) return;
-      var D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = (idx - (g.length - 1) / 2) * 0.9;
-      for (var a = 0; a < ANG.length; a++) {
-        var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * off, ty = u.y + (ux * s + uy * c) * D + ux * off;
-        tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
-        var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
-        var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
-        if (p && p.length) { u.order = { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return; }
+  function stepUnit(u, idx, n, st) {                                       // plan one hop of u toward its global goal; true when it has arrived
+    var hop = MAP >= 90 ? 30 : 20, gl = { x: u.rgoal.x - st.ox, y: u.rgoal.y - st.oy };
+    var vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
+    if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) { u.rgoal = null; return true; }
+    if (!R.need && u.path && u.path.length) return false;
+    var D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = (idx - (n - 1) / 2) * 0.9;
+    for (var a = 0; a < ANG.length; a++) {
+      var c = Math.cos(ANG[a]), sn = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * sn) * D - uy * off, ty = u.y + (ux * sn + uy * c) * D + ux * off;
+      tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
+      var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
+      var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
+      if (p && p.length) {
+        u.order = u.rgoal.am ? { type: 'amove', x: t[0] + 0.5, y: t[1] + 0.5, tgt: null, hop: 1 } : { type: 'move', hop: 1 };
+        u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false;
       }
+    }
+    return false;
+  }
+  function steer() {
+    var st = PW.state(), gu = units.filter(isGoalUnit), any = false;
+    gu.forEach(function (u, idx) {
+      if (u.order && u.order.type !== 'idle' && !u.order.hop && u.order.type !== 'move' && u.order.type !== 'amove') { u.rgoal = null; return; }   // a new order of another kind replaces the walk
+      if (u.order && !u.order.hop && u.order.type === 'move' && u.nT !== 0 && !u.rgoal.fresh) { /* a plain move given after the goal: keep the newer order */ }
+      stepUnit(u, idx, gu.length, st); if (u.rgoal) any = true;
     });
-    R.need = false; if (g.length && done === g.length) R.goal = null;
+    R.need = false; if (!any) R.goal = null;
   }
   /* stragglers: a unit that falls far behind the group (blocked at a wall, a failed path) would be left asleep in its chunk at the next shift, so it is called back */
   function regroup() {

@@ -150,8 +150,8 @@ function halo(ctx, txt, x, y, fill, size, font, alpha) {
   ctx.save(); ctx.globalAlpha *= alpha == null ? 1 : alpha; ctx.font = `${font || '600'} ${size}px ${MS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,10,6,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y); ctx.restore();
 }
-function pill(ctx, x, y, txt, fill, size) {
-  ctx.save(); ctx.font = `600 ${size}px ${BS}`; const w = ctx.measureText(txt).width + 14, h = size + 9;
+function pill(ctx, x, y, txt, fill, size, rightEdge) {
+  ctx.save(); ctx.font = `600 ${size}px ${BS}`; const w = ctx.measureText(txt).width + 14, h = size + 9; if (rightEdge != null) x = rightEdge - w / 2;
   ctx.fillStyle = 'rgba(18,14,8,.88)'; ctx.strokeStyle = 'rgba(201,162,74,.7)'; ctx.lineWidth = 1; ctx.beginPath();
   const r = h / 2; ctx.moveTo(x - w / 2 + r, y - h / 2); ctx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, r); ctx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, r); ctx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, r); ctx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, r); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = fill; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + .5); ctx.restore();
@@ -169,8 +169,8 @@ function rose(ctx, x, y, r, a) {
 function paintMap(ctx, st, v, cam, now, o) {
   const w = st.w, h = st.h;
   ctx.fillStyle = '#56697a'; ctx.fillRect(0, 0, w, h);
-  ctx.save(); ctx.transform(v.a, v.b, v.c, v.d, v.e, v.f); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(WORLD.base, 0, 0); ctx.drawImage(SC.fog, 0, 0);
+  ctx.save(); ctx.transform(v.a, v.b, v.c, v.d, v.e, v.f); ctx.imageSmoothingQuality = 'high'; ctx.imageSmoothingEnabled = v.s < 3.4;   // close up the land is drawn as crisp 8 km pixels, the mist always stays soft
+  ctx.drawImage(WORLD.base, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(SC.fog, 0, 0);
   if (o.grid) { ctx.strokeStyle = 'rgba(232,217,180,.13)'; ctx.lineWidth = 1 / v.s; ctx.setLineDash([3 / v.s, 5 / v.s]); ctx.beginPath(); for (let x = 0; x <= WM; x += 25) { ctx.moveTo(x, 0); ctx.lineTo(x, HM); } for (let y = 0; y <= HM; y += 25) { ctx.moveTo(0, y); ctx.lineTo(WM, y); } ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = 'rgba(201,162,74,.5)'; ctx.lineWidth = 1.5 / v.s; ctx.strokeRect(0, 0, WM, HM); }
   ctx.restore();
@@ -264,7 +264,7 @@ const DESIGNS = [
      tg.forEach(t => { const an = Math.atan2(t.y - cam.y, t.x - cam.x), r1 = 5, r2 = st.r0 - 2; ctx.strokeStyle = t.col; ctx.fillStyle = t.col; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 3;
        ctx.beginPath(); ctx.moveTo(c.x + Math.cos(an) * r1, c.y + Math.sin(an) * r1); ctx.lineTo(c.x + Math.cos(an) * (r2 - 5), c.y + Math.sin(an) * (r2 - 5)); ctx.stroke();
        ctx.beginPath(); ctx.moveTo(c.x + Math.cos(an) * r2, c.y + Math.sin(an) * r2); ctx.lineTo(c.x + Math.cos(an - .35) * (r2 - 7), c.y + Math.sin(an - .35) * (r2 - 7)); ctx.lineTo(c.x + Math.cos(an + .35) * (r2 - 7), c.y + Math.sin(an + .35) * (r2 - 7)); ctx.closePath(); ctx.fill(); });
-     ctx.shadowBlur = 0; tg.forEach((t, i) => pill(ctx, c.x - st.S / 2 + 6 + (i ? 0 : 0), c.y + st.S / 2 + 14 + i * 20, t.txt, t.col, 10.5)); ctx.restore(); },
+     ctx.shadowBlur = 0; tg.forEach((t, i) => pill(ctx, 0, c.y + st.S / 2 + 14 + i * 20, t.txt, t.col, 10.5, c.x + st.S / 2)); ctx.restore(); },
    frame1(ctx, st, a, cam) { ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 2; ctx.strokeRect(9, 9, st.w - 18, st.h - 18);
      const v = st.fullView, m = v.map, cs = m(cam.x, cam.y), city = SC.nearestCity(cam), tg = [];
      if (city) tg.push([city.c.x, city.c.y, '#f0d58a', `${city.c.n}: ${Math.round(city.d * KM)} km ${dirName(city.c.x - cam.x, city.c.y - cam.y)}`]);
@@ -355,9 +355,9 @@ function buildCards() {
     host.appendChild(card);
     const st = new Stage($('#sw' + dz.id), dz, { w: DEV[dev].w, h: DEV[dev].h }); stages.push(st);
     const tn = $('#tn' + dz.id), th = document.createElement('div'); tn.insertBefore(th, tn.firstChild.nextSibling);
-    const S = dz.S.phone, ts = new Stage(th, dz, { tiny: true, w: S + 30, h: dz.id === 'D' ? S + 58 : S + 30 }); ts.anchor = { x: (S + 30) / 2, y: (S + 30) / 2 }; ts.fixedAnchor = true; stages.push(ts);
+    const S = dz.S.phone, ts = new Stage(th, dz, { tiny: true, w: dz.id === 'D' ? 210 : S + 30, h: dz.id === 'D' ? S + 58 : S + 30 }); ts.anchor = { x: ts.w / 2, y: (S + 30) / 2 }; ts.fixedAnchor = true; stages.push(ts);
     th.style.height = ts.h + 'px'; ts.cv.style.width = ts.w + 'px'; ts.cv.style.height = ts.h + 'px'; ts.S = S; ts.r0 = dz.r0(S); ts.cv.width = ts.w * dpr; ts.cv.height = ts.h * dpr;
-    ts.fit = function () { this.S = dz.S.phone; this.r0 = dz.r0(this.S); this.k = 1; this.anchor = { x: (S + 30) / 2, y: (S + 30) / 2 }; this.fullFit = fitView(this.w, this.h, dz.iso, 10); };
+    ts.fit = function () { this.S = dz.S.phone; this.r0 = dz.r0(this.S); this.k = 1; this.anchor = { x: this.w / 2, y: (S + 30) / 2 }; this.fullFit = fitView(this.w, this.h, dz.iso, 10); };
     ts.fit(); ts.p = 0; ts.target = 0;
   });
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => stages.find(s => s.dz.id === b.dataset.open && !s.tiny).toggle());
@@ -367,7 +367,7 @@ function buildCards() {
 let last = 0, tick = 0;
 function loop(t) {
   const now = t / 1000, dt = Math.min(.1, now - last); last = now; tick++;
-  if (SC) for (const s of stages) { if (!s.vis) continue; if (s.p === 0 && s.target === 0 && tick % 2) continue; s.render(now, dt * (tick % 2 ? 1 : 1) * (s.p === 0 && s.target === 0 ? 2 : 1)); }
+  if (SC) for (const s of stages) { if (!s.vis) continue; if (s.p === 0 && s.target === 0 && tick % 2) continue; s.render(now, dt * 2); }
   requestAnimationFrame(loop);
 }
 const io = new IntersectionObserver(es => es.forEach(en => { const s = stages.find(s => s.cv === en.target); if (s) s.vis = en.isIntersecting; }), { rootMargin: '120px' });

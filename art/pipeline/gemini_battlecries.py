@@ -278,6 +278,7 @@ def main():
     ap.add_argument("--pick-from", default="", help="comma list of take tags that may become game files (default: the engine's own tag)")
     ap.add_argument("--min-score", type=float, default=0.75, help="Whisper match a take needs to become a game file")
     ap.add_argument("--no-pick", action="store_true", help="only generate takes and write audition clips; leave the game files alone")
+    ap.add_argument("--keep-local", action="store_true", help="a cry with no take of the picked tag keeps its local Chatterbox game files (instead of being dropped)")
     ap.add_argument("--no-gen", action="store_true", help="skip the API; just score / pick the takes on disk")
     ap.add_argument("--only", default="", help="comma list of cry indices to render (default all); --charged renders the CHARGED table")
     ap.add_argument("--charged", action="store_true")
@@ -334,7 +335,7 @@ def main():
     aud = out / "gemini" / "audition"
     aud.mkdir(exist_ok=True)
     pick_tags = [t for t in (a.pick_from.split(",") if a.pick_from else [tag]) if t]
-    files, report = [], []
+    files, report, pending_local = [], [], []
     for i, (tts_text, display, gloss) in enumerate(lines):
         scored = []
         for p in sorted(cand.glob(f"{a.voice}_attack_{i}_*.wav")):
@@ -364,6 +365,21 @@ def main():
             continue
         pool = [x for x in scored if x[1].stem.rsplit("_", 1)[1].rstrip("0123456789") in pick_tags]
         good = [x for x in pool if x[0] >= a.min_score] or pool[:1]       # a take Whisper cannot recognise is not a pick
+        if a.keep_local and not pool and not a.no_pick:
+            keep.mkdir(exist_ok=True)
+            for old in sorted(game.glob(f"{a.voice}_attack_*.wav")):    # local files of this cry: numbered 2i+1, 2i+2 by make_voices.py post
+                if int(old.stem.rsplit("_", 1)[1]) in (2 * i + 1, 2 * i + 2) and not (keep / old.name).exists():
+                    shutil.copy2(old, keep / old.name)
+            for old_n in (2 * i + 1, 2 * i + 2):
+                src = keep / f"{a.voice}_attack_{old_n}.wav"
+                if src.exists():
+                    n = len(files) + 1
+                    dst = game / f"{a.voice}_attack_{n}.wav"
+                    w0, sr0 = sf.read(src, dtype="float32")
+                    sf.write((game / ("pending_" + dst.name)), w0, sr0, subtype="PCM_16")
+                    pending_local.append((dst, (game / ("pending_" + dst.name))))
+                    files.append(dst.name)
+                    report.append(f"{dst.name}  local take kept (from {src.name})")
         for k, (s, p, heard, w, sr, note) in enumerate(good[:a.picks]):
             n = len(files) + 1
             dst = game / f"{a.voice}_attack_{n}.wav"
@@ -375,6 +391,8 @@ def main():
             files.append(dst.name)
             report.append(f"{dst.name}  {s:.2f}  heard: {heard.strip()}  {note}  (from {p.name})")
     if not a.no_pick:
+        for dst, tmp in pending_local:        # written last: the numbering shifts, so never overwrite a file another cry still has to copy
+            tmp.replace(dst)
         for stale in game.glob(f"{a.voice}_attack_*.wav"):             # numbering is sequential; drop leftovers (backed up in keep)
             if stale.name not in files:
                 stale.unlink()

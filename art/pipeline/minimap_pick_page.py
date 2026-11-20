@@ -70,7 +70,7 @@ data = {
     'regions': [{'id': r['id'], 'name': r['name'], 'color': r['color']} for r in man['regions']],
     # t: 1 capital .. 4 small; keep towns up to t3 plus the two start sites
     'cities': [{'id': n['id'], 'n': n['n'], 'x': round(n['x'] / 2, 1), 'y': round(n['y'] / 2, 1), 't': n['t'], 'port': n['port']}
-               for n in o['nodes'] if n['t'] <= 3 or n['id'] in ('sc-stirling',)],
+               for n in o['nodes']['nodes'] if n['t'] <= 3 or n['id'] in ('sc-stirling',)],
     'cell_km': man['grid']['cell_km'] * 2,
 }
 html = tmpl.read_text().replace('/*DATA*/', json.dumps(data, ensure_ascii=False, separators=(',', ':')))
