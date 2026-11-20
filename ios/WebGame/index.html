@@ -626,12 +626,13 @@ function setLang(l){try{localStorage.setItem('pe_lang',l)}catch(_){}try{PET.flus
 <script>
 /* A campaign mission starts from a reload carrying #camp=<mission><side>: hide the title before first paint. */
 if(/^#camp=/.test(location.hash))document.documentElement.classList.add('campBoot');
-/* Every launch goes straight into a campaign battle, no title and no briefing: a new player gets Stirling
-   Bridge as Scotland, a returning one the mission they were on (pe_last_camp = camp:side:mission). #menu or
-   ?title shows the main page instead. Decided here so the title never flashes. */
+/* Only the FIRST launch goes straight into a campaign battle (Stirling Bridge as Scotland), no title and no briefing; every later
+   launch shows the main menu, where Continue / the campaign page picks the mission up (pe_last_camp = camp:side:mission).
+   #menu or ?title shows the main page too. Decided here so the title never flashes. */
 if(!location.hash&&!/[?&]title\b/.test(location.search)){try{const L=localStorage;
  const first=L.getItem('pe_first_run')!=='1'&&!['pe_tutorial_done','pe_level_unlocked','pe_intro_seen','pe_camp_sco','pe_camp_eng','pe_camp_hyw_eng','pe_camp_hyw_fra','pe_last_camp'].some(k=>L.getItem(k)!==null);
  L.setItem('pe_first_run','1');
+ if(!first)throw 0;   /* only the very first launch drops straight into a battle; every later launch opens the main menu (owner, 2026-11-19) */
  let d={camp:'scot',s:'sco',m:Math.max(1,parseInt(L.getItem('pe_camp_sco'),10)||1)};
  const mt=/^(scot|hyw):(sco|eng|fra):([1-9])$/.exec(L.getItem('pe_last_camp')||'');
  if(mt&&((mt[1]==='scot'&&mt[2]!=='fra')||(mt[1]==='hyw'&&mt[2]!=='sco')))d={camp:mt[1],s:mt[2],m:+mt[3]};
@@ -1431,7 +1432,7 @@ function grassPick(x,y){
 function dirtPick(x,y){
  if(x===undefined)return DIRT[1];
  return DIRT[clamp(Math.round(vnoise(x*0.3,y*0.3,3)*(DIRT.length-1)),0,DIRT.length-1)]}
-function forceGrass(tx,ty,w,h,pad){for(let j=ty-pad;j<ty+h+pad;j++)for(let i=tx-pad;i<tx+w+pad;i++){if(i<1||j<1||i>MAP-2||j>MAP-2)continue;const k=j*MAP+i;if(tiles[k]===2){tiles[k]=0;tileCol[k]=grassPick()}}}
+function forceGrass(tx,ty,w,h,pad){for(let j=ty-pad;j<ty+h+pad;j++)for(let i=tx-pad;i<tx+w+pad;i++){if(i<1||j<1||i>MAP-2||j>MAP-2)continue;const k=j*MAP+i;if(tiles[k]===2){tiles[k]=0;tileCol[k]=grassPick();grid[k]=1}}}
 function genTerrain(){
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){tiles[y*MAP+x]=0;tileCol[y*MAP+x]=grassPick(x,y)}
  for(let k=0;k<9;k++){let x=(Math.random()*MAP)|0,y=(Math.random()*MAP)|0;for(let n=0;n<24;n++){if(x>1&&y>1&&x<MAP-1&&y<MAP-1){tiles[y*MAP+x]=1;tileCol[y*MAP+x]=dirtPick(x,y)}x+=((Math.random()*3)|0)-1;y+=((Math.random()*3)|0)-1}}
@@ -1439,6 +1440,7 @@ function genTerrain(){
  pond(19,13,2.4);pond(37,42,2.6);
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;
   if(tiles[k]!==2)continue;
+  grid[k]=0;   /* water is not walkable or buildable in a skirmish either (the campaign already blocks it) */
   [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nx=x+d[0],ny=y+d[1];if(nx<0||ny<0||nx>=MAP||ny>=MAP)return;const nk=ny*MAP+nx;if(tiles[nk]===0){tiles[nk]=3;tileCol[nk]=SAND[(Math.random()*SAND.length)|0]}});
  }
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(tiles[k]!==0)continue;const r=Math.random();
@@ -5581,9 +5583,9 @@ function setPaused(on,bare){
  if(paused){if(!wasPaused&&started&&!over)sfx('pause');pauseSuspT=setTimeout(()=>{if(paused)acSuspend()},wasPaused?0:320)}
  else{acResume();if(wasPaused&&started&&!over)sfx('resume')}
  nativeGameActivity(started&&!over&&!paused);lastT=0}
+let pauseSuspT=0;
 
 /* ============ historical campaign: The Wars of Scottish Independence ============
-let pauseSuspT=0;
    Three battles, each playable from either side on the same map with the same events; only the
    objectives, briefing and narration are mirrored. Team 0 is always the player: CAMP.team maps the
    two nations (sco, eng) onto teams, and setSide() puts Scotland in blue under the Lion Rampant and
@@ -6380,7 +6382,13 @@ function outroShow(win,M,label,text){const ov=$('outroOv');
  ov.style.display='flex';document.body.classList.add('outroOn');try{keyCard(false)}catch(_){}requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add('on')));
  const drift=()=>{if(ov.style.display==='none')return;camX+=0.18;try{clampCam()}catch(_){}requestAnimationFrame(drift)};drift()}
 $('outroGo').addEventListener('click',()=>{const ov=$('outroOv');ov.classList.remove('on');document.body.classList.remove('outroOn');ov.style.display='none';sfx('sel');
- $('endOv').style.display='flex';fbAuto()});
+ $('endOv').style.display='flex';if(!reviewAsk())fbAuto()});
+/* The system rating prompt after a campaign win (the skirmish win path in end() does the same): from the player's second win on this
+   install, ~1.2 s after the result card is up, never mid-battle, and never tied to a button or to the feedback card's answer. The host
+   (iOS SKStoreReviewController, Android Play in-app review) shows it at most once per app version; the feedback card waits that turn. */
+function reviewAsk(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
+ if(!h||!CAMP||!(CAMP.wins>=2))return false;
+ setTimeout(()=>{if($('endOv').style.display==='flex')try{h.postMessage(CAMP.wins)}catch(_){}},1200);return true}
 /* ---- narration ---- */
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
 let campSrc=null;
