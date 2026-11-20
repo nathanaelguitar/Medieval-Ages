@@ -807,6 +807,7 @@ const PET=(()=>{
 <script src="sprites/manifest_hobelar.js"></script>
 <script src="sprites/manifest_mxbow.js"></script>
 <script src="sprites/manifest_mhc.js"></script>
+<script src="sprites/manifest_mhcf.js"></script>
 <script src="sprites/manifest_mlong.js"></script>
 <script src="sprites/manifest_pony.js"></script>
 <script src="sprites/manifest_jn.js"></script>
@@ -3702,7 +3703,8 @@ if((window.POCKET_EMPIRES_SPRITES||{}).bombard)DIR_UNIT.cannon='bombard';
 for(const t of ['mxbow','mlong','jn'])if((window.POCKET_EMPIRES_SPRITES||{})[t])DIR_UNIT[t]=t;
 if(DIR_UNIT.mxbow)DIR_UNIT.mhc=window.POCKET_EMPIRES_SPRITES.mhc?'mhc':'mxbow';   /* the hand cannoneer rides the crossbowman's set until its own is baked */
 const MS_ON={mxbow:!!DIR_UNIT.mxbow,mlong:!!DIR_UNIT.mlong&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony,jn:!!DIR_UNIT.jn,mhc:!!DIR_UNIT.mhc&&!!(window.POCKET_EMPIRES_SPRITES||{}).pony};
-const rideSet=u=>u.dism?{type:'archer',team:u.team}:u;
+if((window.POCKET_EMPIRES_SPRITES||{}).mhcf)DIR_UNIT.mhcf='mhcf';   /* the hand cannoneer standing to fire: his own on-foot set (run_hand_cannoneer_foot_v1.sh) */
+const rideSet=u=>u.dism?(u.type==='mhc'&&DIR_UNIT.mhcf?{type:'mhcf',team:u.team}:{type:'archer',team:u.team}):u;
 const onPony=u=>(u.type==='mxbow'||u.type==='mlong'||u.type==='jn'||u.type==='mhc')&&!u.dism;
 /* the riderless pony beside a dismounted Mounted Longbowman: facing the way he rode in, a little behind him and to one side */
 function drawPony(u,sx,sy){
@@ -3923,7 +3925,7 @@ const PELoad=(()=>{
  const setsOf=(type,team)=>{const o=[];
   if(DIR_UNIT[type]==='villager')o.push('villager_m','villager_f');
   else{const s=dirSet({type,team});if(s)o.push(s)}
-  if(type==='mlong'||type==='mhc'){const f=dirSet({type:'archer',team});if(f)o.push(f);o.push('pony')}   /* dismounted: his civ's foot archer beside the pony */
+  if(type==='mlong'||type==='mhc'){const f=dirSet({type:type==='mhc'&&DIR_UNIT.mhcf?'mhcf':'archer',team});if(f)o.push(f);o.push('pony')}   /* dismounted: his civ's foot archer beside the pony */
   return o};
  const clips=(set,team,c)=>{const o=[];for(let d=0;d<8;d++){const t=teamAnim(set,team,c,d)||(c==='attack'&&teamAnim(set,team,'chop',d));if(t)o.push(t)}return o};
  /* the unit types a mission's script brings on later: its echelons, and the campSpawnWave literals in its functions */
@@ -6615,6 +6617,12 @@ if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener
   for(const type of want){const sz=DEFS[type].size;let done=false;
    for(let r=4;r<22&&!done;r++)for(let k=0;k<32&&!done;k++){const a=k/32*6.283,x=Math.round(tc.cx+Math.cos(a)*r-sz/2),y=Math.round(tc.cy+Math.sin(a)*r-sz/2);
     if(canPlace(x-1,y-1,sz+2)){mkBuilding(0,type,x,y,true);done=true}}}
+  if(civ0==='spa'){   /* the hand cannoneer test: four of his in front of the Town Center, four French men-at-arms standing off to shoot at */
+   let x0=null,y0=null;for(let r=9;r<30&&x0===null;r++)for(let k=0;k<32;k++){const x=tc.cx+Math.cos(k/32*6.283)*r,y=tc.cy+Math.sin(k/32*6.283)*r;let ok=true;
+    for(let j=-2;j<=7&&ok;j++)for(let i=-2;i<=7&&ok;i++)if(!passable(Math.floor(x+i),Math.floor(y+j),0))ok=false;if(ok){x0=x;y0=y;break}}
+   if(x0!==null){for(let k=0;k<4;k++)mkUnit(0,'mhc',x0+k*0.7,y0);
+    for(let k=0;k<4;k++){const f=mkUnit(1,'swords',x0+4.5,y0+k*0.8);f.hold=true;f.cd=1e9;f.hp=f.maxhp=900}
+    const c=w2s(x0,y0);camX=c[0];camY=c[1];clampCam();selection=units.filter(u=>u.team===0&&u.type==='mhc')}}
   recalcPop();refreshPanel(true);toast('Sandbox: Castle Age, unlimited resources, every building')};setTimeout(sb,700)},400));
 /* The native Mac host always gets the desktop layout. Elsewhere, a fine primary pointer with no
    touch points gets it; a phone or tablet remains on the existing touch layout. */
