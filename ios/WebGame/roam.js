@@ -140,7 +140,7 @@
   };
 
   /* ------------------------------------------------- walking: the group has a GLOBAL goal -------------------------------------------------- */
-  R.go = function (gx, gy) { var st = PW.state(); R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.gw = null; R.need = true; steer();
+  R.go = function (gx, gy) { var st = PW.state(); R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.gw = null; R.camFree = false; R.need = true; steer();
     try { var g0 = R.info().group; if (typeof toast === 'function' && R.goal) toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(R.goal.x - g0.gx, R.goal.y - g0.gy)))); } catch (_) {}
     return R.goal; };
   R.cancelGoal = function (why) {
@@ -311,7 +311,8 @@
 
   /* ------------------------------------------------------ smooth camera, HUD, place labels ------------------------------------------------------ */
   function follow() {
-    if (typeof followMute !== 'undefined' && followMute > 0) return;
+    if (typeof followMute !== 'undefined' && followMute > 0) { R.camFree = true; return; }   // you moved the camera yourself: it is yours until the next walk starts
+    if (R.camFree) return;
     /* the camera follows ONLY a long walk (owner: the constant centring was annoying): while you build, gather, fight or just look around it stays where you put it; it also stays put while you are placing a building or have an order of your own pending */
     if (!R.goal || (typeof placing !== 'undefined' && placing)) return;
     var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;

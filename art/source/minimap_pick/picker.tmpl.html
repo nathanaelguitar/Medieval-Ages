@@ -1,0 +1,421 @@
+<title>Minimap Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: dark parchment-and-gold game UI; a control row, then four design cards (live stage + captions + Pick), a "none of these" card with notes, and a sticky pick bar. */
+:root{--bg:#12100b;--panel:#1c1810;--panel2:#262014;--line:#3d3220;--gold:#c9a24a;--goldhi:#f0d58a;--parch:#e8d9b4;--mute:#ab9d7b;--ok:#8fd19e;--bad:#e8805a;--mist:#7b8f9c;
+--display:"Cinzel",Georgia,serif;--body:"Inter",system-ui,-apple-system,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--parch);font:15px/1.5 var(--body);padding-block:22px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;color:var(--goldhi);letter-spacing:.02em}
+h1{font-size:1.9rem}h2{font-size:1.3rem}
+.lead{color:var(--mute);max-width:70ch;margin:8px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0 6px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel);color:var(--mute);border:0;padding:9px 14px;font:500 .88rem var(--body);cursor:pointer;min-height:42px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#1a1307;font-weight:600}
+.ctl label{font:600 .72rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-right:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:.82rem;margin:10px 0 0}
+.legend i{display:inline-block;vertical-align:-2px;margin-right:6px}
+.grid{display:grid;gap:22px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr))}
+body.mac .grid{grid-template-columns:1fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card.picked{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 1.05rem var(--display);background:var(--gold);color:#1a1307;flex:none}
+.rec{font:700 .68rem var(--body);letter-spacing:.1em;text-transform:uppercase;background:var(--ok);color:#0f2214;border-radius:4px;padding:3px 8px}
+.stagewrap{position:relative;width:100%;border-radius:8px;overflow:hidden;border:1px solid #000;background:#222}
+.stagewrap canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.cap{display:grid;gap:8px;font-size:.92rem;min-width:0}
+.cap p{margin:0}
+.cap b{color:var(--goldhi);font-weight:600}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pc div{background:var(--panel2);border-radius:8px;padding:8px 10px;min-width:0;font-size:.86rem}
+.pc .pro b{color:var(--ok)}.pc .con b{color:var(--bad)}
+@media(max-width:560px){.pc{grid-template-columns:1fr}}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tiny{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:.82rem}
+.tiny canvas{display:block;flex:none}
+.btn{min-height:46px;padding:0 18px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--goldhi);font:600 .92rem var(--body);cursor:pointer}
+.btn.pick{margin-left:auto;background:var(--gold);color:#1a1307;border-color:var(--gold)}
+.picked .btn.pick{background:var(--ok);border-color:var(--ok);color:#0f2214}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--goldhi);outline-offset:2px}
+.none{margin-top:22px}
+textarea{width:100%;min-height:110px;background:var(--bg);color:var(--parch);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:15px/1.45 var(--body);resize:vertical}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:5}
+.bar .msg{flex:1 1 260px;min-width:0;font-size:.92rem}
+.msg .ok{color:var(--ok);font-weight:600}.msg .bad{color:var(--bad);font-weight:600}
+</style>
+<main>
+<h1>Minimap Options</h1>
+<p class="lead">Four ways to replace the small square minimap in the open world. Each one is drawn live from the real baked world, with a simulated explored area around a home start and a wandering route. Tap a minimap to watch it open into the full world map, and tap again to come back. Pick one, or write what you want instead.</p>
+<div class="ctl">
+  <div><label>Screen</label><span class="seg" id="devSeg"><button type="button" data-v="phone" aria-pressed="true">Phone, landscape</button><button type="button" data-v="mac" aria-pressed="false">Mac window</button></span></div>
+  <div><label>Home start</label><span class="seg" id="startSeg"><button type="button" data-v="stirling" aria-pressed="true">Stirling</button><button type="button" data-v="paris" aria-pressed="false">Paris</button></span></div>
+</div>
+<div class="legend" id="legend"></div>
+<section class="grid" id="cards"></section>
+<section class="card none" id="noneCard">
+  <div class="head"><h2>None of these, I will describe it</h2></div>
+  <p class="lead" style="margin:0">Pick this if none of the four is right, then say what you want below.</p>
+  <textarea id="notes" placeholder="Anything else: size, where it sits, what the fog should look like, what a tap should do."></textarea>
+  <div class="row"><button class="btn" id="saveNote" type="button">Save note</button><span id="noteMsg" class="tiny"></span><button class="btn pick" id="pickNone" type="button">Pick none of these</button></div>
+</section>
+</main>
+<div class="bar"><div class="msg" id="msg" aria-live="polite">No pick yet.</div><button class="btn" id="clear" type="button" hidden>Unchoose</button></div>
+<script>
+const D = /*DATA*/;
+const COLL = "minimappick1";
+const TAU = Math.PI * 2, dpr = Math.min(3, window.devicePixelRatio || 1);
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const MS = 'Cinzel, Georgia, serif', BS = 'Inter, system-ui, sans-serif';
+function hash(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v); }
+const DEV = { phone: { w: 844, h: 390, label: 'phone' }, mac: { w: 1280, h: 720, label: 'Mac' } };
+let dev = 'phone', startKey = 'stirling';
+const WM = D.w, HM = D.h, KM = D.cell_km;   // map pixel = KM km
+
+/* ---------------------------------------------------------------- world + scenario ---------------------------------------------------------------- */
+const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+let WORLD = null, SC = null;
+const cityById = id => D.cities.find(c => c.id === id);
+function buildScenario(key) {
+  const hc = key === 'paris' ? cityById('fr-paris') : cityById('sc-stirling');
+  const home = { x: hc.x, y: hc.y, name: hc.n };
+  const offs = [[0,0],[6,2],[10,7],[9,14],[6,20],[8,27],[12,33],[10,38],[4,35],[1,29],[-3,22],[-6,15],[-8,8],[-4,2],[-8,-4],[-13,-8]];
+  const wp = offs.map(o => [home.x + o[0], home.y + o[1]]);
+  // Catmull-Rom sample
+  const pts = [], P = i => wp[clamp(i, 0, wp.length - 1)];
+  for (let i = 0; i < wp.length - 1; i++) for (let t = 0; t < 1; t += .05) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2), t2 = t * t, t3 = t2 * t;
+    pts.push([0, 1].map(k => .5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+  }
+  pts.push(wp[wp.length - 1]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1];
+  const at = d => { d = clamp(d, 0, L); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
+    const f = (d - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]); return { x: lerp(pts[lo][0], pts[hi][0], f), y: lerp(pts[lo][1], pts[hi][1], f) }; };
+  // explored mask: soft discs along the route, then a mist canvas whose alpha is the unexplored share
+  const mc = document.createElement('canvas'); mc.width = WM; mc.height = HM; const mx = mc.getContext('2d');
+  const disc = (x, y, r) => { const g = mx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.96)'); g.addColorStop(1, 'rgba(255,255,255,0)'); mx.fillStyle = g; mx.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  disc(home.x, home.y, 7.5);
+  for (let d = 0; d <= L; d += .7) { const p = at(d); disc(p.x, p.y, 4.6 + 1.6 * vnoise(d * .17, 3.1) + 1.2 * vnoise(d * .5, 9.7)); }
+  const md = mx.getImageData(0, 0, WM, HM).data, M = new Float32Array(WM * HM);
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
+  for (let i = 0; i < M.length; i++) { M[i] = md[i * 4 + 3] / 255; if (M[i] > .3) { const x = i % WM, y = (i / WM) | 0; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; } }
+  const fog = document.createElement('canvas'); fog.width = WM; fog.height = HM; const fx = fog.getContext('2d'), fi = fx.createImageData(WM, HM), fd = fi.data;
+  for (let y = 0; y < HM; y++) for (let x = 0; x < WM; x++) {
+    const i = y * WM + x, m = M[i], n = .6 * vnoise(x * .32, y * .32) + .4 * vnoise(x * .9 + 9, y * .9 + 4), edge = m * (1 - m) * 4;
+    fd[i * 4] = 104 + 52 * n + 22 * edge; fd[i * 4 + 1] = 126 + 48 * n + 22 * edge; fd[i * 4 + 2] = 142 + 42 * n + 18 * edge;
+    fd[i * 4 + 3] = Math.round(255 * clamp((1 - m) * 1.02, 0, .985));
+  }
+  fx.putImageData(fi, 0, 0);
+  const found = c => M[(c.y | 0) * WM + (c.x | 0)] > .6;
+  const disc2 = D.cities.filter(found);
+  // region labels: centroid of explored pixels per region
+  const acc = {};
+  for (let i = 0; i < M.length; i++) if (M[i] > .5) { const r = WORLD.reg[i]; if (!r) continue; const a = acc[r] || (acc[r] = [0, 0, 0]); a[0] += i % WM; a[1] += (i / WM) | 0; a[2]++; }
+  const labels = Object.keys(acc).filter(r => acc[r][2] >= 10).map(r => ({ name: D.regions.find(g => g.id == r).name, x: acc[r][0] / acc[r][2], y: acc[r][1] / acc[r][2], n: acc[r][2] })).sort((a, b) => b.n - a.n);
+  const camp = at(L * .36);
+  const units = Array.from({ length: 8 }, (_, i) => ({ a: i * 2.4, r: .35 + .35 * hash(i, 5), ph: i * 1.3 }));
+  const homers = [[-.9, .7], [.9, .9], [1.3, -.6], [-1.2, -.7]];
+  const hv = [[.3, .4], [-.4, .2], [.1, -.5]];
+  const bb = { x0: bx0, y0: by0, x1: bx1, y1: by1 };
+  return { key, home, M, fog, found, disc: disc2, labels, camp, L, at, bb, units, homers, hv,
+    camAt(t) { const u = (t * 2.3) % (2 * L); return at(u < L ? u : 2 * L - u); },
+    nearestCity(cam) { let b = null, bd = 1e9; for (const c of disc2) { const d = Math.hypot(c.x - cam.x, c.y - cam.y); if (d > 2.5 && d < bd) { bd = d; b = c; } } return b && { c: b, d: bd }; },
+  };
+}
+
+/* ---------------------------------------------------------------- views ---------------------------------------------------------------- */
+function makeView(cx, cy, s, px, py, iso) {
+  let a, b, c, d; if (iso) { a = .7071 * s; b = .35355 * s; c = -.7071 * s; d = .35355 * s; } else { a = s; b = 0; c = 0; d = s; }
+  const e = px - (a * cx + c * cy), f = py - (b * cx + d * cy);
+  return { a, b, c, d, e, f, s, iso, cx, cy, map: (x, y) => [a * x + c * y + e, b * x + d * y + f] };
+}
+function fitView(w, h, iso, pad) {
+  const s = iso ? Math.min((w - 2 * pad) / ((WM + HM) * .7071), (h - 2 * pad) / ((WM + HM) * .35355)) : Math.min((w - 2 * pad) / WM, (h - 2 * pad) / HM);
+  return { cx: WM / 2, cy: HM / 2, s };
+}
+const dirName = (dx, dy) => ['N','NE','E','SE','S','SW','W','NW'][Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360 / 45) % 8];
+
+/* ---------------------------------------------------------------- drawing helpers ---------------------------------------------------------------- */
+function halo(ctx, txt, x, y, fill, size, font, alpha) {
+  ctx.save(); ctx.globalAlpha *= alpha == null ? 1 : alpha; ctx.font = `${font || '600'} ${size}px ${MS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,10,6,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y); ctx.restore();
+}
+function pill(ctx, x, y, txt, fill, size) {
+  ctx.save(); ctx.font = `600 ${size}px ${BS}`; const w = ctx.measureText(txt).width + 14, h = size + 9;
+  ctx.fillStyle = 'rgba(18,14,8,.88)'; ctx.strokeStyle = 'rgba(201,162,74,.7)'; ctx.lineWidth = 1; ctx.beginPath();
+  const r = h / 2; ctx.moveTo(x - w / 2 + r, y - h / 2); ctx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, r); ctx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, r); ctx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, r); ctx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, r); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fill; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + .5); ctx.restore();
+}
+function goldGrad(ctx, cx, cy, r) { const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#f6e0a0'); g.addColorStop(.45, '#8a6a25'); g.addColorStop(.7, '#d9b45a'); g.addColorStop(1, '#6e5220'); return g; }
+function rose(ctx, x, y, r, a) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y);
+  ctx.strokeStyle = 'rgba(232,217,180,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, r * .62, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const ang = i * Math.PI / 4, long = i % 2 === 0, L = long ? r : r * .62, W = long ? r * .16 : r * .1;
+    ctx.save(); ctx.rotate(ang); ctx.fillStyle = i === 0 ? '#e8805a' : long ? '#d9b45a' : '#8a7a52'; ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(W, 0); ctx.lineTo(-W, 0); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  halo(ctx, 'N', 0, -r - 8, '#f0d58a', 11, '700'); ctx.restore();
+}
+
+/* the map content: base land, fog, graticule, then units / buildings / cities / camera frame, all through one view */
+function paintMap(ctx, st, v, cam, now, o) {
+  const w = st.w, h = st.h;
+  ctx.fillStyle = '#56697a'; ctx.fillRect(0, 0, w, h);
+  ctx.save(); ctx.transform(v.a, v.b, v.c, v.d, v.e, v.f); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(WORLD.base, 0, 0); ctx.drawImage(SC.fog, 0, 0);
+  if (o.grid) { ctx.strokeStyle = 'rgba(232,217,180,.13)'; ctx.lineWidth = 1 / v.s; ctx.setLineDash([3 / v.s, 5 / v.s]); ctx.beginPath(); for (let x = 0; x <= WM; x += 25) { ctx.moveTo(x, 0); ctx.lineTo(x, HM); } for (let y = 0; y <= HM; y += 25) { ctx.moveTo(0, y); ctx.lineTo(WM, y); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(201,162,74,.5)'; ctx.lineWidth = 1.5 / v.s; ctx.strokeRect(0, 0, WM, HM); }
+  ctx.restore();
+  const m = v.map, big = o.big;
+  if (o.incognita) { const q = m(WM * .66, HM * .66); halo(ctx, 'Terra incognita', q[0], q[1], 'rgba(235,240,244,.75)', 15 + 5 * big, '600', o.incognita); }
+  // region names fade in over explored land
+  if (o.regions) SC.labels.forEach((l, i) => { const q = m(l.x, l.y), a = sstep(0, 1, (now - st.lblT - i * .6) / 1.4) * o.regions; if (a > .01) halo(ctx, l.name.toUpperCase(), q[0], q[1], '#f4e6bc', o.rsize, '700', a); });
+  // discovered cities
+  for (const c of SC.disc) { const q = m(c.x, c.y), r = (c.t <= 1 ? 3.4 : c.t === 2 ? 2.8 : 2.2) * (1 + .35 * big);
+    ctx.fillStyle = '#f2dc9a'; ctx.strokeStyle = '#2b1d08'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); ctx.fill(); ctx.stroke();
+    if (o.cityNames && (c.t <= o.cityNames)) halo(ctx, c.n, q[0], q[1] + r + 7, '#f4e6bc', 9.5 + 2 * big, '600', .95); }
+  // buildings
+  const hq = m(SC.home.x, SC.home.y), sq = (x, y, s, col) => { ctx.fillStyle = col; ctx.strokeStyle = '#120d05'; ctx.lineWidth = 1; ctx.fillRect(x - s / 2, y - s / 2, s, s); ctx.strokeRect(x - s / 2, y - s / 2, s, s); };
+  SC.homers.forEach(o2 => { const q = m(SC.home.x + o2[0], SC.home.y + o2[1]); sq(q[0], q[1], 3 + big, '#e8d9b4'); });
+  sq(hq[0], hq[1], 6 + 2 * big, '#f0b73c'); ctx.fillStyle = '#120d05'; ctx.fillRect(hq[0] - 1, hq[1] - 4 - big, 2, 4);
+  const cq = m(SC.camp.x, SC.camp.y); ctx.fillStyle = '#ff9b4a'; ctx.strokeStyle = '#120d05'; ctx.beginPath(); ctx.moveTo(cq[0], cq[1] - 5); ctx.lineTo(cq[0] + 4.5, cq[1] + 3.5); ctx.lineTo(cq[0] - 4.5, cq[1] + 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // units
+  ctx.fillStyle = '#7cc0ff'; ctx.strokeStyle = '#08121c'; ctx.lineWidth = 1;
+  const dot = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); };
+  SC.hv.forEach(o2 => { const q = m(SC.home.x + o2[0], SC.home.y + o2[1]); dot(q[0], q[1], 2.2 + .6 * big); });
+  SC.units.forEach(u => { const x = cam.x + Math.cos(u.a + now * .3) * u.r, y = cam.y + Math.sin(u.a + now * .3) * u.r, q = m(x, y); dot(q[0], q[1], 2.4 + .6 * big); });
+  // camera frame (6 x 3.4 map px of ground, drawn through the same view so it is a diamond-ish shape in the iso lens)
+  const fw = 3, fh = 1.7, cs = [[-fw, -fh], [fw, -fh], [fw, fh], [-fw, fh]].map(p => m(cam.x + p[0], cam.y + p[1]));
+  ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.3; ctx.beginPath(); cs.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+  if (o.pin) { const q = m(cam.x, cam.y), ph = (now * .9) % 1; ctx.strokeStyle = `rgba(255,210,120,${.8 * (1 - ph)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 4 + ph * 14, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffd77a'; ctx.strokeStyle = '#2b1d08'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(q[0], q[1], 4.2, 0, TAU); ctx.fill(); ctx.stroke(); }
+}
+
+/* ---------------------------------------------------------------- the four designs ---------------------------------------------------------------- */
+function frameGold(ctx, w, h, a) {
+  ctx.save(); ctx.globalAlpha *= a; const g = goldGrad(ctx, w / 2, h / 2, Math.max(w, h) / 2);
+  ctx.strokeStyle = 'rgba(8,6,3,.9)'; ctx.lineWidth = 14; ctx.strokeRect(3, 3, w - 6, h - 6);
+  ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.strokeRect(7, 7, w - 14, h - 14); ctx.strokeStyle = '#2b1d08'; ctx.lineWidth = 1.5; ctx.strokeRect(11.5, 11.5, w - 23, h - 23);
+  [[7, 7], [w - 7, 7], [7, h - 7], [w - 7, h - 7]].forEach(p => { ctx.fillStyle = '#fff1b8'; ctx.strokeStyle = '#2b1d08'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, TAU); ctx.fill(); ctx.stroke(); });
+  ctx.restore();
+}
+function hint(ctx, st, txt, a) { ctx.save(); ctx.globalAlpha *= a; pill(ctx, st.w / 2, st.h - 28, txt, '#f0d58a', 12); ctx.restore(); }
+function plaque(ctx, st, txt, a) { ctx.save(); ctx.globalAlpha *= a; pill(ctx, st.w / 2, 30, txt, '#f0d58a', 13); ctx.restore(); }
+function vignette(ctx, cx, cy, r, a, strength) { const g = ctx.createRadialGradient(cx, cy, r * .55, cx, cy, r); g.addColorStop(0, 'rgba(8,6,3,0)'); g.addColorStop(1, `rgba(8,6,3,${strength})`); ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.restore(); }
+
+const DESIGNS = [
+ { id: 'A', name: 'Scrying glass', rec: true, S: { phone: 150, mac: 190 }, iso: false, rimW: 6, r0(S) { return S / 2 - 6; },
+   view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 12.5 }; },
+   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 14, cityNames: e > .5 ? 3 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   rim(ctx, c, rad, st, e, now) { const a = 1 - sstep(.5, .95, e); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 9;
+     ctx.strokeStyle = goldGrad(ctx, c.x, c.y, rad); ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 3, 0, TAU); ctx.stroke(); ctx.shadowBlur = 0;
+     ctx.strokeStyle = '#1c1306'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 6.4, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(c.x, c.y, rad + .4, 0, TAU); ctx.stroke();
+     for (let i = 1; i < 8; i++) { const an = i * Math.PI / 4 - Math.PI / 2; ctx.fillStyle = '#fff1b8'; ctx.strokeStyle = '#2b1d08'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x + Math.cos(an) * (rad + 3), c.y + Math.sin(an) * (rad + 3), 2.3, 0, TAU); ctx.fill(); ctx.stroke(); }
+     vignette(ctx, c.x, c.y, rad, 1, .45); ctx.restore(); },
+   over0(ctx, st, c, a, cam, now) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; const r = st.r0 + 3;   // compass N badge on the rim
+     ctx.fillStyle = '#1c1306'; ctx.strokeStyle = '#f0d58a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.x, c.y - r, 8.5, 0, TAU); ctx.fill(); ctx.stroke();
+     ctx.fillStyle = '#f0d58a'; ctx.font = `700 11px ${MS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', c.x, c.y - r + .5); ctx.restore(); },
+   frame1(ctx, st, a) { frameGold(ctx, st.w, st.h, a); plaque(ctx, st, 'THE KNOWN WORLD', a); hint(ctx, st, 'Tap to return to your field', a); rose(ctx, 56, st.h - 62, 26, a); },
+   anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
+ { id: 'B', name: 'Round vignette world map', S: { phone: 132, mac: 170 }, iso: false, r0(S) { return S / 2 - 3; },
+   view0(st, cam) { const b = SC.bb, bw = b.x1 - b.x0 + 8, bh = b.y1 - b.y0 + 8; return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, s: st.r0 * 1.78 / Math.hypot(bw, bh) }; },
+   mapOpts(e) { return { big: e, pin: true, regions: 1, rsize: lerp(9, 15, e), cityNames: e > .5 ? 2 : 0, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   rim(ctx, c, rad, st, e) { const a = 1 - sstep(.4, .9, e); vignette(ctx, c.x, c.y, rad, 1, lerp(.78, .62, e)); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a;
+     ctx.strokeStyle = 'rgba(8,6,3,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 1.5, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#d8c48f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TAU); ctx.stroke(); ctx.restore(); },
+   over0() {},
+   frame1(ctx, st, a) { ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = '#d8c48f'; ctx.lineWidth = 1.5; ctx.strokeRect(10, 10, st.w - 20, st.h - 20); ctx.restore(); plaque(ctx, st, 'EVERYTHING YOU HAVE FOUND', a); hint(ctx, st, 'Tap to close the map', a); },
+   anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
+ { id: 'C', name: 'Isometric lens', S: { phone: 140, mac: 180 }, iso: true, r0(S) { return S / 2 - 5; },
+   view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 14 * st.z }; },
+   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 13, cityNames: e > .5 ? 3 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   rim(ctx, c, rad, st, e) { const a = 1 - sstep(.5, .95, e); vignette(ctx, c.x, c.y, rad, 1, lerp(.55, .5, e)); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
+     const g = ctx.createLinearGradient(c.x, c.y - rad, c.x, c.y + rad); g.addColorStop(0, '#9a7a46'); g.addColorStop(.5, '#4a3a1c'); g.addColorStop(1, '#2a2010');
+     ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 3.5, 0, TAU); ctx.stroke(); ctx.shadowBlur = 0; ctx.strokeStyle = '#e8d29a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TAU); ctx.stroke();
+     const gl = ctx.createLinearGradient(c.x - rad, c.y - rad, c.x + rad * .2, c.y + rad * .2); gl.addColorStop(0, 'rgba(255,255,255,.22)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+     ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(c.x - rad * .3, c.y - rad * .45, rad * .55, rad * .28, -.5, 0, TAU); ctx.fill(); ctx.restore(); },
+   over0(ctx, st, c, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; st.hits = [];
+     [[-1, '-'], [1, '+']].forEach(([sg, ch]) => { const x = c.x + sg * 17, y = c.y + st.r0 - 13; st.hits.push({ x, y, r: 13, dz: sg });
+       ctx.fillStyle = 'rgba(18,14,8,.88)'; ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.fill(); ctx.stroke();
+       ctx.fillStyle = '#f0d58a'; ctx.font = `700 14px ${BS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, x, y + .5); });
+     ctx.restore(); },
+   frame1(ctx, st, a) { vignette(ctx, st.w / 2, st.h / 2, Math.hypot(st.w, st.h) / 2, a, .55); ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = '#9a7a46'; ctx.lineWidth = 3; ctx.strokeRect(8, 8, st.w - 16, st.h - 16); ctx.restore(); plaque(ctx, st, 'THE WORLD, AS THE GAME SEES IT', a); hint(ctx, st, 'Tap to return to the lens', a); },
+   anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
+ { id: 'D', name: 'Compass + corner map', S: { phone: 96, mac: 124 }, iso: false, r0(S) { return S / 2 - 11; },
+   view0(st, cam) { return { cx: cam.x, cy: cam.y, s: st.r0 / 20 }; },
+   mapOpts(e) { return { big: e, regions: e > .5 ? 1 : 0, rsize: 14, cityNames: e > .5 ? 3 : 0, grid: e > .5, incognita: e > .6 ? sstep(.6, .95, e) : 0 }; },
+   rim(ctx, c, rad, st, e) { const a = 1 - sstep(.4, .9, e); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; const R = rad + (e < .01 ? 11 : 11); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
+     ctx.strokeStyle = '#1b160e'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(c.x, c.y, rad + 5.5, 0, TAU); ctx.stroke(); ctx.shadowBlur = 0;
+     ctx.strokeStyle = goldGrad(ctx, c.x, c.y, R); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.x, c.y, R - .75, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TAU); ctx.stroke();
+     for (let i = 0; i < 24; i++) { const an = i * Math.PI / 12 - Math.PI / 2, major = i % 6 === 0, r1 = rad + (major ? 1 : 2.5), r2 = rad + 4.5; ctx.strokeStyle = major ? '#f0d58a' : '#8a7a52'; ctx.lineWidth = major ? 1.4 : 1; ctx.beginPath(); ctx.moveTo(c.x + Math.cos(an) * r1, c.y + Math.sin(an) * r1); ctx.lineTo(c.x + Math.cos(an) * r2, c.y + Math.sin(an) * r2); ctx.stroke(); }
+     ctx.fillStyle = '#e8d9b4'; ctx.font = `700 7.5px ${MS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+     [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, d]) => { const an = d * Math.PI / 180 - Math.PI / 2, rr = rad + 8; ctx.fillStyle = t === 'N' ? '#e8805a' : '#e8d9b4'; ctx.fillText(t, c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr + .5); });
+     ctx.restore(); },
+   over0(ctx, st, c, a, cam, now) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; const city = SC.nearestCity(cam), tg = [];
+     if (city) tg.push({ x: city.c.x, y: city.c.y, col: '#f0d58a', txt: `${city.c.n} ${Math.round(city.d * KM)} km ${dirName(city.c.x - cam.x, city.c.y - cam.y)}` });
+     const cd = Math.hypot(SC.camp.x - cam.x, SC.camp.y - cam.y); tg.push({ x: SC.camp.x, y: SC.camp.y, col: '#ff9b4a', txt: `Camp ${Math.round(cd * KM)} km ${dirName(SC.camp.x - cam.x, SC.camp.y - cam.y)}` });
+     tg.forEach(t => { const an = Math.atan2(t.y - cam.y, t.x - cam.x), r1 = 5, r2 = st.r0 - 2; ctx.strokeStyle = t.col; ctx.fillStyle = t.col; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 3;
+       ctx.beginPath(); ctx.moveTo(c.x + Math.cos(an) * r1, c.y + Math.sin(an) * r1); ctx.lineTo(c.x + Math.cos(an) * (r2 - 5), c.y + Math.sin(an) * (r2 - 5)); ctx.stroke();
+       ctx.beginPath(); ctx.moveTo(c.x + Math.cos(an) * r2, c.y + Math.sin(an) * r2); ctx.lineTo(c.x + Math.cos(an - .35) * (r2 - 7), c.y + Math.sin(an - .35) * (r2 - 7)); ctx.lineTo(c.x + Math.cos(an + .35) * (r2 - 7), c.y + Math.sin(an + .35) * (r2 - 7)); ctx.closePath(); ctx.fill(); });
+     ctx.shadowBlur = 0; tg.forEach((t, i) => pill(ctx, c.x - st.S / 2 + 6 + (i ? 0 : 0), c.y + st.S / 2 + 14 + i * 20, t.txt, t.col, 10.5)); ctx.restore(); },
+   frame1(ctx, st, a, cam) { ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 2; ctx.strokeRect(9, 9, st.w - 18, st.h - 18);
+     const v = st.fullView, m = v.map, cs = m(cam.x, cam.y), city = SC.nearestCity(cam), tg = [];
+     if (city) tg.push([city.c.x, city.c.y, '#f0d58a', `${city.c.n}: ${Math.round(city.d * KM)} km ${dirName(city.c.x - cam.x, city.c.y - cam.y)}`]);
+     tg.push([SC.camp.x, SC.camp.y, '#ff9b4a', `Camp: ${Math.round(Math.hypot(SC.camp.x - cam.x, SC.camp.y - cam.y) * KM)} km ${dirName(SC.camp.x - cam.x, SC.camp.y - cam.y)}`]);
+     ctx.setLineDash([6, 5]); tg.forEach(t => { const q = m(t[0], t[1]); ctx.strokeStyle = t[2]; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cs[0], cs[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }); ctx.setLineDash([]);
+     tg.forEach((t, i) => { const q = m(t[0], t[1]); halo(ctx, t[3], q[0] + 6, q[1] - 14 - i * 0, t[2], 11, '600'); });
+     ctx.restore(); rose(ctx, st.w - 56, st.h - 62, 26, a); hint(ctx, st, 'Tap to shrink back to the compass', a); },
+   anchor(st) { return { x: st.w - 10 - st.S / 2, y: 10 + st.S / 2 }; } },
+];
+
+/* ---------------------------------------------------------------- stage ---------------------------------------------------------------- */
+function scenery(st) {   // a quiet stand-in for the game view behind the minimap, painted once per size
+  const c = document.createElement('canvas'), k = st.k * dpr; c.width = Math.max(1, Math.round(st.w * k)); c.height = Math.max(1, Math.round(st.h * k)); const x = c.getContext('2d'); x.scale(k, k);
+  const w = st.w, h = st.h, g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a5428'); g.addColorStop(1, '#223319'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 1; for (let i = -h; i < w + h; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h * 2, h); x.stroke(); x.beginPath(); x.moveTo(i, 0); x.lineTo(i - h * 2, h); x.stroke(); }
+  for (let i = 0; i < 70; i++) { const px = hash(i, 1) * w, py = hash(i, 2) * h, r = 8 + hash(i, 3) * 14; x.fillStyle = `rgba(${22 + hash(i, 4) * 16},${54 + hash(i, 5) * 30},${24},.75)`; x.beginPath(); x.ellipse(px, py, r, r * .6, 0, 0, TAU); x.fill(); }
+  const bx = w * .38, by = h * .56; x.fillStyle = '#6b5a3c'; x.beginPath(); x.moveTo(bx, by - 30); x.lineTo(bx + 70, by); x.lineTo(bx, by + 30); x.lineTo(bx - 70, by); x.closePath(); x.fill();
+  x.fillStyle = '#b79f6e'; x.fillRect(bx - 34, by - 46, 68, 40); x.fillStyle = '#7a3b2a'; x.beginPath(); x.moveTo(bx - 40, by - 46); x.lineTo(bx, by - 78); x.lineTo(bx + 40, by - 46); x.closePath(); x.fill();
+  for (let i = 0; i < 6; i++) { x.fillStyle = '#7cc0ff'; x.beginPath(); x.arc(bx + 60 + i * 12, by + 50 + (i % 2) * 8, 4, 0, TAU); x.fill(); }
+  x.fillStyle = 'rgba(14,11,6,.78)'; [['Wood 350', 10], ['Food 600', 92], ['Gold 250', 174], ['Stone 100', 256]].forEach(([t, px]) => { x.fillRect(px, 10, 76, 22); x.fillStyle = '#e8d9b4'; x.font = `600 11px ${BS}`; x.fillText(t, px + 8, 25); x.fillStyle = 'rgba(14,11,6,.78)'; });
+  x.fillRect(10, h - 92, 150, 82); x.strokeStyle = 'rgba(201,162,74,.5)'; x.strokeRect(10.5, h - 91.5, 149, 81);
+  return c;
+}
+class Stage {
+  constructor(host, dz, opts) { this.host = host; this.dz = dz; this.tiny = !!opts.tiny; this.p = 0; this.target = 0; this.z = 1; this.lblT = 0; this.hits = [];
+    this.cv = document.createElement('canvas'); host.appendChild(this.cv); this.ctx = this.cv.getContext('2d'); this.vis = true; this.k = 1; this.setSize(opts.w, opts.h);
+    if (!this.tiny) { this.cv.addEventListener('pointerdown', e => this.press(e)); this.cv.addEventListener('pointermove', e => this.hover(e)); }
+  }
+  setSize(w, h) { this.w = w; this.h = h; this.fit(true); }
+  fit(force) {
+    const hw = this.host.clientWidth || this.w; const k = this.tiny ? 1 : Math.min(1.5, hw / this.w);
+    if (!force && Math.abs(k - this.k) < .002) return; this.k = k; this.S = this.dz.S[dev]; this.r0 = this.dz.r0(this.S);
+    this.host.style.height = (this.h * k) + 'px'; this.cv.width = Math.round(this.w * k * dpr); this.cv.height = Math.round(this.h * k * dpr);
+    this.bg = this.tiny ? null : scenery(this); this.anchor = this.tiny ? { x: this.w / 2, y: this.h / 2 } : this.dz.anchor(this);
+    const f = fitView(this.w, this.h, this.dz.iso, this.dz.iso ? 40 : 26); this.fullFit = f;
+  }
+  pos(e) { const r = this.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / this.k, y: (e.clientY - r.top) / this.k }; }
+  hover(e) { const q = this.pos(e); this.cv.style.cursor = this.target === 1 || (this.p === 0 && Math.hypot(q.x - this.anchor.x, q.y - this.anchor.y) <= this.S / 2 + 8) ? 'pointer' : 'default'; }
+  press(e) { const q = this.pos(e);
+    if (this.target === 1) { this.toggle(); return; }
+    if (this.p > 0) return;
+    for (const hh of this.hits) if (Math.hypot(q.x - hh.x, q.y - hh.y) <= hh.r) { this.z = clamp(this.z * (hh.dz > 0 ? 1.4 : 1 / 1.4), .6, 3.2); return; }
+    if (Math.hypot(q.x - this.anchor.x, q.y - this.anchor.y) <= this.S / 2 + 8) this.toggle(); }
+  toggle() { this.target = this.target ? 0 : 1; }
+  render(now, dt) {
+    const ctx = this.ctx, w = this.w, h = this.h, dz = this.dz;
+    if (this.p !== this.target) { this.p = clamp(this.p + Math.sign(this.target - this.p) * dt / .75, 0, 1); }
+    const e = ease(this.p); if (this.p === 0) this.hits = this.hits; 
+    if (e < .3 && !this.lblReset) { this.lblReset = true; } if (e > .5 && this.lblReset) { this.lblReset = false; this.lblT = now; }
+    const cam = SC.camAt(now); ctx.setTransform(this.k * dpr, 0, 0, this.k * dpr, 0, 0);
+    if (this.bg) ctx.drawImage(this.bg, 0, 0, w, h); else { ctx.fillStyle = '#1d2418'; ctx.fillRect(0, 0, w, h); }
+    const a = this.anchor, ctr = { x: lerp(a.x, w / 2, e), y: lerp(a.y, h / 2, e) }, rFar = Math.hypot(w / 2, h / 2) + 6, rad = lerp(this.r0, rFar, e);
+    const v0 = dz.view0(this, cam), v1 = this.fullFit, s = Math.exp(lerp(Math.log(v0.s), Math.log(v1.s), e));
+    const view = makeView(lerp(v0.cx, v1.cx, e), lerp(v0.cy, v1.cy, e), s, ctr.x, ctr.y, dz.iso);
+    this.fullView = makeView(v1.cx, v1.cy, v1.s, w / 2, h / 2, dz.iso);
+    ctx.save(); ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad, 0, TAU); ctx.clip();
+    const o = dz.mapOpts(e); o.rsize = o.rsize || 12; paintMap(ctx, this, view, cam, now, o); ctx.restore();
+    dz.rim(ctx, ctr, rad, this, e, now); dz.over0(ctx, this, ctr, 1 - sstep(0, .25, e), cam, now); dz.frame1(ctx, this, sstep(.8, 1, e), cam);
+  }
+}
+
+/* ---------------------------------------------------------------- page ---------------------------------------------------------------- */
+const stages = [], CAP = {
+ A: { shows: 'The ground around your camera, about 100 km each way, north up, centred on you. Everything outside what you have walked is hidden by blue-grey mist with soft edges. Dots are your units (blue), buildings, discovered cities (gold) and a camp (orange). The white frame is what your camera sees, and the gold N sits on the rim.', px: 'Circle 150 px across (162 px with the gold rim). Today it is a 150 x 84 square, 112 x 63 on phones.',
+   pro: 'Reads at a glance, the camera frame is big enough to see, north matches the full map, and it feels like a medieval object.', con: 'It only shows your neighbourhood, so you tap through to see how far you have come.' },
+ B: { shows: 'Everything you have discovered, scaled to fit the circle, with the rest of the world fogged. Your position is a pulsing gold pin and region names fade in over the land you have found. As you explore, the picture zooms out.', px: 'Circle 132 px across, no heavy rim, a dark vignette at the edge.',
+   pro: 'It shows progress and where you are in the world, and names the lands you know.', con: 'The scale keeps changing, units and the camera frame get tiny, and it is poor for steering.' },
+ C: { shows: 'The game’s own isometric diamond look, kept inside a round bronze lens. Fog covers what you have not found, the camera frame is drawn on the ground, and small + and - buttons zoom the lens.', px: 'Lens 140 px across (+/- buttons 20 px, with a 26 px tap area).',
+   pro: 'It matches the look of the game board and zoom is built in.', con: 'North is no longer up, so it is harder to match against the full map. The corners of the diamond are wasted in a circle, and the buttons add clutter.' },
+ D: { shows: 'A small brass compass dial with a tiny fogged map inside. Two needles point to the nearest discovered city (gold) and your camp (orange), with a distance and bearing label under the dial. Tap it and the dial grows into the full map with the same two bearing lines.', px: 'Dial 96 px across (about 84 px of map), plus two labels 20 px high.',
+   pro: 'Smallest on screen and tells you where to go next, which suits a phone.', con: 'The map inside is too small to read terrain, and the labels are tiny text.' },
+};
+function legendHtml() {
+  const dot = (c, r, ex) => `<i style="width:${r}px;height:${r}px;border-radius:50%;background:${c};border:1px solid #0008;${ex || ''}"></i>`;
+  $('#legend').innerHTML = `<span>${dot('#7cc0ff', 9)}your units</span><span>${dot('#e8d9b4', 8, 'border-radius:1px')}buildings (gold square = home town centre)</span><span>${dot('#f2dc9a', 9)}discovered city</span><span><i style="width:0;height:0;border:5px solid transparent;border-bottom:9px solid #ff9b4a;border-top:0"></i>camp</span><span><i style="width:14px;height:8px;border:1.5px solid #fff"></i>camera frame</span><span>${dot('#7b8f9c', 10, 'filter:blur(1px)')}fog: not discovered yet</span>`;
+}
+function buildCards() {
+  const host = $('#cards'); host.innerHTML = ''; stages.length = 0;
+  DESIGNS.forEach(dz => {
+    const c = CAP[dz.id], card = document.createElement('article'); card.className = 'card'; card.id = 'card' + dz.id; card.dataset.id = dz.id;
+    card.innerHTML = `<div class="head"><span class="badge">${dz.id}</span><h2>${dz.name}</h2>${dz.rec ? '<span class="rec">My pick</span>' : ''}</div>
+      <div class="stagewrap" id="sw${dz.id}"></div>
+      <div class="row"><button class="btn" data-open="${dz.id}" type="button">Open / close full map</button><button class="btn pick" data-pick="${dz.id}" type="button">Pick ${dz.id}</button></div>
+      <div class="cap"><p><b>What it shows.</b> ${c.shows}</p><p><b>Size.</b> ${c.px}</p>
+      <div class="pc"><div class="pro"><b>Good:</b> ${c.pro}</div><div class="con"><b>Not so good:</b> ${c.con}</div></div>
+      ${dz.rec ? '<p><b>Why I recommend it.</b> It is the closest to what you described: round, a clear picture of your own field, covered by fog, and one tap to the full map. North stays up in both views, so the small map and the big map line up. I would borrow B’s fading region names for the full map, which A already does.</p>' : ''}</div>
+      <div class="tiny" id="tn${dz.id}"><span>True size on your screen:</span></div>`;
+    host.appendChild(card);
+    const st = new Stage($('#sw' + dz.id), dz, { w: DEV[dev].w, h: DEV[dev].h }); stages.push(st);
+    const tn = $('#tn' + dz.id), th = document.createElement('div'); tn.insertBefore(th, tn.firstChild.nextSibling);
+    const S = dz.S.phone, ts = new Stage(th, dz, { tiny: true, w: S + 30, h: dz.id === 'D' ? S + 58 : S + 30 }); ts.anchor = { x: (S + 30) / 2, y: (S + 30) / 2 }; ts.fixedAnchor = true; stages.push(ts);
+    th.style.height = ts.h + 'px'; ts.cv.style.width = ts.w + 'px'; ts.cv.style.height = ts.h + 'px'; ts.S = S; ts.r0 = dz.r0(S); ts.cv.width = ts.w * dpr; ts.cv.height = ts.h * dpr;
+    ts.fit = function () { this.S = dz.S.phone; this.r0 = dz.r0(this.S); this.k = 1; this.anchor = { x: (S + 30) / 2, y: (S + 30) / 2 }; this.fullFit = fitView(this.w, this.h, dz.iso, 10); };
+    ts.fit(); ts.p = 0; ts.target = 0;
+  });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => stages.find(s => s.dz.id === b.dataset.open && !s.tiny).toggle());
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => setChoice(b.dataset.pick));
+  refreshPick();
+}
+let last = 0, tick = 0;
+function loop(t) {
+  const now = t / 1000, dt = Math.min(.1, now - last); last = now; tick++;
+  if (SC) for (const s of stages) { if (!s.vis) continue; if (s.p === 0 && s.target === 0 && tick % 2) continue; s.render(now, dt * (tick % 2 ? 1 : 1) * (s.p === 0 && s.target === 0 ? 2 : 1)); }
+  requestAnimationFrame(loop);
+}
+const io = new IntersectionObserver(es => es.forEach(en => { const s = stages.find(s => s.cv === en.target); if (s) s.vis = en.isIntersecting; }), { rootMargin: '120px' });
+function observeAll() { stages.forEach(s => io.observe(s.cv)); }
+new ResizeObserver(() => stages.forEach(s => { if (!s.tiny) s.fit(false); })).observe(document.body);
+
+function setDev(v) { dev = v; document.body.classList.toggle('mac', v === 'mac'); document.querySelectorAll('#devSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  stages.forEach(s => { if (!s.tiny) s.setSize(DEV[v].w, DEV[v].h); }); }
+function setStart(v) { startKey = v; document.querySelectorAll('#startSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); SC = buildScenario(v); stages.forEach(s => { s.lblT = last; }); }
+$('#devSeg').onclick = e => { const b = e.target.closest('button'); if (b) setDev(b.dataset.v); };
+$('#startSeg').onclick = e => { const b = e.target.closest('button'); if (b) setStart(b.dataset.v); };
+
+/* ---------------------------------------------------------------- picks, notes, db ---------------------------------------------------------------- */
+const NAMES = { A: 'A, Scrying glass', B: 'B, Round vignette world map', C: 'C, Isometric lens', D: 'D, Compass + corner map', none: 'None of these, I will describe it' };
+let choice = null, db = null, saving = 0, persisted = false;
+function refreshPick() {
+  document.querySelectorAll('.card[data-id]').forEach(c => { const on = c.dataset.id === choice; c.classList.toggle('picked', on); const b = c.querySelector('[data-pick]'); b.textContent = on ? 'Picked, tap to unchoose' : 'Pick ' + c.dataset.id; });
+  $('#noneCard').classList.toggle('picked', choice === 'none'); $('#pickNone').textContent = choice === 'none' ? 'Picked, tap to unchoose' : 'Pick none of these';
+  $('#clear').hidden = !choice;
+  const m = $('#msg'); m.innerHTML = choice ? `Your pick: <b>${NAMES[choice]}</b>. ${!db ? '<span class="bad">Saving is not available in this view, so this pick is only on screen.</span>' : saving ? 'Saving...' : persisted ? '<span class="ok">Saved.</span>' : ''}` : 'No pick yet. Tap Pick on a design, or none of these.';
+}
+async function writeChoice() {
+  if (!db) { refreshPick(); return; }
+  saving++; refreshPick();
+  try { await db.collection(COLL).doc('choice').set({ choice: choice, name: choice ? NAMES[choice] : null, at: new Date().toISOString() }); persisted = true; }
+  catch (e) { persisted = false; $('#msg').innerHTML = '<span class="bad">Could not save: ' + String((e && e.message) || e) + '. Only the owner of this page can save.</span>'; saving--; return; }
+  saving--; refreshPick();
+}
+function setChoice(c) { choice = choice === c ? null : c; persisted = false; refreshPick(); writeChoice(); }
+$('#pickNone').onclick = () => setChoice('none'); $('#clear').onclick = () => { choice = null; persisted = false; refreshPick(); writeChoice(); };
+$('#saveNote').onclick = async () => { const m = $('#noteMsg'); if (!db) { m.textContent = 'Saving is not available in this view.'; return; } m.textContent = 'Saving...';
+  try { await db.collection(COLL).doc('notes').set({ text: $('#notes').value, at: new Date().toISOString() }); m.textContent = 'Note saved.'; } catch (e) { m.textContent = 'Could not save the note.'; } };
+async function initDb() {
+  try { db = (window.claude && await window.claude.use('db')) || null; } catch (e) { db = null; }
+  refreshPick(); if (!db) return;
+  try {
+    db.collection(COLL).doc('choice').onSnapshot(s => { if (saving) return; const d = s.exists ? s.data() : null; choice = d && d.choice || null; persisted = !!d; refreshPick(); }, () => {});
+    db.collection(COLL).doc('notes').onSnapshot(s => { const d = s.exists ? s.data() : null; if (d && typeof d.text === 'string' && document.activeElement !== $('#notes')) $('#notes').value = d.text; }, () => {});
+  } catch (e) {}
+}
+
+/* ---------------------------------------------------------------- boot ---------------------------------------------------------------- */
+(async function boot() {
+  const [ti, ri] = await Promise.all([loadImg(D.terrain), loadImg(D.region)]);
+  const base = document.createElement('canvas'); base.width = WM; base.height = HM; base.getContext('2d').drawImage(ti, 0, 0);
+  const rc = document.createElement('canvas'); rc.width = WM; rc.height = HM; const rx = rc.getContext('2d'); rx.drawImage(ri, 0, 0); const rd = rx.getImageData(0, 0, WM, HM).data, reg = new Uint8Array(WM * HM);
+  for (let i = 0; i < reg.length; i++) reg[i] = rd[i * 4];
+  WORLD = { base, reg }; legendHtml(); SC = buildScenario(startKey); buildCards(); observeAll(); initDb(); requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
+})();
+</script>
