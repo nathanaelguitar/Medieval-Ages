@@ -19,14 +19,16 @@
   var PW = root.PE_WINDOW, doc = root.document; if (!PW) return;
   var K = {
     px: 4,              /* texture pixels per tile */
-    sightMul: 2.0,      /* a km-scale world: units and buildings see this many times their engine sight radius */
-    hint: 0.14,         /* TUNING KNOB: how much land shape shows through the undiscovered mist (0 = fully misted, 0.3 = plainly readable) */
-    dim: 0.22,          /* discovered but out of sight: how dark (alpha) */
+    sightMul: 2.5,      /* a km-scale world: units and buildings see this many times their engine sight radius */
+    hint: 0.03,         /* TUNING KNOB: how much land shape shows through the undiscovered mist (0 = fully misted, 0.3 = plainly readable) */
+    dim: 0.34,          /* discovered but out of sight: how dark (alpha) */
     homeR: 36,          /* the home region is discovered at the start (tiles) */
     ext: 800,           /* how far past the global map the camera may look (tiles) */
     zmin: 0.3,          /* lowest zoom in the roam world */
+    resZoom: 0.62,      /* from here in, the ghost forests and ore are the real resource art (the same descriptors the window will wake with) */
+    mmMist: 0.5,        /* the minimap's mist over undiscovered land (alpha): the world shape stays readable on the map */
     spriteZoom: 0.55,   /* below this the ghost cities are footprints only (cheaper far-out style) */
-    texMax: 240, texPerFrame: 4, texBudgetMs: 6,
+    texMax: 240, texPerFrame: 2, texBudgetMs: 5,
     fogN: 256, fogEvery: 0.25,
     mm: 128, mmRegion: 560
   };
@@ -122,10 +124,15 @@
       ev[k] = o.e; fdv[k] = o.fd;
       if (o.t === 2) { wt[k] = 1; wdv[k] = o.wd; rv[k] = (o.fl & 1) ? 1 : 0; continue; }
       var b = o.t === 0 ? P.g[o.ci % 7] : o.t === 1 ? P.d[o.ci % 5] : P.s[o.ci % 4], r = b[0], g = b[1], bl = b[2];
-      if (o.fl & 4) { ro[k] = 1; r = r * 0.35 + 122 * 0.65; g = g * 0.35 + 118 * 0.65; bl = bl * 0.35 + 110 * 0.65; if (o.e === 2) { r += 14; g += 14; bl += 14; } }
+      if (o.t === 0) { r = r * 0.4 + 128 * 0.6; g = g * 0.4 + 132 * 0.6; bl = bl * 0.4 + 70 * 0.6; }   /* the engine's meadow texture reads olive, not the palette's pure green: match it */
+      if (o.fl & 4) {                                                       /* rock: ridges and snow caps by noise, the same inside and outside the baked data (no seam at its edge) */
+        ro[k] = 1; var gxx = x0 + i, gyy = y0 + j, rid = 0.8 + 0.4 * vn(gxx * 0.09, gyy * 0.09, 54), pk = vn(gxx * 0.035, gyy * 0.035, 53);
+        r = (r * 0.35 + 122 * 0.65) * rid; g = (g * 0.35 + 118 * 0.65) * rid; bl = (bl * 0.35 + 110 * 0.65) * rid; if (o.e === 2) { r += 10; g += 10; bl += 10; }
+        if (pk > 0.64) { var sn = Math.min(1, (pk - 0.64) * 6); r += (228 - r) * sn; g += (232 - g) * sn; bl += (236 - bl) * sn; }
+      }
       else if (o.e === 1) { r *= 1.05; g *= 1.04; bl *= 1.0; }
       else if (o.e === 2) { r = r * 0.8 + 150 * 0.2; g = g * 0.8 + 146 * 0.2; bl = bl * 0.8 + 134 * 0.2; }
-      if (o.fd > 90 && !(o.fl & 4)) { var f = (o.fd - 90) / 165 * 0.34; r = r * (1 - f) + 44 * f; g = g * (1 - f) + 78 * f; bl = bl * (1 - f) + 36 * f; }
+      if (o.fd > 90 && !(o.fl & 4)) { var f = (o.fd - 90) / 165 * 0.5; r = r * (1 - f) + 66 * f; g = g * (1 - f) + 80 * f; bl = bl * (1 - f) + 38 * f; }
       lc[k * 3] = r; lc[k * 3 + 1] = g; lc[k * 3 + 2] = bl;
     }
     for (j = 1; j < M - 1; j++) for (i = 1; i < M - 1; i++) { k = j * M + i; sh[k] = clampn((ev[k - 1] + ev[k - M] - ev[k + 1] - ev[k + M]) * 6, -26, 26); }
@@ -142,13 +149,15 @@
           var ww0 = w00 * wt[a], ww1 = w10 * wt[b2], ww2 = w01 * wt[c2], ww3 = w11 * wt[d2], ws = ww0 + ww1 + ww2 + ww3;
           var dep = (ww0 * wdv[a] + ww1 * wdv[b2] + ww2 * wdv[c2] + ww3 * wdv[d2]) / ws, rvf = (ww0 * rv[a] + ww1 * rv[b2] + ww2 * rv[c2] + ww3 * rv[d2]) / ws;
           var tn = clampn((dep - 60) / 195, 0, 1);
-          R = 96 - 58 * tn; G = 152 - 68 * tn; B = 188 - 60 * tn;
-          if (rvf > 0.5) { R = 80; G = 134; B = 178; }
+          R = 96 - 44 * tn; G = 118 - 44 * tn; B = 118 - 44 * tn;                       /* the engine's pond and sea tiles read teal-grey, deeper toward the middle */
+          if (rvf > 0.5) { R = 62; G = 88; B = 90; }
           if (wv < 0.6) { var fo = (0.6 - wv) / 0.1 * 0.18; R += (200 - R) * fo; G += (214 - G) * fo; B += (222 - B) * fo; }
           R += gr * 0.4; G += gr * 0.4; B += gr * 0.5;
         } else {
           var l0 = w00 * (1 - wt[a]), l1 = w10 * (1 - wt[b2]), l2 = w01 * (1 - wt[c2]), l3 = w11 * (1 - wt[d2]), ls = l0 + l1 + l2 + l3 || 1, a3 = a * 3, b3 = b2 * 3, c3 = c2 * 3, d3 = d2 * 3;
           R = (l0 * lc[a3] + l1 * lc[b3] + l2 * lc[c3] + l3 * lc[d3]) / ls; G = (l0 * lc[a3 + 1] + l1 * lc[b3 + 1] + l2 * lc[c3 + 1] + l3 * lc[d3 + 1]) / ls; B = (l0 * lc[a3 + 2] + l1 * lc[b3 + 2] + l2 * lc[c3 + 2] + l3 * lc[d3 + 2]) / ls;
+          var nk = ((fv > 0.5 ? c2 : a) + (fu > 0.5 ? 1 : 0)) * 3;                 /* half of the colour is the nearest tile's own (the engine's ground is patchy tile by tile), half is smoothed */
+          if (!wt[nk / 3]) { R = R * 0.45 + lc[nk] * 0.55; G = G * 0.45 + lc[nk + 1] * 0.55; B = B * 0.45 + lc[nk + 2] * 0.55; }
           var shd = (l0 * sh[a] + l1 * sh[b2] + l2 * sh[c2] + l3 * sh[d2]) / ls; R += shd; G += shd; B += shd;
           if (wv > 0.3) { var rk = (l0 * ro[a] + l1 * ro[b2] + l2 * ro[c2] + l3 * ro[d2]) / ls; if (rk < 0.5) { var sb = (wv - 0.3) / 0.2 * 0.8; R += (204 - R) * sb; G += (190 - G) * sb; B += (124 - B) * sb; } }
           R += gr * 0.6; G += gr * 0.6; B += gr * 0.6;
@@ -165,7 +174,7 @@
         var tx = (i - 1) * PX + ((h >>> 3) % (PX - 1)), ty = (j - 1) * PX + ((h >>> 7) % (PX - 1)), v = (h >>> 11) & 15;
         for (var yy = 0; yy < 2; yy++) for (var xx = 0; xx < 2; xx++) {
           var qq = ((ty + yy) * S + tx + xx) * 4, hl = (xx === 0 && yy === 0) ? 16 : 0;
-          d[qq] = 30 + v + hl; d[qq + 1] = 62 + v + hl * 1.4; d[qq + 2] = 26 + v * 0.5 + hl * 0.5;
+          d[qq] = (d[qq] + 56 + v + hl) * 0.5; d[qq + 1] = (d[qq + 1] + 84 + v + hl * 1.3) * 0.5; d[qq + 2] = (d[qq + 2] + 34 + v * 0.5 + hl * 0.5) * 0.5;
         }
       }
     }
@@ -202,6 +211,7 @@
   function tileOf(X, Y) { return [(Y / TH2 + X / TW2) / 2, (Y / TH2 - X / TW2) / 2]; }
 
   E.drawGround = function (c, L, R, T, B, zoom) {
+    if (K.off) { E.stats.ghostMs = 0; return; }                                    /* measurement switch: no ghost ground */
     var st = PW.state(), t0 = now(), ox = st.ox, oy = st.oy, CH = st.CH, W = st.WIN, i, j;
     if (TEXST !== st) { TEX.clear(); TEXST = st; }
     var q = [tileOf(L, T), tileOf(R, T), tileOf(L, B), tileOf(R, B)], mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
@@ -231,10 +241,43 @@
       c.save(); c.transform(TW2 / PX, TH2 / PX, -TW2 / PX, TH2 / PX, (lx0 - ly0) * TW2, (lx0 + ly0) * TH2); c.drawImage(e.tex.cv, 0, 0); c.restore();
     });
     c.restore();
-    var s = E.stats; s.chunks = list.length; s.missing = missing; s.ghostMs = now() - t0;
+    E._list = list; var s = E.stats; s.chunks = list.length; s.missing = missing; s.ghostMs = now() - t0;
+  };
+
+  /* ghost forests, ore and berries: the real resource art, from the very descriptors the window wakes a chunk with (or the survivors a visited chunk kept) */
+  var RESC = new Map(), RESST = null, RESSH = -1, resList = [];
+  function chunkDescs(st, cx, cy, mayBuild) {
+    var key = cx + ',' + cy, l = RESC.get(key); if (l) return l;
+    if (!mayBuild || cx < 0 || cy < 0 || cx >= st.NC || cy >= st.NC) return cx < 0 || cy < 0 || cx >= st.NC || cy >= st.NC ? (RESC.set(key, []), []) : null;
+    var rec = st.dormant.get(key), src;
+    if (rec && rec.resGen) src = (rec.res || []).filter(function (r) { return !r.dead && !r.animal; }).map(function (r) { return { kind: r.kind, x: r.tx, y: r.ty, amt: r.amt }; });
+    else src = PW.chunkRes(st, cx, cy).filter(function (d) { return !d.animal; });
+    l = src.map(function (d) { return { kind: d.kind, X: d.x, Y: d.y, amt: d.amt, tx: 0, ty: 0, gx: 0, gy: 0, dead: false }; });
+    RESC.set(key, l); return l;
+  }
+  E.ghostRes = function (L, R, T, B, zoom) {
+    resList.length = 0; var st = PW.state(); if (RESST !== st || RESSH !== st.shifts) { RESC.clear(); RESST = st; RESSH = st.shifts; }
+    if (zoom < K.resZoom || K.off || !E._list) { E.stats.gres = 0; return resList; }
+    var ox = st.ox, oy = st.oy, f = fogFor(st), made = 0, list = E._list;
+    for (var n = 0; n < list.length; n++) {
+      var e = list[n], had = RESC.has(e.cx + ',' + e.cy), l = chunkDescs(st, e.cx, e.cy, made < 2); if (!had && l) made++; if (!l) continue;
+      for (var i = 0; i < l.length; i++) {
+        var r = l[i], tx = r.X - ox, ty = r.Y - oy, sx = (tx - ty) * TW2, sy = (tx + ty) * TH2;
+        if (sx < L || sx > R || sy < T || sy > B) continue;
+        if (!discAt(f, r.X >> 1, r.Y >> 1)) continue;                              /* undiscovered land keeps its secrets */
+        r.tx = tx; r.ty = ty; r.gx = tx + 0.5; r.gy = ty + 0.5; resList.push(r);
+      }
+    }
+    E.stats.gres = resList.length; return resList;
   };
 
   /* ghost city art: the parts that are not WHOLLY inside the window (the engine holds those), as building-shaped objects for the depth-sorted pass */
+  /* a checksum of a ghost chunk's painted texture (determinism of the pixels, not just of the layers) */
+  E.texSum = function (cx, cy) {
+    var st = PW.state(), t = buildTex(st, cx, cy), d = t.cv.getContext('2d').getImageData(0, 0, t.cv.width, t.cv.height).data, s = 2166136261;
+    for (var i = 0; i < d.length; i += 5) s = Math.imul(s ^ d[i], 16777619);
+    return s >>> 0;
+  };
   var FB = 900000000;
   function fake(p) {
     var D = DEFS[p.type]; if (!D) return null;
@@ -266,13 +309,22 @@
   function fogFor(st) {
     if (F && F.st === st) return F;
     var CW = Math.ceil(st.G / 2), CM = Math.ceil(st.G / 8), N = K.fogN, cv = doc.createElement('canvas'); cv.width = cv.height = N;
-    F = { st: st, CW: CW, CM: CM, disc: new Uint8Array(CW * CW), coarse: new Uint8Array(CM * CM), N: N, vis: new Float32Array(N * N), ci0: 0, cj0: 0, cv: cv, cx: cv.getContext('2d'), img: null, next: 0, dirty: true, nDisc: 0, t: -1, ready: false };
+    F = { st: st, CW: CW, CM: CM, disc: new Uint8Array(CW * CW), blur: new Uint8Array(CW * CW), coarse: new Uint8Array(CM * CM), N: N, vis: new Float32Array(N * N), ci0: 0, cj0: 0, cv: cv, cx: cv.getContext('2d'), img: null, next: 0, dirty: true, nDisc: 0, t: -1, ready: false };
     F.img = F.cx.createImageData(N, N); return F;
   }
   function setDisc(f, ci, cj) {
     if (ci < 0 || cj < 0 || ci >= f.CW || cj >= f.CW) return;
-    var k = cj * f.CW + ci; if (f.disc[k]) return; f.disc[k] = 1; f.nDisc++; f.coarse[(cj >> 2) * f.CM + (ci >> 2)] = 1; f.dirty = true;
+    var k = cj * f.CW + ci; if (f.disc[k]) return; f.disc[k] = 1; f.nDisc++; f.bbDirty = true; f.coarse[(cj >> 2) * f.CM + (ci >> 2)] = 1; f.dirty = true;
+    for (var b = cj - 1; b <= cj + 1; b++) for (var a = ci - 1; a <= ci + 1; a++) if (a >= 0 && b >= 0 && a < f.CW && b < f.CW) f.blur[b * f.CW + a] = blurAt(f, a, b);
   }
+  /* the feathered discovered value of a cell (3 x 3 binomial blur of the 0/1 grid, edges clamped), cached so the fog texture is cheap to rebuild */
+  function blurAt(f, ci, cj) {
+    var CW = f.CW, d = f.disc;
+    function dv(i, j) { return d[clampn(j, 0, CW - 1) * CW + clampn(i, 0, CW - 1)]; }
+    return Math.round((dv(ci - 1, cj - 1) + 2 * dv(ci, cj - 1) + dv(ci + 1, cj - 1) + 2 * dv(ci - 1, cj) + 4 * dv(ci, cj) + 2 * dv(ci + 1, cj) + dv(ci - 1, cj + 1) + 2 * dv(ci, cj + 1) + dv(ci + 1, cj + 1)) * 255 / 16);
+  }
+  function blurAll(f) { for (var j = 0; j < f.CW; j++) for (var i = 0; i < f.CW; i++) f.blur[j * f.CW + i] = blurAt(f, i, j); }
+  var NOISE = (function () { var n = new Float32Array(4096); for (var i = 0; i < 4096; i++) n[i] = 0.94 + 0.06 * hash2(i & 63, i >> 6, 17); return n; })();
   function discAt(f, ci, cj) { return f.disc[clampn(cj, 0, f.CW - 1) * f.CW + clampn(ci, 0, f.CW - 1)]; }
   E.discovered = function (gx, gy) { var f = F; if (!f) return true; return !!discAt(f, Math.floor(gx / 2), Math.floor(gy / 2)); };
   /* reveal a disc (tiles) for good: the home region at the start, a scout's report */
@@ -295,15 +347,17 @@
     f.ci0 = Math.floor(ct.x / 2) - N / 2; f.cj0 = Math.floor(ct.y / 2) - N / 2; f.vis.fill(0);
     for (i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.garrisoned || u.team !== 0) continue; light(f, u.x + ox, u.y + oy, sightU(u)); }
     for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; light(f, b.cx + ox, b.cy + oy, ((BSIGHT[b.type] || 6) + b.size / 2) * K.sightMul); }
-    var d = f.img.data, mist = 1 - K.hint, dim = K.dim, vis = f.vis, ci0 = f.ci0, cj0 = f.cj0, CW = f.CW, disc = f.disc, M = [160, 176, 194], D = [18, 26, 38], k = 0;
-    function dv(ci, cj) { return disc[clampn(cj, 0, CW - 1) * CW + clampn(ci, 0, CW - 1)]; }
-    for (j = 0; j < N; j++) for (i = 0; i < N; i++, k++) {
-      var ci = ci0 + i, cj = cj0 + j;
-      var dd = (dv(ci - 1, cj - 1) + 2 * dv(ci, cj - 1) + dv(ci + 1, cj - 1) + 2 * dv(ci - 1, cj) + 4 * dv(ci, cj) + 2 * dv(ci + 1, cj) + dv(ci - 1, cj + 1) + 2 * dv(ci, cj + 1) + dv(ci + 1, cj + 1)) / 16;
-      var mod = 0.94 + 0.06 * hash2(ci, cj, 17), aM = mist * (1 - dd) * mod, aD = dim * dd * (1 - Math.min(1, vis[k] * 1.1)), a = aM + aD * (1 - aM), q = k * 4;
-      if (a < 0.004) { d[q + 3] = 0; continue; }
-      var wm = aM / (aM + aD * (1 - aM) + 1e-6);
-      d[q] = M[0] * wm + D[0] * (1 - wm); d[q + 1] = M[1] * wm + D[1] * (1 - wm); d[q + 2] = M[2] * wm + D[2] * (1 - wm); d[q + 3] = a * 255;
+    var d = f.img.data, mist = 1 - K.hint, dim = K.dim, vis = f.vis, ci0 = f.ci0, cj0 = f.cj0, CW = f.CW, blur = f.blur, M = [160, 176, 194], D = [18, 26, 38], k = 0;
+    for (j = 0; j < N; j++) {
+      var rowc = clampn(cj0 + j, 0, CW - 1) * CW, nrow = ((cj0 + j) & 63) << 6;
+      for (i = 0; i < N; i++, k++) {
+        var ci = ci0 + i, dd = blur[rowc + clampn(ci, 0, CW - 1)] / 255, q = k * 4, vv = vis[k];
+        if (dd > 0.996 && vv > 0.92) { d[q + 3] = 0; continue; }
+        var aM = mist * (1 - dd) * NOISE[nrow | (ci & 63)], aD = dim * dd * (1 - Math.min(1, vv * 1.1)), a = aM + aD * (1 - aM);
+        if (a < 0.004) { d[q + 3] = 0; continue; }
+        var wm = aM / (aM + aD * (1 - aM) + 1e-6);
+        d[q] = M[0] * wm + D[0] * (1 - wm); d[q + 1] = M[1] * wm + D[1] * (1 - wm); d[q + 2] = M[2] * wm + D[2] * (1 - wm); d[q + 3] = a * 255;
+      }
     }
     f.cx.putImageData(f.img, 0, 0); f.ready = true; E.stats.fogMs = now() - t0; E.stats.fogRuns++;
   }
@@ -314,6 +368,7 @@
     mmCheck();
   };
   E.drawFog = function (c) {
+    if (K.off) return;
     var st = PW.state(), f = fogFor(st); if (!f.ready) refresh();
     var ct = camTile(st); if (Math.abs(ct.x / 2 - (f.ci0 + f.N / 2)) > f.N * 0.2 || Math.abs(ct.y / 2 - (f.cj0 + f.N / 2)) > f.N * 0.2) { refresh(); f.next = (typeof time !== 'undefined' ? time : 0) + K.fogEvery; }
     var lx0 = 2 * f.ci0 - st.ox, ly0 = 2 * f.cj0 - st.oy;
@@ -342,14 +397,14 @@
     f.disc.fill(0); f.coarse.fill(0); f.nDisc = 0; var k = 0, cur = 0;
     o.runs.forEach(function (n) { if (cur) for (var q = 0; q < n; q++) { f.disc[k + q] = 1; f.nDisc++; } k += n; cur ^= 1; });
     for (var j = 0; j < f.CW; j++) for (var i = 0; i < f.CW; i++) if (f.disc[j * f.CW + i]) f.coarse[(j >> 2) * f.CM + (i >> 2)] = 1;
-    f.dirty = true; f.next = 0; return true;
+    blurAll(f); f.bbDirty = true; f.dirty = true; f.next = 0; return true;
   };
   E.fogInfo = function () { var f = fogFor(PW.state()); return { cells: f.CW, discovered: f.nDisc, share: f.nDisc / (f.CW * f.CW) }; };
   E.begin = function (o) {
     o = o || {}; F = null; OV = null; TEX.clear(); TEXST = null; var st = PW.state(); fogFor(st); ov();
     if (o.fog) E.importFog(o.fog);
     if (o.home && (!o.fog || o.fresh)) E.discoverDisc(o.home.x, o.home.y, K.homeR);
-    mm.mode = 'world'; mm.dirty = true; mmInit(); refresh(); fogFor(st).next = (typeof time !== 'undefined' ? time : 0) + K.fogEvery;
+    mm.mode = 'world'; mm.dirty = true; mm.first = true; mm.sig = ''; mm.fogCv = null; mmInit(); refresh(); fogFor(st).next = (typeof time !== 'undefined' ? time : 0) + K.fogEvery;
   };
 
   /* ---------------------------------------------------------------- camera ---------------------------------------------------------------- */
@@ -360,90 +415,146 @@
   E.zoomMin = function () { return K.zmin; };
 
   /* ---------------------------------------------------------------- minimap of the world ---------------------------------------------------------------- */
-  var mm = { mode: 'world', size: 0, base: null, fogC: null, dirty: true, btn: null, lastBase: 0, view: null, inited: false, saved: null };
+  /* The minimap is a ROUND field with a thin gold rim (CSS on #mmWrap.mmRound + a circular clip) showing the SURROUNDING RADIUS of the camera at a fixed scale (K.mmMin
+     tiles = km across, no auto zoom). Drag it to look further away: it then shows what was already explored there (remembered, dimmed; cities and buildings last seen; the
+     home village; the marching party). Everything never discovered is a soft blue-grey mist that feathers into the circle's edge, so no outline or diamond is ever seen.
+     A short tap without dragging opens the full map; the house button on the rim goes Home (Home view); the recenter button (shown when panned) snaps back (a double tap is not used: a tap already opens the map). */
+  var mm = { mode: 'world', size: 0, dirty: true, lastBase: 0, view: null, inited: false, saved: null, cx: 0, cy: 0, span: 0, first: true, fogCv: null, fogImg: null, sig: '', hits: [], rimHome: false, px: 0, py: 0, home: null, rec: null, drag: null };
+  K.mmMin = 100; K.mmMargin = 1.35; K.mmHint = 0.05; K.mmDim = 0.3;
   function mmInit() {
     if (mm.inited) return; mm.inited = true;
     var cv = doc.getElementById('mm'), wrap = doc.getElementById('mmWrap'); if (!cv || !wrap) return;
     mm.saved = { w: cv.width, h: cv.height };
     var css = doc.createElement('style');
-    css.textContent = '#mmZoom{position:absolute;left:5px;bottom:5px;width:22px;height:22px;border-radius:11px;font:700 14px/20px Palatino,Georgia,serif;color:#fff3d0;background:rgba(10,14,9,.82);border:1px solid #c9a253;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}';
+    css.textContent = '#mmWrap.mmRound{border-radius:50%;padding:2px;border:2px solid #c9a253;background:rgba(10,14,9,.5);-webkit-backdrop-filter:none;backdrop-filter:none;line-height:0;box-shadow:0 2px 10px rgba(0,0,0,.55);cursor:pointer}#mmWrap.mmRound canvas{border-radius:50%;display:block}';
+    css.textContent += '#mmHome,#mmRec{position:absolute;width:22px;height:22px;border-radius:11px;font:700 13px/20px Palatino,Georgia,serif;color:#fff3d0;background:rgba(10,14,9,.86);border:1px solid #c9a253;text-align:center;padding:0;cursor:pointer;touch-action:manipulation;line-height:20px}#mmHome{left:7px;top:7px}#mmRec{left:7px;bottom:7px;display:none}';
     doc.head.appendChild(css);
-    var b = doc.createElement('button'); b.id = 'mmZoom'; b.type = 'button'; b.textContent = '+'; b.title = tt('Zoom the minimap');
-    b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
-    b.addEventListener('click', function (ev) { ev.stopPropagation(); E.mmToggle(); });
-    wrap.appendChild(b); mm.btn = b;
+    var hb = doc.createElement('button'), rb = doc.createElement('button');
+    hb.id = 'mmHome'; hb.type = 'button'; hb.innerHTML = '&#8962;'; hb.title = tt('Home'); hb.setAttribute('aria-label', tt('Home'));
+    rb.id = 'mmRec'; rb.type = 'button'; rb.innerHTML = '&#9678;'; rb.title = tt('Recenter'); rb.setAttribute('aria-label', tt('Recenter'));
+    [hb, rb].forEach(function (b) { b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); }); wrap.appendChild(b); });
+    hb.addEventListener('click', function (ev) { ev.stopPropagation(); var R = root.PE_ROAM; if (R && R.homeView) R.homeView(); });
+    rb.addEventListener('click', function (ev) { ev.stopPropagation(); E.mmRecenter(); });
+    mm.home = hb; mm.rec = rb;
+    /* drag = pan the minimap view; a short tap = the full map */
+    function pt(ev) { var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (cv.width / r.width), y: (ev.clientY - r.top) * (cv.height / r.height) }; }
+    cv.addEventListener('pointerdown', function (ev) { if (!E.on()) return; var q = pt(ev); mm.drag = { x: q.x, y: q.y, mx: 0, t: now(), moved: false }; try { cv.setPointerCapture(ev.pointerId); } catch (_) {} });
+    cv.addEventListener('pointermove', function (ev) {
+      var d = mm.drag; if (!d || !E.on()) return; var q = pt(ev), k = (mm.view ? mm.view.span : K.mmMin) / cv.width;
+      if (!d.moved && Math.hypot(q.x - d.x, q.y - d.y) < 4) return; d.moved = true;
+      mm.px -= (q.x - d.x) * k; mm.py -= (q.y - d.y) * k; d.x = q.x; d.y = q.y;
+      var lim = PW.state().G * 0.75; mm.px = clampn(mm.px, -lim, lim); mm.py = clampn(mm.py, -lim, lim);
+    });
+    function up(ev) {
+      var d = mm.drag; mm.drag = null; if (!d || !E.on()) return;
+      if (d.moved) return; var q = pt(ev), tn = now();
+      E.mmTap(q.x, q.y);
+    }
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', function () { mm.drag = null; });
   }
-  E.mmToggle = function (mode) { mm.mode = mode || (mm.mode === 'world' ? 'region' : 'world'); mm.dirty = true; if (mm.btn) mm.btn.textContent = mm.mode === 'world' ? '+' : '−'; return mm.mode; };
+  E.mmRecenter = function () { mm.px = 0; mm.py = 0; return true; };
+  E.mmPan = function (dx, dy) { mm.px += dx; mm.py += dy; return [mm.px, mm.py]; };
+  E.mmToggle = function (mode) { return mm.mode; };                          /* kept for old callers: the minimap no longer has modes, it auto-zooms */
   E.mmMode = function () { return mm.mode; };
   function mmCheck() {
     var cv = doc.getElementById('mm'); if (!cv) return;
-    if (cv.width !== K.mm || cv.height !== K.mm) { cv.width = cv.height = K.mm; mm.dirty = true; }
+    if (cv.width !== K.mm || cv.height !== K.mm) { cv.width = cv.height = K.mm; mm.dirty = true; mm.sig = ''; }
   }
-  function mmViewBox(st) {
-    if (mm.mode === 'world') return { x0: 0, y0: 0, span: st.G };
-    var ct = camTile(st), s = K.mmRegion; return { x0: ct.x - s / 2, y0: ct.y - s / 2, span: s };
+  var smooth = function (a, b, t0, t1) { var t = clampn((a - t0) / (t1 - t0), 0, 1); return t * t * (3 - 2 * t); };
+  /* the explored region: the bounding box (tiles) of the discovered grid, kept as cells are discovered */
+  function bbox(f) {
+    if (f.bbDirty) { var i0 = 1e9, j0 = 1e9, i1 = -1, j1 = -1, CW = f.CW, d = f.disc, i, j; for (j = 0; j < CW; j++) for (i = 0; i < CW; i++) if (d[j * CW + i]) { if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; } f.bb = i1 < 0 ? null : { i0: i0, j0: j0, i1: i1, j1: j1 }; f.bbDirty = false; }
+    return f.bb;
   }
-  function mmBase(st, v, S) {
-    var c = mm.base.getContext('2d'), k = S / v.span, o = ov(), f = fogFor(st);
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#3a6a99'; c.fillRect(0, 0, S, S);
-    c.imageSmoothingEnabled = true; c.setTransform(k * OVS, 0, 0, k * OVS, -v.x0 * k, -v.y0 * k); c.drawImage(o.cv, 0, 0);
-    /* the discovered mask: mist where undiscovered (8 tiles a pixel, smoothed) */
-    if (!mm.fogC) { mm.fogC = doc.createElement('canvas'); mm.fogC.width = mm.fogC.height = f.CM; mm.fogImg = mm.fogC.getContext('2d').createImageData(f.CM, f.CM); }
-    if (f.dirtyMM !== false) {
-      var d = mm.fogImg.data, mist = (1 - K.hint * 0.8) * 255;
-      for (var i = 0; i < f.coarse.length; i++) { var q = i * 4; d[q] = 168; d[q + 1] = 182; d[q + 2] = 198; d[q + 3] = f.coarse[i] ? 0 : mist; }
-      mm.fogC.getContext('2d').putImageData(mm.fogImg, 0, 0); f.dirtyMM = false;
+  /* where the minimap looks: the camera plus the pan of the drag, at a fixed span */
+  function mmTarget(st, f) { var ct = camTile(st); return { cx: ct.x + mm.px, cy: ct.y + mm.py, span: K.mmMin }; }
+  function mmFog(st, f, v, S) {
+    var ct = camTile(st), sig = [Math.round(v.x0 * 2), Math.round(v.y0 * 2), Math.round(v.span * 4), f.nDisc, E.stats.fogRuns, S].join();
+    if (mm.sig === sig && mm.fogCv) return;
+    mm.sig = sig;
+    if (!mm.fogCv || mm.fogCv.width !== S) { mm.fogCv = doc.createElement('canvas'); mm.fogCv.width = mm.fogCv.height = S; mm.fogImg = mm.fogCv.getContext('2d').createImageData(S, S); }
+    var d = mm.fogImg.data, CW = f.CW, blur = f.blur, vis = f.vis, N = f.N, mist = 1 - K.mmHint, dim = K.mmDim, k = v.span / S, M = [160, 176, 194], D = [16, 24, 36], R2 = S / 2, q = 0;
+    for (var py = 0; py < S; py++) {
+      var gy = v.y0 + (py + 0.5) * k, cj = Math.floor(gy / 2), vj = cj - f.cj0;
+      for (var px = 0; px < S; px++, q += 4) {
+        var gx = v.x0 + (px + 0.5) * k, ci = Math.floor(gx / 2), dd = (ci >= 0 && cj >= 0 && ci < CW && cj < CW) ? blur[cj * CW + ci] / 255 : 0;
+        var rr = Math.hypot(px + 0.5 - R2, py + 0.5 - R2) / R2, edge = smooth(rr, 0, 0.80, 1.0);            /* the mist closes in softly toward the rim */
+        var vi = ci - f.ci0, vv = (vi >= 0 && vj >= 0 && vi < N && vj < N) ? vis[vj * N + vi] : 0;
+        var aM = Math.min(1, mist * (1 - dd) + edge * 0.9 * (1 - (1 - dd) * mist)), aD = dim * dd * (1 - Math.min(1, vv * 1.1)) * (1 - edge), a = aM + aD * (1 - aM);
+        if (a < 0.004) { d[q + 3] = 0; continue; }
+        var wm = aM / (aM + aD * (1 - aM) + 1e-6);
+        d[q] = M[0] * wm + D[0] * (1 - wm); d[q + 1] = M[1] * wm + D[1] * (1 - wm); d[q + 2] = M[2] * wm + D[2] * (1 - wm); d[q + 3] = a * 255;
+      }
     }
-    c.setTransform(k * 8, 0, 0, k * 8, -v.x0 * k, -v.y0 * k); c.drawImage(mm.fogC, 0, 0);
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    mm.fogCv.getContext('2d').putImageData(mm.fogImg, 0, 0);
   }
+  E.mmView = function () { return mm.view; };
   /* returns true when the roam minimap drew (index.html's renderMM then does nothing) */
   E.drawMM = function (c, cv) {
-    if (!E.on()) { if (mm.saved && cv && (cv.width !== mm.saved.w || cv.height !== mm.saved.h) && mm.restored !== true) { cv.width = mm.saved.w; cv.height = mm.saved.h; mm.restored = true; } return false; }
-    mm.restored = false; mmInit(); mmCheck();
-    var st = PW.state(), S = cv.width, f = fogFor(st), v = mmViewBox(st), k = S / v.span, i;
-    if (!mm.base || mm.base.width !== S) { mm.base = doc.createElement('canvas'); mm.base.width = mm.base.height = S; mm.dirty = true; }
-    var tnow = now();
-    if (f.dirty && tnow - mm.lastBase > 400) { f.dirty = false; f.dirtyMM = true; mm.dirty = true; }
-    if (mm.dirty || mm.mode === 'region') { mmBase(st, v, S); mm.dirty = false; mm.lastBase = tnow; }
-    mm.view = v;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(mm.base, 0, 0);
+    var wrap = doc.getElementById('mmWrap');
+    if (!E.on()) { if (wrap) wrap.classList.remove('mmRound'); if (mm.home) { mm.home.style.display = 'none'; mm.rec.style.display = 'none'; } if (mm.saved && cv && (cv.width !== mm.saved.w || cv.height !== mm.saved.h) && mm.restored !== true) { cv.width = mm.saved.w; cv.height = mm.saved.h; mm.restored = true; } return false; }
+    mm.restored = false; mmInit(); mmCheck(); if (wrap) wrap.classList.add('mmRound');
+    if (mm.rec) mm.rec.style.display = Math.hypot(mm.px, mm.py) > 3 ? 'block' : 'none'; if (mm.home) mm.home.style.display = 'block';
+    var st = PW.state(), S = cv.width, f = fogFor(st), i, tg = mmTarget(st, f);
+    if (mm.first || !mm.span) { mm.cx = tg.cx; mm.cy = tg.cy; mm.span = tg.span; mm.first = false; }
+    else { var e = mm.drag ? 1 : 0.35; mm.cx += (tg.cx - mm.cx) * e; mm.cy += (tg.cy - mm.cy) * e; mm.span = tg.span; }
+    var v = { x0: mm.cx - mm.span / 2, y0: mm.cy - mm.span / 2, span: mm.span }, k = S / v.span; mm.view = v; mm.target = tg;
+    var o = ov(), ox = st.ox, oy = st.oy;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 6.2832); c.clip();
+    c.fillStyle = '#3a6a99'; c.fillRect(0, 0, S, S);
+    c.imageSmoothingEnabled = true; c.setTransform(k * OVS, 0, 0, k * OVS, -v.x0 * k, -v.y0 * k); c.drawImage(o.cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+    mmFog(st, f, v, S); c.drawImage(mm.fogCv, 0, 0);
     function X(gx) { return (gx - v.x0) * k; } function Y(gy) { return (gy - v.y0) * k; }
-    /* cities you have found */
+    var vis = function (gx, gy) { var ci = Math.floor(gx / 2) - f.ci0, cj = Math.floor(gy / 2) - f.cj0; return ci >= 0 && cj >= 0 && ci < f.N && cj < f.N && f.vis[cj * f.N + ci] > 0.5; };
+    /* cities you have found stay on the map for good: clear in sight, dimmed when remembered */
     st.sites.forEach(function (s) {
       if (!discAt(f, s.gx >> 1, s.gy >> 1)) return; var x = X(s.gx), y = Y(s.gy); if (x < -3 || y < -3 || x > S + 3 || y > S + 3) return;
-      var r = s.t <= 1 ? 2.6 : s.t === 2 ? 2.1 : s.t === 3 ? 1.6 : 1.1; c.fillStyle = '#f4ecd2'; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeStyle = 'rgba(20,16,8,.8)'; c.lineWidth = 0.6; c.strokeRect(x - r, y - r, r * 2, r * 2);
+      var r = s.t <= 1 ? 2.6 : s.t === 2 ? 2.1 : s.t === 3 ? 1.6 : 1.3; c.fillStyle = vis(s.gx, s.gy) ? '#f4ecd2' : 'rgba(214,206,176,.78)'; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeStyle = 'rgba(20,16,8,.8)'; c.lineWidth = 0.6; c.strokeRect(x - r, y - r, r * 2, r * 2);
     });
-    var ox = st.ox, oy = st.oy;
     function dot(gx, gy, sz, col) { var x = X(gx), y = Y(gy); if (x < 0 || y < 0 || x > S || y > S) return; c.fillStyle = col; c.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
     st.dormant.forEach(function (rec) {
       rec.buildings.forEach(function (b) { if (!b.dead && b.team === 0 && !b.scenery) dot(b.cx !== undefined ? b.cx : b.tx + 1, b.cy !== undefined ? b.cy : b.ty + 1, b.type === 'tc' ? 5 : 3.2, '#4d84dd'); });
       rec.units.forEach(function (u) { if (!u.dead && u.team === 0) dot(u.x, u.y, 2.6, '#9dbcf0'); });
     });
     for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || b.scenery) continue; dot(b.cx + ox, b.cy + oy, b.type === 'tc' ? 5 : 3.2, '#4d84dd'); }
-    for (i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.team !== 0 || u.garrisoned) continue; dot(u.x + ox, u.y + oy, 2.6, '#bcd2ff'); }
-    /* the camera: the screen's four corners, back on the ground */
-    c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 1; c.beginPath();
+    var gu = [];
+    for (i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.team !== 0 || u.garrisoned) continue; dot(u.x + ox, u.y + oy, 2.6, '#bcd2ff'); gu.push(u); }
+    /* the camera: the screen's four corners, back on the ground; never drawn smaller than a few pixels */
+    var px0 = 1e9, py0 = 1e9, px1 = -1e9, py1 = -1e9; c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 1; c.beginPath();
     [[0, 0], [cw, 0], [cw, ch], [0, ch]].forEach(function (p, n) {
       var w = scr2wS(p[0], p[1]), t = tileOf(w[0], w[1]), x = X(t[0] + ox), y = Y(t[1] + oy); if (n) c.lineTo(x, y); else c.moveTo(x, y);
+      px0 = Math.min(px0, x); py0 = Math.min(py0, y); px1 = Math.max(px1, x); py1 = Math.max(py1, y);
     });
-    c.closePath(); c.stroke();
-    c.strokeStyle = 'rgba(0,0,0,.45)'; c.strokeRect(0.5, 0.5, S - 1, S - 1);
+    c.closePath(); c.stroke(); mm.camBox = { w: px1 - px0, h: py1 - py0 };
+    if (px1 - px0 < 7 || py1 - py0 < 7) { var mx = (px0 + px1) / 2, my = (py0 + py1) / 2; c.strokeRect(mx - 3.5, my - 3.5, 7, 7); }
+    /* your group: a ring that is always legible */
+    if (gu.length) { var gx = 0, gy = 0; gu.forEach(function (u) { gx += u.x; gy += u.y; }); var mx2 = X(gx / gu.length + ox), my2 = Y(gy / gu.length + oy); c.strokeStyle = '#ffffff'; c.lineWidth = 1.2; c.beginPath(); c.arc(mx2, my2, 4.2, 0, 6.2832); c.stroke(); }
+    /* markers: the home village (a house, on the rim as an arrow when it is out of the circle) and the marching party (an ember diamond) */
+    mm.hits = []; var HP = root.PE_ROAM && root.PE_ROAM.home, PP = root.PE_HOME && root.PE_HOME.position && root.PE_HOME.position(), R0 = S / 2;
+    function rim(px, py) { var dx = px - R0, dy = py - R0, d = Math.hypot(dx, dy), lim = R0 - 7; if (d <= lim) return { x: px, y: py, out: false }; return { x: R0 + dx / d * lim, y: R0 + dy / d * lim, out: true, a: Math.atan2(dy, dx) }; }
+    if (HP) {
+      var m = rim(X(HP.x), Y(HP.y)); mm.rimHome = m.out; mm.hits.push({ kind: 'home', x: m.x, y: m.y });
+      c.save(); c.translate(m.x, m.y); c.fillStyle = '#f2d27a'; c.strokeStyle = '#2a1e08'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(-5, 1); c.lineTo(0, -5); c.lineTo(5, 1); c.lineTo(5, 5); c.lineTo(-5, 5); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#6b4a14'; c.fillRect(-1.3, 1.5, 2.6, 3.5); c.restore();
+    }
+    if (PP) {
+      var q = rim(X(PP.x), Y(PP.y)), pulse = 0.5 + 0.5 * Math.sin((typeof time !== 'undefined' ? time : 0) * 5); mm.hits.push({ kind: 'party', x: q.x, y: q.y });
+      c.save(); c.translate(q.x, q.y); c.rotate(0.785); c.fillStyle = PP.goal ? '#ff9a3c' : '#c9a253'; c.strokeStyle = '#2a1608'; c.lineWidth = 1.2; c.fillRect(-3.6, -3.6, 7.2, 7.2); c.strokeRect(-3.6, -3.6, 7.2, 7.2);
+      if (PP.goal) { c.rotate(-0.785); c.strokeStyle = 'rgba(255,170,80,' + (0.35 + 0.4 * pulse) + ')'; c.beginPath(); c.arc(0, 0, 6 + 2 * pulse, 0, 6.2832); c.stroke(); } c.restore();
+    }
+    c.restore();
     return true;
   };
-  /* tap or drag on the minimap: the camera goes there (returns true when handled) */
-  E.mmNav = function (e, cv) {
-    if (!E.on()) return false;
-    var st = PW.state(), r = cv.getBoundingClientRect(), S = cv.width, v = mm.view || mmViewBox(st), px = (e.clientX - r.left) * (cv.width / r.width), py = (e.clientY - r.top) * (cv.height / r.height);
-    var gx = v.x0 + px / S * v.span, gy = v.y0 + py / S * v.span;
-    E.lookAt(gx, gy); return true;
-  };
+  /* a short tap on the minimap opens the full map (Home is the house button on the rim) */
+  E.mmTap = function (px, py) { var R = root.PE_ROAM; if (R && R.openMap) R.openMap(); return true; };
+  E.mmNav = function (e, cv) { return E.on(); };                              /* index.html's own pointer handlers: the minimap handles its pointers itself (mmInit) */
   /* put the camera on a GLOBAL tile; the camera is then free of the army until the next order or the Army button */
   E.lookAt = function (gx, gy) {
     var st = PW.state(), lx = gx - st.ox, ly = gy - st.oy; camX = (lx - ly) * TW2; camY = (lx + ly) * TH2; E.clampCam();
     if (typeof followMute !== 'undefined') followMute = 2.5;
-    if (root.PE_ROAM) root.PE_ROAM.free = true;
+    if (root.PE_ROAM) root.PE_ROAM.camFree = true;
     E.refresh(); mm.dirty = true;
   };
-  E.mmInfo = function () { var cv = doc.getElementById('mm'); return { mode: mm.mode, size: cv ? cv.width : 0, view: mm.view }; };
+  E.mmInfo = function () { var cv = doc.getElementById('mm'), wrap = doc.getElementById('mmWrap'); return { mode: mm.mode, size: cv ? cv.width : 0, view: mm.view, span: mm.span, target: mm.target, round: !!(wrap && wrap.classList.contains('mmRound')), hits: mm.hits, camBox: mm.camBox }; };
 })(typeof self !== 'undefined' ? self : this);

@@ -90,6 +90,7 @@
           PW.importDormant(side.dormant); PW.state().shifts = side.shifts || 0;
           PW.spawnScenery(); PW.rebuildIndex(); recalcPop();
           R.home = side.home; restored = true;
+          if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
       if (!restored) {
@@ -110,7 +111,7 @@
       ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
       R.defeated = null; R.strT = 0; R.strikes = 0;
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
-      var st = PW.state(); st.onShift = function () { R.need = true; };
+      var st = PW.state(); st.onShift = function () { R.need = true; if (root.PE_HOME) PE_HOME.onShift(); }; if (root.PE_HOME) st.beforeWake = PE_HOME.beforeWake;
       R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
       started = true; over = false;
       if (root.PE_ENDLESS) PE_ENDLESS.begin({ fog: side && side.fog, fresh: !restored, home: R.home });   // the fog of war and the world minimap (endless.js); an old save without fog is fogged but for the start region
@@ -135,58 +136,66 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
 
   /* ------------------------------------------------- walking: the group has a GLOBAL goal -------------------------------------------------- */
-  /* Every walk has a GLOBAL goal, kept per unit (u.rgoal = {x, y, am}); hops of 20 tiles are planned inside the window and re-planned after every
-     shift, so a unit keeps walking across any number of windows and the window follows the selected group. A click on the ghost ground, a Map "Send
-     army", the Home button and a far attack-move all end up here (index.html setPath calls R.far for any own target outside the window). */
-  function isGoalUnit(u) { return u.rgoal && !u.dead && u.team === 0; }
-  function gClamp(st, gx, gy) { return { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; }
-  R.go = function (gx, gy, list) {
-    var st = PW.state(), g = gClamp(st, gx, gy); R.goal = g; R.need = true; R.free = false;
-    (list || PW.group()).forEach(function (u) { u.rgoal = { x: g.x, y: g.y, am: false }; });
-    steer(); return R.goal;
+  R.go = function (gx, gy, quiet) { var st = PW.state(); if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(clampTo(gx, 6, st.G - 6), clampTo(gy, 6, st.G - 6)); return PE_HOME.away && PE_HOME.away.goal; }
+    R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.walkers = PW.group().slice(); R.gw = null; R.camFree = false; R.need = true; steer();
+    try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function' && R.goal) toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(R.goal.x - g0.gx, R.goal.y - g0.gy)))); } catch (_) {}
+    return R.goal; };
+  R.cancelGoal = function (why) {
+    if (!R.goal) return; R.goal = null; R.gw = null; var wk = walkGroup(); R.walkers = null;
+    wk.forEach(function (u) { if (u.order && (u.order.type === 'move' || u.order.type === 'amove') && u.order.rg) { u.order = { type: 'idle' }; u.path = null; } });
+    try { if (why && typeof toast === 'function') toast(T(why)); } catch (_) {}
   };
-  R.far = function (u, tx, ty) {                                           // called from setPath: true when the target is past the window (the order is then walked by hops)
-    if (!R.active || !R.ready || u.team !== 0 || u.hopping) return false;
+  /* A target past the window (a click on the ghost ground, a far attack-move, the Map's Send army, the Home button): index.html setPath calls this for every own
+     unit it is asked to send outside the window; the whole ordered group then walks to that GLOBAL tile by hops and the window follows (R.go). One call per order. */
+  R.far = function (u, tx, ty) {
+    if (!R.active || !R.ready || u.team !== 0) return false;
     if (tx >= 1 && ty >= 1 && tx < MAP - 1 && ty < MAP - 1) return false;
-    var st = PW.state(), g = gClamp(st, tx + st.ox, ty + st.oy), am = !!(u.order && u.order.type === 'amove');
-    u.rgoal = { x: g.x, y: g.y, am: am }; R.goal = g; R.need = true; R.free = false; R.fars = (R.fars || 0) + 1;
-    stepUnit(u, 0, 1, st); return true;
+    var st = PW.state(), gx = clampTo(tx + st.ox, 6, st.G - 6), gy = clampTo(ty + st.oy, 6, st.G - 6), am = !!(u.order && u.order.type === 'amove');
+    if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) {   // the first unit of an order sets the group's goal; the others share it
+      R.goal = { x: gx, y: gy, am: am }; R.walkers = PW.group().slice(); R.gw = null; R.camFree = false; R.need = true; R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
+    }
+    var g = walkGroup(), idx = Math.max(0, g.indexOf(u));
+    u.order = R.goal.am ? { type: 'amove', rg: 1, x: u.x, y: u.y, tgt: null } : { type: 'move', rg: 1 }; u.path = null; u.nT = 0;
+    hopFor(u, idx, g.length, st); return true;
   };
+  /* the units of the long walk (the group that was ordered; a party that woke up goes on walking with its own units) */
+  function walkGroup() { if (R.walkers) { var w = R.walkers.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; }); if (w.length) return w; } return PW.group(); }
+  R.resumeWalk = function (goal, list) { R.goal = { x: goal.x, y: goal.y }; R.walkers = list.slice(); R.gw = null; R.need = true; steer(); };
   function clampTo(v, a, b) { return v < a ? a : v > b ? b : v; }
   function passTile(x, y) { for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) if (passable(x + i, y + j, 0)) return [x + i, y + j]; return null; }
   var ANG = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.14];
-  function stepUnit(u, idx, n, st) {                                       // plan one hop of u toward its global goal; true when it has arrived
-    var hop = MAP >= 90 ? 30 : 20, gl = { x: u.rgoal.x - st.ox, y: u.rgoal.y - st.oy };
-    var vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
-    if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) { u.rgoal = null; return true; }
+  /* plan one hop (20 tiles) of u toward the group's global goal; 'done' when it has arrived */
+  function hopFor(u, idx, n, st) {
+    var hop = MAP >= 90 ? 30 : 20, gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
+    if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) return 'done';
     if (!R.need && u.path && u.path.length) return false;
     var D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = (idx - (n - 1) / 2) * 0.9;
     for (var a = 0; a < ANG.length; a++) {
-      var c = Math.cos(ANG[a]), sn = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * sn) * D - uy * off, ty = u.y + (ux * sn + uy * c) * D + ux * off;
+      var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * off, ty = u.y + (ux * s + uy * c) * D + ux * off;
       tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
       var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
       var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
-      if (p && p.length) {
-        u.order = u.rgoal.am ? { type: 'amove', x: t[0] + 0.5, y: t[1] + 0.5, tgt: null, hop: 1 } : { type: 'move', hop: 1 };
-        u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false;
-      }
+      if (p && p.length) { u.order = R.goal.am ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
     }
     return false;
   }
   function steer() {
-    var st = PW.state(), gu = units.filter(isGoalUnit), any = false;
-    gu.forEach(function (u, idx) {
-      if (u.order && u.order.type !== 'idle' && !u.order.hop && u.order.type !== 'move' && u.order.type !== 'amove') { u.rgoal = null; return; }   // a new order of another kind replaces the walk
-      if (u.order && !u.order.hop && u.order.type === 'move' && u.nT !== 0 && !u.rgoal.fresh) { /* a plain move given after the goal: keep the newer order */ }
-      stepUnit(u, idx, gu.length, st); if (u.rgoal) any = true;
-    });
-    R.need = false; if (!any) R.goal = null;
+    if (!R.goal) return; var st = PW.state(), g = walkGroup(), gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, done = 0, hop = MAP >= 90 ? 30 : 20;
+    /* a command the player gives (build, gather, attack, a move of his own) always wins over the long walk: the walk is cancelled, never fought */
+    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg) { R.why = { id: g[k].id, type: o.type, n: g.length, t: time }; R.cancelGoal('Walk cancelled: new orders'); return; } }
+    /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
+    if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
+      if (!R.gw || R.gw.goal !== R.goal) R.gw = { goal: R.goal, t: time, d: dd + st.ox * 0 };
+      else if (dd < R.gw.d - 3) { R.gw.t = time; R.gw.d = dd; }
+      else if (time - R.gw.t > 14 && dd > 4) { R.cancelGoal('No way through there: the group stopped'); return; } }
+    g.forEach(function (u, idx) { if (hopFor(u, idx, g.length, st) === 'done') done++; });
+    R.need = false; if (g.length && done === g.length) { R.goal = null; R.walkers = null; }
   }
   /* stragglers: a unit that falls far behind the group (blocked at a wall, a failed path) would be left asleep in its chunk at the next shift, so it is called back */
   function regroup() {
@@ -199,8 +208,9 @@
   }
   var regT = 0;
   R.tick = function () {
-    var r = PW.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); }
+    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); }
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
+    if (root.PE_ENDLESS && R.ready) PE_ENDLESS.update();                   // the fog of war: sight of your units, the discovered grid, the world minimap
     if (!R.demo && R.ready && !R.defeated && time >= R.strT) { R.strT = time + 1; strandedCheck(); }
     return r;
   };
@@ -215,7 +225,41 @@
     g.forEach(function (u) { u.x += dx; u.y += dy; u.lx += dx; u.ly += dy; u.dx += dx; u.dy += dy; u.path = null; u.order = { type: 'idle' }; u.nT = 0; });
     R.goal = null; PW.shiftTo(nox, noy); R.snap(); return true;
   };
-  R.snap = function () { var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); var c = w2s(cx / g.length, cy / g.length); camX = c[0]; camY = c[1]; clampCam(); };   // test hook: camera onto the group at once
+  /* ---------------------------------------- the HOME VIEW: look at (and command) the village while the group is away ---------------------------------------- */
+  function originAround(gx, gy) { var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH; return [clampTo(Math.round((gx - MAP / 2) / CH) * CH, 0, lim), clampTo(Math.round((gy - MAP / 2) / CH) * CH, 0, lim)]; }
+  function lookAtGlobal(gx, gy) { var st = PW.state(); if (root.PE_ENDLESS) PE_ENDLESS.lookAt(gx, gy); else { var c = w2s(gx - st.ox, gy - st.oy); camX = c[0]; camY = c[1]; clampCam(); } }
+  /* Home: the CAMERA goes home at once (the window shifts to the village; it wakes and is commandable). The group is not frozen: when the window leaves it, it
+     becomes a marching party that carries on with its long walk (PE_HOME). 'Back to group' returns. */
+  R.homeView = function () {
+    if (!R.active || !R.ready || !R.home || R.defeated) return false;
+    var st = PW.state(), g = PW.group().slice(), goal = R.goal ? { x: R.goal.x, y: R.goal.y } : null, o = originAround(R.home.x, R.home.y);
+    var hadAway = !!(root.PE_HOME && PE_HOME.away);
+    R.goal = null; R.gw = null; R.walkers = null;
+    if (st.ox !== o[0] || st.oy !== o[1]) {
+      PW.shiftTo(o[0], o[1]);
+      if (g.length && root.PE_HOME && !hadAway) PE_HOME.leave(g, goal);
+      else if (goal && !hadAway) { R.go(goal.x, goal.y, true); }           // the group was not parked: its walk simply goes on
+    } else if (goal) { R.goal = goal; R.walkers = g; R.need = true; }
+    selection = selection.filter(function (e) { return units.indexOf(e) >= 0 || buildings.indexOf(e) >= 0; });
+    R.viewHome = true; lookAtGlobal(R.home.x, R.home.y);
+    try { if (typeof toast === 'function') toast(T('Home view')); } catch (_) {}
+    return true;
+  };
+  R.backToGroup = function () {
+    var a = root.PE_HOME && PE_HOME.away, st = PW.state();
+    if (a) {
+      var o = originAround(a.x, a.y), party = a.units.slice(); if (st.ox !== o[0] || st.oy !== o[1]) PW.shiftTo(o[0], o[1]);
+      if (PE_HOME.away) PE_HOME.wake(true); else selection = party.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; });   // the shift already woke the party: select it
+    }
+    R.viewHome = false; R.snap(); return true;
+  };
+  /* the long walk home (the old Home button): the group walks to the village, a Stop button cancels */
+  R.sendHome = function () {
+    if (!R.home) return false;
+    if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(R.home.x + 0.5, R.home.y + 3.5); try { toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(PE_HOME.away.x - R.home.x, PE_HOME.away.y - R.home.y)))); } catch (_) {} return true; }
+    R.go(R.home.x + 0.5, R.home.y + 3.5); return true;
+  };
+  R.snap = function () { R.camFree = false; var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); var c = w2s(cx / g.length, cy / g.length); camX = c[0]; camY = c[1]; clampCam(); };   // test hook: camera onto the group at once
   R.info = function () {
     var st = PW.state(), g = PW.group(), cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); if (g.length) { cx /= g.length; cy /= g.length; }
     return { win: MAP, G: st.G, ox: st.ox, oy: st.oy, shifts: st.shifts, group: { n: g.length, gx: cx + st.ox, gy: cy + st.oy }, home: R.home, goal: R.goal, units: units.filter(function (u) { return u.team === 0; }).length,
@@ -300,6 +344,7 @@
   }
   R.openMap = async function () {
     var OW = root.PE_OW; if (!OW || !R.ready || R.mapOpen) return false;
+    if (root.PE_HOME && PE_HOME.away) R.backToGroup();                       // the Map shows the army: the window goes back to it first
     try { R.save(); } catch (_) {}
     R.mapOpen = true; setPaused(true);
     OW.econ.roamMode(true);
@@ -337,29 +382,32 @@
     var css = doc.createElement('style');
     css.textContent = '#roamHud{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(46px + env(safe-area-inset-top));z-index:40;font:12px/1.35 Palatino,Georgia,serif;color:#efe8d6;background:rgba(10,14,9,.8);border:1px solid #c9a253;border-radius:10px;padding:6px 10px;max-width:46vw}' +
       '#roamHud b{display:block;font-size:14px;color:#ecd29a;letter-spacing:.03em}#roamHud span{display:block;color:#d9d1bd;font-size:11px}' +
-      '#roamHud button{font:700 12px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 11px;margin:5px 5px 0 0;cursor:pointer;touch-action:manipulation}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
+      '#roamHud button.ic{font-size:15px;line-height:1;padding:3px 9px}#roamHud button{font:700 12px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 11px;margin:5px 5px 0 0;cursor:pointer;touch-action:manipulation}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
     doc.head.appendChild(css);
     hudEl = doc.createElement('div'); hudEl.id = 'roamHud';
-    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel" style="display:none;color:#f2c230"></span><span id="roamGoal" style="display:none;color:#9fe08a"></span><button data-d="stop" id="roamStop" style="display:none">' + T('Stop') + '</button><button data-d="map">' + T('Map') + '</button><button data-d="h">' + T('Home') + '</button>' +
+    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel" style="display:none;color:#f2c230"></span><span id="roamGoal" style="display:none;color:#9fe08a"></span><button data-d="stop" id="roamStop" style="display:none">' + T('Stop') + '</button><button data-d="back" id="roamBack" style="display:none">' + T('Back to group') + '</button><button data-d="sendhome" id="roamSend" style="display:none">' + T('Send group home') + '</button>' +
       (R.demo ? '<button data-d="w">West</button><button data-d="e">East</button><button data-d="n">North</button><button data-d="s">South</button><div id="roamDbg"></div>' : '');
     doc.body.appendChild(hudEl);
     hudEl.addEventListener('click', function (ev) {
       var d = ev.target.getAttribute && ev.target.getAttribute('data-d'); if (!d) return; ev.stopPropagation();
       var i = R.info(), g = i.group, s = 500;
-      if (d === 'stop') R.cancelGoal('Walk stopped');
-      else if (d === 'map') R.openMap();
-      else if (d === 'h') R.go(R.home.x, R.home.y); else R.go(g.gx + (d === 'e' ? s : d === 'w' ? -s : 0), g.gy + (d === 's' ? s : d === 'n' ? -s : 0));
+      if (d === 'stop') { if (!(root.PE_HOME && PE_HOME.stop())) R.cancelGoal('Walk stopped'); else try { toast(T('Walk stopped')); } catch (_) {} }
+      else if (d === 'back') R.backToGroup();
+      else if (d === 'sendhome') R.sendHome();
+      else if (d === 'h') R.homeView(); else R.go(g.gx + (d === 'e' ? s : d === 'w' ? -s : 0), g.gy + (d === 's' ? s : d === 'n' ? -s : 0));
     });
     hudEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
     ov = doc.createElement('canvas'); ov.id = 'roamOv'; doc.body.appendChild(ov); ovc = ov.getContext('2d');
   }
   function placeText(g) {                       // "Near Reims" / "In Reims" and the way back home ("12 km north-east of home")
     var st = PW.state(), n = PW.siteNear(g.gx, g.gy, 60), name = '';
+    if (n && root.PE_ENDLESS && !PE_ENDLESS.discovered(n.site.gx, n.site.gy)) n = null;      // an undiscovered city is not named
     if (n) { var c = PW.cityOf(st, n.site), inside = n.d <= Math.max(5, c.ext || 5); name = inside ? T('In {0}', n.site.name) : (n.d <= 34 ? T('Near {0}', n.site.name) : ''); }
     var dx = g.gx - R.home.x, dy = g.gy - R.home.y, d = Math.hypot(dx, dy), pos = '';
     if (d < 4) pos = T('At home');
     else { var a = Math.atan2(dy, dx), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; pos = T('{0} km {1} of home', Math.round(d), T(DIRS[k])); }
-    return [name || T('Open country'), pos];
+    var wh = name || !root.PE_ENDLESS ? '' : PE_ENDLESS.where(g.gx, g.gy);            // over open sea, or in the wilderness of the frontier
+    return [name || (wh === 'sea' ? T('At sea') : wh === 'wilds' ? T('The Wilds') : T('Open country')), pos];
   }
   function drawOv() {
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
@@ -367,9 +415,10 @@
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
     var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); ovc.textAlign = 'center';
     st.sites.forEach(function (s) {
-      var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5; if (lx < 0 || ly < 0 || lx >= MAP || ly >= MAP) return;
+      var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5;                  // any city in view, past the window too; only the ones you have discovered are named
       var p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * zoom, sy = ch / 2 + (p[1] - camY) * zoom;
       if (sx < -60 || sy < -60 || sx > W + 60 || sy > Hh + 60) return;
+      if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
       ovc.font = '700 ' + (big ? 15 : 12) + 'px Palatino,Georgia,serif';
       ovc.fillStyle = '#fff3d0'; ovc.strokeStyle = 'rgba(0,0,0,.75)'; ovc.lineWidth = 3.5; ovc.strokeText(s.name, sx, sy - lift); ovc.fillText(s.name, sx, sy - lift);
@@ -381,10 +430,15 @@
     root.requestAnimationFrame(loop);
     if (!started) return; if (!R.mapOpen) { R.tick(); follow(); } drawOv();
     if (time - hudT > 0.25 || hudT > time) {
-      hudT = time; var i = R.info(), pt = placeText(i.group);
+      hudT = time; var i = R.info(), cg = i.group; if (R.camFree && root.PE_ENDLESS) { var ctl = PE_ENDLESS.camTile(); cg = { gx: ctl.x, gy: ctl.y }; }   // looking elsewhere: the HUD names the place under the camera
+      var pt = placeText(cg);
       doc.getElementById('roamPlace').textContent = pt[0]; doc.getElementById('roamPos').textContent = pt[1];
-      { var ge = doc.getElementById('roamGoal'), gs = doc.getElementById('roamStop'), gi = R.goal ? R.info().group : null;
-        if (ge && gs) { var on = !!(R.goal && gi); ge.style.display = on ? 'block' : 'none'; gs.style.display = on ? '' : 'none'; if (on) ge.textContent = T('Walking: {0} km to go', Math.round(Math.hypot(R.goal.x - gi.gx, R.goal.y - gi.gy))); } }
+      { var ge = doc.getElementById('roamGoal'), gs = doc.getElementById('roamStop'), pa = root.PE_HOME ? PE_HOME.position() : null, gi = R.goal ? R.info().group : null;
+        var gx0 = R.goal ? R.goal : pa && pa.goal ? pa.goal : null, gp = R.goal ? gi : pa && pa.goal ? { gx: pa.x, gy: pa.y } : null;
+        if (ge && gs) { var on = !!(gx0 && gp); ge.style.display = on ? 'block' : 'none'; gs.style.display = on ? '' : 'none'; if (on) ge.textContent = (pa && !R.goal ? T('Group walking: {0} km to go', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy))) : T('Walking: {0} km to go', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy)))); }
+        var be = doc.getElementById('roamBack'), se = doc.getElementById('roamSend');
+        if (be) be.style.display = pa ? '' : 'none';
+        if (se) { var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.home.x, i.group.gy - R.home.y); se.style.display = (far > 12 && !(gx0 && Math.hypot(gx0.x - R.home.x, gx0.y - R.home.y) < 8)) ? '' : 'none'; } }
       var rl = root.PE_RENC && PE_RENC.active() ? PE_RENC.relics().length : 0, re = doc.getElementById('roamRel'); re.style.display = rl ? 'block' : 'none'; re.textContent = rl ? T('Relics') + ' ' + rl : '';
       if (R.demo) { var st = PW.state(), l = st.log[st.log.length - 1]; doc.getElementById('roamDbg').textContent = 'ROAM window ' + MAP + ' | origin ' + st.ox + ',' + st.oy + ' | shifts ' + st.shifts + (l ? ' (last ' + l.ms.toFixed(1) + ' ms)' : '') + ' | dormant chunks ' + i.dormant.chunks + ' units ' + i.dormant.units + ' bld ' + i.dormant.buildings; }
     }
