@@ -6,9 +6,10 @@ The overworld needs ships because the English Channel, the Bay of Biscay, the No
 
 | Ship | Role | Era | Notes |
 |---|---|---|---|
+| Nef | Small early transport | 1100s | Single square sail; carries a small party; the Feudal Age transport. |
 | Galley | Fast, cheap raider and coastal escort | 1100-1500 | Oared, so wind does not slow it on the overworld. |
 | Cog | Transport and archer platform | 1150-1400 | Carries an army across the Channel; fore- and sterncastles let archers and crossbowmen shoot down onto decks. |
-| Caravel | Fast scout and light raider | 1430-1500 | Lateen sails; longest sight range at sea; the explorer. |
+| Caravel | Fast scout and light raider (Imperial Age) | 1430-1500 | Lateen sails; longest sight range at sea; the explorer. |
 | Carrack (Nao) | Late-game heavy ship | 1400-1500 | Largest transport, early wrought-iron cannons on the upper decks; bombards a coastal siege. |
 
 Later civ changes (not now):
@@ -17,11 +18,11 @@ Later civ changes (not now):
 - Scotland could swap the Galley for a Birlinn (flavour).
 Until then the four ships above are available to every civ (a per-civ ship table `CIV.ships` can narrow this later without touching the units).
 
-## Ages (owner, 2026-11-19: Feudal Age gets only the smaller ships)
-- Feudal Age: Galley and Caravel (the small, fast ships; raiding, scouting, light escort; the Galley can ferry a small party).
-- Castle Age: adds the Cog (the big transport and archer platform).
-- Imperial Age (a few months out): adds the Carrack (cannon ship). Until Imperial exists, the Carrack stays disabled behind its age gate.
-Same age gating as the land units (`minAge` on each ship); a port needs a Harbor of at least that age to build the ship.
+## Ages (owner, 2026-11-19: gated strictly by historical era)
+- Feudal Age (1100s): Galley (fast oared warship) and Nef (small early single-sail transport).
+- Castle Age (1200s-1300s): adds the Cog (heavy transport and archer platform).
+- Imperial Age (1400s-1500s): adds the Caravel (fast lateen-rigged scout and raider) and the Carrack (heavy cannon ship). Both stay disabled until the Imperial Age is added.
+Same age gating as the land units (`minAge` on each ship); a port needs a Harbor of at least that age to build the ship. Every civ gets all of them for now.
 
 ## Rules for version 1
 - No ship-to-ship RTS battles. A sea encounter between fleets resolves on the overworld in seconds (strength and numbers, with a simple dice-free comparison so it is deterministic).
@@ -30,7 +31,7 @@ Same age gating as the land units (`minAge` on each ship); a port needs a Harbor
 - The Carrack's cannons add a bombardment bonus to a coastal siege; nothing else naval happens inside an RTS instance.
 
 ## Art (after the world data and save/load work land)
-Four ship sets baked as 8-direction sprites like the other units (blue baked, red tinted at runtime); sail and wake effects drawn in the engine. TRELLIS bodies from Codex reference sheets: cog, galley, caravel, carrack, plus the same hull with the player's banner colour on the sail.
+Five ship sets (nef, galley, cog, caravel, carrack) baked as 8-direction sprites like the other units (blue baked, red tinted at runtime); sail and wake effects drawn in the engine. TRELLIS bodies from Codex reference sheets: cog, galley, caravel, carrack, plus the same hull with the player's banner colour on the sail.
 
 ## Engine work
 DEFS ships on a separate `naval` layer of the overworld only; port and Harbor; sea-lane pathing on the graph; embark and disembark; a fleet-vs-fleet comparison; persistence in SaveV1/overworld save; AI fleets for AI kingdoms.
