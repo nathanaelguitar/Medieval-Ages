@@ -25,8 +25,21 @@ Until then the four ships above are available to every civ (a per-civ ship table
 - Spain (civ exception, owner 2026-11-19): the Caravel is available from the Castle Age, one age early (a `CIV.ships` age override for `spa`). Portugal, when added, gets the same.
 Same age gating as the land units (`minAge` on each ship); a port needs a Harbor of at least that age to build the ship. Every civ gets all of them for now.
 
+## Troops aboard (owner, 2026-11-19: unlike Age of Empires, units fight FROM the boat; hulls sized so every soldier visibly fits; hard cap per ship)
+- **Passengers fight from the deck.** Ranged troops (archers, crossbowmen, longbowmen, hand cannoneers) fire from the deck at land or ship targets in range; the ship never has to unload first. Melee troops ride and fight only after they land (boarding enemy ships is not in v1). The existing high-ground term gives a deck with a castle (cog, carrack) the same bonus as a hill (ranged +15%); a shooter on a rowing galley or a nef gets none. A moving ship has a firing penalty (shooters aim only while the ship is nearly still or at half speed: rule set in the engine pass).
+- **Capacity is a hard cap in deck slots.** One foot soldier = 1 slot, a villager = 1, a mounted unit = 3 slots (horse space), a siege engine (ram, springald) = 4. Crew and rowers are not counted (the ship has its own, drawn into the hull).
+| Ship | Deck slots (cap) | Mounted? | Deck area (tiles, L x W) | Notes |
+|---|---|---|---|---|
+| Nef | 8 | no | 5 x 2 | small, open deck |
+| Galley | 12 | no | 7 x 2 | oars either side; soldiers stand on the centre deck |
+| Cog | 20 | yes (up to 4) | 8 x 3 plus a forecastle and sterncastle (6 slots each, ranged only) | the archer platform: the castles hold shooters |
+| Caravel | 8 | no | 5 x 2 | small and fast |
+| Carrack | 30 | yes (up to 6) | 10 x 4 plus castles | cannon ship |
+- **Fit rule (art must satisfy, checked by a test):** each slot is a 1.0 x 1.0 world-unit square of deck (a soldier sprite is about one unit wide at the bake scale, 14.34 px per unit), and the deck area is at least 1.15 x the capacity in slots so nobody overlaps. Troops are drawn ON the ship at fixed slot positions per facing (they are not baked into the hull sprite: the hull is baked empty, the passengers are the live unit sprites drawn at the slot offsets, with the ship's bob and roll applied), so a full ship shows a full deck and an empty one shows none. A fit test renders a fully loaded ship in all 8 facings and fails if any slot sprite leaves the deck polygon.
+- **Ships in the RTS instances.** Troops aboard are garrisoned in the ship (the same garrison machinery the ram uses for foot soldiers: `gcap`, `garrison[]`), but unlike a normal garrison they remain targetable shooters. A ship has its own hp; when it sinks the troops aboard are lost or swim ashore only if within 2 tiles of land. The Carrack's cannons are the only gun the ship itself fires; the others do nothing but carry.
+
 ## Rules for version 1
-- No ship-to-ship RTS battles. A sea encounter between fleets resolves on the overworld in seconds (strength and numbers, with a simple dice-free comparison so it is deterministic).
+- No ramming or boarding. Fleets meet on the overworld and resolve by strength and numbers in seconds (a deterministic comparison); inside a coastal RTS instance ships can exist and their passengers can shoot at targets, but there is no ship-vs-ship melee.
 - A Harbor (port settlements only) builds ships; it is the only naval building.
 - A transport carries one army (capacity per ship type); landing beside a settlement starts a siege or a visit on a coastal variant of the 56x56 instance map (shoreline tiles and an open landing beach, water impassable to land units).
 - The Carrack's cannons add a bombardment bonus to a coastal siege; nothing else naval happens inside an RTS instance.
