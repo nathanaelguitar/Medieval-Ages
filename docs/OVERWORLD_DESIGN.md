@@ -64,3 +64,7 @@
 - Defeat rule (owner): you are NOT defeated by losing a town or a siege. You are defeated only if you resign, or every last villager AND every
   production building you own is destroyed. Until then you can rebuild (resources permitting), including a razed home town. Only a real
   defeat or a resignation triggers the "Want to try a different civ?" card.
+- Stranded rule (owner): "defeated" is checked practically, not only literally. If you have no Town Center (or other production building) AND
+  no villager who could found one (a villager alive plus enough wood for the cheapest production building, about 50 wood), you are
+  stranded and treated as defeated: nothing you can do would get you back. Same card, same "Want to try a different civ?" offer.
+  Soldiers alone do not save you. A villager with the wood does. (Skirmish and campaign keep their current end rules.)
