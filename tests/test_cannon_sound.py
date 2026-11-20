@@ -16,18 +16,20 @@ def main():
         br = pw.webkit.launch(); ctx = br.new_context(viewport={"width": 1100, "height": 620})
         p = open_game(ctx, "fra", "eng", errors, "#menu")
         run(p, SETUP, ["fra", "eng", 2])
-        run(p, "loadBank('ui')"); p.wait_for_timeout(2500)
-        check(run(p, "typeof SFXMAP==='object' && !!PE_AUDIO.ui.cannon_shot && PE_AUDIO.ui.cannon_shot.clips.length>=2"), "cannon_shot is in the ui bank (2 takes)")
-        r = run(p, """(() => { const out = {}; const dec = async (k) => { const e = PE_AUDIO.ui[k]; const u = Uint8Array.from(atob(e.clips[0]), c => c.charCodeAt(0));
-             const dv = new DataView(u.buffer); const n = (u.length - 44) >> 1; let s = 0, pk = 0; for (let i = 0; i < n; i++) { const v = dv.getInt16(44 + 2*i, true) / 32768; s += v*v; pk = Math.max(pk, Math.abs(v)) }
-             return { rms: Math.sqrt(s/n), pk, vol: e.vol } };
-           return Promise.all([dec('cannon_shot'), dec('hand_gonne_shot')]) })()""")
+        import re, json, base64, io, wave, struct, math
+        txt = (Path(__file__).parent.parent / "ios/WebGame/audio/ui_bank.js").read_text()
+        bank = json.loads(txt[txt.index('window.PE_AUDIO["ui"]=') + 22: txt.rindex("};") + 1])
+        def dec(k):
+            w = wave.open(io.BytesIO(base64.b64decode(bank[k]["clips"][0]))); n = w.getnframes(); x = struct.unpack("<%dh" % n, w.readframes(n))
+            return {"rms": math.sqrt(sum(v*v for v in x) / n) / 32768, "pk": max(map(abs, x)) / 32768, "vol": bank[k]["vol"]}
+        r = [dec("cannon_shot"), dec("hand_gonne_shot")]
+        check(len(bank["cannon_shot"]["clips"]) >= 2, "cannon_shot is in the ui bank (2 takes)")
         c, g = r
         gain_g = 0.9
         check(c["rms"] * c["vol"] > 1.8 * g["rms"] * g["vol"] * gain_g, f"cannon rms {c['rms']:.3f} well above hand cannon {g['rms']:.3f} (x{gain_g} gain)")
         check(c["pk"] * c["vol"] > g["pk"] * g["vol"] * gain_g, "cannon peak above the hand cannon's")
-        run(p, "window.__p = []; const o = playS; playS = function(k, v, s){ window.__p.push([k, v]); return o.apply(this, arguments) }; window.playS = playS;")
-        run(p, """(() => { const u = mkUnit('cannon', 0, 20, 20); const t = mkUnit('swords', 1, 26, 20); spawnCannon(u, t.x, t.y); })()""")
+        run(p, "window.__p = []; const o = playAt; playAt = function(k, x, y, v){ window.__p.push([k, v]); if (k == null) window.__bad = new Error().stack; return o.apply(this, arguments) }; 0")
+        run(p, """(() => { const u = mkUnit(0, 'cannon', 20, 20); const t = mkUnit(1, 'swords', 26, 20); spawnCannon(u, t.x, t.y); })()""")
         pl = run(p, "window.__p.map(x=>x[0])")
         check("cannon_shot" in pl, f"firing plays cannon_shot {pl}")
         p.close(); br.close()
