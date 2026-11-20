@@ -87,6 +87,16 @@ SAY = {
 }
 
 
+# Owner (2026-11-20): only the CHARGED cries need Gemini (a custom designed voice, never the prebuilt ones): religious words and anything
+# about the king or emperor, plus the Teutonic Sassa!. Plain action cries (A ellos, Adelante, Matadlos, Vorwaerts, Drauf, Stecht ...)
+# stay on the local Chatterbox takes. Indices follow SAY above.
+CHARGED = {
+    "soldier_es": [0, 1, 3, 7],        # ¡Santiago!, ¡Santiago y cierra, España!, ¡Por el rey!, ¡Dios nos ayude!
+    "soldier_de": [0, 3, 7, 8],        # Hier, gut kaiserlich!, Für den Kaiser!, Gott mit uns!, Sassa!
+    "soldier_fr": [0, 3, 7],           # Monjoie !, Pour le roi !, Dieu aïe !  (already rendered)
+}
+
+
 def api_key():
     k = os.environ.get("GEMINI_API_KEY")
     if k:
