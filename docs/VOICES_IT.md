@@ -2,13 +2,13 @@
 
 Status: bank built, **inert**. No civ declares `voice:['it','it']` and neither the Italian civ nor its units exist in `index.html` (art comes later).
 The only `index.html` change is `'it'` in the Spanish-UI branch of `voice()` next to fr/es/de/pt.
-The owner has NOT picked yet: the bank holds every take (see "Before the picks"); apply the picks, then repack.
+The owner picked on 2026-11-21 (see "Final attack cries"); the picks are applied and the bank is repacked.
 
 ## Bank (`ios/WebGame/audio/voice_it_bank.js`, `window.PE_AUDIO["voice_it"]`)
 | key | lines | clips |
 | --- | --- | --- |
 | `soldier_it_select` | Mio signore! / Pronto! / Capitano! / Comandate! | 4 |
-| `soldier_it_attack` | 12 cries (below), 2 takes each before the picks | 22 (24 minus 2 dropped misheard custom takes) |
+| `soldier_it_attack` | 12 cries (below), one picked clip each, in cry order | 12 |
 | `vill_m_it_*`, `vill_f_it_*` select | Messere? / Che comandate? / Mio signore? / Sì? | 4 each |
 | ack | Sì, messere. / Volentieri. / Agli ordini vostri. / Così farò, messere. / Vado subito. / Come comandate. / Subito, messere. / Sarà fatto. | 16 each (2 per line) |
 | work | Al bosco. / Vado a tagliar legna. / Ai campi. | 3 each |
@@ -45,7 +45,27 @@ Misheard custom takes (Whisper heard "Teal of Wall-E", "Tio C'hai utile?") were 
 `python3 art/pipeline/cries_pick_it_page.py art/out OUT_DIR` builds the private Artifact (template `art/source/cries_pick/picker_it.tmpl.html`, db collection `criespick_it`).
 Read picks with ArtifactData `list` on `criespick_it`: docs `it_cry_<n>` (n = 1..12 = cry order above; choice custom1|custom2|local|local2|want_gemini|none) and
 `it_<voice>_<set>_<n>` (choice keep|drop; n = bank file number). Tapping a chosen button again unchooses it. `want_gemini` = render another custom take with `--only <index> --start 20`.
-Applying the picks: adapt `art/pipeline/apply_pt_picks.py` (V = soldier_it, 12 cries), then fix tails + check again.
+Applying the picks: `art/pipeline/apply_it_picks.py` (adapted from `apply_pt_picks.py`), then check again.
+
+## Final attack cries (owner picks, applied 2026-11-21)
+Bank order = cry order; one clip per cry. Select clips (soldier + villagers) and every villager set stay as they were (owner: keep the rest).
+| # | cry | source |
+| --- | --- | --- |
+| 1 | Avanti! | local take 2 (Chatterbox) |
+| 2 | San Giorgio! | custom voice, take 2 |
+| 3 | Per Genova! | custom voice, take 1 |
+| 4 | Viva San Marco! | custom voice, take 2 |
+| 5 | Per la Repubblica! | custom voice, take 2 |
+| 6 | Addosso! | local take 1 |
+| 7 | Ammazzateli! | local take 2 |
+| 8 | Alle armi! | local take 2 |
+| 9 | Dio lo vuole! | custom voice, take 1 |
+| 10 | Dio ci aiuti! | custom voice, take 1 |
+| 11 | Mira! | local take 2 |
+| 12 | Scoccate! | local take 2 |
+Applied by `art/pipeline/apply_it_picks.py --out art/out/voice_it --picks art/pipeline/it_cry_picks.json` (rerunnable; backs up the unpicked
+attack files + manifest in `game_before_picks/`, replaced files in `game/dropped/old_*`, writes `game/voice_cry_picks.json`), then
+`check_voice_clips.py` on the soldier_it voice and `pack_audio.py voice_it`. The picked clips are copied as they are (already finished game-format files).
 
 ## Before the picks (2026-11-21)
 Whisper (it) tail check of the 74 rendered clips: the only failure was `soldier_it_attack_18` (dropped, above); `_20` was dropped as well (score 0.73, misheard). The local takes in `game_local_attack/` were checked separately (see report in the session notes).

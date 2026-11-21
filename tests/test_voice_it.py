@@ -39,8 +39,8 @@ for v, sets in SETS.items():
             ok = w.getsampwidth() == 2 and w.getnchannels() == 1 and w.getframerate() == 22050 and 0.15 <= dur <= 4 and any(data)
             if not ok:
                 check(False, f"{v}_{s}[{i}] format/duration ({w.getframerate()} Hz, {dur:.2f}s)")
-# before the owner's picks: 12 cries, 2 clips each (custom takes for the charged cries, local takes for the rest); after: one clip per cry
-check(12 <= len(bank["soldier_it_attack"]["clips"]) <= 24, "soldier_it_attack has 12 (picked) to 24 (unpicked) clips for the 12 cries")
+# the owner's picks are applied: exactly one clip per cry, 12 cries
+check(len(bank["soldier_it_attack"]["clips"]) == 12, "soldier_it_attack has exactly 12 clips (one per cry, owner picks)")
 check(len(bank["soldier_it_select"]["clips"]) == 4 and len(bank["vill_m_it_ack"]["clips"]) == 16 and len(bank["vill_f_it_work"]["clips"]) == 3 and len(bank["vill_m_it_select"]["clips"]) == 4, "line counts match the other civs (soldier 4 select; villagers 4 select, 8x2 ack, 3 work)")
 check(not (set(bank) - {f"{v}_{s}" for v, ss in SETS.items() for s in ss}), "no unexpected sound keys")
 html = (ROOT / "ios/WebGame/index.html").read_text()

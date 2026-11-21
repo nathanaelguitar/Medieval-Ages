@@ -1,0 +1,102 @@
+{
+ "source": "ArtifactData criespick_it, artifact 8bkSAKi5FgKN86W6FX44zd, submitted 2026-11-21",
+ "attack": [
+  {
+   "n": 1,
+   "cry": "Avanti!",
+   "choice": "local2",
+   "label": "Local take 2 (Chatterbox)",
+   "kind": "local",
+   "clip": "art/out/voice_it/game_local_attack/soldier_it_attack_2.wav"
+  },
+  {
+   "n": 2,
+   "cry": "San Giorgio!",
+   "choice": "custom2",
+   "label": "Custom voice, take 2",
+   "kind": "custom",
+   "clip": "art/out/voice_it/game/soldier_it_attack_4.wav"
+  },
+  {
+   "n": 3,
+   "cry": "Per Genova!",
+   "choice": "custom1",
+   "label": "Custom voice, take 1",
+   "kind": "custom",
+   "clip": "art/out/voice_it/game/soldier_it_attack_5.wav"
+  },
+  {
+   "n": 4,
+   "cry": "Viva San Marco!",
+   "choice": "custom2",
+   "label": "Custom voice, take 2",
+   "kind": "custom",
+   "clip": "art/out/voice_it/game/soldier_it_attack_8.wav"
+  },
+  {
+   "n": 5,
+   "cry": "Per la Repubblica!",
+   "choice": "custom2",
+   "label": "Custom voice, take 2",
+   "kind": "custom",
+   "clip": "art/out/voice_it/game/soldier_it_attack_10.wav"
+  },
+  {
+   "n": 6,
+   "cry": "Addosso!",
+   "choice": "local",
+   "label": "Local take 1 (Chatterbox)",
+   "kind": "local",
+   "clip": "art/out/voice_it/game_local_attack/soldier_it_attack_11.wav"
+  },
+  {
+   "n": 7,
+   "cry": "Ammazzateli!",
+   "choice": "local2",
+   "label": "Local take 2 (Chatterbox)",
+   "kind": "local",
+   "clip": "art/out/voice_it/game_local_attack/soldier_it_attack_14.wav"
+  },
+  {
+   "n": 8,
+   "cry": "Alle armi!",
+   "choice": "local2",
+   "label": "Local take 2 (Chatterbox)",
+   "kind": "local",
+   "clip": "art/out/voice_it/game_local_attack/soldier_it_attack_16.wav"
+  },
+  {
+   "n": 9,
+   "cry": "Dio lo vuole!",
+   "choice": "custom1",
+   "label": "Custom voice, take 1",
+   "kind": "custom",
+   "clip": "art/out/voice_it/game/soldier_it_attack_17.wav"
+  },
+  {
+   "n": 10,
+   "cry": "Dio ci aiuti!",
+   "choice": "custom1",
+   "label": "Custom voice, take 1",
+   "kind": "custom",
+   "clip": "art/out/voice_it/game/soldier_it_attack_19.wav"
+  },
+  {
+   "n": 11,
+   "cry": "Mira!",
+   "choice": "local2",
+   "label": "Local take 2 (Chatterbox)",
+   "kind": "local",
+   "clip": "art/out/voice_it/game_local_attack/soldier_it_attack_22.wav"
+  },
+  {
+   "n": 12,
+   "cry": "Scoccate!",
+   "choice": "local2",
+   "label": "Local take 2 (Chatterbox)",
+   "kind": "local",
+   "clip": "art/out/voice_it/game_local_attack/soldier_it_attack_24.wav"
+  }
+ ],
+ "select": "all kept"
+}
