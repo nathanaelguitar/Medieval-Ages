@@ -182,3 +182,9 @@ normal commands), not as an abstract map you click around. Decision for the next
 ## Civ roadmap update (owner, 2026-11-20)
 - Portuguese are next to get voices (recording starts now): unique unit the Arcabuzeiro (arquebusier), trained at the Castle in the Castle Age like the
   Conquistador; they also keep the caravel (docs/SHIPS.md). Order so far: Spain (done), Holy Roman Empire, Italy, Portugal.
+
+## Raiding and defence details (owner, 2026-11-20)
+- Defence needs no new system: raids on your village are defended with the walls, gates, towers and stakes you can already build (AoE style).
+- Attacking AI or bandits: for every enemy building you raze you collect a little gold (a fraction of its cost, tuning knob ECON razeFrac, default 20%;
+  neutral scenery cities are not razable and pay nothing). Combined with the caps on camp loot this makes raiding worthwhile without farming.
+- Everything the village earns while you are away goes into the gold stockpile (food, wood and stone valued at market sell price).

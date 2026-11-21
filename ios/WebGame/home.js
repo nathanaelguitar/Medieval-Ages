@@ -150,15 +150,19 @@
     return u;
   }
 
+  /* Owner (2026-11-20): while you are away everything your village earns simply goes into the GOLD stockpile. Food, wood and stone are valued at the
+     market's sell price (mktSell, gold per 100) and added as gold; the raw gains are kept in rep.raw for the tests and the report. */
   function stock(rep) {
-    ['w', 'f', 'g', 's'].forEach(function (c) { var n = Math.floor(rep.gain[c] + 1e-9); rep.gain[c] = n; if (n > 0) res[0][c] += n; });
+    rep.raw = { w: rep.gain.w, f: rep.gain.f, g: rep.gain.g, s: rep.gain.s };
+    var gold = rep.gain.g + ['w', 'f', 's'].reduce(function (a, c) { var v = rep.gain[c] || 0; return a + v * (typeof mktSell === 'function' ? mktSell(c) : 50) / 100; }, 0);
+    gold = Math.floor(gold + 1e-9); rep.gold = gold; rep.gain = { w: 0, f: 0, g: gold, s: 0 };
+    if (gold > 0) res[0].g += gold;
     return rep;
   }
-  var RN = { w: 'wood', f: 'food', g: 'gold', s: 'stone' };
   function announce(rep) {
-    var list = [], tot = 0; ['f', 'w', 'g', 's'].forEach(function (c) { if (rep.gain[c] > 0) { list.push(T('{0} ' + RN[c], rep.gain[c])); tot += rep.gain[c]; } });
+    var tot = rep.gold || 0;
     try {
-      if (tot >= KN().toastMin) toast(T('Your village earned {0} while you were away', list.join(', ')));
+      if (tot >= KN().toastMin) toast(T('Your village earned {0} gold while you were away', tot));
       if (rep.built || rep.trained) toast(T('While you were away: {0} built, {1} trained', rep.built, rep.trained));
     } catch (_) {}
   }

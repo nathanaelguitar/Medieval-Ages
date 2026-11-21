@@ -184,7 +184,7 @@ def main():
         r1 = run_catch(); r2 = run_catch()
         check(r1 and r2 and r1["rep"] == r2["rep"] and r1["rep"] is not None, "the catch-up is deterministic (same report twice: %s)" % json.dumps(r1 and r1["rep"]))
         check(r1["rep"]["built"] >= 1 and r1["st"]["done"] and r1["rep"]["trained"] >= 1 and r1["st"]["vills"] == 4, "150 s of sleep completed the house (%s built), trained a villager (%s trained) and kept all in the data" % (r1["rep"]["built"], r1["rep"]["trained"]))
-        check(r1["rep"]["gain"]["w"] > 20, "the woodcutter earned wood at the engine rate through the drop-off trip (%s)" % json.dumps(r1["rep"]["gain"]))
+        check(r1["rep"]["raw"]["w"] > 20 and r1["rep"]["gold"] > 0, "the woodcutter earned wood at the engine rate (%s) and it all went into gold (%s)" % (json.dumps(r1["rep"]["raw"]), r1["rep"]["gold"]))
 
         # ------------------------------------------------------------------ e. persistence: the party and the stamps, an old save, an hour offline
         ev("PE_ROAM.save = () => ({ ok: false }); localStorage.removeItem('pe_roam_v1'); localStorage.removeItem('pe_save_v1:roam'); 0"); p.reload(); err = enter_world()
@@ -210,7 +210,7 @@ def main():
             res[0].w = 0; setGather(us[1], tree); autosaveNow(); PE_ROAM.save = () => ({ ok: false }); const s = JSON.parse(localStorage.getItem('pe_roam_v1')); s.savedAt = Date.now() - 3600 * 1000; s.hm.savedAt = s.savedAt; localStorage.setItem('pe_roam_v1', JSON.stringify(s)); }""")
         p.reload(); err = enter_world()
         off = ev("({ last: PE_HOME.last, w: res[0].w })")
-        check(off["last"] and off["last"].get("offline") and off["last"]["gain"]["w"] > 0, "an hour offline earned wood at scaled and capped: %s" % json.dumps(off["last"]))
+        check(off["last"] and off["last"].get("offline") and off["last"]["gold"] > 0, "an hour offline earned gold at scaled and capped: %s" % json.dumps(off["last"]))
 
         # ------------------------------------------------------------------ f. the minimap: drag, tap, home, recenter, remembered content
         ev("PE_ROAM.homeView(); PE_ROAM.ff(5)")

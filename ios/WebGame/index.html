@@ -2058,7 +2058,7 @@ function kill(t){
   if(t.garrison&&t.garrison.length)releaseGarrison(t);   /* the soldiers in a broken ram step out */
   if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);if(t.type!=='treb')addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
   else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
- else{playAt('building_collapse',t.cx,t.cy,0.8);if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
+ else{playAt('building_collapse',t.cx,t.cy,0.8);try{if(t.team===1&&window.PE_ROAM&&PE_ROAM.onRaze)PE_ROAM.onRaze(t)}catch(_){}if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
   /* the heavy shake and crash belong to YOUR buildings falling (and to the defeat itself, see end/campEnd); the enemy's falling, which is how you win, stays calm */
   if(t.team===0){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);

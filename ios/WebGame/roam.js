@@ -146,6 +146,16 @@
     R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.walkers = PW.group().slice(); R.gw = null; R.camFree = false; R.need = true; steer();
     try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function' && R.goal) toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(R.goal.x - g0.gx, R.goal.y - g0.gy)))); } catch (_) {}
     return R.goal; };
+  /* Raiding (owner, 2026-11-20): for every enemy building you raze you collect a little gold (a fraction of what it cost; scenery cities are not razable). */
+  var RAZE_FRAC = 0.2;
+  R.onRaze = function (b) {
+    if (!R.active || !b || b.scenery || b.team !== 1) return 0;
+    var d = (typeof DEFS !== 'undefined' && DEFS[b.type]) || {}, c = d.cost || {};
+    var v = (c.w || 0) * 0.5 + (c.f || 0) * 0.5 + (c.g || 0) + (c.s || 0) * 0.75, kf = (root.PE_OW && PE_OW.econ && PE_OW.econ.tune && PE_OW.econ.tune.razeFrac) || RAZE_FRAC;
+    var gold = Math.max(5, Math.round(v * kf / 5) * 5); if (typeof res !== 'undefined') res[0].g += gold;
+    try { texts.push({ x: b.cx, y: b.cy - 1, str: '+' + gold + ' ' + T('gold'), t: 0, col: '#ffd27a' }); } catch (_) {}
+    R.razed = (R.razed || 0) + 1; R.razeGold = (R.razeGold || 0) + gold; return gold;
+  };
   R.cancelGoal = function (why) {
     if (!R.goal) return; R.goal = null; R.gw = null; var wk = walkGroup(); R.walkers = null;
     wk.forEach(function (u) { if (u.order && (u.order.type === 'move' || u.order.type === 'amove') && u.order.rg) { u.order = { type: 'idle' }; u.path = null; } });
