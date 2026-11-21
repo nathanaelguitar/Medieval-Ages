@@ -21,7 +21,8 @@
     capGameS: 1800,                /* a chunk is caught up by at most this many game seconds of sleep */
     offlineScale: 0.2, offlineCapS: 21600,   /* app closed: wall-clock seconds x scale, at most this many wall seconds counted */
     march: 1,                      /* the party's speed relative to its slowest unit's walk speed */
-    toastMin: 6, minAwayS: 2, nodeR: 14
+    toastMin: 6, minAwayS: 2, nodeR: 14,
+    homeR: 70                      /* own units this near the home Town Center belong to the village, not to the marching party */
   };
   var H = root.PE_HOME = { K: K, away: null, last: null, stats: { runs: 0, ms: 0 } };
   function KN() { var t = root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.tune; return t && t.home ? Object.assign({}, K, t.home) : K; }
@@ -44,12 +45,20 @@
   function reissue() {
     var st = PW.state(), ox = st.ox, oy = st.oy;
     units.forEach(function (u) {
-      if (!u.job || u.dead) return; var j = u.job; u.job = null;
-      if (u.order && u.order.type !== 'idle') return;
+      if (!u.job || u.dead) return; var j = u.job;
+      if (u.order && u.order.type !== 'idle') { u.job = null; return; }
+      var done = false;
       try {
-        if (j.t === 'b') { var b = buildings.filter(function (q) { return !q.dead && !q.done && q.tx === j.x - ox && q.ty === j.y - oy; })[0]; if (b) assignBuild(u, b); }
-        else { var r = j.k === 'farm' ? buildings.filter(function (q) { return q.type === 'farm' && !q.dead && q.done && Math.abs(q.cx - (j.x - ox)) < 1.6 && Math.abs(q.cy - (j.y - oy)) < 1.6; })[0] : findResByKind(j.k, j.x - ox, j.y - oy, 14); if (r) setGather(u, r); }
+        if (j.t === 'b') { var b = buildings.filter(function (q) { return !q.dead && !q.done && q.tx === j.x - ox && q.ty === j.y - oy; })[0]; if (b) { assignBuild(u, b); done = true; } }
+        else {
+          var jx = j.x - ox, jy = j.y - oy; if (jx < 0 || jy < 0 || jx >= MAP || jy >= MAP) return;   /* his work is still outside the window: he keeps the job */
+          var r = j.k === 'farm' ? buildings.filter(function (q) { return q.type === 'farm' && !q.dead && q.done && Math.abs(q.cx - jx) < 1.6 && Math.abs(q.cy - jy) < 1.6; })[0] : null;
+          if (!r && j.k !== 'farm') r = findResByKind(j.k, jx, jy, 14) || findResByKind(j.k, jx, jy, 28);
+          if (!r && j.k === 'farm') r = buildings.filter(function (q) { return q.type === 'farm' && !q.dead && q.done && q.team === 0 && q.amt > 0 && !q.rest; }).sort(function (a, b2) { return Math.hypot(a.cx - jx, a.cy - jy) - Math.hypot(b2.cx - jx, b2.cy - jy); })[0];
+          if (r) { setGather(u, r); done = true; }
+        }
       } catch (_) {}
+      if (done) u.job = null;
     });
   }
 
@@ -207,8 +216,13 @@
   function inWindow(st, x, y) { return x >= st.ox + 1 && y >= st.oy + 1 && x < st.ox + MAP - 1 && y < st.oy + MAP - 1; }
   function centre(list) { var x = 0, y = 0; list.forEach(function (u) { x += u.x; y += u.y; }); return { x: x / list.length, y: y / list.length }; }
   /* the group becomes the party: its units are asleep in their chunk records and walk on from there */
+  /* A unit of the home village (near the Town Center) does not join the marching party: workers (gatherer, builder, farmer) near home never join it: they keep their order, asleep in
+     their chunk, and work on in the catch-up; without a long walk idle villagers near home stay too. Owner bug 2026-11-21: Home turned every
+     villager the shift parked into 'the party' with a wiped order, so they stood idle as untouchable ghosts. */
+  function worker(u) { var o = u.order; return !!(u.job || (o && (o.type === 'gather' || o.type === 'build'))); }
+  function resident(u, hm, goal) { return !!hm && Math.hypot(u.x - hm.x, u.y - hm.y) < K.homeR && (worker(u) || (!goal && u.type === 'vill')); }
   H.leave = function (list, goal) {
-    var st = PW.state(), sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0; }); if (!sleepers.length) { H.away = null; return null; }
+    var st = PW.state(), R0 = root.PE_ROAM, hm = R0 && R0.home, sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && !resident(u, hm, goal); }); if (!sleepers.length) { H.away = null; return null; }
     var c = centre(sleepers);
     sleepers.forEach(function (u) { u.order = { type: 'idle' }; u.path = null; u.job = null; u.lastTask = null; u.nT = 0; });
     H.away = { units: sleepers, x: c.x, y: c.y, goal: goal ? { x: goal.x, y: goal.y } : null, arrived: false, stall: 0, t0: typeof time === 'number' ? time : 0, acc: 0, lastD: 1e9 };
@@ -255,6 +269,7 @@
   H.sendTo = function (gx, gy) { if (!H.away) return false; H.away.goal = { x: gx, y: gy }; H.away.arrived = false; H.away.stall = 0; H.away.lastD = 1e9; return true; };
 
   H.onShift = function () {
+    idleT = -9;   /* the idle tally of the sleepers is recounted */
     var a = H.away; if (a) { var st = PW.state(); if (a.units.some(function (u) { return units.indexOf(u) >= 0; })) H.wake(); }
     reissue();
   };
@@ -307,4 +322,41 @@
   H.homeAsleep = function () {
     var st = PW.state(), n = 0; st.dormant.forEach(function (r) { r.buildings.forEach(function (b) { if (!b.dead && b.team === 0 && !b.scenery) n++; }); }); return n;
   };
+
+  /* ---------------------------------------------------------------- waking a sleeper on demand ---------------------------------------------------------------- */
+  /* A ghost of your own villager is never a dead end: tapping it, boxing it, or the Idle button brings the window to it (one chunk shift, the camera keeps the same
+     world spot), the village is caught up as for any wake, and the unit is a real, selectable unit with the order he kept. */
+  function originFor(st, gx, gy) { var CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH; return [clampn(Math.round((gx - MAP / 2) / CH) * CH, 0, lim), clampn(Math.round((gy - MAP / 2) / CH) * CH, 0, lim)]; }
+  H.originFor = function (gx, gy) { return originFor(PW.state(), gx, gy); };
+  H.pull = function (list) {
+    if (!on()) return [];
+    var st = PW.state(); list = list.filter(function (u) { return u && !u.dead && units.indexOf(u) < 0; }); if (!list.length) return [];
+    var a = list[0], cl = list.filter(function (u) { return Math.hypot(u.x - a.x, u.y - a.y) < st.CH; }), cx = 0, cy = 0;
+    cl.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= cl.length; cy /= cl.length;
+    var o = originFor(st, cx, cy); if (st.ox !== o[0] || st.oy !== o[1]) PW.shiftTo(o[0], o[1]);
+    return list.filter(function (u) { return units.indexOf(u) >= 0; });
+  };
+  function ghostsOf() { return H.ghostU(-1e7, 1e7, -1e7, 1e7, typeof zoom === 'number' ? zoom : 1); }
+  function srcOf(p) { return Object.getPrototypeOf(p); }
+  /* the ghost under a tap (the same body box as unitAtScreen); wakes it and returns the live unit, else null */
+  H.pickGhost = function (px, py) {
+    if (!on() || !K.ghost) return null;
+    var w = scr2wS(px, py), best = null, bd = 1e9;
+    ghostsOf().forEach(function (g) { var q = w2s(g.x, g.y), dx = w[0] - q[0], dy = w[1] - q[1]; if (Math.abs(dx) < 10 && dy < 5 && dy > -38) { var d = dx * dx + (dy + 16) * (dy + 16); if (d < bd) { bd = d; best = g; } } });
+    if (!best) return null; var u = srcOf(best); var live = H.pull([u]); return live.length ? live[0] : null;
+  };
+  /* the ghosts inside a screen box (rubber band): woken together when one chunk shift can hold them */
+  H.pullBox = function (x0, y0, x1, y1) {
+    if (!on() || !K.ghost) return 0;
+    var list = []; ghostsOf().forEach(function (g) { var q = w2s(g.x, g.y), px = (q[0] - camX) * zoom + cw / 2, py = (q[1] - camY) * zoom + ch / 2; if (px >= x0 && px <= x1 && py >= y0 && py <= y1) list.push(srcOf(g)); });
+    return list.length ? H.pull(list).length : 0;
+  };
+  /* idle villagers of yours that sleep (no order, no job, not walking with the party): the Idle counter counts them, the Idle button wakes them */
+  var idleT = -9, idleN = 0;
+  H.idleList = function () {
+    var st = PW.state(), out = [], a = H.away && H.away.units; if (!st) return out;
+    st.dormant.forEach(function (r) { for (var i = 0; i < r.units.length; i++) { var u = r.units[i]; if (u.team === 0 && u.type === 'vill' && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job && !(a && a.indexOf(u) >= 0)) out.push(u); } });
+    return out;
+  };
+  H.idleAsleep = function () { var tn = typeof time === 'number' ? time : 0; if (tn - idleT > 0.5 || tn < idleT) { idleT = tn; idleN = on() ? H.idleList().length : 0; } return idleN; };
 })(typeof self !== 'undefined' ? self : this);

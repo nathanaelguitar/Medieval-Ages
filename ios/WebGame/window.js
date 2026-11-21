@@ -362,6 +362,24 @@
     if (root.PE_RENC && root.PE_RENC.wake) root.PE_RENC.wake(st, chunks);   /* encounters that are due (never met, or regrown) appear when their chunk wakes */
   }
 
+  /* A worker whose node or site fell out of the window (parked, or used up) does not simply go idle: he is bound to the equivalent live object (the nearest of the same
+     kind to where the old one stood, a farm for a farmer), and when there is none in reach he keeps his job as plain GLOBAL data (u.job) so home.js re-issues it when
+     work is near again. A parked node still carries global coordinates here (a depleted one is not translated: its worker's own position is the anchor). */
+  function rebindOrder(u, o, nox, noy) {
+    try {
+      var r = o.res, b = o.b, ax, ay;
+      if (o.type === 'gather' && r) {
+        if (!r.dead && r.gx !== undefined && !(r.kind === 'bld' ? buildings.indexOf(r) >= 0 : resources.indexOf(r) >= 0)) { ax = r.gx - nox; ay = r.gy - noy; } else { ax = u.x; ay = u.y; }
+        var farm = o.kind === 'farm', r2 = null;
+        if (farm) { var bd = 22 * 22; buildings.forEach(function (q) { if (q.type !== 'farm' || q.dead || !q.done || q.team !== u.team || !(q.amt > 0) || q.rest) return; var d = (q.cx - ax) * (q.cx - ax) + (q.cy - ay) * (q.cy - ay); if (d < bd) { bd = d; r2 = q; } }); }
+        else if (typeof findResByKind === 'function') r2 = findResByKind(o.kind, ax, ay, 22);
+        if (r2) { var ph = o.phase, carry = u.carry; setGather(u, r2); if (ph === 'ret' && carry > 0 && u.order) { u.order.phase = 'ret'; u.path = null; } return true; }
+        u.job = { t: 'g', k: o.kind, c: o.ctype || 'f', x: ax + nox, y: ay + noy }; return false;
+      }
+      if (o.type === 'build' && b && !b.dead && !b.done && b.tx !== undefined && !(buildings.indexOf(b) >= 0)) { u.job = { t: 'b', x: b.tx, y: b.ty }; return false; }
+    } catch (e) {}
+    return false;
+  }
   /* ---------------- the shift ---------------- */
   function inSet(set, gx, gy, CH) { return set.has(Math.floor(gx / CH) + ',' + Math.floor(gy / CH)); }
   function shiftTo(nox, noy) {
@@ -425,7 +443,7 @@
     var live = function (o) { return !o || typeof o !== 'object' || o.kind === undefined || liveU.has(o) || liveB.has(o) || liveR.has(o); };
     units.forEach(function (u) {
       var o = u.order; if (!o) return;
-      if (!live(o.res) || !live(o.b) || !live(o.building) || !live(o.target) || !live(o.ram)) { u.order = { type: 'idle' }; u.path = null; u.nT = 0; }
+      if (!live(o.res) || !live(o.b) || !live(o.building) || !live(o.target) || !live(o.ram)) { if (!rebindOrder(u, o, nox, noy)) { u.order = { type: 'idle' }; u.path = null; u.nT = 0; } }
       if (u.lastTask && !live(u.lastTask.res)) u.lastTask = null;
       if (!live(u.gres)) u.gres = null; if (!live(u.lastRes)) u.lastRes = null;
     });

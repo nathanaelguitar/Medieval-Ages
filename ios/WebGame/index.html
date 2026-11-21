@@ -1262,7 +1262,7 @@ const T={on:false,i:0};
 const selMil=()=>selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type!=='vill'&&!s.dead&&!s.garrisoned);
 const selUnits=t=>selection.filter(s=>s.kind==='unit'&&s.team===t&&!s.dead&&!s.garrisoned);
 const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0)+(window.PE_ROAM&&PE_ROAM.active?PE_WINDOW.dormantPop(t).units:0);   /* roam: the sleepers count too */
-const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0);
+const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);   /* roam: idle villagers asleep in a chunk count too */
 
 /* ============ audio ============ */
 let AC=null,masterG=null,audioGateG=null;
@@ -2858,6 +2858,7 @@ function tap(px,py,mode){
  {const h=!cmd&&standardHits.find(h=>Math.abs(px-h.x)<h.w&&Math.abs(py-h.y)<h.h);
   if(h&&(sel||!selUnits(0).some(u=>u.type==='vill'))){selection=h.g.filter(u=>!u.dead);sheepSel=[];refreshPanel(true);sfx('sel');return}}
  let e=unitAtScreen(px,py)||entityAt(wx,wy);
+ if(!e&&window.PE_HOME&&PE_HOME.pickGhost)e=PE_HOME.pickGhost(px,py)||null;   /* roam: a sleeping villager of yours wakes where you tap him */
  /* Livestock: with no villagers selected, tapping one of your sheep selects it and the flock
     around it; with sheep selected, another of yours adds to the flock, a building of yours or open
     ground leads them there, and tapping a unit drops the flock and selects as usual. */
@@ -2951,6 +2952,7 @@ function ctrlSel(px,py){const[wx,wy]=scr2w(px,py),e=unitAtScreen(px,py)||entityA
 function doBox(){sheepSel=[];
  const x0=Math.min(box.x0,box.x1),x1=Math.max(box.x0,box.x1);
  const y0=Math.min(box.y0,box.y1),y1=Math.max(box.y0,box.y1);
+ if(window.PE_HOME&&PE_HOME.pullBox)PE_HOME.pullBox(x0,y0,x1,y1);   /* roam: sleeping villagers of yours inside the box wake first */
  const found=[];
  for(const u of units){if(u.team!==0||u.dead)continue;
   const[sx,sy]=w2s(u.x,u.y);
@@ -3418,7 +3420,8 @@ function updHUD(){
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
    off screen so it does not yank the camera while you are already looking at them. */
 function selectIdle(){
- const idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
+ let idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
+ if(!idle.length&&window.PE_HOME&&PE_HOME.idleList){const dl=PE_HOME.idleList();if(dl.length){PE_HOME.pull(dl);idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle')}}   /* roam: the idle ones asleep come to the window */
  if(!idle.length){toast(tr('No idle villagers'));sfx('no');refreshPanel(true);return}
  const s=idle.reduce((a,u)=>{const p=w2s(u.x,u.y);a[0]+=p[0];a[1]+=p[1];return a},[0,0]);
  s[0]/=idle.length;s[1]/=idle.length;
@@ -4812,7 +4815,7 @@ function drawUnit(u){
  ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(sx,sy+1.5,9.5*SK,4.2*SK,0,0,7);ctx.fill();
  /* Villagers stand on a ring of their side's colour; soldiers are told apart by the standard their
     group carries (drawStandards), which reads from much further off at phone scale. */
- if(u.type==='vill'){ctx.fillStyle=TEAMR[u.team]+'33';ctx.strokeStyle=TEAMR[u.team];ctx.lineWidth=1.4;
+ if(u.type==='vill'&&!u.ghostHome){ctx.fillStyle=TEAMR[u.team]+'33';ctx.strokeStyle=TEAMR[u.team];ctx.lineWidth=1.4;
   ctx.beginPath();ctx.ellipse(sx,sy+1.5,8.5,3.9,0,0,7);ctx.fill();ctx.stroke()}
  /* Directional units (dirSprite) carry their own facing, team colours and swing. Until a clip's
     frames have decoded the procedural figure below stands in. */
@@ -5286,7 +5289,7 @@ function render(){
  dl.sort((a,b)=>a[0]-b[0]);const silB=PERF.sil;
  /* units a building or tree will hide, with the occluders in front of them */
  const hid=[];for(const d of dl)if(d[1]===2&&!d[2].garrisoned){const[sx,sy]=w2s(d[2].x,d[2].y);hid.push({u:d[2],z:d[0],x0:sx-10,x1:sx+10,y0:sy-42,y1:sy+2})}
- for(const d of dl){if(d[1]===0)drawRes(d[2]);else if(d[1]===1)drawBuilding(d[2]);else if(d[1]===3)drawCorpse(d[2]);else drawUnit(d[2]);
+ for(const d of dl){if(d[1]===0)drawRes(d[2]);else if(d[1]===1)drawBuilding(d[2]);else if(d[1]===3)drawCorpse(d[2]);else if(d[2].ghostHome){ctx.globalAlpha=0.7;drawUnit(d[2]);ctx.globalAlpha=1}else drawUnit(d[2]);
   if(hid.length&&(d[1]===1||(d[1]===0&&d[2].kind==='tree'))){const bb=occBox(d[2]);
    if(bb)for(const h of hid)if(h.z<d[0]&&h.x1>bb[0]&&h.x0<bb[1]&&h.y1>bb[2]&&h.y0<bb[3]){try{silhouette(h,d[2])}catch(_){ctx=mainCtx}}}}
  PERF.silMax=Math.max(PERF.silMax,PERF.sil-silB);

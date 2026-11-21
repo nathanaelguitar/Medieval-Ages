@@ -243,7 +243,7 @@
      becomes a marching party that carries on with its long walk (PE_HOME). 'Back to group' returns. */
   R.homeView = function () {
     if (!R.active || !R.ready || !R.home || R.defeated) return false;
-    var st = PW.state(), g = PW.group().slice(), goal = R.goal ? { x: R.goal.x, y: R.goal.y } : null, o = originAround(R.home.x, R.home.y);
+    var st = PW.state(), g = PW.group().slice(), goal = R.goal ? { x: R.goal.x, y: R.goal.y } : null, o = homeOrigin();
     var hadAway = !!(root.PE_HOME && PE_HOME.away);
     R.goal = null; R.gw = null; R.walkers = null;
     if (st.ox !== o[0] || st.oy !== o[1]) {
@@ -262,6 +262,23 @@
       var o = originAround(a.x, a.y), party = a.units.slice(); if (st.ox !== o[0] || st.oy !== o[1]) PW.shiftTo(o[0], o[1]);
       if (PE_HOME.away) PE_HOME.wake(true); else selection = party.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; });   // the shift already woke the party: select it
     }
+  /* the window of the Home view: of the chunk-aligned windows that hold the Town Center well inside, the one that holds the most of the village (every own unit counts
+     1, every building 2, awake or asleep), so as many workers as possible are real units; the rest wake when tapped (PE_HOME.pickGhost). */
+  function homeOrigin() {
+    var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH, hx = R.home.x, hy = R.home.y, pts = [];
+    units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x + st.ox, u.y + st.oy, 1]); });
+    buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx + st.ox, b.cy + st.oy, 2]); });
+    st.dormant.forEach(function (r) { r.units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x, u.y, 1]); }); r.buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx, b.cy, 2]); }); });
+    var best = originAround(hx, hy), bs = -1, cx0 = Math.floor(hx / CH), cy0 = Math.floor(hy / CH);
+    [-1, 0].forEach(function (i) { [-1, 0].forEach(function (j) {
+      var ox = clampTo((cx0 + i) * CH, 0, lim), oy = clampTo((cy0 + j) * CH, 0, lim);
+      if (hx < ox + 6 || hx >= ox + MAP - 6 || hy < oy + 6 || hy >= oy + MAP - 6) return;
+      var sc = 0; pts.forEach(function (q) { if (q[0] >= ox + 1.5 && q[1] >= oy + 1.5 && q[0] < ox + MAP - 1.5 && q[1] < oy + MAP - 1.5) sc += q[2]; });
+      sc -= Math.hypot(hx - (ox + MAP / 2), hy - (oy + MAP / 2)) * 0.01;   /* a tie keeps the village centred */
+      if (sc > bs) { bs = sc; best = [ox, oy]; }
+    }); });
+    return best;
+  }
     R.viewHome = false; R.snap(); return true;
   };
   /* the long walk home (the old Home button): the group walks to the village, a Stop button cancels */
