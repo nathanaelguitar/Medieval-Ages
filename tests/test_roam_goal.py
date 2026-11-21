@@ -35,7 +35,7 @@ def main():
         # the Stop button
         p.evaluate("(() => { const v = units.find(u => u.team === 0 && u.type === 'vill'); v.order = {type: 'idle'}; })()")
         p.evaluate("PE_ROAM.go(PE_ROAM.info().group.gx - 60, PE_ROAM.info().group.gy + 5)"); p.evaluate("PE_ROAM.ff(10)")
-        p.evaluate("document.querySelector('#roamHud [data-d=stop]').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+        p.evaluate("document.getElementById('roamStop').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
         check(p.evaluate("PE_ROAM.info().goal") is None, "Stop cancels the walk")
         # no progress: a goal inside the sea / a wall stops by itself
         p.evaluate("window.__fp = findPath; findPath = function () { return null }; 0")      # nothing can path: the group cannot make progress

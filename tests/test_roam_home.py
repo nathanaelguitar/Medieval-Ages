@@ -65,8 +65,8 @@ def main():
             return finish(br, errors, fails)
 
         # ------------------------------------------------------------------ a. HUD and the round minimap
-        hud = ev("""() => ({ mapBtn: !!document.querySelector('#roamHud [data-d=map]'), armyBtn: !!document.querySelector('#roamHud [data-d=army]'), homeRim: !!document.querySelector('#mmWrap #mmHome'),
-            homeHudBtn: !!document.querySelector('#roamHud [data-d=h]'), round: PE_ENDLESS.mmInfo().round, br: getComputedStyle(document.getElementById('mm')).borderRadius, wbr: getComputedStyle(document.getElementById('mmWrap')).borderRadius,
+        hud = ev("""() => ({ mapBtn: !!document.querySelector('#roamMm [data-d=map]'), armyBtn: !!document.querySelector('#roamMm [data-d=army]'), homeRim: !!document.querySelector('#mmWrap #mmHome'),
+            homeHudBtn: !!document.querySelector('#roamMm [data-d=h]'), round: PE_ENDLESS.mmInfo().round, br: getComputedStyle(document.getElementById('mm')).borderRadius, wbr: getComputedStyle(document.getElementById('mmWrap')).borderRadius,
             wbd: getComputedStyle(document.getElementById('mmWrap')).borderColor, size: document.getElementById('mmWrap').getBoundingClientRect().width,
             px: (() => { const c = document.getElementById('mm'), d = c.getContext('2d'); return [d.getImageData(1, 1, 1, 1).data[3], d.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]]; })() })""")
         check(not hud["mapBtn"] and not hud["armyBtn"] and not hud["homeHudBtn"], "the left HUD panel has no Map / Army / Home button")
@@ -137,7 +137,7 @@ def main():
         # orders other than a long walk wait: a command to a villager at home does not touch the party
         ev("(() => { const v = units.find(u => u.team === 0 && u.type === 'vill' && u.order.type === 'idle'); if (v) { v.order = {type: 'idle'}; } })()")
         # Stop stops the party
-        ev("document.querySelector('#roamHud [data-d=stop]').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+        ev("document.getElementById('roamStop').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
         check(ev("PE_HOME.position().goal") is None, "Stop stops the marching party")
         ev("PE_ROAM.sendHome()"); gs = ev("PE_HOME.position().goal")
         check(gs is not None, "'Send group home' gives the party the long walk home (goal %s)" % json.dumps(gs))

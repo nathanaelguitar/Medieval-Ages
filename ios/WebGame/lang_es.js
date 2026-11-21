@@ -436,7 +436,7 @@ window.ES=Object.assign(window.ES||{},{
 "Walking: {0} km to go":"Caminando: faltan {0} km",
 "Walk stopped":"Marcha detenida",
 "Stop":"Detener",
-"Home view":"Vista del pueblo","Back to group":"Volver al grupo","Send group home":"Enviar el grupo a casa",
+"Home view":"Vista del pueblo","Walking: {0} km":"Caminando: {0} km","Hold to send the group home":"Mantén pulsado para enviar el grupo a casa","Back to group":"Volver al grupo","Send group home":"Enviar el grupo a casa",
 "Group walking: {0} km to go":"El grupo camina: faltan {0} km","Your group has arrived. Tap Back to group.":"Tu grupo ha llegado. Toca Volver al grupo.",
 "Your village earned {0} while you were away":"Tu pueblo ganó {0} mientras no estabas","Your village earned {0} gold while you were away":"Tu pueblo ganó {0} de oro mientras no estabas","{0} wood":"{0} de madera","{0} food":"{0} de comida","{0} gold":"{0} de oro","{0} stone":"{0} de piedra",
 "While you were away: {0} built, {1} trained":"Mientras no estabas: {0} construidos, {1} entrenados","Recenter":"Centrar","Open the map":"Abrir el mapa","Home village":"Pueblo","Your group":"Tu grupo",

@@ -465,21 +465,21 @@
   function hud() {
     if (hudEl) return;
     var css = doc.createElement('style');
-    css.textContent = '#roamHud{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(46px + env(safe-area-inset-top));z-index:40;font:12px/1.35 Palatino,Georgia,serif;color:#efe8d6;background:rgba(10,14,9,.8);border:1px solid #c9a253;border-radius:10px;padding:6px 10px;max-width:46vw}' +
-      '#roamHud b{display:block;font-size:14px;color:#ecd29a;letter-spacing:.03em}#roamHud span{display:block;color:#d9d1bd;font-size:11px}' +
-      '#roamHud button.ic{font-size:15px;line-height:1;padding:3px 9px}#roamHud button{font:700 12px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 11px;margin:5px 5px 0 0;cursor:pointer;touch-action:manipulation}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
+    css.textContent = '#roamMm{position:fixed;z-index:40;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;font:11px/1.25 Palatino,Georgia,serif;color:#efe8d6;text-align:center;box-sizing:border-box}' +
+      '#roamCap{max-width:100%;box-sizing:border-box;padding:2px 9px 3px;border-radius:10px;background:rgba(10,14,9,.55);text-shadow:0 1px 2px #000;overflow:hidden}' +
+      '#roamCap b,#roamCap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#roamCap b{font-size:12px;color:#ecd29a;letter-spacing:.02em}#roamCap span{color:#d9d1bd;font-size:10px}#roamCap span#roamRel{color:#f2c230;display:none}' +
+      '#roamChip{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 8px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;color:#9fe08a;font-size:10.5px;pointer-events:auto;white-space:nowrap}' +
+      '#roamChip button{font:700 11px/1 Palatino,Georgia,serif;color:#fff3d0;background:none;border:0;border-radius:9px;padding:5px 7px;margin:0;cursor:pointer;touch-action:manipulation}#roamChip #roamBack{background:#7a5a1c;padding:4px 8px;margin:1px 0}#roamChip #roamStop{font-size:13px}' +
+      '#roamDbg{position:fixed;left:6px;bottom:2px;z-index:40;font:10px monospace;color:#cbd;pointer-events:none}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
     doc.head.appendChild(css);
-    hudEl = doc.createElement('div'); hudEl.id = 'roamHud';
-    hudEl.innerHTML = '<b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel" style="display:none;color:#f2c230"></span><span id="roamGoal" style="display:none;color:#9fe08a"></span><button data-d="stop" id="roamStop" style="display:none">' + T('Stop') + '</button><button data-d="back" id="roamBack" style="display:none">' + T('Back to group') + '</button><button data-d="sendhome" id="roamSend" style="display:none">' + T('Send group home') + '</button>' +
-      (R.demo ? '<button data-d="w">West</button><button data-d="e">East</button><button data-d="n">North</button><button data-d="s">South</button><div id="roamDbg"></div>' : '');
+    hudEl = doc.createElement('div'); hudEl.id = 'roamMm';                   // the place caption and one chip, attached under the minimap (there is no left panel any more)
+    hudEl.innerHTML = '<div id="roamCap"><b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel"></span></div>' +
+      '<div id="roamChip"><button data-d="back" id="roamBack" type="button" style="display:none">' + T('Back to group') + '</button><span id="roamGoal" style="display:none"></span><button data-d="stop" id="roamStop" type="button" style="display:none" aria-label="' + T('Stop') + '" title="' + T('Stop') + '">&#215;</button></div>';
     doc.body.appendChild(hudEl);
     hudEl.addEventListener('click', function (ev) {
-      var d = ev.target.getAttribute && ev.target.getAttribute('data-d'); if (!d) return; ev.stopPropagation();
-      var i = R.info(), g = i.group, s = 500;
+      var t = ev.target.closest ? ev.target.closest('[data-d]') : null, d = t && t.getAttribute('data-d'); if (!d) return; ev.stopPropagation();
       if (d === 'stop') { if (!(root.PE_HOME && PE_HOME.stop())) R.cancelGoal('Walk stopped'); else try { toast(T('Walk stopped')); } catch (_) {} }
       else if (d === 'back') R.backToGroup();
-      else if (d === 'sendhome') R.sendHome();
-      else if (d === 'h') R.homeView(); else R.go(g.gx + (d === 'e' ? s : d === 'w' ? -s : 0), g.gy + (d === 's' ? s : d === 'n' ? -s : 0));
     });
     hudEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
     ov = doc.createElement('canvas'); ov.id = 'roamOv'; doc.body.appendChild(ov); ovc = ov.getContext('2d');
@@ -497,6 +497,7 @@
   function drawOv() {
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
+    if (R.demo) { var dbg = doc.createElement('div'); dbg.id = 'roamDbg'; doc.body.appendChild(dbg); }
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
     var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); ovc.textAlign = 'center';
     st.sites.forEach(function (s) {
@@ -506,6 +507,11 @@
       if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
       ovc.font = '700 ' + (big ? 15 : 12) + 'px Palatino,Georgia,serif';
+    R.placeMm = function () {                                                // sit under the minimap circle, as wide as it (at most 140 px)
+      var mw = doc.getElementById('mmWrap'); if (!mw || !hudEl) return; var r = mw.getBoundingClientRect(); if (r.width < 2) { hudEl.style.display = 'none'; return; }
+      var w = Math.min(140, Math.round(r.width * 1.25)); hudEl.style.display = 'flex'; hudEl.style.width = w + 'px';
+      hudEl.style.left = Math.round(Math.max(2, Math.min(root.innerWidth - w - 2, r.left + r.width / 2 - w / 2))) + 'px'; hudEl.style.top = Math.round(r.bottom + 3) + 'px';
+    };
       ovc.fillStyle = '#fff3d0'; ovc.strokeStyle = 'rgba(0,0,0,.75)'; ovc.lineWidth = 3.5; ovc.strokeText(s.name, sx, sy - lift); ovc.fillText(s.name, sx, sy - lift);
       if (ce.rank) { ovc.font = 'italic 10px Palatino,Georgia,serif'; ovc.fillStyle = '#ecd29a'; ovc.lineWidth = 3; ovc.strokeText(T(ce.rank), sx, sy - lift + 12); ovc.fillText(T(ce.rank), sx, sy - lift + 12); }
     });
@@ -517,15 +523,20 @@
     if (time - hudT > 0.25 || hudT > time) {
       hudT = time; var i = R.info(), cg = i.group; if (R.camFree && root.PE_ENDLESS) { var ctl = PE_ENDLESS.camTile(); cg = { gx: ctl.x, gy: ctl.y }; }   // looking elsewhere: the HUD names the place under the camera
       var pt = placeText(cg);
-      doc.getElementById('roamPlace').textContent = pt[0]; doc.getElementById('roamPos').textContent = pt[1];
-      { var ge = doc.getElementById('roamGoal'), gs = doc.getElementById('roamStop'), pa = root.PE_HOME ? PE_HOME.position() : null, gi = R.goal ? R.info().group : null;
-        var gx0 = R.goal ? R.goal : pa && pa.goal ? pa.goal : null, gp = R.goal ? gi : pa && pa.goal ? { gx: pa.x, gy: pa.y } : null;
-        if (ge && gs) { var on = !!(gx0 && gp); ge.style.display = on ? 'block' : 'none'; gs.style.display = on ? '' : 'none'; if (on) ge.textContent = (pa && !R.goal ? T('Group walking: {0} km to go', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy))) : T('Walking: {0} km to go', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy)))); }
-        var be = doc.getElementById('roamBack'), se = doc.getElementById('roamSend');
-        if (be) be.style.display = pa ? '' : 'none';
-        if (se) { var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.home.x, i.group.gy - R.home.y); se.style.display = (far > 12 && !(gx0 && Math.hypot(gx0.x - R.home.x, gx0.y - R.home.y) < 8)) ? '' : 'none'; } }
+      doc.getElementById('roamPlace').textContent = pt[0]; doc.getElementById('roamPos').textContent = pt[1]; if (R.placeMm) R.placeMm();
+      { var ge = doc.getElementById('roamGoal'), gs = doc.getElementById('roamStop'), chip = doc.getElementById('roamChip'), pa = root.PE_HOME ? PE_HOME.position() : null, gi = R.goal ? R.info().group : null;
+        var gx0 = R.goal ? R.goal : pa && pa.goal ? pa.goal : null, gp = R.goal ? gi : pa && pa.goal ? { gx: pa.x, gy: pa.y } : null, on = !!(gx0 && gp);
+        var be = doc.getElementById('roamBack'), se = doc.getElementById('roamHomeSend');
+        /* ONE chip at a time: away from the group -> 'Back to group' (with a small x while that group is on a long walk); else a long walk -> 'Walking: N km' + x */
+        if (chip && ge && gs && be) {
+          be.style.display = pa ? '' : 'none'; ge.style.display = !pa && on ? '' : 'none'; gs.style.display = on ? '' : 'none'; chip.style.display = pa || on ? 'flex' : 'none';
+          if (!pa && on) ge.textContent = T('Walking: {0} km', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy)));
+        }
+        var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.home.x, i.group.gy - R.home.y);
+        R.canSendHome = far > 12 && !(gx0 && Math.hypot(gx0.x - R.home.x, gx0.y - R.home.y) < 8);
+        if (se) se.style.display = R.canSendHome && root.PE_ENDLESS && PE_ENDLESS.on() ? 'block' : 'none'; }
       var rl = root.PE_RENC && PE_RENC.active() ? PE_RENC.relics().length : 0, re = doc.getElementById('roamRel'); re.style.display = rl ? 'block' : 'none'; re.textContent = rl ? T('Relics') + ' ' + rl : '';
-      if (R.demo) { var st = PW.state(), l = st.log[st.log.length - 1]; doc.getElementById('roamDbg').textContent = 'ROAM window ' + MAP + ' | origin ' + st.ox + ',' + st.oy + ' | shifts ' + st.shifts + (l ? ' (last ' + l.ms.toFixed(1) + ' ms)' : '') + ' | dormant chunks ' + i.dormant.chunks + ' units ' + i.dormant.units + ' bld ' + i.dormant.buildings; }
+      if (R.demo) { var st = PW.state(), l = st.log[st.log.length - 1]; (doc.getElementById('roamDbg') || {}).textContent = 'ROAM window ' + MAP + ' | origin ' + st.ox + ',' + st.oy + ' | shifts ' + st.shifts + (l ? ' (last ' + l.ms.toFixed(1) + ' ms)' : '') + ' | dormant chunks ' + i.dormant.chunks + ' units ' + i.dormant.units + ' bld ' + i.dormant.buildings; }
     }
   }
   R.begin = begin;
