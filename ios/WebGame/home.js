@@ -368,6 +368,12 @@
     PW.state().dormant.forEach(function (rec) { for (var i = 0; i < rec.units.length; i++) { var u = rec.units[i]; if (u.dead || u.team !== 0 || u.garrisoned) continue; fn(u); n++; } });
     return n;
   };
+  /* the player's sleeping BUILDINGS (finished or sites), fn(b, gx, gy), the centre in GLOBAL tiles: they see too (owner 2026-11-21: anywhere I have buildings I have line of sight) */
+  H.eachSleeperB = function (fn) {
+    if (!K.ghost || !on()) return 0; var n = 0;
+    PW.state().dormant.forEach(function (rec) { for (var i = 0; i < rec.buildings.length; i++) { var b = rec.buildings[i]; if (b.dead || b.scenery || b.team !== 0) continue; fn(b, b.tx + b.size / 2, b.ty + b.size / 2); n++; } });
+    return n;
+  };
   /* a point of the home village for the minimap and the tests: where its Town Center sleeps or stands */
   H.homeAsleep = function () {
     var st = PW.state(), n = 0; st.dormant.forEach(function (r) { r.buildings.forEach(function (b) { if (!b.dead && b.team === 0 && !b.scenery) n++; }); }); return n;

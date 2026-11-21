@@ -3820,8 +3820,9 @@ function wallAxis(b){
  return xs?'x':ys?'y':b.axisHint||'x'}   /* alone: the way it was aimed when placed */
 function buildingSprite(b){
  if(!ART)return null;
- if(b.type==='house')return HOUSES[(b.tx*7+b.ty*13)%HOUSES.length];
+ if(b.type==='house')return HOUSES[((Math.round(b.tx*7+b.ty*13)%HOUSES.length)+HOUSES.length)%HOUSES.length];   /* a ghost house outside the window has NEGATIVE local tiles: a plain % gave HOUSES[-1] = undefined and the house drew as the vector box (owner 2026-11-21) */
  let k=BLDSPR[b.type];if(!k)return null;
+ if(b.type==='monastery'&&!b.scenery&&!SPRM[k])k='med_barracks';   /* PLACEHOLDER until the real med_monastery sprite is in the manifest (monk.js work, docs/MONASTERY_RELICS.md) */
  if(b.type==='castle'&&!b.scenery&&TEAM_COL[b.team]!=='blue'&&!(TINT_ON&&TMASK.med_castle)&&SPRM['med_castle_'+TEAM_COL[b.team]])k='med_castle_'+TEAM_COL[b.team];   /* baked flags only without a mask: drawBuilding tints them (bldTinted) */
  if(WALLS[b.type]&&wallAxis(b)==='y')return SPRM[k+'_b']?k+'_b':k;
  return SPRM[k]?k:null}
@@ -5367,7 +5368,7 @@ function render(){
  dl.sort((a,b)=>a[0]-b[0]);const silB=PERF.sil;
  /* units a building or tree will hide, with the occluders in front of them */
  const hid=[];for(const d of dl)if(d[1]===2&&!d[2].garrisoned){const[sx,sy]=w2s(d[2].x,d[2].y);hid.push({u:d[2],z:d[0],x0:sx-10,x1:sx+10,y0:sy-42,y1:sy+2})}
- for(const d of dl){if(d[1]===0)drawRes(d[2]);else if(d[1]===1)drawBuilding(d[2]);else if(d[1]===3)drawCorpse(d[2]);else if(d[2].ghostHome){ctx.globalAlpha=0.7;drawUnit(d[2]);ctx.globalAlpha=1}else drawUnit(d[2]);
+ for(const d of dl){if(d[1]===0)drawRes(d[2]);else if(d[1]===1)drawBuilding(d[2]);else if(d[1]===3)drawCorpse(d[2]);else drawUnit(d[2]);   /* roam: your sleeping people are drawn like live ones (full opacity, normal colour): you see them, the fog lets them be seen */
   if(hid.length&&(d[1]===1||(d[1]===0&&d[2].kind==='tree'))){const bb=occBox(d[2]);
    if(bb)for(const h of hid)if(h.z<d[0]&&h.x1>bb[0]&&h.x0<bb[1]&&h.y1>bb[2]&&h.y0<bb[3]){try{silhouette(h,d[2])}catch(_){ctx=mainCtx}}}}
  PERF.silMax=Math.max(PERF.silMax,PERF.sil-silB);

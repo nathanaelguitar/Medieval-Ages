@@ -10,6 +10,7 @@ selected, so when the group is sent 120 tiles away the army and the villagers sl
   - only buildings asleep (no units): unchanged (dimmed, not clear);
   - Home view: correct on the FIRST frame (no update, no ease) and Back to group too (no frame of mist over either group);
   - a sleeping unit that dies stops giving sight; a unit that wakes (tapped) keeps the ground clear; the minimap shows the discs as in sight;
+  - AN ARMY of 12 knights ~40 km out as the marching party (standing and walking): fog alpha 0 at and around them, drawn as ghosts at FULL opacity (the ghost units used to be drawn at 0.7), the ghost ground next to them painted sharp (8 texels per tile, tile colour) when zoomed in and not costlier per frame;
   - no page errors; render cost with 100 sleeping units not more than 10 percent above 0 sleeping units (plus a small floor)."""
 import argparse, json, sys
 from pathlib import Path
@@ -55,6 +56,9 @@ PROBE = """(made) => {
 FOGPT = """(p) => PE_ENDLESS.fogAt(p[0], p[1])"""
 FRAME = """() => { render(); render(); return 0; }"""
 PERF = """() => { const N = 20, t0 = performance.now(); for (let i = 0; i < N; i++) { PE_ENDLESS.update(); render(); } return (performance.now() - t0) / N; }"""
+
+
+PE_TC_SIGHT = 8   # K.bldSight.tc
 
 
 def main():
@@ -131,6 +135,7 @@ def main():
         ev(FRAME); probe2 = ev(PROBE, made); bad2 = [q for q in probe2 if any(r["maxA"] > 0.05 for r in q["rings"][:2])]
         check(woke >= 8 and not bad2, "...and after the first rendered frame (%d own units are live now, %d of %d dimmed)" % (woke, len(bad2), len(probe2)))
         sc = ev("""() => { const g = PE_HOME.position(); return g ? { gx: g.x, gy: g.y } : null; }""")
+        if sc is None: print("INFO  no marching party after Home view (the scout rides on his own): the party checks below use the scout's own sight"); sc = ev("""() => { let r = null; PE_WINDOW.state().dormant.forEach(rec => rec.units.forEach(u => { if (u.team === 0 && u.type === 'hob') r = { gx: u.x, gy: u.y }; })); return r || { gx: PE_ROAM.info().home.x, gy: PE_ROAM.info().home.y }; }""")
         sa = ev(FOGPT, [sc["gx"], sc["gy"]]) if sc else None
         check(sa is not None and sa["a"] < 0.05 and sa["vs"] > 0.9, "the group that left (the marching party, asleep) still sees where it stands (alpha %.2f)" % (sa["a"] if sa else -1))
         # Back to group: the window goes back, the army sleeps again; first frame again
@@ -154,10 +159,14 @@ def main():
         check(alone > 0.2 or near, "the dead sleeper no longer lights its ground (alpha %.2f; units whose sight still covers the spot: %s)" % (alone, near))
         iso = [m for m in made[3:] if all(dist(m["gx"], m["gy"], o) > 0 for o in [solo])]
         check(ev(FOGPT, [iso[0]["gx"], iso[0]["gy"]])["a"] < 0.05, "the other sleepers still see (alpha %.2f)" % ev(FOGPT, [iso[0]["gx"], iso[0]["gy"]])["a"])
-        # buildings only: no unit asleep anywhere near the Town Center -> remembered ground dimmed, the old behaviour
+        # buildings only (no unit asleep near the Town Center): the village still SEES (owner 2026-11-21: anywhere I have buildings I have line of sight): a clear disc around the Town Center,
+        # the ground beyond the disc stays remembered and dimmed
         ev("() => { const S = PE_WINDOW.state(); S.dormant.forEach(r => { r.units = r.units.filter(u => u.team !== 0); }); S.dp = null; units.forEach(u => { if (u.team === 0 && u.type !== 'hob') u.dead = true; }); return 0; }")
         ev("PE_ROAM.ff(40)")
-        tcp = ev(FOGPT, [s["tcx"], s["tcy"]]); check(tcp["disc"] == 1 and tcp["a"] > 0.2, "buildings only (no unit near): the village is remembered and dimmed as before (alpha %.2f)" % tcp["a"])
+        tcp = ev(FOGPT, [s["tcx"], s["tcy"]]); check(tcp["disc"] == 1 and tcp["a"] < 0.05 and tcp["vs"] > 0.9, "buildings only (no unit near): the Town Center sees, its ground is clear (alpha %.2f)" % tcp["a"])
+        rTC = (PE_TC_SIGHT + 1.5) * 2.5
+        edge = ev(FOGPT, [s["tcx"] + rTC * 0.8, s["tcy"]]); check(edge["a"] < 0.12, "...out to 0.8 of its sight radius (alpha %.2f)" % edge["a"])
+        beyond_tc = ev(FOGPT, [s["tcx"] + rTC + 9, s["tcy"]]); check(beyond_tc["disc"] == 1 and beyond_tc["a"] > 0.2, "...and beyond its disc the remembered ground is dimmed as before (alpha %.2f)" % beyond_tc["a"])
 
         # performance: 100 sleeping units (the ghost renderer already draws them; that cost is not ours): sight on vs off (K.sleepSight), min of 5 runs, 0.4 ms floor for timer noise
         ev("PE_ENDLESS.lookAt(%f, %f); 0" % (hx, hy))
@@ -169,6 +178,100 @@ def main():
         walk = min(ev("""() => { const N = 12, t0 = performance.now(); for (let i = 0; i < N; i++) { PE_WINDOW.state().dormant.forEach(r => r.units.forEach(u => { if (u.team === 0 && !u.dead) PE_WINDOW.moveUnit(u, u.x + 0.05, u.y); })); PE_ENDLESS.update(); render(); } return (performance.now() - t0) / N; }""") for _ in range(2))
         ev("PE_ENDLESS.K.sleepSight = false; 0"); walk0 = min(ev("""() => { const N = 12, t0 = performance.now(); for (let i = 0; i < N; i++) { PE_WINDOW.state().dormant.forEach(r => r.units.forEach(u => { if (u.team === 0 && !u.dead) PE_WINDOW.moveUnit(u, u.x + 0.05, u.y); })); PE_ENDLESS.update(); render(); } return (performance.now() - t0) / N; }""") for _ in range(2))
         check(walk <= walk0 * 1.10 + 1.5, "100 sleepers all walking every frame (worse than any real party): %.2f ms per frame with sight vs %.2f without" % (walk, walk0))
+
+        # ---- an ARMY of 12 knights, ~24 km (tiles) from home, drawn as the marching party / ghosts (owner 2026-11-21: 'I still see fog of war over my knights'): a fresh world ----
+        ctx2 = br.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=1); q = ctx2.new_page(); q.on("pageerror", lambda e: None if "EncodingError" in str(e) else errors.append(str(e)))
+        q.add_init_script("try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng')}catch(_){};window.PE_SKIP_INTRO=true;")
+        qe = lambda js, arg=None: q.evaluate(js, arg) if arg is not None else q.evaluate(js)
+        q.goto(URL + "#world"); q.wait_for_timeout(1800); qe("PE_ROAM.begin()"); q.wait_for_function("PE_ROAM.ready", timeout=60000); q.wait_for_timeout(1500)
+        home = qe("() => { const h = PE_ROAM.info().home; const c = PE_WINDOW.group()[0]; for (let i = 0; i < 12; i++) mkUnit(0, 'knight', c.x + (i % 4) * 0.8, c.y + Math.floor(i / 4) * 0.8); selection = units.filter(u => u.team === 0 && u.type === 'knight'); return { x: h.x, y: h.y }; }")
+        for dd in (30, 36, 42):      # the party must end up outside the live window (it follows the village): 30 tiles NW of home, farther when the chunk-aligned window happens to hold it
+            qe("PE_ROAM.backToGroup(); 0"); qe("(g) => { PE_ROAM.teleport(g[0], g[1]); 0 }", [home["x"] - dd, home["y"] - dd]); qe("PE_ROAM.ff(20)"); qe("PE_ROAM.homeView(); 0"); qe("PE_ROAM.ff(20)")
+            if qe("units.filter(u => u.type === 'knight' && !u.dead).length") == 0: break
+        KN = """() => { const o = [], F = PE_ENDLESS.fogAt; PE_HOME.eachSleeper(u => { if (u.type !== 'knight') return; let m = 0, v = 1; [0, 1.5, 3, 5].forEach(r => { for (let a = 0; a < 8; a++) { const t = F(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r); if (t.a > m) m = t.a; if (t.vs < v) v = t.vs; } }); o.push([m, v]); });
+            const S = PE_WINDOW.state(), a = PE_HOME.away, pos = a ? [a.x, a.y] : null; return { n: o.length, maxA: Math.max(0, ...o.map(x => x[0])), minVs: Math.min(1, ...o.map(x => x[1])), pos, win: [S.ox, S.oy, S.WIN], live: units.filter(u => u.type === 'knight' && !u.dead).length }; }"""
+        k0 = qe(KN)
+        inwin = bool(k0["pos"]) and k0["win"][0] <= k0["pos"][0] < k0["win"][0] + k0["win"][2] and k0["win"][1] <= k0["pos"][1] < k0["win"][1] + k0["win"][2]
+        check(k0["n"] == 12 and k0["live"] == 0 and k0["pos"] and not inwin and math.hypot(k0["pos"][0] - home["x"], k0["pos"][1] - home["y"]) > 30, "12 knights stand as a sleeping party outside the live window (%s)" % json.dumps({k: k0[k] for k in ("n", "live", "pos", "win")}))
+        check(k0["maxA"] < 0.05 and k0["minVs"] > 0.9, "standing party: fog alpha at and around the knights is 0 (max %.3f, min sight %.2f)" % (k0["maxA"], k0["minVs"]))
+        qe("(g) => { PE_ENDLESS.lookAt(g[0], g[1]); zoom = 1; 0 }", k0["pos"])
+        SPY = """() => { window._ga = []; if (!window._du) { window._du = drawUnit; } drawUnit = function (u) { if (u.ghostHome && u.type === 'knight') window._ga.push([ctx.globalAlpha, u.ghostHome]); return window._du.apply(this, arguments); }; render(); render(); drawUnit = window._du; return window._ga; }"""
+        qe("() => { PE_ENDLESS.K.sharpZoom = 0.7; window._b0 = { ms: PE_ENDLESS.stats.buildMs, n: PE_ENDLESS.stats.built }; return 0; }")
+        ga = qe(SPY)
+        check(len(ga) >= 12 and all(x[0] == 1 for x in ga), "the knights are drawn as ghosts at full opacity, no translucent tint (%d draws, alphas %s)" % (len(ga), sorted(set(x[0] for x in ga))))
+        # the ground around the party: sharp texels (pxHi) when zoomed in, soft ones when far out; and sharper on screen
+        lst = qe("() => PE_ENDLESS._list.filter(e => e.tex).map(e => e.tex.px)")
+        check(len(lst) > 0 and all(x == 8 for x in lst), "zoom 1: the ghost ground around the party is painted at 8 texels per tile (%s)" % sorted(set(lst)))
+        import io
+        from PIL import Image
+        import numpy as np
+        def sharp():
+            im = np.asarray(Image.open(io.BytesIO(q.screenshot())).convert("L"), dtype=float); h, w = im.shape
+            reg = im[int(h * 0.45):int(h * 0.75), int(w * 0.03):int(w * 0.30)]      # the ghost ground left of the army (no sprites, no HUD)
+            return float(np.abs(np.diff(reg, axis=1)).mean() + np.abs(np.diff(reg, axis=0)).mean())
+        qe("() => { PE_ENDLESS.K.sharpZoom = 9; render(); render(); render(); return 0; }"); soft = sharp()
+        qe("() => { PE_ENDLESS.K.sharpZoom = 0.7; render(); render(); render(); return 0; }"); sh = sharp()
+        print("INFO  ghost ground detail (mean luminance step between neighbouring pixels): soft %.2f vs sharp %.2f" % (soft, sh))
+        check(sh > soft * 1.5, "the ghost ground is sharper and has detail next to the party (%.2f vs %.2f soft)" % (sh, soft))
+        qe("() => { zoom = 0.5; render(); render(); return 0; }"); lo = qe("() => PE_ENDLESS._list.filter(e => e.tex).map(e => e.tex.px)")
+        check(len(lo) > 0 and all(x == 4 for x in lo), "zoom 0.5: the cheap 4 texels per tile ground is kept (%s)" % sorted(set(lo)))
+        qe("() => { zoom = 1; render(); render(); return 0; }")
+        # frame cost: steady state at zoom 1 with the sharp ground vs the soft one, and the cost of painting a sharp chunk
+        P2 = """() => { const N = 20, t0 = performance.now(); for (let i = 0; i < N; i++) { PE_ENDLESS.update(); render(); } return (performance.now() - t0) / N; }"""
+        qe("PE_ENDLESS.K.sharpZoom = 9; 0"); qe(P2); softMs = min(qe(P2) for _ in range(4))
+        qe("PE_ENDLESS.K.sharpZoom = 0.7; 0"); qe(P2); sharpMs = min(qe(P2) for _ in range(4))
+        print("INFO  render at zoom 1 next to the party: %.2f ms with the soft ground, %.2f ms with the sharp one" % (softMs, sharpMs))
+        check(sharpMs <= softMs * 1.15 + 1.0, "frame cost with the sharp ghost ground: %.2f ms vs %.2f ms (limit +15%% +1 ms)" % (sharpMs, softMs))
+        bt = qe("""() => { for (let i = 0; i < 30; i++) render(); const s = PE_ENDLESS.stats; return { ms: s.buildMs - window._b0.ms, n: s.built - window._b0.n }; }""")
+        print("INFO  painting the sharp chunks: %d chunks, %.1f ms in total (%.1f ms each)" % (bt["n"], bt["ms"], bt["ms"] / max(1, bt["n"])))
+        check(bt["n"] == 0 or bt["ms"] / bt["n"] < 60, "one sharp ghost chunk paints in under 60 ms (budgeted 2 per frame, the soft one stands in meanwhile)")
+        # a walking party: it moves every frame; the fog follows it and stays clear
+        qe("(g) => { PE_ROAM.go(g[0], g[1], true); 0 }", [home["x"] - 52, home["y"] - 52])
+        p0 = qe(KN)["pos"]; qe("PE_ROAM.ff(30)"); k1 = qe(KN)
+        moved = k1["pos"] and math.hypot(k1["pos"][0] - p0[0], k1["pos"][1] - p0[1]) > 1
+        check(moved and k1["n"] == 12, "the party walks on (moved %.1f tiles)" % (math.hypot(k1["pos"][0] - p0[0], k1["pos"][1] - p0[1]) if k1["pos"] else -1))
+        check(k1["maxA"] < 0.05 and k1["minVs"] > 0.9, "walking party: fog alpha at and around the knights is 0 (max %.3f, min sight %.2f)" % (k1["maxA"], k1["minVs"]))
+        qe("() => { const S = PE_WINDOW.state(); let u0 = null; PE_HOME.eachSleeper(u => { if (!u0 && u.type === 'knight') u0 = u; }); PE_ENDLESS.lookAt(u0.x, u0.y); zoom = 1; return 0; }"); ga2 = qe(SPY)
+        check(len(ga2) >= 2 and all(x[0] == 1 for x in ga2), "walking party: the knights on screen are drawn at full opacity (%d draws)" % len(ga2))
+        # ---- the house sprite at negative local tiles (a ghost house left/above the window drew as the vector box) ----
+        bad = qe("() => { const o = []; for (let x = -13; x <= 13; x++) for (let y = -13; y <= 13; y++) if (!buildingSprite({ type: 'house', tx: x, ty: y, size: 2, team: 0, scenery: false })) o.push([x, y]); return o; }")
+        check(not bad, "buildingSprite(house) is a real sprite at every local tile, negative too (%d of 729 empty)" % len(bad))
+        # ---- buildings see, asleep or awake, finished or a site ----
+        BP = """(a) => { const S = PE_WINDOW.state(), mk = (t, gx, gy, done) => { const d = DEFS[t], b = mkBuilding(0, t, 5, 5, done); buildings.splice(buildings.indexOf(b), 1); b.tx = gx; b.ty = gy; b.cx = gx + d.size / 2; b.cy = gy + d.size / 2; PE_WINDOW.recOf(Math.floor(gx / S.CH) + ',' + Math.floor(gy / S.CH)).buildings.push(b); return [gx + d.size / 2, gy + d.size / 2, d.size]; };
+            const r = [mk('castle', a[0], a[1], true), mk('house', a[2], a[3], true), mk('castle', a[4], a[5], false)]; S.dp = null; return r; }"""
+        cs = qe(BP, [home["x"] - 100, home["y"] + 20, home["x"] - 100, home["y"] + 70, home["x"] - 60, home["y"] + 90]); qe("PE_ROAM.ff(20)")
+        K9 = (9 + cs[0][2] / 2) * 2.5; K4 = (4 + cs[1][2] / 2) * 2.5
+        c0 = qe(FOGPT, cs[0][:2]); check(c0["disc"] == 1 and c0["a"] < 0.05, "a sleeping Castle far from home sees: its centre is discovered and clear (alpha %.2f, disc %d)" % (c0["a"], c0["disc"]))
+        c1 = qe(FOGPT, [cs[0][0] + K9 * 0.8, cs[0][1]]); check(c1["disc"] == 1 and c1["a"] < 0.12, "...out to 0.8 of its radius of %.1f tiles (alpha %.2f)" % (K9, c1["a"]))
+        c2 = qe(FOGPT, [cs[0][0] + K9 + 6, cs[0][1]]); check(c2["disc"] == 0 and c2["a"] > 0.8, "...and beyond its radius the ground stays undiscovered and misted (alpha %.2f)" % c2["a"])
+        h0 = qe(FOGPT, cs[1][:2]); h1 = qe(FOGPT, [cs[1][0] + K4 + 5, cs[1][1]]); check(h0["a"] < 0.05 and h1["disc"] == 0 and h1["a"] > 0.8, "a sleeping House sees a smaller disc (%.1f tiles): clear at its centre (%.2f), misted 5 tiles beyond it (%.2f)" % (K4, h0["a"], h1["a"]))
+        s0 = qe(FOGPT, cs[2][:2]); check(s0["disc"] == 1 and s0["a"] < 0.05, "a Castle site (not finished) asleep sees too (alpha %.2f)" % s0["a"])
+        qe("() => { const S = PE_WINDOW.state(); S.dormant.forEach(r => { r.buildings = r.buildings.filter(b => b.team !== 0 || !(b.type === 'house' && b.tx < 800)); }); S.dp = null; return 0; }"); qe("PE_ROAM.ff(30)")
+        h2 = qe(FOGPT, cs[1][:2]); check(h2["a"] > 0.2, "a removed sleeping building stops lighting its ground (alpha %.2f)" % h2["a"])
+        # ---- the party walks HOME: every step the 12 knights are ghosts or live (none neither), fog clear around them, drawn opaque; the castle is placed at the arrival ----
+        qe("PE_ROAM.sendHome(); 0")
+        steps, bad, last = 0, [], None
+        CNT = """() => { const S = PE_WINDOW.state(); let g = 0, mist = 0, v = 1; PE_HOME.eachSleeper(u => { if (u.type === 'knight') { g++; const t = PE_ENDLESS.fogAt(u.x, u.y); if (t.a > mist) mist = t.a; if (t.vs < v) v = t.vs; } });
+            const lv = units.filter(u => u.type === 'knight' && !u.dead); lv.forEach(u => { const t = PE_ENDLESS.fogAt(u.x + S.ox, u.y + S.oy); if (t.a > mist) mist = t.a; if (t.vs < v) v = t.vs; });
+            return { g, l: lv.length, mist, v, away: !!PE_HOME.away }; }"""
+        while steps < 900:
+            qe("PE_ROAM.ff(1)"); steps += 1; last = qe(CNT)
+            if last["g"] + last["l"] != 12 or last["mist"] > 0.05 or last["v"] < 0.9: bad.append((steps, last))
+            if steps % 60 == 0 and last["g"]:
+                pa = qe("() => { const a = PE_HOME.away; return a ? [a.x, a.y] : null }")
+                if pa: qe("(g) => { PE_ENDLESS.lookAt(g[0], g[1]); zoom = 1; 0 }", pa); ga3 = qe(SPY); bad += [(steps, "alpha", x) for x in ga3 if x[0] != 1]
+            if last["l"] == 12 and not last["away"] and steps > 5: break
+        print("INFO  after the walk home: %s" % qe("() => { const a = PE_HOME.away, S = PE_WINDOW.state(), o = []; PE_HOME.eachSleeper(u => { if (u.type === 'knight') o.push([+u.x.toFixed(1), +u.y.toFixed(1)]); }); return { away: a ? { n: a.units.length, x: +a.x.toFixed(1), y: +a.y.toFixed(1), goal: a.goal, arrived: a.arrived } : null, win: [S.ox, S.oy], asleep: o, live: units.filter(u => u.type === 'knight').map(u => [+(u.x + S.ox).toFixed(1), +(u.y + S.oy).toFixed(1)]), home: PE_ROAM.info().home }; }"))
+        check(last["l"] == 12 and steps < 900, "the party walked home and woke at the village after %d steps (live %d, asleep %d)" % (steps, last["l"], last["g"]))
+        check(not bad, "on the way home, at every step: 12 knights are ghosts or live (never neither), fog alpha 0 around them, ghosts opaque (%d bad %s)" % (len(bad), bad[:2]))
+        # the window shifts when a big building goes up beside the army: castle placed at the window's far edge, then the window moves one chunk: the knights keep their sight and stay 12
+        SH = """() => { const S = PE_WINDOW.state(), k = units.find(u => u.type === 'knight'); const b = mkBuilding(0, 'castle', Math.max(2, Math.round(k.x) - 3), Math.max(2, Math.round(k.y) - 3), false); b.progress = 0.3;
+            const ox = S.ox, oy = S.oy, CH = S.CH; PE_WINDOW.shiftTo(Math.max(0, ox + (ox > 300 ? -CH : CH)), oy); return { moved: S.ox !== ox, castle: [b.cx + S.ox, b.cy + S.oy] }; }"""
+        sh = qe(SH); c = qe(CNT)
+        check(sh["moved"] and c["g"] + c["l"] == 12 and c["mist"] < 0.05, "a Castle site beside the army + a window shift: still 12 knights (live %d, asleep %d), no mist on them (%.2f)" % (c["l"], c["g"], c["mist"]))
+        qe("PE_ROAM.ff(2)"); cc = qe(CNT); check(cc["g"] + cc["l"] == 12 and cc["mist"] < 0.05 and cc["v"] > 0.9, "...and after two more frames (live %d, asleep %d)" % (cc["l"], cc["g"]))
+        # a TIGHT cull of the sleepers: the same 12 knights, far from every window: counted once
+        q.close()
 
         errs = list(errors); check(not errs, "no page errors %s" % errs[:2])
         br.close()

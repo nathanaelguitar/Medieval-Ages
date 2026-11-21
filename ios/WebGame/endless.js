@@ -29,6 +29,9 @@
     mmMist: 0.5,        /* the minimap's mist over undiscovered land (alpha): the world shape stays readable on the map */
     spriteZoom: 0.55,   /* below this the ghost cities are footprints only (cheaper far-out style) */
     texMax: 240, texPerFrame: 2, texBudgetMs: 5,
+    patA: 0.8,          /* the live ground pattern's weight over the sharp ghost ground */
+    pxHi: 8, sharp: 0.92, sharpZoom: 0.7, hiMax: 40,   /* zoomed in (>= sharpZoom) the ghost ground is painted at pxHi texels per tile with the tile's own colour (sharp tile patches like the live ground, not a smeared blur); at most hiMax such chunk textures are kept */
+    bldSight: { house: 4, farm: 4, mill: 5, woodyard: 5, mine: 5, market: 6, barracks: 6, stable: 6, siege: 6, tc: 8, castle: 9, tower: 8, gate: 3, stonewall: 2, palisade: 2 },   /* what a building of yours sees (engine tiles, plus half its size; times sightMul): awake or asleep, finished or a site. Owner 2026-11-21: 'anywhere I have buildings I should have line of sight' */
     sleepSight: true,   /* the player's SLEEPING units (dormant chunks, the Home-view ghosts, the marching party) see like live ones: the ground around them is clear (false = measurement switch) */
     fogN: 256, fogEvery: 0.25, fogTauVis: 0.10, fogTauDisc: 0.35,   /* fogEvery: how often the buildings' sight is re-checked; the Tau: ease times (s) of the sight edge and of a newly discovered cell */
     mm: 128, mmRegion: 560
@@ -114,15 +117,15 @@
   function ov() { var st = PW.state(); if (!OV || OV.st !== st) { var o = buildOverview(st); o.st = st; OV = o; } return OV; }
 
   /* ---------------------------------------------------------------- ghost chunk textures ---------------------------------------------------------------- */
-  var TEX = new Map(), TMP = { t: 0, e: 0, fd: 0, wd: 0, ci: 0, dc: 0, fl: 0 }, TEXST = null;
+  var TEX = new Map(), TEXH = new Map(), TMP = { t: 0, e: 0, fd: 0, wd: 0, ci: 0, dc: 0, fl: 0 }, TEXST = null;
   var PCOL = { house: [150, 92, 62], stonewall: [128, 124, 116], gate: [92, 80, 66], tower: [158, 154, 146], castle: [176, 170, 156], barracks: [188, 180, 164], market: [184, 140, 80], farm: [176, 156, 72], mill: [150, 116, 84], woodyard: [112, 86, 54] };
-  function buildTex(st, cx, cy) {
-    var t0 = now(), CH = st.CH, PX = K.px, N = CH + 2, M = N + 2, S = N * PX, P = pals(), o = TMP, i, j, k;
+  function buildTex(st, cx, cy, hi) {
+    var t0 = now(), CH = st.CH, PX = hi ? K.pxHi : K.px, NW = hi ? K.sharp : 0.55, BL = hi ? 4 : 2, N = CH + 2, M = N + 2, S = N * PX, P = pals(), o = TMP, i, j, k;
     var x0 = cx * CH - 2, y0 = cy * CH - 2;                              /* array tile i <-> global x0 + i; the texture covers array tiles 1..N (the chunk plus one tile all round) */
-    var wt = new Uint8Array(M * M), wdv = new Uint8Array(M * M), rv = new Uint8Array(M * M), ev = new Uint8Array(M * M), ro = new Uint8Array(M * M), fdv = new Uint8Array(M * M), lc = new Uint8Array(M * M * 3), sh = new Int8Array(M * M);
+    var wt = new Uint8Array(M * M), wdv = new Uint8Array(M * M), rv = new Uint8Array(M * M), tpv = new Uint8Array(M * M), ev = new Uint8Array(M * M), ro = new Uint8Array(M * M), fdv = new Uint8Array(M * M), lc = new Uint8Array(M * M * 3), sh = new Int8Array(M * M);
     for (j = 0; j < M; j++) for (i = 0; i < M; i++) {
       k = j * M + i; samp(st, x0 + i, y0 + j, o);
-      ev[k] = o.e; fdv[k] = o.fd;
+      ev[k] = o.e; fdv[k] = o.fd; tpv[k] = o.t;
       if (o.t === 2) { wt[k] = 1; wdv[k] = o.wd; rv[k] = (o.fl & 1) ? 1 : 0; continue; }
       var b = o.t === 0 ? P.g[o.ci % 7] : o.t === 1 ? P.d[o.ci % 5] : P.s[o.ci % 4], r = b[0], g = b[1], bl = b[2];
       if (o.t === 0) { r = r * 0.4 + 128 * 0.6; g = g * 0.4 + 132 * 0.6; bl = bl * 0.4 + 70 * 0.6; }   /* the engine's meadow texture reads olive, not the palette's pure green: match it */
@@ -139,6 +142,9 @@
     for (j = 1; j < M - 1; j++) for (i = 1; i < M - 1; i++) { k = j * M + i; sh[k] = clampn((ev[k - 1] + ev[k - M] - ev[k + 1] - ev[k + M]) * 6, -26, 26); }
     var cv = doc.createElement('canvas'); cv.width = cv.height = S; var c = cv.getContext('2d'), img = c.createImageData(S, S), d = img.data;
     var px, py, q = 0, s0 = (cx * CH - 1) * PX, s1 = (cy * CH - 1) * PX;
+    /* sharp mode: where the ground is plain land (not rock, forest, houses) the game's own ground pattern (the grass, dirt and sand of the live tiles) is laid over the smooth colour, one mask per kind */
+    var MK = null, MI = null, PATN = ['grass_a', 'dirt', 'sand'];
+    if (hi && typeof root.groundPattern === 'function') { MI = [c.createImageData(S, S), c.createImageData(S, S), c.createImageData(S, S)]; MK = [MI[0].data, MI[1].data, MI[2].data]; }
     for (py = 0; py < S; py++) {
       var sv = (py + 0.5) / PX + 0.5, j0 = Math.floor(sv), fv = sv - j0;
       for (px = 0; px < S; px++, q += 4) {
@@ -158,7 +164,8 @@
           var l0 = w00 * (1 - wt[a]), l1 = w10 * (1 - wt[b2]), l2 = w01 * (1 - wt[c2]), l3 = w11 * (1 - wt[d2]), ls = l0 + l1 + l2 + l3 || 1, a3 = a * 3, b3 = b2 * 3, c3 = c2 * 3, d3 = d2 * 3;
           R = (l0 * lc[a3] + l1 * lc[b3] + l2 * lc[c3] + l3 * lc[d3]) / ls; G = (l0 * lc[a3 + 1] + l1 * lc[b3 + 1] + l2 * lc[c3 + 1] + l3 * lc[d3 + 1]) / ls; B = (l0 * lc[a3 + 2] + l1 * lc[b3 + 2] + l2 * lc[c3 + 2] + l3 * lc[d3 + 2]) / ls;
           var nk = ((fv > 0.5 ? c2 : a) + (fu > 0.5 ? 1 : 0)) * 3;                 /* half of the colour is the nearest tile's own (the engine's ground is patchy tile by tile), half is smoothed */
-          if (!wt[nk / 3]) { R = R * 0.45 + lc[nk] * 0.55; G = G * 0.45 + lc[nk + 1] * 0.55; B = B * 0.45 + lc[nk + 2] * 0.55; }
+          if (MK && !ro[nk / 3]) MK[tpv[nk / 3] === 0 ? 0 : tpv[nk / 3] === 1 ? 1 : 2][q + 3] = 255;
+          if (!wt[nk / 3]) { R = R * (1 - NW) + lc[nk] * NW; G = G * (1 - NW) + lc[nk + 1] * NW; B = B * (1 - NW) + lc[nk + 2] * NW; }
           var shd = (l0 * sh[a] + l1 * sh[b2] + l2 * sh[c2] + l3 * sh[d2]) / ls; R += shd; G += shd; B += shd;
           if (wv > 0.3) { var rk = (l0 * ro[a] + l1 * ro[b2] + l2 * ro[c2] + l3 * ro[d2]) / ls; if (rk < 0.5) { var sb = (wv - 0.3) / 0.2 * 0.8; R += (204 - R) * sb; G += (190 - G) * sb; B += (124 - B) * sb; } }
           R += gr * 0.6; G += gr * 0.6; B += gr * 0.6;
@@ -173,8 +180,9 @@
       for (var z = 0; z < nn; z++) {
         var h = Math.imul(Math.imul(gx, 73856093) ^ Math.imul(gy, 19349663) ^ Math.imul(z + 1, 83492791), 2246822519); h ^= h >>> 15;
         var tx = (i - 1) * PX + ((h >>> 3) % (PX - 1)), ty = (j - 1) * PX + ((h >>> 7) % (PX - 1)), v = (h >>> 11) & 15;
-        for (var yy = 0; yy < 2; yy++) for (var xx = 0; xx < 2; xx++) {
+        for (var yy = 0; yy < BL; yy++) for (var xx = 0; xx < BL; xx++) {
           var qq = ((ty + yy) * S + tx + xx) * 4, hl = (xx === 0 && yy === 0) ? 16 : 0;
+          if (MK) { MK[0][qq + 3] = MK[1][qq + 3] = MK[2][qq + 3] = 0; }
           d[qq] = (d[qq] + 56 + v + hl) * 0.5; d[qq + 1] = (d[qq + 1] + 84 + v + hl * 1.3) * 0.5; d[qq + 2] = (d[qq + 2] + 34 + v * 0.5 + hl * 0.5) * 0.5;
         }
       }
@@ -188,22 +196,35 @@
           if (ax >= S || ay >= S || ax + sz <= 0 || ay + sz <= 0) return;
           for (var yy = Math.max(0, ay); yy < Math.min(S, ay + sz); yy++) for (var xx = Math.max(0, ax); xx < Math.min(S, ax + sz); xx++) {
             var qq = (yy * S + xx) * 4, edge = (xx >= ax + sz - 1 || yy >= ay + sz - 1) ? 0.72 : 1;
-            d[qq] = col[0] * edge; d[qq + 1] = col[1] * edge; d[qq + 2] = col[2] * edge;
+            d[qq] = col[0] * edge; d[qq + 1] = col[1] * edge; d[qq + 2] = col[2] * edge; if (MK) { MK[0][qq + 3] = MK[1][qq + 3] = MK[2][qq + 3] = 0; }
           }
         });
       });
       E.stats.cityMs += now() - t1;
     }
     c.putImageData(img, 0, 0);
+    if (MK) {                                                              /* the pattern is laid in WORLD space (the texture is drawn through the iso transform, so the pattern is un-skewed here), anchored on GLOBAL tiles: chunks and window shifts agree */
+      var a0 = TW2 / PX, b0 = TH2 / PX, c0 = -TW2 / PX, d0 = TH2 / PX, det = a0 * d0 - c0 * b0, e0 = ((cx * CH - 1) - (cy * CH - 1)) * TW2, f0 = ((cx * CH - 1) + (cy * CH - 1)) * TH2;
+      var ia = d0 / det, ib = -b0 / det, ic = -c0 / det, id = a0 / det, pc = doc.createElement('canvas'), mc = doc.createElement('canvas'), pg, mg, n;
+      pc.width = pc.height = mc.width = mc.height = S; pg = pc.getContext('2d'); mg = mc.getContext('2d');
+      for (n = 0; n < 3; n++) {
+        var pat = root.groundPattern(PATN[n]); if (!pat) continue;
+        pg.setTransform(1, 0, 0, 1, 0, 0); pg.globalCompositeOperation = 'source-over'; pg.clearRect(0, 0, S, S);
+        pg.setTransform(ia, ib, ic, id, -(ia * e0 + ic * f0), -(ib * e0 + id * f0)); pg.fillStyle = pat; pg.fillRect(e0 - S * a0, f0, 2 * S * a0, 2 * S * b0);
+        pg.setTransform(1, 0, 0, 1, 0, 0); mg.putImageData(MI[n], 0, 0); pg.globalCompositeOperation = 'destination-in'; pg.drawImage(mc, 0, 0);
+        c.globalAlpha = K.patA; c.drawImage(pc, 0, 0);
+      }
+      c.globalAlpha = 1;
+    }
     E.stats.built++; E.stats.buildMs += now() - t0;
-    return { cv: cv };
+    return { cv: cv, px: PX };
   }
-  function getTex(st, cx, cy, mayBuild) {
-    var key = cx + ',' + cy, t = TEX.get(key);
-    if (t) { TEX.delete(key); TEX.set(key, t); return t; }
+  function getTex(st, cx, cy, mayBuild, hi) {
+    var key = cx + ',' + cy, M = hi ? TEXH : TEX, t = M.get(key);
+    if (t) { M.delete(key); M.set(key, t); return t; }
     if (!mayBuild) return null;
-    t = buildTex(st, cx, cy); TEX.set(key, t);
-    if (TEX.size > K.texMax) { var it = TEX.keys().next().value; TEX.delete(it); }
+    t = buildTex(st, cx, cy, hi); M.set(key, t);
+    if (M.size > (hi ? K.hiMax : K.texMax)) { var it = M.keys().next().value; M.delete(it); }
     return t;
   }
   /* the camera as a GLOBAL tile (the view centre), ignoring hills */
@@ -214,7 +235,7 @@
   E.drawGround = function (c, L, R, T, B, zoom) {
     if (K.off) { E.stats.ghostMs = 0; return; }                                    /* measurement switch: no ghost ground */
     var st = PW.state(), t0 = now(), ox = st.ox, oy = st.oy, CH = st.CH, W = st.WIN, i, j;
-    if (TEXST !== st) { TEX.clear(); TEXST = st; }
+    if (TEXST !== st) { TEX.clear(); TEXH.clear(); TEXST = st; }
     var q = [tileOf(L, T), tileOf(R, T), tileOf(L, B), tileOf(R, B)], mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
     q.forEach(function (p) { mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); });
     var c0 = Math.floor((mnx + ox) / CH), c1 = Math.floor((mxx + ox) / CH), r0 = Math.floor((mny + oy) / CH), r1 = Math.floor((mxy + oy) / CH), ct = camTile(st), list = [];
@@ -226,18 +247,19 @@
       list.push({ cx: i, cy: j, d: Math.abs(i * CH + CH / 2 - ct.x) + Math.abs(j * CH + CH / 2 - ct.y) });
     }
     list.sort(function (a, b) { return a.d - b.d; });
-    var built = 0, missing = 0, tb = now();
+    var built = 0, missing = 0, tb = now(), hi = zoom >= K.sharpZoom;
     list.forEach(function (e) {
-      var may = built < K.texPerFrame && now() - tb < K.texBudgetMs, was = TEX.has(e.cx + ',' + e.cy);
-      e.tex = getTex(st, e.cx, e.cy, may); if (!e.tex) missing++; else if (!was) built++;
+      var may = built < K.texPerFrame && now() - tb < K.texBudgetMs, was = (hi ? TEXH : TEX).has(e.cx + ',' + e.cy);
+      e.tex = getTex(st, e.cx, e.cy, may, hi); if (!e.tex && hi) e.tex = getTex(st, e.cx, e.cy, false, false);   /* the sharp texture is still being painted: the soft one already there stands in */
+      if (!e.tex) missing++; else if (!was && e.tex.px === (hi ? K.pxHi : K.px)) built++;
     });
     c.save(); c.imageSmoothingEnabled = true;
     if (missing) {                                                                   /* the overview stands in for chunks still being painted */
       var o = ov(); c.save(); c.transform(TW2 * OVS, TH2 * OVS, -TW2 * OVS, TH2 * OVS, (oy - ox) * TW2, (-ox - oy) * TH2); c.drawImage(o.cv, 0, 0); c.restore();
     }
-    var PX = K.px;
     list.forEach(function (e) {
       if (!e.tex) return;
+      var PX = e.tex.px;
       var lx0 = e.cx * CH - 1 - ox, ly0 = e.cy * CH - 1 - oy;
       c.save(); c.transform(TW2 / PX, TH2 / PX, -TW2 / PX, TH2 / PX, (lx0 - ly0) * TW2, (lx0 + ly0) * TH2); c.drawImage(e.tex.cv, 0, 0); c.restore();
     });
@@ -360,20 +382,23 @@
   function sleepersSig() {
     var s = 0, n = 0, H = root.PE_HOME; if (!K.sleepSight || !H || !H.eachSleeper) return '';
     H.eachSleeper(function (u) { n++; s = (s * 31 + Math.round(u.x * 4) * 7 + Math.round(u.y * 4) * 3 + (u.type.charCodeAt(0) | 0)) % 1000000007; });
+    if (H.eachSleeperB) H.eachSleeperB(function (b, gx, gy) { n++; s = (s * 31 + Math.round(gx * 4) * 7 + Math.round(gy * 4) * 3 + b.size * 131 + (b.type.charCodeAt(0) | 0)) % 1000000007; });
     return n ? n + ':' + s : '';
   }
   function relightSleepers(f) {
     var prev = f.dRects; clearRects(f, f.visD, prev); var now = [], H = root.PE_HOME, n = 0;
     if (K.sleepSight && H && H.eachSleeper) n = H.eachSleeper(function (u) { light(f, f.visD, now, u.x, u.y, sightU(u)); });
+    if (K.sleepSight && H && H.eachSleeperB) n += H.eachSleeperB(function (b, gx, gy) { light(f, f.visD, now, gx, gy, bldR(b)); });   /* the sleeping buildings (global centres) see too */
     f.dRects = now; E.stats.sleepers = n; return prev;
   }
+  function bldR(b) { return ((K.bldSight[b.type] || 6) + b.size / 2) * K.sightMul; }
   function bSigOf(ox, oy) {
-    var s = 0, n = 0; for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; n++; s = (s * 31 + Math.round((b.cx + ox) * 4) * 7 + Math.round((b.cy + oy) * 4) + b.size * 131) % 1000000007; }
+    var s = 0, n = 0; for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || b.scenery) continue; n++; s = (s * 31 + Math.round((b.cx + ox) * 4) * 7 + Math.round((b.cy + oy) * 4) + b.size * 131 + (b.type.charCodeAt(0) | 0)) % 1000000007; }
     return n + ':' + s;
   }
   function relightBuildings(f, ox, oy) {
     var prev = f.bRects; clearRects(f, f.visB, prev); var now = [];
-    for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; light(f, f.visB, now, b.cx + ox, b.cy + oy, ((BSIGHT[b.type] || 6) + b.size / 2) * K.sightMul); }
+    for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || b.scenery) continue; light(f, f.visB, now, b.cx + ox, b.cy + oy, bldR(b)); }
     f.bRects = now; return prev;
   }
   var NO = [160, 176, 194], ND = [18, 26, 38];
@@ -497,7 +522,7 @@
   };
   E.fogInfo = function () { var f = fogFor(PW.state()); return { cells: f.CW, discovered: f.nDisc, share: f.nDisc / (f.CW * f.CW) }; };
   E.begin = function (o) {
-    o = o || {}; F = null; OV = null; TEX.clear(); TEXST = null; var st = PW.state(); fogFor(st); ov();
+    o = o || {}; F = null; OV = null; TEX.clear(); TEXH.clear(); TEXST = null; var st = PW.state(); fogFor(st); ov();
     if (o.fog) E.importFog(o.fog);
     if (o.home && (!o.fog || o.fresh)) E.discoverDisc(o.home.x, o.home.y, K.homeR);
     mm.mode = 'world'; mm.dirty = true; mm.first = true; mm.sig = ''; mm.fogCv = null; mmInit(); refresh(); fogFor(st).next = (typeof time !== 'undefined' ? time : 0) + K.fogEvery;
