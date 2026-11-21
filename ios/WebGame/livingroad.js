@@ -149,7 +149,7 @@
     rel.addEventListener('click', function () { rp.hidden = !rp.hidden; });
     return true;
   }
-  function relicName(id) { for (var i = 0; i < ENC.RELICS.length; i++) if (ENC.RELICS[i].id === id) return ENC.RELICS[i].name; return id; }
+  function relicName(id) { id = ENC.relicBase(id); for (var i = 0; i < ENC.RELICS.length; i++) if (ENC.RELICS[i].id === id) return ENC.RELICS[i].name; return id; }
   function refreshHud() {
     if (!ensureDom()) return; var e = en(); if (!e) return;
     var n = e.st.relics.length;

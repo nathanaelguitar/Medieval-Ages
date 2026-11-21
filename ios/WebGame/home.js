@@ -65,7 +65,7 @@
   /* ---------------------------------------------------------------- catch-up ---------------------------------------------------------------- */
   function simulate(parts, kn) {
     var rep = { gain: { w: 0, f: 0, g: 0, s: 0 }, built: 0, trained: 0 }, st = PW.state(), spd = (DEFS.vill && DEFS.vill.spd) || 2.4, GR = GATHER_RATE, GC = GATHER_CARRY;
-    var nodes = [], drops = [];
+    var nodes = [], drops = [], budget = new Map();   /* seconds a unit may still gather in pass 3: builders who finished already spent the whole interval, a unit trained mid-interval has only what was left (F5: no second credit for the same time) */
     parts.forEach(function (p) {
       (p.res || []).forEach(function (r) { if (!r.dead && r.amt > 0 && r.gx !== undefined) nodes.push({ o: r, x: r.gx + p.ox, y: r.gy + p.oy, k: r.kind, p: p }); });
       p.buildings.forEach(function (b) {
@@ -101,7 +101,7 @@
       crews.forEach(function (c) {
         var b = c.b, Tm = DEFS[b.type].t || 10, need = (1 - b.progress) * Tm / c.us.length, dt = p.dt;
         if (dt < need) { b.progress += dt * c.us.length / Tm; b.hp = Math.min(b.maxhp, b.maxhp * (0.3 + 0.7 * b.progress)); return; }
-        var left = dt - need; b.done = true; b.progress = 1; b.hp = b.maxhp; b.paidCost = null; rep.built++;
+        var left = dt - need; c.us.forEach(function (u) { budget.set(u, 0); }); b.done = true; b.progress = 1; b.hp = b.maxhp; b.paidCost = null; rep.built++;
         if (p.live) { try { completeB(b); } catch (_) {} c.us.forEach(function (u) { gatherFor(u, p, jobOf(u, p), left); }); }
         else {
           if (b.type === 'farm' || b.type === 'woodyard' || b.type === 'mill' || b.type === 'mine') drops.push({ x: b.cx + p.ox, y: b.cy + p.oy, type: b.type });
@@ -131,14 +131,14 @@
           dt -= need; b.queue.shift();
           if (q.type === 'age') { try { advanceAge(0); } catch (_) {} continue; }
           rep.trained++;
-          if (p.live) { try { spawnFrom(b, q.type); } catch (_) {} } else spawnSleeper(p, b, q.type, nodes);
+          if (p.live) { try { spawnFrom(b, q.type); } catch (_) {} } else { var su = spawnSleeper(p, b, q.type, nodes); budget.set(su, dt); }
         }
         if (b.rep && !b.queue.length) rq.push({ p: p, b: b, dt: dt });
       });
     });
     /* 3. gatherers */
     parts.forEach(function (p) {
-      p.units.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (u) { var j = jobOf(u, p); if (j && j.t === 'g') gatherFor(u, p, j, p.dt); });
+      p.units.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (u) { var j = jobOf(u, p); if (j && j.t === 'g') gatherFor(u, p, j, budget.has(u) ? budget.get(u) : p.dt); });
       if (p.dirty && p.rec) { p.rec.res = (p.rec.res || []).filter(function (r) { return !r.dead; }); p.rec.buildings = p.rec.buildings.filter(function (b) { return !b.dead; }); }
     });
     /* 4. Repeat (owner 2026-11-21): a Town Center (or any trainer) with Repeat on keeps training by elapsed time within the food and the population room.

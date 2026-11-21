@@ -586,13 +586,15 @@
     w.write(new TextEncoder().encode(str)); w.close();
     return new Response(cs.readable).arrayBuffer().then(function (buf) { return 'z:' + b64e(new Uint8Array(buf)); });
   }
-  function unpack(s) {
-    if (typeof s !== 'string') return Promise.reject(new Error('bad packed save'));
-    if (s.slice(0, 2) === 'j:') return Promise.resolve(JSON.parse(s.slice(2)));
-    if (s.slice(0, 2) !== 'z:' || typeof DecompressionStream === 'undefined') return Promise.reject(new Error('cannot unpack'));
-    var ds = new DecompressionStream('gzip'), w = ds.writable.getWriter();
-    w.write(b64d(s.slice(2))); w.close();
-    return new Response(ds.readable).text().then(function (t) { return JSON.parse(t); });
+  function unpack(s) {   // always a promise: malformed input rejects, it never throws
+    try {
+      if (typeof s !== 'string') return Promise.reject(new Error('bad packed save'));
+      if (s.slice(0, 2) === 'j:') return Promise.resolve().then(function () { return JSON.parse(s.slice(2)); });
+      if (s.slice(0, 2) !== 'z:' || typeof DecompressionStream === 'undefined') return Promise.reject(new Error('cannot unpack'));
+      var ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(), bytes = b64d(s.slice(2));
+      w.write(bytes).catch(function () {}); w.close().catch(function () {});   // a truncated stream errors here too: the read below carries the rejection
+      return new Response(ds.readable).text().then(function (t) { return JSON.parse(t); });
+    } catch (e) { return Promise.reject(e); }
   }
 
   root.PE_SAVE = {

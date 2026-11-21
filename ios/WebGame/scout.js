@@ -75,7 +75,7 @@
   function campOK(cs, x, y, fx, fy, margin) {   // may he stand at (x, y)? Already inside a camp's margin he may only move away from it
     for (var i = 0; i < cs.length; i++) {
       var c = cs[i], d = dist(x, y, c.x, c.y); if (d >= margin) continue;
-      if (fx === undefined || d >= dist(fx, fy, c.x, c.y) - 0.01) return false;
+      if (fx === undefined || d < dist(fx, fy, c.x, c.y) - 0.01) return false;   // inside: only a step that does not get closer (away or sideways) is allowed
     }
     return true;
   }

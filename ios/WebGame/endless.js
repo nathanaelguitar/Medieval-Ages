@@ -487,6 +487,9 @@
   };
   E.importFog = function (o) {
     var st = PW.state(), f = fogFor(st); if (!o || o.v !== 1 || o.CW !== f.CW) return false;
+    var tot = 0, runs = o.runs; if (!Array.isArray(runs)) return false;   // a corrupt sidecar is ignored, never half-applied
+    for (var ri = 0; ri < runs.length; ri++) { var rn = runs[ri]; if (typeof rn !== 'number' || !(rn >= 0) || rn !== Math.floor(rn)) return false; tot += rn; }
+    if (tot !== f.CW * f.CW) return false;
     f.disc.fill(0); f.coarse.fill(0); f.nDisc = 0; var k = 0, cur = 0;
     o.runs.forEach(function (n) { if (cur) for (var q = 0; q < n; q++) { f.disc[k + q] = 1; f.nDisc++; } k += n; cur ^= 1; });
     for (var j = 0; j < f.CW; j++) for (var i = 0; i < f.CW; i++) if (f.disc[j * f.CW + i]) f.coarse[(j >> 2) * f.CM + (i >> 2)] = 1;

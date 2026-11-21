@@ -57,8 +57,17 @@
     list.forEach(function (p) { p.d = Math.hypot(p.cx - (h.x + 0.5), p.cy - (h.y + 0.5)); });
     S = Object.assign(o.state && o.state.v === 1 ? clean(o.state) : blank(), { world: w, civ: o.civ, home: h, list: list, byId: {}, cacheSt: null, cache: new Map(), bk: null, at: {}, fxT: 0, tkT: 0, lastT: 0, sig: '', ow: null });   // the saved state (rec, seen, relics, visited, inc) and the runtime in one object
     list.forEach(function (p) { S.byId[p.id] = p; });
+    migrateRelics();
     X.on = true; return list.length;
   };
+  /* an old save held the plain relic type ('true_cross'), when every shrine of that type shared it: it now stands for the first untaken shrine of that type (its id becomes that shrine's own), so nothing taken is lost and income stays the same */
+  function migrateRelics() {
+    S.relics = S.relics.map(function (id) {
+      if (id.indexOf('@') >= 0) return id;
+      for (var i = 0; i < S.list.length; i++) { var P = S.list[i]; if (P.kind === 'relic' && P.data.relicKind === id && !S.visited[P.id] && S.relics.indexOf(P.data.relicId) < 0) { S.visited[P.id] = 1; return P.data.relicId; } }
+      return id;
+    });
+  }
   X.stop = function () { X.on = false; S = null; };
   X.active = function () { return X.on && !!S; };
   X.export = function () { return S ? JSON.parse(JSON.stringify({ v: 1, rec: S.rec, seen: S.seen, relics: S.relics, visited: S.visited, inc: S.inc, gr: S.gr })) : null; };

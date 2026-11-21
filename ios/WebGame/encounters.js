@@ -478,6 +478,7 @@
       relicCursor++;
       return r;
     }
+    function relicUid(r, placeId) { return r.id + '@' + placeId; }   /* one id per shrine (F7): the 6 relics repeat across ~135 shrines, so taking one must not clear the others; the id stays deterministic (relic type + place id) */
 
     // FIRST CONTACT: one gentle tier-1 camp 10..12 cells (40..48 km) from home, on land the army can walk to (no sea between). Its own PRNG stream,
     // so the rest of the world does not depend on it. It is placed first, so ordinary camps keep their spacing from it.
@@ -589,14 +590,16 @@
             healCost: 0,
             monkCost: cfg.monkCost != null ? cfg.monkCost : 100,
             monksAvailable: 1 + ((rng() * 2) | 0),
-            relicId: mRelic ? mRelic.id : null,
+            relicId: mRelic ? relicUid(mRelic, id) : null,
+            relicKind: mRelic ? mRelic.id : null,
             relicName: mRelic ? mRelic.name : null
           };
         } else if (kind === 'relic') {
           var rel = nextRelic();
           data = {
             name: rel.name + ' Shrine',
-            relicId: rel.id,
+            relicId: relicUid(rel, id),
+            relicKind: rel.id,
             relicName: rel.name,
             goldPerMin: rel.goldPerMin
           };
@@ -782,8 +785,10 @@
     tr[k] = (Number(tr[k]) || 0) + delta;
   }
 
+  function relicBase(relicId) { return String(relicId == null ? '' : relicId).split('@')[0]; }   /* 'oriflamme@relic-12' -> 'oriflamme'; an old save's plain id is its own base */
   function findRelic(relicId) {
-    for (var i = 0; i < RELICS.length; i++) if (RELICS[i].id === relicId) return RELICS[i];
+    var base = relicBase(relicId);
+    for (var i = 0; i < RELICS.length; i++) if (RELICS[i].id === base) return RELICS[i];
     return null;
   }
 
@@ -1089,6 +1094,7 @@
     KINDS: KINDS.slice(),
     UNIT_IDS: UNIT_IDS.slice(),
     RELICS: cloneDeep(RELICS),
+    relicBase: relicBase,
     tuneDefault: tuneDefault,
     placeAll: placeAll,
     banditForce: banditForce,
