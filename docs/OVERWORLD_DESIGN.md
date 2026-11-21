@@ -34,8 +34,24 @@
 - AI realms answer with simple rules (mutual enemies, proximity, strength) and never nag; a first-time player is not asked to manage this.
 
 ## Pacing: peaceful start, danger grows with exploration (owner, 2026-11-19)
-- Start peaceful: the player begins in a quiet home region building a village. A grace period with no attacks (length in the tuning table, set long
-  enough to finish the first build-up); nothing in the home region can attack early.
+- Start peaceful, but not for long (owner, 2026-11-21: "the 45 min grace is too long ... it shouldn't be boring, but it shouldn't be stressful for new
+  players either"). The grace is an AWARENESS model, not a flat clock. Tuning table (PE_OW.tune, overworld.js), game minutes of play:
+  - `graceAfterCastleMin` = 7: the grace ends this long after the player reaches the Castle Age,
+  - or EARLIER the moment the player has SEEN a bandit camp (its ground enters the discovered fog, e.g. the Hobelar's auto-explore; `graceOnSeen` = 1),
+  - `graceFloorMin` = 6: the Castle Age countdown never ends the grace before this many minutes of play (a sighting is not held back),
+  - `graceMin` = 25: the old flat grace, now the HARD CAP, so it cannot run forever for a player who never ages up or looks out.
+  The earliest of the three ends it (`PE_ENC.graceActive(t, { ca, sn }, tune)`, pure; the clock `ca` / `sn` is saved in the roam sidecar `enc.gr`).
+  While it lasts, camps near home (`graceRadius` x `graceZone` cells) stand their ground; afterwards they are defensive as before and still NEVER chase.
+  So what changes is awareness and the danger of walking into a camp, not a threat that comes to you: no stress for a new player.
+- First contact: `graceRadius` is 8 cells (32 km), so ordinary camps may stand from 8 cells outward (tiers still rise with distance; tier 1 near home).
+  On top of that the world always holds ONE gentle first-contact camp (`PE_ENC.placeAll`, `firstContact`, data.firstContact): tier 1, three men
+  (`firstContactForce`: 2 men-at-arms, 1 archer; an ordinary tier-1 camp has five), the normal tier-1 purse (120 gold), 10..12 cells (40..48 km) from home in
+  a direction with land and an open straight line over walkable ground (never across the sea), placed from the world seed (same on every device). It lies
+  outside the 36 km home region revealed at the start and inside the Hobelar's 80 km scout radius, so his first Explore finds it.
+- Awareness cue: the first camp seen shows one small toast "Bandit camp spotted N km <direction>" (km and direction from the village; Spanish in lang_es.js),
+  once per game (flag saved), no sound, no panel, no pause; the camp is in the Map's Targets list as before.
+- Why: with a 45 minute grace and no camp within 72 km the open world felt empty. Now a scout meets a first, gentle camp within a few minutes, the
+  Castle Age brings awareness within 7 minutes, and the cap is 25 minutes.
 - First opponents are low-level AI realms near home (weak armies, slow to attack, easy diplomacy defaults: Neutral until provoked).
 - Strength scales with distance from home: the further the army explores, the stronger the AI realms it finds. The tier is visible on the
   settlement card (a small skull/pips rating), so exploring is a choice, never a surprise.
@@ -280,3 +296,8 @@ normal commands), not as an abstract map you click around. Decision for the next
   pipeline (Gemini refs via agy -> Hunyuan3D -> Blender; reuse existing models where possible).
 - Engine plan: raids D2 first (raid model), then D3 adds (1) the Nordic realm entity + diplomacy stance rules (Vikings default Neutral until the threat clock runs), (2) threat card + pay action
   + countdown chip, (3) longboat landing as the raid vector (sea spawn + beach landing near the village), (4) Viking mercenary roster entries.
+
+- Viking VOICES (owner, 2026-11-21): when the Viking civ is made, the Vikings speak OLD NORSE (not modern Swedish/Danish/Norwegian): war cries, unit selection and
+  command lines in Old Norse, recorded like the other civs' voice banks (Chatterbox for most lines; Gemini custom designed voices only for charged cries such as
+  battle cries / religious / jarl lines; the owner approves every line via a picker; Old Norse text written with a scholarly normalised orthography and checked,
+  accent/pronunciation notes in docs/VOICES_NORSE.md when started). Not started; the Berserker unit has no voice yet.
