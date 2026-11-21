@@ -199,3 +199,7 @@ normal commands), not as an abstract map you click around. Decision for the next
   a real split of the player's units: a long walk or explore order applies to the units you sent (the hobelar), never to the builders; the villagers keep their
   build/gather orders; the scouting unit becomes its own marching party when it leaves the active window; the window follows the village/focus, not the scout
   (see docs/ENGINE_WINDOW_SPIKE.md and home.js). The hobelar's sprite set must be loaded (HOB_ON); fog of war is revealed by the scout's sight as it rides.
+- Scout behaviour (owner, 2026-11-20): the starting Hobelar can AUTO-SCOUT within a certain radius of your city (an 'Explore' command on the unit, like the
+  Age of Empires scout): it rides on its own to reveal the fog around home, prefers unexplored ground, avoids bandit camps it has seen (they are defensive
+  and would not chase, but a lone scout should still not ride into one), returns to the village when the area inside the radius is explored or when idle
+  too long, and never leaves the radius (tuning knob ECON scoutRadius, default about 80 km); the player can still ride it manually or send it further.
