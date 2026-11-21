@@ -237,3 +237,12 @@ normal commands), not as an abstract map you click around. Decision for the next
 - Condottiero: attack BONUS against GUNPOWDER units (hand cannoneers, arquebusiers, cannons' crews), a professional captain who closes with gunners.
 - Genoese Crossbowman with Pavise (GC): attack BONUS against CAVALRY (the pavise wall plus crossbows stops horse).
 - Numbers are tuned when the units are wired (use the existing bonus mechanism in DEFS/damage tables; keep them in the tuning table with the other unit stats).
+
+## Hero units (owner note, 2026-11-21; later, not started)
+- Hero units are planned down the line. First candidate: **Giovanni Giustiniani Longo**, the Genoese condottiero who led the Italian mercenaries (about 700 men,
+  pavise crossbowmen and men-at-arms) in the defence of Constantinople, 1453. Inspiration image: art/source/concepts/heroes/giustiniani_inspiration.jpeg
+  (long hair and beard, polished half-plate over mail, red-quilted skirt and sleeves, crossed straps, long sword on the shoulder in one gauntleted hand, a
+  line of pavise crossbowmen kneeling with red-cross pavises around him).
+- Design pointers: a unique named unit (one at a time, revives at a building or is lost for the match), aura or bonus for nearby Italian mercenaries
+  (Condottieri / Genoese crossbowmen), shares the Condottiero body and shoulder-sword animation set but with his own look.
+- Not planned yet: how heroes are obtained in the open world (campaign reward? relic? mercenary camp?), their stats and their voice lines.
