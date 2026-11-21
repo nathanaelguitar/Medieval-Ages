@@ -252,6 +252,7 @@
       if (home && !V.restored) { var c = w2s(home.cx + 2, home.cy + 2); camX = c[0]; camY = c[1]; clampCam(); }
       setPaused(false);
       try { refreshPanel(true); } catch (e) {}
+      if (!V.restored && root.PE_ROAM && PE_ROAM.ensureTcInView) PE_ROAM.ensureTcInView();   // the Town Center is always in view at a start (roam.js)
       try { PELoad.warm(); PELoad.gate(V.name, function () {}); } catch (e) {}
       backBtn();
       return { ok: true, restored: V.restored, slot: slot };

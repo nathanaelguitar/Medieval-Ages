@@ -207,6 +207,8 @@ def main():
         g_before = gold(); fought = False
         for i in range(40):
             ff(20)
+            # like a player would: soldiers whose target fell and who stand idle are sent at the nearest bandit left (the one-shot order leaves a straggler alone)
+            ev("""(id) => { const foes = units.filter(u => u.enc === id && !u.dead); units.filter(u => u.team === 0 && !u.dead && u.type !== 'vill' && u.order && u.order.type === 'idle').forEach(u => { let b = null, bd = 1e9; foes.forEach(f => { const d = Math.hypot(f.x - u.x, f.y - u.y); if (d < bd) { bd = d; b = f; } }); if (b) { u.order = { type: 'attack', target: b }; u.path = null; u.nT = 0; } }); }""", small["id"])
             if i == 4:
                 ev("""(id) => { const P = PE_RENC.place(id), S = PE_WINDOW.state(), w = w2s(P.gx - S.ox + .5, P.gy - S.oy + 4.5); zoom = 1.0; camX = w[0]; camY = w[1]; clampCam(); followMute = 6; document.getElementById('toasts').innerHTML = ''; }""", small["id"])
                 p.wait_for_timeout(150); p.screenshot(path=str(out / "enc_fight.png")); fought = True
@@ -214,6 +216,7 @@ def main():
                 break
         st1 = ev("(id) => ({ cl: PE_RENC.state().rec[id].cl, mine: units.filter(u => u.team === 0 && u.type !== 'vill' && !u.dead).length, texts: texts.map(t => t.str), loot: PE_RENC.lastLoot })", small["id"])
         loot = ev("PE_ENC.banditLoot(%d, PE_OW.econ.tune.enc)" % pre["tier"])
+        if not st1["cl"]: print("DEBUG fight", ev("""(id) => ({ foes: units.filter(u => u.enc === id && !u.dead).map(u => [u.type, Math.round(u.x), Math.round(u.y), u.hp, u.order && u.order.type]), mine: units.filter(u => u.team === 0 && !u.dead && u.type !== 'vill').map(u => [u.type, Math.round(u.x), Math.round(u.y), u.order && u.order.type]).slice(0, 14), P: [PE_RENC.place(id).gx - PE_WINDOW.state().ox, PE_RENC.place(id).gy - PE_WINDOW.state().oy], time: time })""", small["id"]))
         check(st1["cl"] > 0, "the fight was an ordinary RTS fight and the camp is cleared (%d of your soldiers survive)" % st1["mine"])
         check(gold() - 100 >= loot and gold() - 100 < loot + 5 and st1["loot"] and st1["loot"]["loot"] == loot, "banditLoot paid: +%d gold (gold now %d)" % (loot, gold()))
         ff(200); check(gold() - 100 < loot + 5, "and it is paid once: the gold does not grow again")
@@ -226,7 +229,9 @@ def main():
         check(ev("(id) => units.filter(u => u.enc === id && !u.dead).length", small["id"]) == 0, "and no bandit comes back when its chunk wakes again")
         # regrow after the tuned period (clock time)
         ev("() => { units.filter(u => u.team === 0 && u.type !== 'vill').forEach(u => { u.dead = true; }); selection = []; }")   # the survivors stand beside the camp: it only regrows with nobody close
-        goto_place(small["id"], 15); ev("PE_OW.econ.tune.now = () => Date.now() + 1000 * 3600 * 6"); ff(60)
+        goto_place(small["id"], 18)
+        ev("""(id) => { const P = PE_RENC.place(id), S = PE_WINDOW.state(), x = P.gx - S.ox, y = P.gy - S.oy; units.filter(u => u.team === 0 && !u.dead && Math.hypot(u.x - x, u.y - y) < 14).forEach(u => { u.order = { type: 'idle' }; u.path = null; u.x = x + (u.id % 5) - 2; u.y = y + 20; }); }""", small["id"])   # villagers wander (they walk back to their work): everybody of yours stands well clear of the camp
+        ev("PE_OW.econ.tune.now = () => Date.now() + 1000 * 3600 * 6"); ff(60)
         n_re = ev("(id) => units.filter(u => u.enc === id && !u.dead).length", small["id"])
         if n_re == 0: print("DEBUG regrow", ev("""(id) => { const P = PE_RENC.place(id), S = PE_WINDOW.state(); return { rec: PE_RENC.state().rec[id], now: PE_OW.econ.nowMs(), g: PE_WINDOW.group().map(u => [u.x | 0, u.y | 0]), camp: [P.gx - S.ox, P.gy - S.oy], time: time, active: PE_RENC.active(), over: over, paused: paused }; }""", small["id"]))
         check(n_re == pre["n"], "after banditRegrowMin the camp regrows (%d bandits)" % n_re)

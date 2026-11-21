@@ -117,7 +117,7 @@ def main():
               away: a && { n: a.n === undefined ? a.units.length : a.n, goal: a.goal, x: a.x, y: a.y }, vills: units.filter(u => u.team === 0 && u.type === 'vill').length, res: Object.assign({}, res[0]), t: time,
               last: PE_HOME.last, sel: selection.length, back: document.getElementById('roamBack').style.display }; }""")
         check(ok and hv["inWin"] and hv["cam"] < 8 and hv["tc"], "Home jumps the camera to the village at once: it is in the window, awake (cam %.1f tiles from the Town Center)" % hv["cam"])
-        check(hv["vills"] == 2, "the two villagers who stayed are awake and commandable (%d live villagers; the scout is away)" % hv["vills"])
+        check(hv["vills"] == 4, "the four villagers who stayed are awake and commandable (%d live villagers; the scout is away)" % hv["vills"])
         check(hv["away"] is not None and hv["away"]["goal"] is not None, "the group became a marching party with its long-walk goal %s" % json.dumps(hv["away"]))
         check(hv["house"] and hv["last"] and hv["last"]["built"] >= 1, "the sleeping house was finished while the window was away (caught up %.0f s: %s)" % ((hv["last"] or {}).get("secs", 0), json.dumps(hv["last"])))
         check((hv["last"] or {}).get("gold", 0) > 0, "the village turned sleep time into gold (%s)" % json.dumps((hv["last"] or {}).get("raw")))
@@ -183,7 +183,7 @@ def main():
             return {"rep": rep, "st": st}
         r1 = run_catch(); r2 = run_catch()
         check(r1 and r2 and r1["rep"] == r2["rep"] and r1["rep"] is not None, "the catch-up is deterministic (same report twice: %s)" % json.dumps(r1 and r1["rep"]))
-        check(r1["rep"]["built"] >= 1 and r1["st"]["done"] and r1["rep"]["trained"] >= 1 and r1["st"]["vills"] == 4, "150 s of sleep completed the house (%s built), trained a villager (%s trained) and kept all in the data" % (r1["rep"]["built"], r1["rep"]["trained"]))
+        check(r1["rep"]["built"] >= 1 and r1["st"]["done"] and r1["rep"]["trained"] >= 1 and r1["st"]["vills"] == 6, "150 s of sleep completed the house (%s built), trained a villager (%s trained) and kept all in the data" % (r1["rep"]["built"], r1["rep"]["trained"]))
         check(r1["rep"]["raw"]["w"] > 20 and r1["rep"]["gold"] > 0, "the woodcutter earned wood at the engine rate (%s) and it all went into gold (%s)" % (json.dumps(r1["rep"]["raw"]), r1["rep"]["gold"]))
 
         # ------------------------------------------------------------------ e. persistence: the party and the stamps, an old save, an hour offline

@@ -123,6 +123,7 @@
       setPaused(false); try { refreshPanel(true); } catch (e) {}
       try { PELoad.warm(); PELoad.gate(T('World'), function () {}); } catch (e) {}
       wrapPathfinding(); hud(); R.ready = true; if (!R.looping) { R.looping = true; loop(); }
+      if (!restored || !(root.PE_HOME && PE_HOME.away)) tcViewSoon();   // a saved world with the party far away keeps the camera where it was
       return true;
     } catch (e) { R.err = String(e && e.stack || e); R.starting = false; return false; }
   }
@@ -335,6 +336,63 @@
     civEl.style.display = 'flex';
   }
   /* start again: the same civ by default, or the one picked; a new run (the old save is gone), never a game over of the app */
+  /* ---------------------------------------------------------------- the Town Center is always in view at a start ---------------------------------------------------------------- */
+  /* Owner rule (2026-11-20): whenever a game starts (first start, restart, demo, a village, a restored world with the party at home) the starting Town Center
+     must be fully on screen, inside an 8% margin and clear of the HUD (resource bar, minimap, command bar, buttons). The camera is recentred on it (and
+     zoomed out only if the screen is too small); it then stays there until the player pans or a long walk starts (R.camFree makes follow() stand down). */
+  function uiRects() {
+    var out = [];
+    ['resbar', 'mmWrap', 'panel', 'selBtn', 'sword', 'joyZone', 'objBox'].forEach(function (id) {
+      var e = doc.getElementById(id); if (!e) return;
+      var cs = root.getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+      out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    });
+    return out;
+  }
+  function tcBox(tc) {   // the Town Center's footprint (and its roof) in camera space (before zoom)
+    var n = tc.size || 3, pts = [w2s(tc.tx, tc.ty), w2s(tc.tx + n, tc.ty), w2s(tc.tx, tc.ty + n), w2s(tc.tx + n, tc.ty + n)], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    pts.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    return { x0: x0, x1: x1, y0: y0 - (tc.hh || 60), y1: y1 };
+  }
+  function tcRectOnScreen(tc) {
+    var b = tcBox(tc); return { l: cw / 2 + (b.x0 - camX) * zoom, r: cw / 2 + (b.x1 - camX) * zoom, t: ch / 2 + (b.y0 - camY) * zoom, b: ch / 2 + (b.y1 - camY) * zoom };
+  }
+  function hitsAny(r, list) { return list.some(function (u) { return r.l < u.r && r.r > u.l && r.t < u.b && r.b > u.t; }); }
+  R.tcView = function () {   // test hook: the Town Center's screen rectangle, the canvas, the HUD rectangles and whether it is clear
+    var tc = buildings.filter(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; })[0]; if (!tc) return null;
+    var r = tcRectOnScreen(tc), ui = uiRects(), mx = cw * 0.08, my = ch * 0.08;
+    return { rect: r, cw: cw, ch: ch, ui: ui, zoom: zoom, inside: r.l >= 0 && r.t >= 0 && r.r <= cw && r.b <= ch, margin: r.l >= mx - 1 && r.t >= my - 1 && r.r <= cw - mx + 1 && r.b <= ch - my + 1, clear: !hitsAny(r, ui) };
+  };
+  R.ensureTcInView = function (force) {
+    try {
+      var tc = buildings.filter(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; })[0]; if (!tc || !cw || !ch) return false;
+      var ui = uiRects(), mx = cw * 0.08, my = ch * 0.08, safe = { l: mx, t: my, r: cw - mx, b: ch - my };
+      var cur = tcRectOnScreen(tc);
+      if (cur.l >= safe.l && cur.t >= safe.t && cur.r <= safe.r && cur.b <= safe.b && !hitsAny(cur, ui)) { R.camFree = true; return true; }
+      var bx = tcBox(tc), bcx = (bx.x0 + bx.x1) / 2, bcy = (bx.y0 + bx.y1) / 2, zmin = typeof zMin === 'function' ? zMin() : 0.5, z = zoom, done = false;
+      for (var guard = 0; guard < 30 && !done; guard++) {
+        var w = (bx.x1 - bx.x0) * z, h = (bx.y1 - bx.y0) * z, cands = [];
+        for (var fy = 0; fy <= 1.0001; fy += 0.05) for (var fx = 0; fx <= 1.0001; fx += 0.05) {
+          var sx = safe.l + w / 2 + fx * Math.max(0, safe.r - safe.l - w), sy = safe.t + h / 2 + fy * Math.max(0, safe.b - safe.t - h);
+          cands.push([sx, sy, Math.hypot(sx - cw / 2, sy - ch / 2)]);
+        }
+        cands.sort(function (a, b) { return a[2] - b[2]; });
+        for (var i = 0; i < cands.length; i++) {
+          var c = cands[i], r = { l: c[0] - w / 2, r: c[0] + w / 2, t: c[1] - h / 2, b: c[1] + h / 2 };
+          if (w <= safe.r - safe.l + 0.5 && h <= safe.b - safe.t + 0.5 && !hitsAny(r, ui)) { zoom = z; camX = bcx - (c[0] - cw / 2) / z; camY = bcy - (c[1] - ch / 2) / z; done = true; break; }
+        }
+        if (!done) { if (z <= zmin + 1e-6) break; z = Math.max(zmin, z * 0.9); }
+      }
+      if (!done) { zoom = zmin; camX = bcx; camY = bcy; }   // nothing fits (a tiny canvas): centre it at the widest view
+      clampCam(); R.camFree = true; return true;
+    } catch (_) { return false; }
+  };
+  function tcViewSoon() {   // at the end of a start: now, and once more when the HUD has laid out (only if nobody touched the camera meanwhile)
+    R.ensureTcInView(); var k = [camX, camY, zoom];
+    root.setTimeout(function () { if (R.active && camX === k[0] && camY === k[1] && zoom === k[2]) R.ensureTcInView(); }, 700);
+  }
+
   R.restart = async function (civ) {
     civ = HOME_ID[civ] ? civ : R.civ || 'sco';
     if (civEl) civEl.style.display = 'none';
