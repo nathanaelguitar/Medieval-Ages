@@ -193,6 +193,7 @@
   };
   X.relics = function () { return S ? S.relics.slice() : []; };
   X.seen = function (id) { return !!(S && S.seen[id]); };
+  X.markSeen = function (id) { if (S && S.byId[id]) S.seen[id] = 1; };   // a scout's report: the camp was seen from afar (its chunk never woke)
   X.list = function (kind) { return S ? S.list.filter(function (p) { return !kind || p.kind === kind; }) : []; };
 
   /* --------------------------------------------------------------- the panel */

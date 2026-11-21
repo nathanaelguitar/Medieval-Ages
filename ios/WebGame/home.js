@@ -222,7 +222,7 @@
   function worker(u) { var o = u.order; return !!(u.job || (o && (o.type === 'gather' || o.type === 'build'))); }
   function resident(u, hm, goal) { return !!hm && Math.hypot(u.x - hm.x, u.y - hm.y) < K.homeR && (worker(u) || (!goal && u.type === 'vill')); }
   H.leave = function (list, goal) {
-    var st = PW.state(), R0 = root.PE_ROAM, hm = R0 && R0.home, sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && !resident(u, hm, goal); }); if (!sleepers.length) { H.away = null; return null; }
+    var st = PW.state(), R0 = root.PE_ROAM, hm = R0 && R0.home, sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && !resident(u, hm, goal) && !(u.sc && u.sc.m); });   /* a scout on his own mission has his own driver (scout.js) */ if (!sleepers.length) { H.away = null; return null; }
     var c = centre(sleepers);
     sleepers.forEach(function (u) { u.order = { type: 'idle' }; u.path = null; u.job = null; u.lastTask = null; u.nT = 0; });
     H.away = { units: sleepers, x: c.x, y: c.y, goal: goal ? { x: goal.x, y: goal.y } : null, arrived: false, stall: 0, t0: typeof time === 'number' ? time : 0, acc: 0, lastD: 1e9 };
@@ -355,7 +355,7 @@
   var idleT = -9, idleN = 0;
   H.idleList = function () {
     var st = PW.state(), out = [], a = H.away && H.away.units; if (!st) return out;
-    st.dormant.forEach(function (r) { for (var i = 0; i < r.units.length; i++) { var u = r.units[i]; if (u.team === 0 && u.type === 'vill' && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job && !(a && a.indexOf(u) >= 0)) out.push(u); } });
+    st.dormant.forEach(function (r) { for (var i = 0; i < r.units.length; i++) { var u = r.units[i]; if (u.team === 0 && (u.type === 'vill' || (u.sc && !u.sc.m)) && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job && !(a && a.indexOf(u) >= 0)) out.push(u); } });
     return out;
   };
   H.idleAsleep = function () { var tn = typeof time === 'number' ? time : 0; if (tn - idleT > 0.5 || tn < idleT) { idleT = tn; idleN = on() ? H.idleList().length : 0; } return idleN; };

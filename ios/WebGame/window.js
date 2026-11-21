@@ -465,9 +465,22 @@
     if (selection.length && selection.every(function (e) { return e.kind === 'bld' && e.use; })) {   /* a monastery or camp selected to be used: the window keeps following the group you had */
       var keep = lastGroup.filter(function (e) { return !e.dead && !e.garrisoned && units.indexOf(e) >= 0; }); if (keep.length) return keep;
     }
-    var g = selection.filter(function (e) { return e.kind === 'unit' && e.team === 0 && !e.dead && !e.garrisoned; });
-    if (!g.length) g = units.filter(function (e) { return e.team === 0 && !e.dead && !e.garrisoned; });
+    /* the window follows the village / the focus, never a scout that is out exploring (scout.js: u.sc.m 'x' or 'h'): it rides on its own and becomes its own marching party */
+    var scoutOut = function (e) { return !!(e.sc && (e.sc.m === 'x' || e.sc.m === 'h')); }, own = function (e) { return e.team === 0 && !e.dead && !e.garrisoned; };
+    var g = selection.filter(function (e) { return e.kind === 'unit' && own(e); }), g2 = g.filter(function (e) { return !scoutOut(e); });
+    if (g2.length) g = g2; else if (g.length) { var v = units.filter(function (e) { return own(e) && !scoutOut(e); }); if (v.length) g = v; }
+    if (!g.length) { g = units.filter(function (e) { return own(e) && !scoutOut(e); }); if (!g.length) g = units.filter(own); }
     lastGroup = g; return g;
+  }
+  /* a live unit of the player leaves the active window and sleeps in its chunk (a scout that rode to the edge; scout.js carries it on as its own marching party) */
+  function parkUnit(u) {
+    var st = S, i = units.indexOf(u); if (!st || i < 0 || u.dead) return false;
+    units.splice(i, 1); u.order = { type: 'idle' }; u.path = null; u.nT = 0; u.moving = false; u.job = null; u.lastTask = null;
+    trUnit(u, st.ox, st.oy); parkRec(st, chunkKey(Math.floor(u.x / st.CH), Math.floor(u.y / st.CH))).units.push(u);
+    selection = selection.filter(function (e) { return e !== u; });
+    for (var k = 0; k < groups.length; k++) if (Array.isArray(groups[k])) groups[k] = groups[k].filter(function (e) { return e !== u; });
+    st.dp = null; try { recalcPop(); refreshPanel(true); } catch (e) {}
+    return true;
   }
   function tick() {
     var st = S; if (!st || st.busy || !started) return null;
@@ -562,6 +575,6 @@
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
     hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
-    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, claim: claimField, sceneryParts: sceneryParts, baseKind: baseKind
+    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, parkUnit: parkUnit, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, claim: claimField, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);

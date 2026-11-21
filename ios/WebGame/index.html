@@ -843,6 +843,7 @@ const PET=(()=>{
 <script src="endless.js"></script>
 <script src="home.js"></script>
 <script src="roam.js"></script>
+<script src="scout.js"></script>
 <script>
 "use strict";
 applyLang();   /* static HTML text (the table is lang_es.js) */
@@ -1099,6 +1100,7 @@ const ICON={
  tower:'<svg viewBox="0 0 20 20"><path d="M5 17V6h10v11M4 6h12l-2-3H6z" fill="#aeb6bd" stroke="#e8e2d2" stroke-width="1.2"/><path d="M7 9h6M7 12h6M7 15h6" stroke="#68717a" stroke-width="1"/><path d="M10 3v-2" stroke="#d9b36a" stroke-width="1.5"/></svg>',
  market:'<svg viewBox="0 0 20 20"><path d="M10 2.6v13.6M6.5 17.6h7M3.2 5.4h13.6" stroke="#e9c352" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="10" cy="2.6" r="1.2" fill="#e9c352"/><path d="M3.2 5.4 1.2 10.6M3.2 5.4l2 5.2M16.8 5.4l-2 5.2M16.8 5.4l2 5.2" stroke="#c9a54a" stroke-width=".9" fill="none"/><path d="M.8 10.6h4.8a2.4 2 0 0 1-4.8 0zM14.4 10.6h4.8a2.4 2 0 0 1-4.8 0z" fill="#e9c352" stroke="#a8842c" stroke-width=".7"/></svg>',
  tc:'<svg viewBox="0 0 20 20"><path d="M3 17V8h3v3h2.4V8h3.2v3H14V8h3v9z" fill="#e8e2d2"/></svg>',
+ explore:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#e8e2d2" stroke-width="1.6"/><path d="M13.6 6.4 11.4 11.4 6.4 13.6 8.6 8.6z" fill="#c89b52"/><circle cx="10" cy="10" r="1" fill="#2a2418"/></svg>',
  garrison:'<svg viewBox="0 0 20 20"><path d="M9 17V6h8v11" fill="none" stroke="#e8e2d2" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 11h8m0 0-2.6-2.6M10 11l-2.6 2.6" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/></svg>',
  ungarrison:'<svg viewBox="0 0 20 20"><path d="M3 17V6h8v11" fill="none" stroke="#e8e2d2" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10h8m0 0-2.6-2.6M17 10l-2.6 2.6" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/></svg>',
  trade:'<svg viewBox="0 0 20 20"><path d="M4 7h10m0 0-2.6-2.6M14 7l-2.6 2.6" fill="none" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M16 13H6m0 0 2.6-2.6M6 13l2.6 2.6" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/></svg>'};
@@ -1206,7 +1208,7 @@ const keys=new Set();
    only): Q economic, W military. Market: sell on the top row, buy below. */
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
- barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
+ barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',explore:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
 HK.tc='S';HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market','tc'];
@@ -1262,7 +1264,7 @@ const T={on:false,i:0};
 const selMil=()=>selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type!=='vill'&&!s.dead&&!s.garrisoned);
 const selUnits=t=>selection.filter(s=>s.kind==='unit'&&s.team===t&&!s.dead&&!s.garrisoned);
 const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0)+(window.PE_ROAM&&PE_ROAM.active?PE_WINDOW.dormantPop(t).units:0);   /* roam: the sleepers count too */
-const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);   /* roam: idle villagers asleep in a chunk count too */
+const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&(u.type==='vill'||(u.sc&&!u.sc.m))&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);   /* roam: idle villagers asleep in a chunk count too */
 
 /* ============ audio ============ */
 let AC=null,masterG=null,audioGateG=null;
@@ -3283,7 +3285,7 @@ function refreshPanel(force){
  let title='',stats='';
  if(selection.length===1){
   title=first.kind==='unit'?uname(first.type,first.team):first.use&&window.PE_RENC?PE_RENC.title(first):DEFS[first.type].name;
-  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'&&!first.use?bldStats(first):'')+
+  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.sc&&window.PE_SCOUT&&PE_SCOUT.label(first)?'<span class="pst pscout">'+PE_SCOUT.label(first)+'</span>':'')+(first.kind==='bld'&&!first.use?bldStats(first):'')+
    (first.kind==='bld'&&!first.done?tr(' (building…)'):'')+
    (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?tr(' · {0}/{1} garrisoned',first.garrison.length,first.gcap):'')+
    (first.type==='ram'&&first.garrison?tr(' · {0}/{1} inside',first.garrison.length,first.gcap):'')+
@@ -3319,6 +3321,7 @@ function refreshPanel(force){
      building with villagers selected used to shelter them, and a misclick emptied the fields. */
  if(selUnits(0).some(canGarrison)||(selUnits(0).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
  if(selUnits(0).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
+  if(window.PE_SCOUT&&selection.length&&selection.every(s=>s.kind==='unit'&&s.team===0&&s.sc))acts.push({l:'Explore',s:'Explore',c:'',t:'explore',fn:()=>PE_SCOUT.explore(selection.filter(u=>u.sc))});   /* roam: the starting Hobelar rides out on his own to reveal the fog around home */
   if(CAMP&&CAMP.M.stakes&&CAMP.stakes>0&&selUnits(0).some(u=>u.type==='archer'))acts.push({l:'Deploy Stakes',s:'Stakes',c:CAMP.stakes+' left',t:'stakes'});
   if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Archer Stakes',s:'Stakes',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
   if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Town Center',s:'Town Ctr',c:'275w 100s',t:'tc'},{l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
@@ -3420,8 +3423,8 @@ function updHUD(){
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
    off screen so it does not yank the camera while you are already looking at them. */
 function selectIdle(){
- let idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
- if(!idle.length&&window.PE_HOME&&PE_HOME.idleList){const dl=PE_HOME.idleList();if(dl.length){PE_HOME.pull(dl);idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle')}}   /* roam: the idle ones asleep come to the window */
+ let idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&(u.type==='vill'||(u.sc&&!u.sc.m))&&u.order.type==='idle');
+ if(!idle.length&&window.PE_HOME&&PE_HOME.idleList){const dl=PE_HOME.idleList();if(dl.length){PE_HOME.pull(dl);idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&(u.type==='vill'||(u.sc&&!u.sc.m))&&u.order.type==='idle')}}   /* roam: the idle ones asleep come to the window */
  if(!idle.length){toast(tr('No idle villagers'));sfx('no');refreshPanel(true);return}
  const s=idle.reduce((a,u)=>{const p=w2s(u.x,u.y);a[0]+=p[0];a[1]+=p[1];return a},[0,0]);
  s[0]/=idle.length;s[1]/=idle.length;
@@ -4208,6 +4211,7 @@ let TFADE=null;
 const HP_KNIGHT=48,HP_HOB=40;   /* the hobelar's bar sits lower: a light rider on a small garron */
 const KNIGHT_JAB=[3,4,5,6,7,8];   /* attack-clip frames of the knight's melee jab (6 = the hit): a short draw back, the thrust, the hold */   /* the knight's health bar sits above the rider's helm */
 function drawDirFrame(f,sx,sy,s=1){
+ if(!f||!f.img||!(f.img.width>0))return;   /* a frame whose image was evicted or is not decoded yet: skip this frame, never throw in render */
  const m=SPRM[f.key],cx=m?m[2]:f.img.width/2,cy=m?m[3]:f.img.height,K=DIR_K*s,x=sx-cx*K,y=sy-cy*K;
  if(f.p&&f.p.width&&ctx.globalAlpha<1){   /* fading: compose first, or the blue under the patch would show through */
   const w=f.img.width,h=f.img.height;if(!TFADE)TFADE=document.createElement('canvas');

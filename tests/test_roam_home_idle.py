@@ -38,7 +38,7 @@ PLANT = """([kinds, mode]) => {
     const tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery); let farm = null;
     for (let rr = 4; rr < 14 && !farm; rr++) for (let a = 0; a < 24 && !farm; a++) { const x = Math.round(tc.cx + Math.cos(a / 24 * 6.283) * rr), y = Math.round(tc.cy + Math.sin(a / 24 * 6.283) * rr); if (canPlace(x, y, 2)) farm = mkBuilding(0, 'farm', x, y, true); }
     if (farm) { const u = mkUnit(0, 'vill', farm.cx + 0.5, farm.cy + 2.2); setGather(u, farm); W.push({ id: u.id, kind: 'farm', d: Math.round(Math.hypot(farm.cx + S.ox - home.x, farm.cy + S.oy - home.y)), gx: farm.cx + S.ox, gy: farm.cy + S.oy }); }
-    const scout = units.find(u => u.team === 0 && u.type !== 'vill' && !u.dead) || mkUnit(0, 'swords', tc.cx + 2, tc.cy + 4);
+    const scout = units.find(u => u.team === 0 && u.type !== 'vill' && !u.sc && !u.dead) || mkUnit(0, 'swords', tc.cx + 2, tc.cy + 4);
     window.__W = W; window.__scout = scout.id;
     if (mode === 'away') { selection = [scout]; }
     else { const mx = Math.max.apply(null, W.map(w => w.gx)), o = org(Math.min(mx - 6, home.x + 26), home.y); PE_WINDOW.shiftTo(o[0], o[1]); selection = []; }

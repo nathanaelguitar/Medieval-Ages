@@ -58,7 +58,7 @@ def main():
         if err:
             return finish(br, errors, fails)
         s0 = ev("""({ map: MAP, open: PE_OW.isOpen(), owShown: !!document.getElementById('owOv') && document.getElementById('owOv').style.display !== 'none',
-            site: PE_ROAM.site.id, civ: myCiv, vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => !(u.team === 0 && u.type === 'vill')).length,
+            site: PE_ROAM.site.id, civ: myCiv, vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => !(u.team === 0 && (u.type === 'vill' || u.type === 'hob'))).length,
             bld0: buildings.filter(b => b.team === 0).map(b => b.type), foeBld: buildings.filter(b => b.team === 1 && !b.scenery).length, scen: buildings.filter(b => b.scenery).length,
             res: res[0], age: AGE[0], aiOff: ai.next > time + 1e8, started: started, over: over, popCap: popCap.slice(), startVisible: document.getElementById('startOv').style.display })""")
         check(not s0["open"] and not s0["owShown"], "the World card opened the game view, not the overview map")

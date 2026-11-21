@@ -99,7 +99,7 @@ def main():
             const cx = Math.floor(P.gx / S.CH), cy = Math.floor(P.gy / S.CH); return P.gx - P.r >= cx * S.CH && P.gx + P.r < (cx + 1) * S.CH && P.gy - P.r >= cy * S.CH && P.gy + P.r < (cy + 1) * S.CH; }); }""")
         check(inchunk, "every place is snapped to open ground inside its own chunk")
         s0 = ev("""() => ({ mine: units.filter(u => u.team === 0).map(u => u.type), bld: buildings.filter(b => b.team === 0).map(b => b.type), foe: units.filter(u => u.team === 1).length, res: res[0], roster: PE_OW.econ.roster() })""")
-        check(s0["mine"] == ["vill"] * 5 and s0["bld"] == ["tc"] and s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100}, "AoE start untouched: 5 villagers, a Town Center, nothing pre-built or pre-hired")
+        check(sorted(s0["mine"]) == ["hob"] + ["vill"] * 5 and s0["bld"] == ["tc"] and s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100}, "AoE start untouched: 5 villagers, a Town Center, nothing pre-built or pre-hired")
         check(s0["roster"] == {"vill": 5}, "the Map roster is the live count of the group: %s" % s0["roster"])
 
         # ------------------------------------------------------------------ b. a camp wakes with its chunk
@@ -347,13 +347,13 @@ def main():
         check(card["q"] == "Want to try a different civ?" and card["again"] == "Start again as Scotland" and card["civs"] and not card["save"], "the card asks 'Want to try a different civ?' with 'Start again as Scotland' as the default (%s)" % card)
         p.click("#rdPick"); check(not ev("document.getElementById('rdCivs').hidden") and ev("document.querySelectorAll('#rdCivs button').length") == 3, "the civ picker is an option")
         p.screenshot(path=str(out / "enc_defeat.png"))
-        p.click("#rdAgain"); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 5", timeout=60000); p.wait_for_timeout(800)
-        n = ev("({ vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => u.team === 0 && u.type !== 'vill').length, tc: buildings.filter(b => b.team === 0).map(b => b.type), res: res[0], civ: myCiv, card: document.getElementById('roamDefeat').style.display, paused: paused })")
+        p.click("#rdAgain"); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 6", timeout=60000); p.wait_for_timeout(800)
+        n = ev("({ vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => u.team === 0 && u.type !== 'vill' && u.type !== 'hob').length, hob: units.filter(u => u.team === 0 && u.type === 'hob').length, tc: buildings.filter(b => b.team === 0).map(b => b.type), res: res[0], civ: myCiv, card: document.getElementById('roamDefeat').style.display, paused: paused })")
         check(n["vill"] == 5 and n["other"] == 0 and n["tc"] == ["tc"] and n["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and n["card"] == "none" and not n["paused"], "Start again begins a clean AoE start as the same civ (%s)" % n)
         # resigning is a defeat too; the picked civ is used
         ev("end(false, true)"); p.wait_for_selector("#roamDefeat .rdCard", state="visible", timeout=5000)
         check(ev("PE_ROAM.info().defeated") == "resigned", "Resign shows the same card")
-        p.click("#rdPick"); p.click('#rdCivs button[data-civ="spa"]'); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 5", timeout=60000); p.wait_for_timeout(800)
+        p.click("#rdPick"); p.click('#rdCivs button[data-civ="spa"]'); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 6", timeout=60000); p.wait_for_timeout(800)
         n = ev("({ civ: myCiv, site: PE_ROAM.site.id, vill: units.filter(u => u.team === 0 && u.type === 'vill').length })")
         check(n["civ"] == "spa" and n["site"] == "es-burgos" and n["vill"] == 5, "picking Spain starts again at Burgos (%s)" % n)
     return finish(br, errors, fails)

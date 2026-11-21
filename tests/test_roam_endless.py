@@ -80,7 +80,7 @@ def main():
         check(err is None, "World card started the roam (%s)" % (err or "ok"))
         if err:
             return finish(br, errors, fails)
-        info = ev("({ on: PE_ENDLESS.on(), win: MAP, G: PE_WINDOW.state().G, ox: PE_WINDOW.state().ox, oy: PE_WINDOW.state().oy, home: PE_ROAM.home, fog: PE_ENDLESS.fogInfo(), mm: PE_ENDLESS.mmInfo(), vill: units.filter(u => u.team === 0).length })")
+        info = ev("({ on: PE_ENDLESS.on(), win: MAP, G: PE_WINDOW.state().G, ox: PE_WINDOW.state().ox, oy: PE_WINDOW.state().oy, home: PE_ROAM.home, fog: PE_ENDLESS.fogInfo(), mm: PE_ENDLESS.mmInfo(), vill: units.filter(u => u.team === 0 && u.type === 'vill').length })")
         G, MAP, home = info["G"], info["win"], info["home"]
         check(info["on"] and info["win"] == 56 and info["vill"] == 5, "endless is on over the 56 tile window with the 5 villager start")
         check(0.0002 < info["fog"]["share"] < 0.02, "only the start region is discovered at the start (%.3f%% of the world)" % (100 * info["fog"]["share"]))

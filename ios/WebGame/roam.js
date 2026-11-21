@@ -81,7 +81,7 @@
         var gx = Math.floor((node.x + 0.5 - (world.W / 2 - G / (2 * F))) * F), gy = Math.floor((node.y + 0.5 - (world.H / 2 - G / (2 * F))) * F), lim = Math.floor((G - MAP) / CH) * CH;
         return [clampTo(Math.round((gx - MAP / 2) / CH) * CH, 0, lim), clampTo(Math.round((gy - MAP / 2) / CH) * CH, 0, lim)];
       }
-      var restored = false;
+      var restored = false; if (root.PE_SCOUT) PE_SCOUT.pend = false;
       setCivs(civ, FOE_DEF[civ] || 'eng');
       if (side) {
         openAt(side.ox, side.oy);
@@ -90,6 +90,7 @@
           PW.importDormant(side.dormant); PW.state().shifts = side.shifts || 0;
           PW.spawnScenery(); PW.rebuildIndex(); recalcPop();
           R.home = side.home; restored = true;
+          if (root.PE_SCOUT) { try { PE_SCOUT.restore(side.sc); } catch (_) {} }   // the Hobelar's mission (exploring, returning, walking) is on the unit; the sidecar repeats it. An old save without a Hobelar gets none.
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
@@ -106,10 +107,11 @@
         ptc = tc; etc = null; recalcPop();
         res[0] = { w: 350, f: 600, g: 250, s: 100 }; level = 1; LV = LEVELS[0]; AGE[0] = 2; AGE[1] = 2; ai.t = 0; delete ai.siegeOn;
         R.home = { x: tc.cx + st0.ox, y: tc.cy + st0.oy };
+        if (root.PE_SCOUT && !DEMO) PE_SCOUT.pend = true;                  // the start kit: ONE Hobelar beside the Town Center (made as soon as his sprite set is loaded: scout.js)
         var c = w2s(tc.cx, tc.cy); camX = c[0]; camY = c[1]; clampCam();
       }
       ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
-      R.defeated = null; R.strT = 0; R.strikes = 0;
+      R.defeated = null; R.strT = 0; R.strikes = 0; R.xw = [];
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
       var st = PW.state(); st.onShift = function () { R.need = true; if (root.PE_HOME) PE_HOME.onShift(); }; if (root.PE_HOME) st.beforeWake = PE_HOME.beforeWake;
       R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
@@ -137,16 +139,40 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
 
   /* ------------------------------------------------- walking: the group has a GLOBAL goal -------------------------------------------------- */
+  /* ---- WALKS: a long walk belongs to the units that were sent (owner, 2026-11-21), never to the builders. The main walk is R.goal / R.walkers / R.gw / R.need; a walk
+     that is replaced while it still has walkers of its own goes on in R.xw, so a second order never drags the first group along. A Hobelar scout (u.sc) walks through
+     the scout engine (scout.js): the same order, but he can ride on as his own marching party while the window stays with the village. */
+  R.xw = [];
+  var mainW = {}; Object.defineProperties(mainW, { goal: { get: function () { return R.goal; }, set: function (v) { R.goal = v; } }, walkers: { get: function () { return R.walkers; }, set: function (v) { R.walkers = v; } },
+    gw: { get: function () { return R.gw; }, set: function (v) { R.gw = v; } }, need: { get: function () { return R.need; }, set: function (v) { R.need = v; } } });
+  function liveOwn(u) { return u && u.team === 0 && !u.dead && !u.garrisoned && units.indexOf(u) >= 0; }
+  function busyWorker(u) { var o = u.order; return !!(o && (o.type === 'gather' || o.type === 'build')); }
+  /* who a long order applies to: the selected units; with nothing selected, the units that are free (not building / gathering, not a scout out on his own mission) */
+  function sendSet() {
+    var sel = selection.filter(function (e) { return e.kind === 'unit' && liveOwn(e); }); if (sel.length) return sel;
+    var all = units.filter(liveOwn), free = all.filter(function (u) { return !busyWorker(u) && !(u.sc && u.sc.m); });
+    return free.length ? free : all.filter(function (u) { return !(u.sc && u.sc.m); }).length ? all.filter(function (u) { return !(u.sc && u.sc.m); }) : all;
+  }
+  function startWalk(goal, walkers) {
+    var set = walkers.slice();
+    if (R.goal && R.walkers) { var left = R.walkers.filter(function (u) { return liveOwn(u) && set.indexOf(u) < 0; }); if (left.length && set.length && (Math.abs(R.goal.x - goal.x) > 1 || Math.abs(R.goal.y - goal.y) > 1)) R.xw.push({ goal: R.goal, walkers: left, gw: null, need: true }); }
+    R.xw.forEach(function (w) { w.walkers = w.walkers.filter(function (u) { return set.indexOf(u) < 0; }); }); R.xw = R.xw.filter(function (w) { return w.walkers.length; });
+    R.goal = goal; R.walkers = set; R.gw = null; R.camFree = false; R.need = true;
+  }
+  function sendScouts(list, gx, gy) { list.forEach(function (u) { if (root.PE_SCOUT) PE_SCOUT.walk(u, gx, gy); }); }
   R.go = function (gx, gy, quiet) { var st = PW.state(); if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(clampTo(gx, 6, st.G - 6), clampTo(gy, 6, st.G - 6)); return PE_HOME.away && PE_HOME.away.goal; }
-    R.goal = { x: clampTo(gx, 6, st.G - 6), y: clampTo(gy, 6, st.G - 6) }; R.walkers = PW.group().slice(); R.gw = null; R.camFree = false; R.need = true; steer();
-    try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function' && R.goal) toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(R.goal.x - g0.gx, R.goal.y - g0.gy)))); } catch (_) {}
-    return R.goal; };
+    var set = sendSet(), sc = set.filter(function (u) { return u.sc; }), others = set.filter(function (u) { return !u.sc; }), cx = clampTo(gx, 6, st.G - 6), cy = clampTo(gy, 6, st.G - 6);
+    sendScouts(sc, cx, cy);
+    if (others.length || !sc.length) { startWalk({ x: cx, y: cy }, others); steer(); }
+    var gl = R.goal || { x: cx, y: cy };
+    try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(gl.x - g0.gx, gl.y - g0.gy)))); } catch (_) {}
+    return others.length || !sc.length ? R.goal : { x: cx, y: cy }; };
   /* Raiding (owner, 2026-11-20): for every enemy building you raze you collect a little gold (a fraction of what it cost; scenery cities are not razable). */
   var RAZE_FRAC = 0.2;
   R.onRaze = function (b) {
@@ -157,10 +183,11 @@
     try { texts.push({ x: b.cx, y: b.cy - 1, str: '+' + gold + ' ' + T('gold'), t: 0, col: '#ffd27a' }); } catch (_) {}
     R.razed = (R.razed || 0) + 1; R.razeGold = (R.razeGold || 0) + gold; return gold;
   };
-  R.cancelGoal = function (why) {
-    if (!R.goal) return; R.goal = null; R.gw = null; var wk = walkGroup(); R.walkers = null;
-    wk.forEach(function (u) { if (u.order && (u.order.type === 'move' || u.order.type === 'amove') && u.order.rg) { u.order = { type: 'idle' }; u.path = null; } });
-    try { if (why && typeof toast === 'function') toast(T(why)); } catch (_) {}
+  function haltWalkers(wk) { wk.forEach(function (u) { if (u.order && (u.order.type === 'move' || u.order.type === 'amove') && u.order.rg && !u.order.sc) { u.order = { type: 'idle' }; u.path = null; } }); }
+  function cancelMain() { if (!R.goal) return; R.goal = null; R.gw = null; var wk = walkGroup(); R.walkers = null; haltWalkers(wk); }
+  R.cancelGoal = function (why) {                                           // the Stop button / a failed walk: every long walk of the group stops (a scout's own walk is stopped with PE_SCOUT.stop)
+    var had = !!R.goal || R.xw.length; cancelMain(); R.xw.forEach(function (w) { haltWalkers(w.walkers); }); R.xw = [];
+    if (!had) return; try { if (why && typeof toast === 'function') toast(T(why)); } catch (_) {}
   };
   /* A target past the window (a click on the ghost ground, a far attack-move, the Map's Send army, the Home button): index.html setPath calls this for every own
      unit it is asked to send outside the window; the whole ordered group then walks to that GLOBAL tile by hops and the window follows (R.go). One call per order. */
@@ -168,58 +195,66 @@
     if (!R.active || !R.ready || u.team !== 0) return false;
     if (tx >= 1 && ty >= 1 && tx < MAP - 1 && ty < MAP - 1) return false;
     var st = PW.state(), gx = clampTo(tx + st.ox, 6, st.G - 6), gy = clampTo(ty + st.oy, 6, st.G - 6), am = !!(u.order && u.order.type === 'amove');
-    if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) {   // the first unit of an order sets the group's goal; the others share it
-      R.goal = { x: gx, y: gy, am: am }; R.walkers = PW.group().slice(); R.gw = null; R.camFree = false; R.need = true; R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
+    if (u.sc && root.PE_SCOUT) { PE_SCOUT.walk(u, gx, gy); return true; }                       // the Hobelar scout: his own walk (scout.js)
+    if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) {   // the first unit of an order sets the goal of the units that were sent; the others share it
+      var set = sendSet().filter(function (e) { return !e.sc; }); if (set.indexOf(u) < 0) set.push(u);
+      startWalk({ x: gx, y: gy, am: am }, set); R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
     }
     var g = walkGroup(), idx = Math.max(0, g.indexOf(u));
     u.order = R.goal.am ? { type: 'amove', rg: 1, x: u.x, y: u.y, tgt: null } : { type: 'move', rg: 1 }; u.path = null; u.nT = 0;
-    hopFor(u, idx, g.length, st); return true;
+    hopFor(u, idx, g.length, st, mainW); return true;
   };
   /* the units of the long walk (the group that was ordered; a party that woke up goes on walking with its own units) */
-  function walkGroup() { if (R.walkers) { var w = R.walkers.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; }); if (w.length) return w; } return PW.group(); }
-  R.resumeWalk = function (goal, list) { R.goal = { x: goal.x, y: goal.y }; R.walkers = list.slice(); R.gw = null; R.need = true; steer(); };
+  function walkGroup(w0) { var wl = w0 ? w0.walkers : R.walkers; if (wl) { var w = wl.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; }); if (w.length) return w; } return w0 ? [] : PW.group().filter(function (u) { return !u.sc; }); }
+  R.resumeWalk = function (goal, list) { var sc = list.filter(function (u) { return u.sc; }), rest = list.filter(function (u) { return !u.sc; }); sendScouts(sc, goal.x, goal.y); if (!rest.length && sc.length) return; startWalk({ x: goal.x, y: goal.y }, rest); steer(); };
   function clampTo(v, a, b) { return v < a ? a : v > b ? b : v; }
   function passTile(x, y) { for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) if (passable(x + i, y + j, 0)) return [x + i, y + j]; return null; }
   var ANG = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.14];
   /* plan one hop (20 tiles) of u toward the group's global goal; 'done' when it has arrived */
-  function hopFor(u, idx, n, st) {
-    var hop = MAP >= 90 ? 30 : 20, gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
+  function hopFor(u, idx, n, st, w) {
+    w = w || mainW; var G = w.goal, hop = MAP >= 90 ? 30 : 20, gl = { x: G.x - st.ox, y: G.y - st.oy }, vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
     if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) return 'done';
-    if (!R.need && u.path && u.path.length) return false;
+    if (!w.need && u.path && u.path.length) return false;
     var D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = (idx - (n - 1) / 2) * 0.9;
     for (var a = 0; a < ANG.length; a++) {
       var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * off, ty = u.y + (ux * s + uy * c) * D + ux * off;
       tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
       var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
       var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
-      if (p && p.length) { u.order = R.goal.am ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
+      if (p && p.length) { u.order = G.am ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
     }
     return false;
   }
-  function steer() {
-    if (!R.goal) return; var st = PW.state(), g = walkGroup(), gl = { x: R.goal.x - st.ox, y: R.goal.y - st.oy }, done = 0, hop = MAP >= 90 ? 30 : 20;
-    /* a command the player gives (build, gather, attack, a move of his own) always wins over the long walk: the walk is cancelled, never fought */
-    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg) { R.cancelGoal('Walk cancelled: new orders'); return; } }
+  /* one step of a walk: its walkers (and only they) hop toward the goal; a command a walker was given (build, gather, attack, a move of his own) cancels THIS walk, an order
+     given to anyone else never does */
+  function steerWalk(w, main) {
+    var st = PW.state(), g = walkGroup(main ? null : w), gl = { x: w.goal.x - st.ox, y: w.goal.y - st.oy }, done = 0;
+    function cancel(why) { if (main) { cancelMain(); try { if (why) toast(T(why)); } catch (_) {} } else { haltWalkers(w.walkers); w.walkers = []; try { if (why) toast(T(why)); } catch (_) {} } }
+    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg) { cancel('Walk cancelled: new orders'); return; } }
     /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
     if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
-      if (!R.gw || R.gw.goal !== R.goal) R.gw = { goal: R.goal, t: time, d: dd + st.ox * 0 };
-      else if (dd < R.gw.d - 3) { R.gw.t = time; R.gw.d = dd; }
-      else if (time - R.gw.t > 14 && dd > 4) { R.cancelGoal('No way through there: the group stopped'); return; } }
-    g.forEach(function (u, idx) { if (hopFor(u, idx, g.length, st) === 'done') done++; });
-    R.need = false; if (g.length && done === g.length) { R.goal = null; R.walkers = null; }
+      if (!w.gw || w.gw.goal !== w.goal) w.gw = { goal: w.goal, t: time, d: dd };
+      else if (dd < w.gw.d - 3) { w.gw.t = time; w.gw.d = dd; }
+      else if (time - w.gw.t > 14 && dd > 4) { cancel('No way through there: the group stopped'); return; } }
+    g.forEach(function (u, idx) { if (hopFor(u, idx, g.length, st, w) === 'done') done++; });
+    w.need = false; if (g.length && done === g.length) { if (main) { R.goal = null; R.walkers = null; } else w.walkers = []; }
+  }
+  function steer() {
+    if (R.goal) steerWalk(mainW, true);
+    if (R.xw.length) { R.xw.forEach(function (w) { if (w.walkers.length && w.walkers.some(liveOwn)) steerWalk(w, false); else w.walkers = []; }); R.xw = R.xw.filter(function (w) { return w.walkers.length; }); }
   }
   /* stragglers: a unit that falls far behind the group (blocked at a wall, a failed path) would be left asleep in its chunk at the next shift, so it is called back */
   function regroup() {
     var g = PW.group(); if (g.length < 2) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
     g.forEach(function (u) {
-      if (Math.hypot(u.x - cx, u.y - cy) < 12 || (u.order && u.order.type !== 'idle' && u.order.type !== 'move') || (u.path && u.path.length && R.goal)) return;
+      if ((u.sc && u.sc.m) || Math.hypot(u.x - cx, u.y - cy) < 12 || (u.order && u.order.type !== 'idle' && u.order.type !== 'move') || (u.path && u.path.length && R.goal)) return;
       var t = passTile(Math.floor(cx), Math.floor(cy)); if (!t) return; var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
       if (p && p.length) { u.order = { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; }
     });
   }
   var regT = 0;
   R.tick = function () {
-    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
+    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
     if (root.PE_ENDLESS && R.ready) PE_ENDLESS.update();                   // the fog of war: sight of your units, the discovered grid, the world minimap
     if (!R.demo && R.ready && !R.defeated && time >= R.strT) { R.strT = time + 1; strandedCheck(); }
