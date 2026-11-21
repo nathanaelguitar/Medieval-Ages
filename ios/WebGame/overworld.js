@@ -888,6 +888,8 @@
       c.lineWidth = 3; c.strokeStyle = 'rgba(14,18,10,.8)'; c.strokeText(n.n, bx, Y); c.fillStyle = '#f4ecd6'; c.fillText(n.n, bx, Y);
     }
     drawPlaces(c, x0, y0, sc, vw, vh);
+    if (S.army) { var lax = (S.army.x - x0) * sc, lay = (S.army.y - y0) * sc; boxes.push([lax - 26, lay - 52, lax + 26, lay + 40]); }   // the army flag and its roster chip keep their room: no label is drawn over them
+    S.lbl = boxes;   // the label boxes already placed this frame: the places' labels (livingroad.js) avoid them through E.labelRoom
     if (sel) {
       var sn = S.ids[sel]; if (sn) {
         X = (sn.x + 0.5 - x0) * sc; Y = (sn.y + 0.5 - y0) * sc;
@@ -1006,7 +1008,7 @@
     '#owOv button{font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.82);border:1px solid #c9a253;border-radius:10px;padding:8px 14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}' +
     '#owTitle{font-size:16px;letter-spacing:.08em;text-shadow:0 1px 3px #000;color:#ecd29a}' +
     '#owFollow{margin-left:auto;font-size:13px;padding:7px 12px}' +
-    '#owZoom{position:absolute;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}' +
+    '#owZoom{position:absolute;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}' +
     '#owZoom button{width:42px;height:42px;padding:0;font-size:22px;line-height:1}' +
     '#owCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 150px));background:rgba(10,14,9,.9);border:1px solid #c9a253;border-radius:12px;padding:10px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}' +
     '#owCard[hidden]{display:none}#owCard b{display:block;font-size:19px;letter-spacing:.04em;color:#ecd29a}#owCard span{display:block;margin-top:3px;font-size:13px;color:#d9d1bd}' +
@@ -1115,7 +1117,7 @@
       if (!S.army || !S.w.isWalk(Math.floor(x), Math.floor(y))) return false; S.army.x = x; S.army.y = y; S.lastLand = { x: x, y: y }; S.path = null; S.sailing = false;
       discoverNear(TUNE.sight, false); econStep(false); buildFog(); syncEnter(); if (S.follow) { S.cx = x; S.cy = y; clampView(); } saveState(); dirty(); return true;
     },
-    registerKind: function (name, def) { KINDS[name] = def; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
+    registerKind: function (name, def) { KINDS[name] = def; }, labelRoom: function (x, y, w) { var b = S.lbl; if (!b) return true; var bx = x - w / 2, by = y - 7; for (var q = 0; q < b.length; q++) { var o = b[q]; if (bx < o[2] && bx + w > o[0] && by < o[3] && by + 14 > o[1]) return false; } b.push([bx, by, bx + w, by + 14]); return true; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
   };
   root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
                  enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };

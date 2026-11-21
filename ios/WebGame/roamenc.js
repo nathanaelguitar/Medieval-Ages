@@ -425,9 +425,9 @@
     try { if (root.PE_OW && root.PE_OW.isOpen()) root.PE_OW.close(); } catch (_) {}
     R.go(pos.gx + vx / L * stop, pos.gy + vy / L * stop); return true;
   };
-  var panel = null, CSS = '#rtTargets{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(54px + env(safe-area-inset-top));width:min(260px,calc(100% - 100px));background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:12px;padding:8px 10px;z-index:2;max-height:56%;overflow:auto;font:12px/1.3 Palatino,Georgia,serif;color:#d9d1bd}' +
+  var panel = null, CSS = '#rtTargets{position:absolute;right:calc(64px + env(safe-area-inset-right));top:calc(54px + env(safe-area-inset-top));width:min(260px,calc(100% - 140px - env(safe-area-inset-right)));box-sizing:border-box;background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:12px;padding:8px 10px;z-index:2;max-height:56%;overflow:auto;font:12px/1.3 Palatino,Georgia,serif;color:#d9d1bd}' +
     '#rtTargets h4{margin:0 0 4px;font-size:13px;color:#ecd29a;letter-spacing:.03em}#rtTargets .rtRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(201,162,83,.25)}' +
-    '#rtTargets .rtPips{color:#e5534b;letter-spacing:1px}#rtTargets b{color:#f3e6c0;font-size:12px}#rtTargets button{font:700 11px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}' +
+    '#rtTargets .rtPips{color:#e5534b;letter-spacing:1px;white-space:nowrap}#rtTargets .rtRow>div:first-child{min-width:0}#rtTargets .rtNo{white-space:nowrap}#rtTargets b{color:#f3e6c0;font-size:12px}#rtTargets button{font:700 11px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}' +
     '#rtTargets .rtNone{opacity:.7}';
   function renderTargets() {
     var e = OWE(), ov = e && e.dom(); if (!ov || !S || !root.PE_ROAM) return;
@@ -440,7 +440,7 @@
     var g = PE_ROAM.info().group, l = X.targets(g).slice(0, 6), h = '<h4>' + T('Targets') + '</h4>';
     if (!l.length) h += '<div class="rtNone">' + T('No camps found yet. Explore to find them.') + '</div>';
     l.forEach(function (t) {
-      h += '<div class="rtRow" data-row="' + t.id + '"><div><b>' + t.name + '</b> <span class="rtPips">' + new Array(t.tier + 1).join('●') + '</span><br>' + T('{0} km', Math.round(t.dist)) + ' · ' + T('{0} men', t.force) + ' · ' + T('Loot {0}', t.loot) + '</div><button data-id="' + t.id + '">' + T('Send group') + '</button></div>';
+      h += '<div class="rtRow" data-row="' + t.id + '"><div><span class="rtPips">' + new Array(t.tier + 1).join('●') + '</span> <b>' + t.name + '</b><br><span class="rtNo">' + T('{0} km', Math.round(t.dist)) + '</span> · <span class="rtNo">' + (t.force === 1 ? T('1 man') : T('{0} men', t.force)) + '</span> · <span class="rtNo">' + T('Loot {0}', t.loot) + '</span></div><button data-id="' + t.id + '">' + T('Send group') + '</button></div>';
     });
     if (panel.innerHTML !== h) panel.innerHTML = h;
   }

@@ -186,7 +186,7 @@
     sendScouts(sc, cx, cy);
     if (others.length || !sc.length) { startWalk({ x: cx, y: cy }, others); steer(); }
     var gl = R.goal || { x: cx, y: cy };
-    try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(gl.x - g0.gx, gl.y - g0.gy)))); } catch (_) {}
+    try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(T('Walking {0} km. Give any order to stop, or tap \u00d7.', Math.round(Math.hypot(gl.x - g0.gx, gl.y - g0.gy)))); } catch (_) {}
     return others.length || !sc.length ? R.goal : { x: cx, y: cy }; };
   /* Raiding (owner, 2026-11-20): for every enemy building you raze you collect a little gold (a fraction of what it cost; scenery cities are not razable). */
   /* A gatherer far from his Town Center must not go idle (owner, 2026-11-20): when no drop-off is awake in the window but the home Town Center (or a matching camp)
@@ -319,6 +319,9 @@
     var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH, hx = R.home.x, hy = R.home.y, pts = [];
     units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x + st.ox, u.y + st.oy, 1]); });
     buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx + st.ox, b.cy + st.oy, 2]); });
+    try { return teleportTo(gx, gy); } finally { if (R.hudNow) R.hudNow(); }
+  };
+  function teleportTo(gx, gy) {
     st.dormant.forEach(function (r) { r.units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x, u.y, 1]); }); r.buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx, b.cy, 2]); }); });
     var best = originAround(hx, hy), bs = -1, cx0 = Math.floor(hx / CH), cy0 = Math.floor(hy / CH);
     [-1, 0].forEach(function (i) { [-1, 0].forEach(function (j) {
@@ -354,13 +357,14 @@
       var o = originAround(a.x, a.y), party = a.units.slice(); if (st.ox !== o[0] || st.oy !== o[1]) PW.shiftTo(o[0], o[1]);
       if (PE_HOME.away) PE_HOME.wake(true); else selection = party.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; });   // the shift already woke the party: select it
     }
-    R.viewHome = false; R.snap(); return true;
+    R.viewHome = false; R.snap(); if (R.hudNow) R.hudNow(); return true;
   };
   /* the long walk home (the old Home button): the group walks to the village, a Stop button cancels */
   R.sendHome = function () {
     if (!R.home) return false;
-    if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(R.home.x + 0.5, R.home.y + 3.5); try { toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(PE_HOME.away.x - R.home.x, PE_HOME.away.y - R.home.y)))); } catch (_) {} return true; }
+    if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(R.home.x + 0.5, R.home.y + 3.5); try { toast(T('Walking {0} km. Give any order to stop, or tap \u00d7.', Math.round(Math.hypot(PE_HOME.away.x - R.home.x, PE_HOME.away.y - R.home.y)))); } catch (_) {} return true; }
     R.go(R.home.x + 0.5, R.home.y + 3.5); return true;
+    if (R.hudNow) R.hudNow();                                                // the caption and the Back chip follow the jump at once
   };
   R.snap = function () { R.camFree = false; var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); var c = w2s(cx / g.length, cy / g.length); camX = c[0]; camY = c[1]; clampCam(); };   // test hook: camera onto the group at once
   R.info = function () {
@@ -580,6 +584,9 @@
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
     var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); ovc.textAlign = 'center';
+    R.hudNow = function () { try { hudRefresh(); } catch (_) {} if (R.placeMm) R.placeMm(); };
+    var relayout = function () { if (R.placeMm) R.placeMm(); };            // a resize / rotation moves the minimap: the caption follows it at once (it only moved on the next 0.25 s tick)
+    root.addEventListener('resize', relayout); root.addEventListener('orientationchange', function () { relayout(); setTimeout(relayout, 250); });
     st.sites.forEach(function (s) {
       var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5;                  // any city in view, past the window too; only the ones you have discovered are named
       var p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * zoom, sy = ch / 2 + (p[1] - camY) * zoom;
@@ -595,7 +602,12 @@
   function loop() {
     root.requestAnimationFrame(loop);
     if (!started) return; if (!R.mapOpen) { R.tick(); follow(); } drawOv();
-    if (time - hudT > 0.25 || hudT > time) {
+    if (time - hudT > 0.25 || hudT > time) hudRefresh();
+  }
+  /* the caption, chip and send-home button: every 0.25 s of game time, and at once when the view jumps (Home view, Back to group, teleport) so the caption never lags a jump */
+  function hudRefresh() {
+    if (!hudEl) return;
+    {
       hudT = time; var i = R.info(), cg = i.group; if (R.camFree && root.PE_ENDLESS) { var ctl = PE_ENDLESS.camTile(); cg = { gx: ctl.x, gy: ctl.y }; }   // looking elsewhere: the HUD names the place under the camera
       var pt = placeText(cg);
       doc.getElementById('roamPlace').textContent = pt[0]; doc.getElementById('roamPos').textContent = pt[1]; if (R.placeMm) R.placeMm();

@@ -104,6 +104,7 @@
   }
   function drawLabel(c, txt, X, Y) {
     c.font = '700 11px Palatino,Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (E.labelRoom && !E.labelRoom(X, Y, c.measureText(txt).width + 2)) { c.textAlign = 'start'; return; }   // a label that would sit on another label, a city name or the army is left out (the icon stays; zooming in gives it room)
     c.lineWidth = 3.2; c.strokeStyle = 'rgba(14,10,4,.92)'; c.strokeText(txt, X, Y); c.fillStyle = '#f3e6c0'; c.fillText(txt, X, Y); c.textAlign = 'start';
   }
   function registerKind(kind) {

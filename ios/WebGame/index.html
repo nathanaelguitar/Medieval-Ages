@@ -382,7 +382,8 @@ body.tutOn #toasts{top:calc(118px + env(safe-area-inset-top))}
 #tipBox .tipNeed{white-space:normal;max-width:230px;margin-top:3px;color:#f0b4a6;font-weight:600}
 @media (max-width:480px){
  .pill{font-size:11px;padding:3px 7px}.pill svg{width:12px;height:12px}
- #mm{width:112px;height:63px}
+ #mmWrap:not(.mmRound) #mm{width:112px;height:63px}
+ #mmWrap.mmRound #mm{width:112px;height:112px}   /* the roam minimap stays a circle at every width (it was squashed to a 112x63 oval) */
  #resbar{right:calc(140px + env(safe-area-inset-right))}
 }
 /* landscape phones: a slightly tighter pill row so the gear stays on the first line beside the minimap */
@@ -440,9 +441,14 @@ body.desk #pli,body.desk #ppause{cursor:pointer}
    injected by the Mac host only; iOS and ordinary browsers keep their existing layouts. */
 body.mac #joyZone,body.mac #selBtn{display:none}
 body.mac.desk #panel{right:calc(10px + env(safe-area-inset-right))}
+/* portrait / narrow windows with a mouse: the desktop side insets (70px + 152px) would crush the bar to ~168px; it spans the safe width like on a phone (and has a floor). */
+@media (orientation:portrait),(max-width:560px){
+ body.desk #panel,body.mac.desk #panel{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));max-width:none;bottom:calc(178px + env(safe-area-inset-bottom))}
+}
+#panel{min-height:34px}
 /* "?" pill beside the gear, and the key card it opens (shown once on the first desktop game). */
 body.desk #keyQ{display:flex;pointer-events:auto;cursor:pointer;font-weight:800;color:#e3c27a;padding:4px 10px}
-#keyCard{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(200px + env(safe-area-inset-top));width:404px;max-height:calc(100vh - 218px);overflow-y:auto;padding:10px 12px 8px;border-radius:14px;background:rgba(14,18,11,.96);border:1px solid rgba(227,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#efe8d6;font-size:11.5px;line-height:1.35;pointer-events:auto;z-index:20}
+#keyCard{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(200px + env(safe-area-inset-top));width:404px;max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;max-height:calc(100vh - 218px);overflow-y:auto;padding:10px 12px 8px;border-radius:14px;background:rgba(14,18,11,.96);border:1px solid rgba(227,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#efe8d6;font-size:11.5px;line-height:1.35;pointer-events:auto;z-index:20}
 #keyCard.modal{top:50%;left:50%;right:auto;width:min(620px,calc(100vw - 40px));max-height:calc(100vh - 40px);transform:translate(-50%,-50%);padding:16px 18px 12px;font-size:12.5px;box-shadow:0 18px 60px rgba(0,0,0,.72)}
 #keyCardBackdrop{position:fixed;inset:0;z-index:19;background:rgba(5,8,4,.58);pointer-events:auto}
 #keyCardBackdrop[hidden]{display:none}
@@ -3349,13 +3355,14 @@ function refreshPanel(force){
    (first.type==='ram'&&first.garrison?tr(' · {0}/{1} inside',first.garrison.length,first.gcap):'')+
    (first.type==='farm'&&first.done?tr(' · {0} food',Math.ceil(first.amt)):'')}
  else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:tr('{0} units',selection.length);
- const showName=first.kind==='bld'||selection.length>1;
+ const showName=true;   /* every card names what is selected, so the red close button always sits at the right end of the row */
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
  if(placing)title=WALL_LINE[placing.type]?tr('Drawing {0}: drag across the map',DEFS[placing.type].name):tr('Placing {0}: {1} the map',DEFS[placing.type].name,tr(tp));
  else if(garrisonPick)title=tr('Garrison: {0} {1}',tr(tp),tr(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?'a ram, the Town Center, a tower or a castle':'one of your rams'):'the Town Center, a tower or a castle'));
  let html='<div class="prow">';
- for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${ICON[k]||''}${n>1?`<i>${n}</i>`:''}</div>`;
+ const MIXED=Object.keys(counts).length>1;   /* a mixed group counts every type, the singles too */
+ for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${selection.length===1&&first.use&&window.PE_RENC&&PE_RENC.icon&&PE_RENC.icon(first)||ICON[k]||''}${n>1||MIXED?`<i>${n}</i>`:''}</div>`;
  /* Stance and formation sit in the name row, not on a line of their own: a separate row cost 30px
     of board for two controls the player sets and forgets (owner, 2026-10-21). */
  const mil=selUnits(0).filter(u=>u.type!=='vill');
@@ -5389,6 +5396,13 @@ function render(){
    ctx.strokeStyle='#1b140d';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
    ctx.strokeStyle='#8a6a3e';ctx.lineWidth=1.9;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
    ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(x+ux*5,y+uy*5);ctx.lineTo(x-uy*2.2,y+ux*2.2);ctx.lineTo(x+uy*2.2,y-ux*2.2);ctx.closePath();ctx.fill();
+ /* an invalid placement shows its red footprint ABOVE the buildings and trees (it was depth-sorted behind the Town Center, so the player saw no warning) */
+ if(placing&&!placing.line&&placing.ghost){
+  const d=DEFS[placing.type],tx=clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),ty=clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size);
+  if(!canPlace(tx,ty,d.size)){
+   const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
+   ctx.fillStyle='rgba(230,90,80,.38)';poly4(A,B,C,D);ctx.fill();
+   ctx.strokeStyle='#ff8a7a';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
    ctx.strokeStyle='#c9b48a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx-uy*2.6,by+ux*2.6);ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx+uy*2.6,by-ux*2.6);ctx.stroke();
    continue}
   if(a.kind==='shot'){

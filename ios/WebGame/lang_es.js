@@ -446,7 +446,7 @@ window.ES=Object.assign(window.ES||{},{
 "Surrey and the Edwards":"Surrey y los Eduardos",
 "Walk cancelled: new orders":"Marcha cancelada: nuevas órdenes",
 "No way through there: the group stopped":"No hay paso por ahí: el grupo se detuvo",
-"Walking {0} km. Give any order to stop, or tap Stop.":"Caminando {0} km. Da cualquier orden para detenerte, o toca Detener.",
+"Walking {0} km. Give any order to stop, or tap \u00d7.":"Caminando {0} km. Da cualquier orden para detenerte, o toca \u00d7.",
 "Walking: {0} km to go":"Caminando: faltan {0} km",
 "Walk stopped":"Marcha detenida",
 "Stop":"Detener",
