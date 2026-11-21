@@ -220,3 +220,8 @@ normal commands), not as an abstract map you click around. Decision for the next
   on the building; houses still limit it ('Population limit: build a House'). It keeps working while the village is off-screen (the away catch-up sim
   trains repeating villagers by elapsed time within food and pop limits).
 - Wording: the owner dislikes 'sleeping'; player-facing text and my reports call chunks outside the active area 'off-screen' (internal code keeps dormant).
+
+### Pavise look (owner inspiration image, 2026-11-21: art/source/concepts/genoese_pavise/inspiration_pavise_line.jpeg)
+- Tall RECTANGULAR pavise (flat top, slightly rounded corners, a little taller than a crouching man's head), a central vertical ridge, weathered cream/white face with a RED CROSS (vertical + horizontal bands) and rows of rivets/studs along the edges; not heater-shaped (the first mock was; redo it).
+- The crossbow rests on top of the shield rim, the crossbowman crouches/stands behind it; a spare man-at-arms/captain stands behind the line. A shield wall is a line of pavises side by side.
+- Because the pavise is a plain board, it can be modelled as a simple procedural prop (box with a ridge + a cross texture) instead of generated art.
