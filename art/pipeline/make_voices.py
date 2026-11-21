@@ -38,6 +38,9 @@ language_id="de" re-render -> refs/<v>_seed.wav.  Full recipe and Spark rules: d
 Portuguese side (c. 1385-1500, Aljubarrota to the early Discoveries; voices vill_m_pt / vill_f_pt / soldier_pt, the soldier set is also the Arcabuzeiro).
 Chatterbox Multilingual language_id="pt"; Kokoro seeds pm_alex / pf_dora / pm_santa (lang "p").  Not wired to any civ.  Recipe: docs/VOICES_PT.md.
 
+Italian side (c. 1350-1500, Condottieri and Genoese crossbowmen; voices vill_m_it / vill_f_it / soldier_it, the soldier set is also the Condottiero and the
+Genoese Crossbowman).  Chatterbox Multilingual language_id="it"; Kokoro seeds im_nicola / if_sara (lang "i").  Not wired to any civ.  Recipe: docs/VOICES_IT.md.
+
 Models
     ResembleAI/chatterbox  (0.5B English TTS; model card: ``license: mit``, "Don't use this model
         to do bad things.")  Every clip carries Resemble's imperceptible Perth watermark; it is
@@ -364,6 +367,57 @@ PT_SOLDIER_LINES = {
     ],
 }
 
+# Italian (c. 1350-1500: the Condottieri of the free companies, the Genoese crossbowmen with their pavise shields, the maritime republics of
+# Genoa and Venice) for the Italian side; the Condottiero and the Genoese Crossbowman speak the soldier set.  Chatterbox Multilingual
+# (language_id="it"); Kokoro has Italian seeds (im_nicola, if_sara, lang code "i").  Modern spelling with period wording ("messere", "comandate",
+# "San Giorgio" for Genoa, "Viva San Marco" for Venice, "Dio lo vuole"); old orthography would be misread by a TTS.  Whisper (it) hears modern
+# Italian; judge accent and intelligibility by ear (owner decides the Italian accent).
+IT_VILL_LINES = {
+    "select": [
+        ("Messere?", "Messere?", "lord?"),
+        ("Che comandate?|Che ordinate?", "Che comandate?", "what do you command?"),
+        ("Mio signore?", "Mio signore?", "my lord?"),
+        ("S\u00ec?", "S\u00ec?", "yes?"),
+    ],
+    "ack": [
+        ("S\u00ec, messere.", "S\u00ec, messere.", "yes, lord."),
+        ("Volentieri.", "Volentieri.", "gladly."),
+        ("Agli ordini vostri.|Ai vostri ordini.", "Agli ordini vostri.", "at your orders."),
+        ("Cos\u00ec far\u00f2, messere.", "Cos\u00ec far\u00f2, messere.", "so I shall, lord."),
+        ("Vado subito.|Vado.", "Vado subito.", "I am going."),
+        ("Come comandate.|Come ordinate.", "Come comandate.", "as you command."),
+        ("Subito, messere.", "Subito, messere.", "right away, lord."),
+        ("Sar\u00e0 fatto.", "Sar\u00e0 fatto.", "it shall be done."),
+    ],
+    "work": [
+        ("Al bosco.|Nel bosco.", "Al bosco.", "to the wood."),
+        ("Vado a tagliar legna.|Vado a tagliare legna.", "Vado a tagliar legna.", "I go to cut wood."),
+        ("Ai campi.", "Ai campi.", "to the fields."),
+    ],
+}
+IT_SOLDIER_LINES = {
+    "select": [
+        ("Mio signore!", "Mio signore!", "my lord!"),
+        ("Pronto!", "Pronto!", "ready!"),
+        ("Capitano!", "Capitano!", "captain!"),
+        ("Comandate!", "Comandate!", "command!"),
+    ],
+    "attack": [
+        ("Avanti!", "Avanti!", "forward!"),
+        ("San Giorgio!", "San Giorgio!", "saint george! (patron of Genoa)"),
+        ("Per Genova!", "Per Genova!", "for genoa!"),
+        ("Viva San Marco!", "Viva San Marco!", "long live saint mark! (the cry of Venice)"),
+        ("Per la Repubblica!", "Per la Repubblica!", "for the republic!"),
+        ("Addosso!", "Addosso!", "at them!"),
+        ("Ammazzateli!|Ammazzateli tutti!", "Ammazzateli!", "kill them!"),
+        ("Alle armi!", "Alle armi!", "to arms!"),
+        ("Dio lo vuole!", "Dio lo vuole!", "god wills it!"),
+        ("Dio ci aiuti!", "Dio ci aiuti!", "god help us!"),
+        ("Mira!", "Mira!", "aim! (crossbowmen)"),
+        ("Scoccate!", "Scoccate!", "loose! (crossbowmen)"),
+    ],
+}
+
 # (exaggeration, cfg_weight, temperature) grid per set kind
 GRID_CALM = [(0.5, 0.5, 0.8), (0.7, 0.4, 0.8)]
 GRID_ALERT = [(0.6, 0.4, 0.8), (0.8, 0.3, 0.8)]
@@ -514,6 +568,23 @@ VOICES["soldier_pt"] = dict(
     shout_texts=["Portugal! Portugal! S\u00e3o Jorge! Matai-os todos!",
                  "Pelo rei! \u00c0s armas! Avante, e fa\u00e7ai-os em peda\u00e7os!"])
 
+# Italian: Kokoro's Italian voices (lang code "i": im_nicola male, if_sara female) seed Chatterbox Multilingual language_id "it" directly, like Spanish/Portuguese.
+VOICES["vill_m_it"] = dict(
+    kokoro="im_nicola", lang="i", mtl="it", lines=IT_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="Il raccolto \u00e8 in casa e i granai sono pieni. Aggiusteremo la siepe del campo a nord prima delle piogge, "
+              "poi porteremo gi\u00f9 le pecore dal monte e andremo a vedere il mulino.")
+VOICES["vill_f_it"] = dict(
+    kokoro="if_sara", lang="i", mtl="it", lines=IT_VILL_LINES, grids={"select": GRID_CALM, "ack": GRID_CALM, "work": GRID_CALM},
+    seed_text="Il pane \u00e8 cotto e l'acqua \u00e8 attinta. Porta i secchi gi\u00f9 al fiume e bada alle oche del cancello, "
+              "che ti mordono le dita se le lasci fare.")
+VOICES["soldier_it"] = dict(
+    kokoro="im_nicola", lang="i", mtl="it", lines=IT_SOLDIER_LINES, grids={"select": GRID_ALERT, "attack": GRID_SHOUT},
+    shout_ref=True,
+    seed_text="Tenete la linea e alzate gli scudi. Il nemico verr\u00e0 alla porta prima dell'alba, "
+              "e quando verr\u00e0 lo accoglieremo con l'acciaio. Nessuno fugge. Nessuno si arrende.",
+    shout_texts=["Avanti! San Giorgio! Per Genova! Ammazzateli tutti!",
+                 "Viva San Marco! Alle armi! Addosso, e fateli a pezzi!"])
+
 PICKS_PER_LINE = {"select": 1, "ack": 2, "work": 1, "attack": 2}
 VOLUME = {"narrator": {k: 1.0 for k in NARR_SETS},
           "vill_m": {"select": 0.8, "ack": 0.8, "work": 0.8},
@@ -525,6 +596,7 @@ for _v in ("vill_m", "vill_f", "soldier"):
     VOLUME[_v + "_es"] = VOLUME[_v]
     VOLUME[_v + "_de"] = VOLUME[_v]
     VOLUME[_v + "_pt"] = VOLUME[_v]
+    VOLUME[_v + "_it"] = VOLUME[_v]
 
 
 def log(*a):

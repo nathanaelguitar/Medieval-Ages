@@ -48,6 +48,8 @@ PERSONA = {
                    "war cry once, as loud as you can, hoarse and fierce, epic, with a Castilian accent: ", "es"),
     "soldier_pt": ("You are a Portuguese soldier of about 1400-1500, charging into battle. Shout this Portuguese "
                    "war cry once, loud, hoarse and fierce, epic, with a European Portuguese accent: ", "pt"),
+    "soldier_it": ("You are an Italian condottiero / Genoese crossbowman of about 1400, charging into battle. Shout this Italian "
+                   "war cry once, loud, hoarse and fierce, epic, with an Italian accent: ", "it"),
 }
 # --engine design (gemini-3.8-flash-tts): a voice the Gemini API designs from a description (POST /v1beta/voices,
 # type "prompted", stored in the project; the id is cached in <out>/gemini/<voice>_voice_id.txt), and the delivery goes
@@ -72,6 +74,12 @@ DESIGN = {
               "European Portuguese accent, built for roaring war cries; powerful but never shrill or piercing.",
         style="a furious battle roar of a charging Portuguese soldier, shouted at the top of the lungs, hoarse, fierce and epic, "
               "deep and full-chested, never shrill, one single cry"),
+    "soldier_it": dict(
+        name="Italian condottiero/crossbowman c. 1400", gender="male", lang="it-IT",
+        voice="A hoarse, battle-hardened Italian condottiero and crossbowman in his thirties, c. 1400, deep gravelly chest voice with a "
+              "strong northern Italian accent, built for roaring war cries; powerful but never shrill or piercing.",
+        style="a furious battle roar of a charging Italian mercenary soldier, shouted at the top of the lungs, hoarse, fierce and epic, "
+              "deep and full-chested, never shrill, one single cry"),
 }
 # --engine prebuilt38: a prebuilt voice (--gemini-voice) on a 3.8 model through the same interactions call; STYLE is its delivery.
 STYLE = {
@@ -95,6 +103,9 @@ SAY = {
     # same order as PT_SOLDIER_LINES["attack"] in make_voices.py
     "soldier_pt": ["Portugal! Portugal!", "São Jorge!", "Pelo rei!", "Por Portugal!", "Aviz!", "Avante!",
                    "Matai-os!", "Às armas!", "Deus nos ajude!"],
+    # same order as IT_SOLDIER_LINES["attack"] in make_voices.py
+    "soldier_it": ["Avanti!", "San Giorgio!", "Per Genova!", "Viva San Marco!", "Per la Repubblica!", "Addosso!", "Ammazzateli!",
+                   "Alle armi!", "Dio lo vuole!", "Dio ci aiuti!", "Mira!", "Scoccate!"],
 }
 
 
@@ -120,6 +131,14 @@ CRY_STYLE = {
     ("soldier_pt", 4): "the rallying shout of the house of Aviz, King John's men, a sharp ringing 'A-viz!' roared with pride and fury, "
                        "deep and hoarse, one cry",
     ("soldier_pt", 8): "a desperate yet fierce prayer roared as the lines collide, 'God help us', voice cracking with emotion and courage, deep and hoarse",
+    ("soldier_it", 1): "a thunderous, devout war cry invoking Saint George, the patron of Genoa, as the line charges, deep and raw, almost religious "
+                       "in its fervour, triumphant, a single shout, full-chested and never shrill",
+    ("soldier_it", 2): "a proud, ringing shout for the city of Genoa, 'Per Genova!', deep chest voice, civic pride and disciplined fury, one cry",
+    ("soldier_it", 3): "the great Venetian rally cry, 'Viva San Marco!', roared with pride and exultation, the 'San Marco' rolling out long and ringing, "
+                       "deep and hoarse, shouted to hundreds of men at once",
+    ("soldier_it", 4): "a loud, solemn and defiant shout for the Republic, 'Per la Repubblica!', deep chest voice, stern civic fury, one cry",
+    ("soldier_it", 8): "the crusaders' cry 'Dio lo vuole!', roared in fierce, near-fanatical conviction, solemn power and fury, deep and hoarse",
+    ("soldier_it", 9): "a desperate yet fierce prayer roared as the lines collide, 'God help us', voice cracking with emotion and courage, deep and hoarse",
 }
 
 
@@ -130,6 +149,7 @@ CHARGED = {
     "soldier_es": [0, 1, 3, 5, 7],     # ¡Santiago!, ¡Santiago y cierra, España!, ¡Por el rey!, ¡Matadlos! (KILL THEM, owner), ¡Dios nos ayude!
     "soldier_de": [0, 3, 7, 8],        # Hier, gut kaiserlich!, Für den Kaiser!, Gott mit uns!, Sassa!
     "soldier_pt": [0, 1, 2, 4, 8],     # Portugal! Portugal!, São Jorge!, Pelo rei!, Aviz!, Deus nos ajude!  (custom designed voice only, never Charon)
+    "soldier_it": [1, 2, 3, 4, 8, 9],  # San Giorgio!, Per Genova!, Viva San Marco!, Per la Repubblica!, Dio lo vuole!, Dio ci aiuti!  (custom designed voice only)
     "soldier_fr": [0, 3, 7],           # Monjoie !, Pour le roi !, Dieu aïe !  (already rendered)
 }
 

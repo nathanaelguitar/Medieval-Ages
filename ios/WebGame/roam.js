@@ -218,7 +218,7 @@
   }
   var regT = 0;
   R.tick = function () {
-    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); }
+    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (R.goal && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
     if (root.PE_ENDLESS && R.ready) PE_ENDLESS.update();                   // the fog of war: sight of your units, the discovered grid, the world minimap
     if (!R.demo && R.ready && !R.defeated && time >= R.strT) { R.strT = time + 1; strandedCheck(); }
