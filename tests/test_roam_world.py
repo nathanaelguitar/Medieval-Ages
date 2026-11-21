@@ -42,6 +42,7 @@ def main():
         p = ctx.new_page()
         p.on("pageerror", lambda e: None if "EncodingError" in str(e) else errors.append(str(e)))
         p.add_init_script(INIT)
+        p.add_init_script("window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0;PE_OW.econ.tune.raidEnabled=false}catch(_){}});")   # legacy layout (no first-contact camp near home, which can kill a walker during a fast-forward) and no raids: both are covered by test_roam_pacing.py / test_roam_raids.py
         p.add_init_script("setInterval(() => { try { units.forEach(u => { if (u.team === 1 && !u.dead && !u.scenery) { u.hp = 0; u.dead = true } }) } catch (_) {} }, 200)")   # bandit camps are not under test here (test_roam_encounters covers them): they must not kill the walkers
         ev = lambda js, arg=None: p.evaluate(js, arg) if arg is not None else p.evaluate(js)
 

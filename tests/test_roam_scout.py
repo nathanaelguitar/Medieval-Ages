@@ -23,8 +23,8 @@ from test_mounted_shooters import URL
 INIT = "try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng')}catch(_){};window.PE_SKIP_INTRO=true;"
 
 # These tests are about encounter / scout MECHANICS at particular camps, and several steps depend on where the nearest camps lie (a window shift, a chunk edge).
-# They keep the old layout (graceRadius 18, no first-contact camp); the new pacing layout is covered by test_roam_pacing.py and tests/unit/encounters.test.cjs.
-PIN = "window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0}catch(_){}});"
+# They keep the old layout (graceRadius 18, no first-contact camp) and no raids (they count every team-1 unit as a bandit and run long fast-forwards); the new pacing layout is covered by test_roam_pacing.py and tests/unit/encounters.test.cjs.
+PIN = "window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0;PE_OW.econ.tune.raidEnabled=false}catch(_){}});"
 INIT = INIT + PIN
 
 STATE = """() => {
@@ -153,14 +153,20 @@ def main():
         check(not ev("!!PE_ROAM.info().goal"), "an order given to the walker still cancels his walk")
 
         # ------------------------------------------------------------------ c. the camp margin
-        start(); wait_hob(); ev("PE_ROAM.camFree = false; 0")
-        cinfo = ev("""() => { PE_OW.econ.tune.scoutRadius = 80; const home = PE_ROAM.info().home, S = PE_WINDOW.state(); let best = null;
-            for (let a = 0; a < 360 && !best; a += 10) { const x = Math.round(home.x + Math.cos(a / 57.3) * 50), y = Math.round(home.y + Math.sin(a / 57.3) * 50); let ok = true;
+        # (where he walks depends on the terrain and on which chunks were laid out, so a camp at a fixed bearing may never come near him: the camp is put AHEAD of him,
+        #  once he is 40+ tiles out, 14-26 tiles further along his bearing from home)
+        start(); wait_hob(); ev("PE_ROAM.camFree = false; PE_OW.econ.tune.scoutRadius = 80; PE_SCOUT.explore(PE_SCOUT.units()); 0")
+        for _ in range(0, 4000, 40):
+            ff(40)
+            if ev("(() => { const i = PE_SCOUT.info()[0], hm = PE_ROAM.info().home; return !!i && Math.hypot(i.x - hm.x, i.y - hm.y) >= 40; })()"): break
+        cinfo = ev("""() => { const home = PE_ROAM.info().home, S = PE_WINDOW.state(), sc = PE_SCOUT.info()[0]; let best = null;
+            const base = Math.atan2(sc.y - home.y, sc.x - home.x);
+            for (let da = 0; da <= 150 && !best; da += 15) for (let sg = -1; sg <= 1 && !best; sg += 2) for (let d = 14; d <= 26 && !best; d += 4) {
+                const a = base + sg * da / 57.3, x = Math.round(sc.x + Math.cos(a) * d), y = Math.round(sc.y + Math.sin(a) * d); let ok = true;
                 for (let j = -6; j <= 6; j += 2) for (let i = -6; i <= 6; i += 2) { PE_WINDOW.ensure(S, Math.floor((x + i) / S.CH), Math.floor((y + j) / S.CH)); const gi = (y + j) * S.G + x + i; if (S.T[gi] >= 2 || (S.FL[gi] & 4)) ok = false; }
                 if (ok) best = { x, y }; }
-            PE_SCOUT.extraCamps = [{ id: 'test-camp', x: best.x, y: best.y }]; return best; }""")
+            if (best) PE_SCOUT.extraCamps = [{ id: 'test-camp', x: best.x, y: best.y }]; return best; }""")
         check(cinfo is not None, "a bandit camp is placed %s" % cinfo)
-        ev("PE_SCOUT.explore(PE_SCOUT.units()); 0")
         crow = []
         for _ in range(0, 4000, 40):
             ff(40); s_ = ev("(() => { const i = PE_SCOUT.info()[0]; return i ? [i.x, i.y, i.m] : null })()")
