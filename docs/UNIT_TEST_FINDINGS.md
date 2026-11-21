@@ -1,6 +1,6 @@
 # Unit test findings (2026-11-21)
 
-Bugs and questions found while writing the unit layer (`tests/unit/`, see `docs/UNIT_TESTS.md`). **No game code was changed to fix them.**
+Bugs and questions found while writing the unit layer (`tests/unit/`, see `docs/UNIT_TESTS.md`). **Fixed so far: F1, F2, F3 (with QA F13) (2026-11-21, see each entry).**
 Each bug has a test tagged `KNOWN BUG Fn` that runs as a strict expected failure: the suite stays green while the bug reproduces, and goes red
 (`XPASS`) the day it is fixed, so whoever fixes it turns that test into a plain `test(...)` and closes the entry here.
 
@@ -8,9 +8,9 @@ All reproductions run from the repo root with plain `node` (Node 22).
 
 | Id | Module | Severity | Summary |
 | --- | --- | --- | --- |
-| F1 | baked world data (`world_inline.js`) | low | 14 carved-pass cells (`nav & 4`) have the walk bit cleared |
-| F2 | `cities.js` | medium (visible) | a city whose water is east or west gets its quay and its open side on the LAND side about half the time (48 of 206 walled port cities) |
-| F3 | `window.js` | low | a river is stamped over the settlement tile itself: 78 of 756 site tiles are water (Paris, Rouen, Hamburg, Turin ...) |
+| F1 | ~~baked world data~~ **FIXED** (decoder patch) | low | 14 carved-pass cells (`nav & 4`) have the walk bit cleared |
+| F2 | `cities.js` **FIXED** | medium (visible) | a city whose water is east or west gets its quay and its open side on the LAND side about half the time (48 of 206 walled port cities) |
+| F3 | `window.js` **FIXED** (with QA F13) | low | a river is stamped over the settlement tile itself: 78 of 756 site tiles are water (Paris, Rouen, Hamburg, Turin ...) |
 | F4 | `endless.js` | low | `importFog` trusts the run list: a sidecar without `runs` aborts the roam start, runs past the grid inflate the discovered count |
 | F5 | `home.js` | medium (economy) | the catch-up credits time twice to a builder who finishes a drop site and to a villager trained mid-interval |
 | F6 | `scout.js` | high | `campOK` never keeps a parked scout out of a camp's margin (entering is allowed, backing out is refused): he rides into bandit camps he has seen |
@@ -20,56 +20,34 @@ All reproductions run from the repo root with plain `node` (Node 22).
 
 ---
 
-## F1: carved pass cells that are not walkable (bake data)
+## F1: carved pass cells that are not walkable (bake data): FIXED
 
-`docs/OPEN_WORLD_DATA.md` "Mountain passes": the corridors stay open (class downgraded to mountains, `nav` bit 4). 14 cells carry the pass
-bit with the walk bit cleared (checked against `PASSES` in `art/pipeline/world_bake.py` by unprojecting the cells): Brenner (478,370..372),
-St Gotthard, both legs (424,381..382 / 423,383 and 427..429,391..393), Roncesvalles (224,492) and Perthus (316,499..500). They sit on the edge of the corridors; the routes still connect (Innsbruck reaches Bolzano,
-Verona, Pamplona, Toulouse: tested), so this is a flag inconsistency, not a cut road. Fix in `world_bake.py` (clear bit 4 where bit 1 is cleared,
-or keep those cells walkable).
+`docs/OPEN_WORLD_DATA.md` "Mountain passes": the corridors stay open. 14 cells carried the pass bit (`nav & 4`) with the walk bit cleared: Brenner (478,370..372),
+St Gotthard (424,381..382 / 423,383 and 427..429,391..393), Roncesvalles (224,492), Perthus (316,499..500). The routes still connected; it was a flag inconsistency.
+**Fix:** `world_decode.js` `build()` sets the walk bit on every cell with the pass bit (and no sail bit) right after the layers are inflated, with the 14 cells listed in a
+comment. The baked bundle (`world_inline.js`, `art/source/world_out`) is NOT rebaked, so the data stays as it is and every consumer (`isWalk`, `nav`, the game) sees the patched
+layer. Test: `world_decode.test.cjs` "every carved pass cell (nav & 4) is walkable (nav & 1)" (plain test now). Follow-up for the bake: clear/keep bit 4 consistently in `world_bake.py` (the decoder patch then becomes a no-op).
 
-```js
-const H = require('./tests/unit/harness.cjs');
-H.bakedWorld().then(w => { const l = []; for (let i = 0; i < w.nav.length; i++) if ((w.nav[i] & 4) && !(w.nav[i] & 1)) l.push([i % w.W, (i / w.W) | 0]); console.log(l.length, l); });
-// 14 [ [478,370], [478,371], [478,372], [424,381], ... ]
-```
-Test: `world_decode.test.cjs` "KNOWN BUG F1".
+## F2: east/west harbours faced the land (`cities.js`): FIXED
 
-## F2: east/west harbours face the land (`cities.js`)
+`xf()` rotated the virtual layout (quay at +y) and THEN mirrored real x, so for water east or west (k = 1 or 3) the mirror flipped the quay axis for about half the ids (48 of 206
+walled port cities: Copenhagen, Dublin, Valencia, Rouen, Belfast, Zurich, Basel).
+**Fix:** mirror virtual x (along the shore) BEFORE the quarter turn. For k = 0 and 2 the result is identical to before (same mirror, same tiles), so only the east/west harbours change;
+the choice is still `hash2(sid, 6, 1) < 0.5`, deterministic by site id. The wall-less side and the quay now face the water, the full walls face the land.
+Tests: `cities.test.cjs` "quay faces the water when the sea is east or west (any mirror)" and "the wall-less (quay) side of an east/west harbour faces the water" (plain tests now).
+Scenery is regenerated from the world seed and is not saved, so old saves keep working; they simply show the corrected layout.
 
-`xf(k, mir, x, y, size)` rotates the virtual layout (quay at virtual +y) by `k` quarter turns and THEN mirrors x. For water north or south
-(k = 0 or 2) the mirror only swaps along the shore, as intended. For water east or west (k = 3 or 1) the rotated quay axis IS x, so the mirror
-(`hash2(sid, 6, 1) < 0.5`, about half the ids) flips the quay, the wood yards and the wall-less side to the landward side, and the full wall
-faces the water. On the baked world (a 2048-tile map round the middle of the data) 48 of the 206 walled cities with water are affected,
-among them Copenhagen, Dublin, Valencia, Rouen, Belfast, Zurich, Basel.
+## F3: rivers stamped over the town tile (`window.js`): FIXED (also QA F13)
 
-```js
-const C = require('./tests/unit/harness.cjs').hostScript('cities.js').PE_CITY;
-const c = C.layout({ id: 'xx-town-2', t: 2, gx: 1000, gy: 1000, G: 4096 }, (x, y) => x - 1000 > 14 ? 0 : 1, null);
-console.log(c.k, c.water, c.parts.filter(p => p.role === 'quay').map(p => p.x - 1000));
-// 3 [ 17, 0 ] [ -9, -10, -10, -9 ]   water is EAST, every quay part is WEST; the wall at x+11 is complete (14 tiles), x-11 has none
-```
-Likely fix: mirror the virtual x before the rotation (mirror along the shore in virtual space), not the real x after it. Changing it changes
-those cities' layouts (and anything checksummed from them). Tests: `cities.test.cjs` "KNOWN BUG F2" (both the quay and the open side).
-
-## F3: rivers stamped over the town tile (`window.js`)
-
-`genChunk` rasterises river polylines without regard for settlement sites, so a river town's own tile becomes water (FL = river | site).
-78 of 756 sites in a 2048-tile map (Paris, Mannheim, Hamburg, Turin, Florence, Zurich, Rotterdam, Basel, Hannover, Zaragoza, Rouen,
-Strasbourg, Nantes, Szczecin ...). The city layout routes round it (its probe returns 0 for water), so nothing crashes. Today no code reads the
-site tile itself (no reader of `FL & 2` outside window.js), so the visible effect is the river running through the town square and the documented rule
-"the ground near every settlement site is flattened" (ENGINE_WINDOW_SPIKE.md) not holding there; anything later keyed on the site tile (a spawn
-point, a marker) would land in the river. Possible fix: skip the stamp within a tile of a site (a bridge or ford in town), or snap the site to the
-nearest dry tile.
-
-```js
-const H = require('./tests/unit/harness.cjs');
-H.bakedWorld().then(w => { const r = H.hostScript('cities.js'); H.hostScript('window.js', r); const PW = r.PE_WINDOW, n = w.nodes.find(n => n.id === 'fr-rouen');
-  const st = PW.create(w, { G: 224, F: 4, win: 56, cx: n.x + .5, cy: n.y + .5 }); const s = st.sites.find(s => s.id === 'fr-rouen');
-  PW.ensure(st, Math.floor(s.gx / 28), Math.floor(s.gy / 28)); console.log(st.T[s.gy * st.G + s.gx], st.FL[s.gy * st.G + s.gx]); });
-// 2 3   (water, river + site)
-```
-Test: `window.test.cjs` "KNOWN BUG F3".
+`genChunk` rasterised river polylines over the settlement's own tile (78 of 756 sites: Paris, Rouen, Hamburg ...) and over the walled city's centre and gates (QA F13: Tours, Paris,
+walls ending in the river, label and teleport target in the water).
+**Fix:** after the river stamp, each site clears the river in a bridge/ford cross: its two 3-tile-wide cross streets (the axes the gates sit on, from the centre out to wall radius + 4,
+i.e. past the gates) and the 5 x 5 centre become dry sand (`T = 3`, never water, never rock). The sea and lakes are never touched (`baseWater`), and the rest of the river inside
+the walls stays water, so the wall ring is open only where the river itself crosses it (a water gate: the river closes it) and the bridge crosses on the gate axis; the
+layout probe sees the new land, so the centre, the gates and the roads between them are connected and houses never sit on water. Passability is unchanged (water = `T === 2`).
+Tests: `window.test.cjs` "every settlement site tile is dry land" (plain), new "river towns: centre and gates on land, every gate reachable from the centre over walkable ground",
+and the seed-independence test now allows seed-dependent tiles on a town's cross streets (the town bridges depend on where the fords fall).
+Scenery is regenerated from the world seed (not saved), old saves keep working (verified by the unit tests, which regenerate everything from the world + seed).
 
 ## F4: `importFog` trusts the run list (`endless.js`)
 

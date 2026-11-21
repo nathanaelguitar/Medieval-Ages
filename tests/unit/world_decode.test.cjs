@@ -55,7 +55,7 @@ test('nav bit semantics: walk (1) only on land classes 3..6, sail (2) only on se
 /* docs/OPEN_WORLD_DATA.md "Mountain passes": the carved corridors stay open. 14 cells carry the pass bit with the walk bit cleared (Brenner 478,370..372,
    St Gotthard / Simplon 423..429,381..393, Roncesvalles 224,492, Puymorens 316,499..500). The routes still connect (Innsbruck reaches Bolzano), so these are
    stray pass flags on blocked edge cells of the corridors: a bake data inconsistency, see docs/UNIT_TEST_FINDINGS.md F1. */
-H.knownBug('F1', 'every carved pass cell (nav & 4) is walkable (nav & 1)', async function (t) {
+test('every carved pass cell (nav & 4) is walkable (nav & 1)', async function (t) {
   var w = await H.bakedWorld(), passBad = [];
   for (var i = 0; i < w.nav.length; i++) if ((w.nav[i] & 4) && !(w.nav[i] & 1)) passBad.push([i % w.W, Math.floor(i / w.W)].join(','));
   t.none(passBad, 'pass cells that are not walkable');

@@ -186,6 +186,9 @@ Cenis, Montgenevre, Great and Little St Bernard, Simplon, St Gotthard, Splugen, 
 Somosierra (table `PASSES` in `world_bake.py`). The test floods land from Paris and requires Zaragoza, Pamplona, Turin,
 Innsbruck, Lyon, Madrid and Aachen to be reachable while London is not.
 
+The bake left the pass bit set on 14 edge cells with the walk bit cleared (Brenner 478,370..372; St Gotthard 424,381..382, 423,383, 427..429,391..393; Roncesvalles 224,492;
+Perthus 316,499..500). `world_decode.js` patches them at load: the walk bit is set wherever the pass bit is (the baked files are unchanged).
+
 ### nodes.json
 
 ```

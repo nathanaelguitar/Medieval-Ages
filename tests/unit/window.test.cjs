@@ -56,6 +56,7 @@ test('different chunks differ; a different seed changes resources but not terrai
   for (var y = 0; y < G; y++) for (var x = 0; x < G; x++) {
     var q = y * G + x; if (st.T[q] === st2.T[q] && st.E[q] === st2.E[q] && st.FD[q] === st2.FD[q] && st.FL[q] === st2.FL[q]) continue; nd++;
     var near = false; for (var j = -2; j <= 2 && !near; j++) for (var i = -2; i <= 2; i++) { var r = q + j * G + i; if (r >= 0 && r < G * G && ((st.FL[r] & 1) || (st2.FL[r] & 1))) { near = true; break; } }
+    for (var si = 0; si < st.sites.length && !near; si++) { var sx = Math.abs(x - st.sites[si].gx), sy = Math.abs(y - st.sites[si].gy); if (Math.min(sx, sy) <= 3 && Math.max(sx, sy) <= 20) near = true; }   /* the town bridges depend on where the fords fall */
     if (!near) far.push(x + ',' + y);
   }
   t.gt(nd, 0, 'the fords moved'); t.none(far, 'seed-dependent terrain away from the rivers');
@@ -103,10 +104,28 @@ test('settlement sites: flagged (FL & 2), never rock or a slope, one flag per si
 });
 
 /* F3: a river polyline is stamped straight over the site tile of a river city (Paris, Rouen, Abbeville here): the settlement flag sits on water. */
-H.knownBug('F3', 'every settlement site tile is dry land (no river stamped over the town itself)', async function (t) {
+test('every settlement site tile is dry land (no river stamped over the town itself)', async function (t) {
   await setup(); var c = freshCtx(), st = inst(c), PW = H.ev(c, 'PE_WINDOW'), wet = [];
   st.sites.forEach(function (s) { PW.ensure(st, Math.floor(s.gx / CH), Math.floor(s.gy / CH)); if (st.T[s.gy * G + s.gx] === 2) wet.push(s.id); });
   t.none(wet, 'sites on a river tile');
+});
+
+/* F13: a river never splits a walled town: the centre and every gate are dry, and every gate is reachable from the centre over walkable ground (the bridge / ford on the cross streets). */
+test('river towns: centre and gates on land, every gate reachable from the centre over walkable ground', async function (t) {
+  await setup(); var c = freshCtx(), st = inst(c), PW = H.ev(c, 'PE_WINDOW'), wetC = [], noPath = [], walled = 0;
+  for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) PW.ensure(st, cx, cy);
+  function ok(q) { return st.T[q] !== 2 && !(st.FL[q] & 4); }
+  st.sites.forEach(function (s) {
+    var ci = PW.cityOf(st, s), q0 = s.gy * G + s.gx; if (!ok(q0)) wetC.push(s.id + ' centre');
+    var gates = ci.parts.filter(function (p) { return p.role === 'gate'; }); if (!gates.length) return; walled++;
+    var seen = new Set([q0]), qu = [q0], R = ci.r + 6;
+    for (var h = 0; h < qu.length; h++) { var i = qu[h], x = i % G, y = (i - x) / G;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var X = x + d[0], Y = y + d[1]; if (Math.abs(X - s.gx) > R || Math.abs(Y - s.gy) > R) return; var j = Y * G + X;
+        if (!seen.has(j) && ok(j)) { seen.add(j); qu.push(j); } }); }
+    gates.forEach(function (g) { var q = g.y * G + g.x; if (!ok(q)) wetC.push(s.id + ' gate'); else if (!seen.has(q)) noPath.push(s.id + ' gate ' + g.x + ',' + g.y); });
+  });
+  t.none(wetC, 'town centres or gates on water'); t.none(noPath, 'gates not reachable from the centre'); t.gt(walled, 3, 'walled towns checked');
+  var paris = st.sites.filter(function (s) { return s.id === 'fr-paris'; })[0]; if (paris) t.eq(st.T[paris.gy * G + paris.gx] !== 2, true, 'Paris centre is land');
 });
 
 test('cities on the global map: parts on land, never overlapping another city, never in water; the scenery mask covers them', async function (t) {

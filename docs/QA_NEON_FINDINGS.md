@@ -31,7 +31,7 @@
 - **[F10](#f10-viewport-resize-strands-roammm-away-from-the-minimap-and-hotkeys-card-clips-off-screen-in-portrait)** — Resizing the viewport strands `#roamMm` (caption + Walking chip) far from the minimap, and `#keyCard` clips off the left edge in portrait.
 - **[F11](#f11-mercenary-camp-hiring-bypasses-population-cap-185-and-buttons-omit-squad-size)** — Mercenary camp hiring bypasses population cap (`18/5` pop) and hire buttons do not state squad count (`4`).
 - **[F12](#f12-undiscovered-ghost-city-walls-and-rivers-pop-through-fog-of-war-during-small-camera-pans)** — Small camera pans near the fog edge cause undiscovered ghost city walls/rivers to abruptly pop in front of the mist and disappear again.
-- **[F13](#f13-rivers-cut-directly-through-walled-cities-without-bridges-and-place-city-centres-on-water)** — Rivers bisect walled cities (Tours, Paris) with no bridges, breaking walls at water and placing city labels/centers on water tiles.
+- **[F13 FIXED, see UNIT_TEST_FINDINGS F3](#f13-rivers-cut-directly-through-walled-cities-without-bridges-and-place-city-centres-on-water)** — Rivers bisect walled cities (Tours, Paris) with no bridges, breaking walls at water and placing city labels/centers on water tiles.
 
 #### Minor (8)
 - **[F14](#f14-harsh-diagonal-active-window-seam-between-live-tiles-and-blurry-ghost-ground)** — Harsh diagonal active-window seam between live tiles and blurry ghost ground (especially rivers and zoom `0.3`).

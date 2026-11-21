@@ -127,7 +127,21 @@
         }
       }
     }
-    var sites = st.siteB.get(k) || [];
+    var sites = st.siteB.get(k) || [], br = null;
+    /* a river never runs over a town: the two 3 tile wide cross streets of every settlement (and its 5 x 5 centre) are a bridge / ford (dry sand) where the
+       river would cross them, so the centre, the gates and the road between them are land; the rest of the river inside the walls stays water */
+    if (sites.length && rv.some(function (v) { return v; })) {
+      br = new Uint8Array(B * B);
+      for (i = 0; i < sites.length; i++) {
+        var si = sites[i], rkb = root.PE_CITY && root.PE_CITY.rankOf ? root.PE_CITY.rankOf(si.t) : { r: 8, hr: 8 }, EB = (rkb.r > 0 ? rkb.r : rkb.hr) + 4;
+        for (y = Math.max(y0 - 1, si.gy - EB); y <= Math.min(y1, si.gy + EB); y++) for (x = Math.max(x0 - 1, si.gx - EB); x <= Math.min(x1, si.gx + EB); x++) {
+          var ddx = Math.abs(x - si.gx), ddy = Math.abs(y - si.gy);
+          if (!(ddx <= 1 || ddy <= 1 || (ddx <= 2 && ddy <= 2))) continue;
+          var bk = (y - y0 + 1) * B + (x - x0 + 1);
+          if (rv[bk] && !baseWater(st, x, y)) { rv[bk] = 0; wb[bk] = 0; br[bk] = 1; }
+        }
+      }
+    }
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
       var gi = y * G + x, bi2 = (y - y0 + 1) * B + (x - x0 + 1), fx = st.c0x + (x + 0.5) / st.F, fy = st.c0y + (y + 0.5) / st.F;
       if (wb[bi2]) {
@@ -142,6 +156,7 @@
         continue;
       }
       var near = wb[bi2 - 1] || wb[bi2 + 1] || wb[bi2 - B] || wb[bi2 + B];
+      if (br && br[bi2]) { st.T[gi] = 3; st.E[gi] = 0; st.FD[gi] = 0; st.WD[gi] = 0; st.CI[gi] = Math.floor(hash2(x, y, 8) * 4); st.DC[gi] = 0; st.FL[gi] = 0; continue; }   /* the bridge / ford */
       var hil = bil(w, HIL, fx, fy), fo = bil(w, FOR, fx, fy), fl = 0;
       var sd = 99; for (i = 0; i < sites.length; i++) { var dd = Math.hypot(x + 0.5 - sites[i].gx, y + 0.5 - sites[i].gy); if (dd < sd) sd = dd; }
       var h = hil + (vn(x * 0.08, y * 0.08, 21) - 0.5) * 1.0 - Math.max(0, 12 - sd) * 0.25;

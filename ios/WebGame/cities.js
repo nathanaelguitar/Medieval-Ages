@@ -30,12 +30,12 @@
   };
   function rankOf(t) { return RANKS[t] || RANKS[4]; }
 
-  /* virtual (x, y) with the quay at +y; rotate k quarter turns so +y points at the real water (k: 0 S, 1 W, 2 N, 3 E), then mirror in x */
+  /* virtual (x, y) with the quay at +y; mirror x (along the shore), then rotate k quarter turns so +y points at the real water (k: 0 S, 1 W, 2 N, 3 E) */
   function xf(k, mir, x, y, size) {
     var x2 = x + size - 1, y2 = y + size - 1, ax, ay, bx, by, t;
     function rot(px, py) { return k === 0 ? [px, py] : k === 1 ? [-py, px] : k === 2 ? [-px, -py] : [py, -px]; }
+    if (mir) { x = -x; x2 = -x2; }                  // mirror along the shore in VIRTUAL space (before the turn), so the quay axis is never flipped
     var a = rot(x, y), b = rot(x2, y2); ax = a[0]; ay = a[1]; bx = b[0]; by = b[1];
-    if (mir) { ax = -ax; bx = -bx; }
     return [Math.min(ax, bx), Math.min(ay, by)];
   }
 

@@ -128,14 +128,14 @@ test('quay faces the water when the sea is north or south (any mirror)', functio
 });
 /* F2: xf() rotates the virtual layout a quarter turn and THEN mirrors x; for a city whose water is east or west the mirror flips the quay
    (and the wall-less side) to the landward side whenever hash2(sid, 6, 1) < 0.5 (about half the ids). docs/UNIT_TEST_FINDINGS.md F2. */
-H.knownBug('F2', 'quay faces the water when the sea is east or west (any mirror)', function (t) {
+test('quay faces the water when the sea is east or west (any mirror)', function (t) {
   var wrong = [];
   ['E', 'W'].forEach(function (dir) {
     IDS.forEach(function (id) { var c = lay(id, 2, 1000, 1000, waterSide(1000, 1000, dir, 14)), f = quayFacing(c, 1000, 1000, dir); if (f.good !== f.n) wrong.push(dir + ' ' + id + ' (' + f.good + '/' + f.n + ' toward the water)'); });
   });
   t.none(wrong, 'cities with the quay on the landward side');
 });
-H.knownBug('F2', 'the wall-less (quay) side of an east/west harbour faces the water', function (t) {
+test('the wall-less (quay) side of an east/west harbour faces the water', function (t) {
   var wrong = [];
   ['E', 'W'].forEach(function (dir) {
     IDS.forEach(function (id) {
