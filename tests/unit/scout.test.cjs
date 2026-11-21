@@ -75,19 +75,21 @@ test('campOK: outside the margin always yes; inside the margin with no previous 
   t.eq(s.X.campOK(cs, 5, 0, undefined, undefined, 10), false);
   t.eq(s.X.campOK([], 0, 0, undefined, undefined, 10), true, 'no camps');
 });
-/* F6: campOK is inverted inside the margin: `d >= dist(from) - 0.01` returns false, so a step AWAY from the camp is refused and a step TOWARD it is
-   allowed. partyStep uses it, so a parked scout that finds himself inside a seen camp's margin is walked into the camp. */
-H.knownBug('F6', 'campOK inside the margin: a step away from the camp is allowed, a step toward it is refused', function (t) {
+/* F6: campOK lets every step INTO a camp's margin through: `d >= dist(from) - 0.01` returns false only for a step that does not get closer, so stepping
+   from outside the margin to inside it is allowed, a step toward the camp inside it is allowed, and a step AWAY from it inside it is refused.
+   partyStep (the parked scout: exploring, riding home, long walks) uses it, so the margin is never enforced on the parked half. */
+H.knownBug('F6', 'campOK: a step from outside into the margin is refused; inside it, away is allowed and closer refused', function (t) {
   var s = setup(), cs = [{ x: 0, y: 0 }];
+  t.eq(s.X.campOK(cs, 9, 0, 11, 0, 10), false, 'entering the margin from outside');
   t.eq(s.X.campOK(cs, 6, 0, 5, 0, 10), true, 'moving away');
   t.eq(s.X.campOK(cs, 4, 0, 5, 0, 10), false, 'moving closer');
 });
-H.knownBug('F6', 'a parked scout inside a camp margin steps away from the camp, never toward it', function (t) {
+H.knownBug('F6', 'a parked EXPLORING scout never walks into the margin of a camp he has seen', function (t) {
   var s = setup(), c = s.c;
-  H.ev(c, 'var __v = { kind: "unit", id: 901, team: 0, type: "hob", x: 100.5, y: 112.5, lx: 0, ly: 0, dx: 0, dy: 0, sc: { m: "w", r: 80 }, dead: false }; PE_WINDOW.recOf("3,4").units.push(__v);');
-  var u = H.ev(c, '__v'), camp = { x: 106, y: 112.5 }, d0 = Math.hypot(u.x - camp.x, u.y - camp.y);
-  s.X.partyStep(u, { x: u.x, y: u.y }, 130, 112.5, 0.5, s.st, [camp], 10, u.sc, s.X.rtOf(u), HOME);   /* his walk goal lies past the camp */
-  t.ge(Math.hypot(u.x - camp.x, u.y - camp.y), d0, 'not closer to the camp');
+  H.ev(c, 'var __v = { kind: "unit", id: 901, team: 0, type: "hob", x: 95.5, y: 112.5, lx: 0, ly: 0, dx: 0, dy: 0, sc: { m: "x", r: 80 }, dead: false }; PE_WINDOW.recOf("3,4").units.push(__v);');
+  var u = H.ev(c, '__v'), camp = { x: 106, y: 112.5 }, rt = s.X.rtOf(u), minD = 1e9;
+  for (var i = 0; i < 6; i++) { s.X.partyStep(u, { x: u.x, y: u.y }, 130, 112.5, 0.5, s.st, [camp], 10, u.sc, rt, HOME); minD = Math.min(minD, Math.hypot(u.x - camp.x, u.y - camp.y)); }
+  t.ge(minD, 10, 'closest approach to the camp (margin 10), from 10.5 tiles out toward a target past it');
 });
 
 test('deterministic tie-breaking: the same plan twice and on a fresh instance; a symmetric frontier picks the same block', function (t) {

@@ -10,20 +10,21 @@ All reproductions run from the repo root with plain `node` (Node 22).
 | --- | --- | --- | --- |
 | F1 | baked world data (`world_inline.js`) | low | 14 carved-pass cells (`nav & 4`) have the walk bit cleared |
 | F2 | `cities.js` | medium (visible) | a city whose water is east or west gets its quay and its open side on the LAND side about half the time (48 of 206 walled port cities) |
-| F3 | `window.js` | low/medium | a river is stamped over the settlement tile itself: 78 of 756 site tiles are water (Paris, Rouen, Hamburg, Turin ...) |
-| F4 | `endless.js` | low | `importFog` trusts the run list: no `runs` throws, runs past the grid inflate the discovered count |
+| F3 | `window.js` | low | a river is stamped over the settlement tile itself: 78 of 756 site tiles are water (Paris, Rouen, Hamburg, Turin ...) |
+| F4 | `endless.js` | low | `importFog` trusts the run list: a sidecar without `runs` aborts the roam start, runs past the grid inflate the discovered count |
 | F5 | `home.js` | medium (economy) | the catch-up credits time twice to a builder who finishes a drop site and to a villager trained mid-interval |
-| F6 | `scout.js` | medium | `campOK` is inverted inside a camp's margin: a parked scout is walked INTO a camp he has seen |
-| F7 | `encounters.js` | medium (content) | 135 relic shrines share the 6 relic ids; in the roam world every shrine of a relic you hold counts as already taken |
+| F6 | `scout.js` | high | `campOK` never keeps a parked scout out of a camp's margin (entering is allowed, backing out is refused): he rides into bandit camps he has seen |
+| F7 | `encounters.js` | medium (content) | 135 relic shrines share the 6 relic ids; in the roam world every shrine of a relic you hold loses its Take relic button |
 | F8 | `save.js` | low | `unpack` throws synchronously on malformed text, and a truncated gzip leaves an unhandled promise rejection |
+| Q1 | `window.js` | question | resources stand on hills (1189 of 3882 on the hill fixture, 742 of 7845 sampled on the baked world): the request said never on hills |
 
 ---
 
 ## F1: carved pass cells that are not walkable (bake data)
 
 `docs/OPEN_WORLD_DATA.md` "Mountain passes": the corridors stay open (class downgraded to mountains, `nav` bit 4). 14 cells carry the pass
-bit with the walk bit cleared: Brenner (478,370..372), two central Alps corridors near 8.6 E (424,381..382 / 423,383 and 427..429,391..393),
-Roncesvalles (224,492) and Puymorens (316,499..500). They sit on the edge of the corridors; the routes still connect (Innsbruck reaches Bolzano,
+bit with the walk bit cleared (checked against `PASSES` in `art/pipeline/world_bake.py` by unprojecting the cells): Brenner (478,370..372),
+St Gotthard, both legs (424,381..382 / 423,383 and 427..429,391..393), Roncesvalles (224,492) and Perthus (316,499..500). They sit on the edge of the corridors; the routes still connect (Innsbruck reaches Bolzano,
 Verona, Pamplona, Toulouse: tested), so this is a flag inconsistency, not a cut road. Fix in `world_bake.py` (clear bit 4 where bit 1 is cleared,
 or keep those cells walkable).
 
@@ -55,10 +56,11 @@ those cities' layouts (and anything checksummed from them). Tests: `cities.test.
 
 `genChunk` rasterises river polylines without regard for settlement sites, so a river town's own tile becomes water (FL = river | site).
 78 of 756 sites in a 2048-tile map (Paris, Mannheim, Hamburg, Turin, Florence, Zurich, Rotterdam, Basel, Hannover, Zaragoza, Rouen,
-Strasbourg, Nantes, Szczecin ...). The city layout routes round it (its probe returns 0 for water), so nothing crashes; but the site flag and
-anything keyed on the site tile (spawn points, "Enter" positions, the settlement marker) sit in the river, and the flattening rule
-("the ground near every settlement site is flattened", ENGINE_WINDOW_SPIKE.md) does not hold there. Possible fix: skip the stamp within a
-tile of a site (a bridge or ford in town), or snap the site to the nearest dry tile.
+Strasbourg, Nantes, Szczecin ...). The city layout routes round it (its probe returns 0 for water), so nothing crashes. Today no code reads the
+site tile itself (no reader of `FL & 2` outside window.js), so the visible effect is the river running through the town square and the documented rule
+"the ground near every settlement site is flattened" (ENGINE_WINDOW_SPIKE.md) not holding there; anything later keyed on the site tile (a spawn
+point, a marker) would land in the river. Possible fix: skip the stamp within a tile of a site (a bridge or ford in town), or snap the site to the
+nearest dry tile.
 
 ```js
 const H = require('./tests/unit/harness.cjs');
@@ -71,8 +73,8 @@ Test: `window.test.cjs` "KNOWN BUG F3".
 
 ## F4: `importFog` trusts the run list (`endless.js`)
 
-`E.importFog(o)` checks `v` and `CW` but not `runs`: a sidecar without `runs` throws a TypeError (and `roam.js` calls it inside `PE_ENDLESS.begin`,
-so a corrupt `pe_roam_v1.fog` breaks the roam start instead of being ignored); runs that add up to more than CW x CW count cells past the end
+`E.importFog(o)` checks `v` and `CW` but not `runs`: a sidecar without `runs` throws a TypeError. `roam.js` calls it through `PE_ENDLESS.begin` inside
+the start's `try`, whose `catch` sets `R.err` and returns false: a corrupt `pe_roam_v1.fog` aborts the roam start instead of being ignored; runs that add up to more than CW x CW count cells past the end
 of the grid into `nDisc` (`fogInfo().discovered` 17544 > 12544 cells in the test), so the scout's "a new cell was discovered" clock and the
 minimap signature are off. Fix: validate (`Array.isArray(runs)`, non-negative integers, sum == CW * CW) and return false otherwise.
 
@@ -104,16 +106,19 @@ in pass 1/2 and skip them in pass 3.
 ```
 Tests: `home.test.cjs` "KNOWN BUG F5" x2.
 
-## F6: the scout's camp rule is inverted inside the margin (`scout.js` `campOK`)
+## F6: the parked scout's camp rule lets him into the camp (`scout.js` `campOK`)
 
 The comment says "Already inside a camp's margin he may only move away from it", but the code is
-`if (fx === undefined || d >= dist(fx, fy, c.x, c.y) - 0.01) return false;`: a step that does NOT get closer is refused and a step that gets
-closer is accepted. `partyStep` (the parked scout marching through the dormant bookkeeping) uses it, so a scout who is inside the margin of a camp he
-has seen (a camp first seen at close range, or a long walk whose goal lies past a camp) is walked into the camp: in the test he goes from 5.5 to
-3.35 tiles in one step. (The route planner `plan()` has the correct direction: `d < startD - 0.5` blocks are refused.) Fix: `d < dist(fx, fy, c.x, c.y) - 0.01`.
+`if (fx === undefined || d >= dist(fx, fy, c.x, c.y) - 0.01) return false;`: inside the margin, a step that does NOT get closer is refused, and any
+step that gets closer is accepted, INCLUDING the step from outside the margin into it. So for a parked scout (`partyStep`: exploring, riding home,
+long walks, every step of the half of his trip outside the window) the margin is never enforced, and backing out of it is blocked. `partyStep` heads
+straight for the furthest waypoint within 16 tiles, so the straight line can cut the corner of a camp the route went round. In the test an
+exploring scout 10.5 tiles from a seen camp, heading for a point past it, rides to 0.25 tiles from its centre in six steps. (The route planner
+`plan()` has the right direction: blocks closer than the start are refused.) Fix: refuse `d < dist(fx, fy, c.x, c.y) - 0.01` (and a start outside).
 
 ```js
-// tests/unit/scout.test.cjs: PE_SCOUT._test.campOK([{ x: 0, y: 0 }], 6, 0, 5, 0, 10)   // false (moving away refused)
+// tests/unit/scout.test.cjs: PE_SCOUT._test.campOK([{ x: 0, y: 0 }], 9, 0, 11, 0, 10)  // true  (entering the margin allowed)
+//                            PE_SCOUT._test.campOK([{ x: 0, y: 0 }], 6, 0, 5, 0, 10)   // false (moving away refused)
 //                            PE_SCOUT._test.campOK([{ x: 0, y: 0 }], 4, 0, 5, 0, 10)   // true  (moving closer allowed)
 ```
 Tests: `scout.test.cjs` "KNOWN BUG F6" x2.
@@ -122,8 +127,9 @@ Tests: `scout.test.cjs` "KNOWN BUG F6" x2.
 
 `placeAll` deals relics from a shuffled 6-card deck that wraps (`relicCursor % relicDeck.length`). With the default density (0.6 shrines per 1000
 land cells) the baked world gets 135 relic shrines (seed 20261120, home Stirling) sharing 6 ids, plus the monasteries' gifts. Through the API a second
-shrine of a relic you hold says "Claimed relic" and adds nothing; in the roam world `PE_RENC.cleared(id)` is `S.relics.indexOf(relicId) >= 0`, so
-taking the True Cross once marks every True Cross shrine on the map as already taken. Design choice needed: cap shrines at the number of relics,
+shrine of a relic you hold says "Claimed relic" and adds nothing. In the roam world a relic SHRINE offers "Take relic" only while `!X.cleared(id)`, and
+`cleared` for a shrine is `S.relics.indexOf(relicId) >= 0`, so taking the True Cross once removes the button from every True Cross shrine on the map
+(monasteries key their relic gift on `visited` instead, so each monastery still offers its relic once). Design choice needed: cap shrines at the number of relics,
 add more relics, or give a duplicate shrine another reward.
 
 ```js
@@ -146,9 +152,11 @@ Tests: `save.test.cjs` "KNOWN BUG F8" x2.
 
 ## Notes (not filed as bugs: decide or document)
 
-* **N1, resources on hills.** The request said resources never on hills; `window.js chunkRes` places on any land that is not rock, water, sand,
-  a city or a site, and the spike doc says ore is weighted toward hills. 742 of 7845 sampled resources (9.5%) stand on raised tiles (E 1 or 2).
-  The tests assert never on water / river / sand / rock and print the hill count. If hills should stay clear, `ok()` needs an `st.E[gi] === 0` test.
+* **Q1, resources on hills (spec question, a strict expected-failure test).** The request said resources never on hills; `window.js chunkRes` places
+  on any land that is not rock, water, sand, a city or a site, and the spike doc says ore is weighted toward hilly chunks. On the hill fixture 1189 of
+  3882 resources stand on raised tiles (E 1 or 2); on the baked world 742 of 7845 sampled. The tests assert never on water / river / sand / rock, and
+  `window.test.cjs` "KNOWN BUG Q1" asserts never on a raised tile: if hills are meant to stay clear, add `st.E[gi] === 0` to `ok()` and that test turns
+  XPASS; if hills are fine, delete the Q1 test.
 * **N2, trigonometry in placement.** `window.js` says "integer hash only, no Math.sin": true for `hash2` / `vn` (tested), but `chunkRes` (`around`)
   and `encSpot` place with `Math.cos` / `Math.sin`. V8 and JavaScriptCore can differ in the last bit of sin/cos, which could in rare cases move a
   resource by a tile between the Mac test runner and the iPhone. Low risk; a lookup table or integer offsets would remove it.

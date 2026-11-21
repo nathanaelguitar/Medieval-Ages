@@ -88,7 +88,7 @@ test('layer invariants: water has no elevation/forest/decor, rivers are water wi
     if (fl & 4) { nRock++; if (T !== 1) bad.push('rock not dirt ' + i); }
     if (E) nHill++;
   }
-  t.none(bad, 'layer violations'); t.gt(nWater, 1000, 'sea present'); t.gt(nRiver, 50, 'the Seine is stamped'); t.gt(nRock + nHill + 1, 0, 'Normandy is flat: ' + nHill + ' raised tiles');
+  t.none(bad, 'layer violations'); t.gt(nWater, 1000, 'sea present'); t.gt(nRiver, 50, 'the Seine is stamped');   /* Normandy is flat: hills and rock are checked on the hill fixture below */
 });
 
 test('settlement sites: flagged (FL & 2), never rock or a slope, one flag per site; the sea never covers a site', async function (t) {
@@ -138,7 +138,6 @@ test('resources: never on water, river, sand, rock, a city part or next to a sit
   }
   t.gt(all, 500, 'resources placed'); t.none(dup, 'duplicate tiles'); t.none(bad, 'misplaced resources');
   ['tree', 'gold', 'stone', 'berry'].forEach(function (k) { t.gt(kinds[k] || 0, 0, k + ' present'); });
-  t.ok(onHill >= 0, 'resources on hills (by design, see docs/UNIT_TEST_FINDINGS.md N1): ' + onHill);
   /* order independence across instances */
   var c2 = freshCtx(), s2 = inst(c2), P2 = H.ev(c2, 'PE_WINDOW');
   t.eq(P2.resSum(P2.chunkRes(s2, 6, 1)), PW.resSum(PW.chunkRes(st, 6, 1)), 'a chunk asked first on a fresh instance gives the same resources');
@@ -211,6 +210,60 @@ test('exportDormant / importDormant round trip (JSON), sleep stamps survive', as
   var n = PW.importDormant(j1); t.eq(n, st.dormant.size); t.eq(PW.exportDormant(), j1, 'export(import(export)) is identical');
   t.deep(PW.dormantCounts(), { chunks: st.dormant.size, units: 2, buildings: 1, res: PW.dormantCounts().res });
   t.eq(PW.importDormant({ chunks: [] }), 0, 'an empty import clears the store'); t.eq(JSON.parse(PW.exportDormant()).chunks.length, 0);
+});
+
+/* ---------------------------------------------------------------- a HILL fixture: hills, mountains, snow (rock), and the east wilderness ----------------------------------------------------------------
+   Synthetic 80 x 80 cells: plains, hills (cells x 20..31), mountains (32..43) with a snow core (36..39, y 20..59), plains, and the void band x >= 72 that
+   window.js turns into the impassable east wilderness. Sites on plains, hills and mountains. The map (G 224, F 4) covers cells 20..76. */
+var HILL_NODES = [{ id: 'xx-plain', n: 'Plain', t: 2, k: 1, x: 50, y: 40 }, { id: 'xx-hill', n: 'Hill', t: 3, k: 1, x: 26, y: 30 }, { id: 'xx-hill2', n: 'Hill2', t: 4, k: 1, x: 27, y: 55 },
+  { id: 'xx-mtn', n: 'Mountain', t: 3, k: 1, x: 33, y: 45 }, { id: 'xx-east', n: 'East', t: 1, k: 1, x: 62, y: 30 }, { id: 'xx-east2', n: 'East2', t: 4, k: 1, x: 66, y: 58 }];
+function hillWorld() {
+  return H.synthWorld(80, 80, { nodes: HILL_NODES, paint: function (x, y) { if (x >= 72) return 255; if (x >= 36 && x < 40 && y >= 20 && y < 60) return 7; if (x >= 32 && x < 44) return 6; if (x >= 20 && x < 32) return 5; return (x * 7 + y * 3) % 11 === 0 ? 4 : 3; } });
+}
+var HW = null;
+function hillInst(c) { HW = HW || hillWorld(); c.__w = HW; c.__o = { G: G, F: F, win: WIN, cx: 48, cy: 40 }; return H.ev(c, 'PE_WINDOW.create(__w, __o)'); }
+
+test('hill fixture: chunks deterministic in any order; hills, rock and the impassable east wilderness are present', function (t) {
+  var cA = freshCtx(), cB = freshCtx(), A = hillInst(cA), B = hillInst(cB), PA = H.ev(cA, 'PE_WINDOW'), PB = H.ev(cB, 'PE_WINDOW'), diff = [];
+  for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) PA.ensure(A, cx, cy);
+  for (cy = NC - 1; cy >= 0; cy--) for (cx = NC - 1; cx >= 0; cx--) if (PB.chunkSum(B, cx, cy) !== PA.chunkSum(A, cx, cy)) diff.push(cx + ',' + cy);
+  t.none(diff, 'order-dependent chunks');
+  var hills = 0, high = 0, rock = 0, east = 0, eastOpen = 0, bad = [];
+  for (var y = 0; y < G; y++) for (var x = 0; x < G; x++) {
+    var q = y * G + x; if (A.E[q] === 1) hills++; if (A.E[q] === 2) high++; if (A.FL[q] & 4) { rock++; if (A.T[q] !== 1 || A.E[q] !== 2) bad.push('rock ' + x + ',' + y); }
+    if (x >= 212) { east++; if (A.T[q] < 2 && !(A.FL[q] & 4) && !(A.FD[q] === 255 && A.E[q] === 1)) eastOpen++; }
+  }
+  t.gt(hills, 500, 'hill tiles'); t.gt(high, 100, 'mountain tiles'); t.gt(rock, 100, 'rock tiles'); t.none(bad, 'rock is raised impassable dirt');
+  t.eq(eastOpen, 0, 'the east wilderness is rock or forested foothills only (' + east + ' tiles)');
+});
+
+test('hill fixture: sites flat and not rock; city parts never on rock, water or a slope; encSpot ground flat and open', function (t) {
+  var c = freshCtx(), st = hillInst(c), PW = H.ev(c, 'PE_WINDOW'), sb = [], pb = [], eb = [], n = 0, spots = 0;
+  t.eq(st.sites.length, HILL_NODES.length, 'every site on the map');
+  st.sites.forEach(function (s) {
+    PW.ensure(st, Math.floor(s.gx / CH), Math.floor(s.gy / CH)); var q = s.gy * G + s.gx; if (st.E[q] || (st.FL[q] & 4) || st.T[q] === 2) sb.push(s.id + ' E' + st.E[q] + ' FL' + st.FL[q]);
+    PW.cityOf(st, s).parts.forEach(function (p) { n++; for (var b = 0; b < p.size; b++) for (var a = 0; a < p.size; a++) { var k = (p.y + b) * G + p.x + a; if (st.T[k] === 2 || st.E[k] || (st.FL[k] & 4)) pb.push(s.id + ' ' + p.type); } });
+  });
+  t.none(sb, 'sites on a slope or rock'); t.gt(n, 50, 'city parts'); t.none(pb, 'city parts on rock, water or a slope');
+  for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) { var sp = PW.encSpot(st, cx * CH + 14, cy * CH + 14, 3, 14); if (!sp) continue; spots++; for (var j = -3; j <= 3; j++) for (var i = -3; i <= 3; i++) { var k2 = (sp[1] + j) * G + sp[0] + i; if (st.T[k2] >= 2 || st.E[k2] || (st.FL[k2] & 4)) eb.push(cx + ',' + cy); } }
+  t.gt(spots, 5); t.none(eb, 'encSpot on a slope or rock');
+});
+
+test('hill fixture: resources never on water, sand, rock (snow / wilderness), a city or outside their chunk', function (t) {
+  var c = freshCtx(), st = hillInst(c), PW = H.ev(c, 'PE_WINDOW'), bad = [], all = 0;
+  var mask = new Set(); st.sites.forEach(function (s) { PW.cityOf(st, s).mask.forEach(function (k) { mask.add(k); }); });
+  for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) PW.chunkRes(st, cx, cy).forEach(function (d) {
+    all++; var q = d.y * G + d.x; if (st.T[q] >= 2 || (st.FL[q] & 4) || mask.has(q)) bad.push(d.kind + ' ' + d.x + ',' + d.y + ' T' + st.T[q] + ' FL' + st.FL[q]);
+  });
+  t.gt(all, 300); t.none(bad, 'resources on water, sand, rock or a city');
+});
+
+/* Q1 (spec question, docs/UNIT_TEST_FINDINGS.md): the request says resources are never placed on hills; chunkRes has no elevation test (ore is weighted
+   toward hilly chunks by design). Strict expected failure: if hills are meant to stay clear, add `st.E[gi] === 0` to chunkRes ok() and this flips to XPASS. */
+H.knownBug('Q1', 'no resource is placed on a raised (hill or mountain) tile', function (t) {
+  var c = freshCtx(), st = hillInst(c), PW = H.ev(c, 'PE_WINDOW'), up = [], all = 0;
+  for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) PW.chunkRes(st, cx, cy).forEach(function (d) { all++; if (st.E[d.y * G + d.x]) up.push(d.kind + ' E' + st.E[d.y * G + d.x] + ' ' + d.x + ',' + d.y); });
+  t.none(up, 'resources on raised tiles (of ' + all + ')');
 });
 
 H.run();

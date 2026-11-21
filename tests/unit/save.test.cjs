@@ -170,7 +170,8 @@ test('a truncated gzip payload rejects (no hang)', async function (t) {
 function catchUnhandled() {
   var keep = process.listeners('unhandledRejection'), n = 0, h = function () { n++; };
   process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', h);
-  return { done: async function () { await new Promise(function (r) { setTimeout(r, 30); }); process.removeListener('unhandledRejection', h); keep.forEach(function (f) { process.on('unhandledRejection', f); }); return n; } };
+  /* poll (up to 3 s, the Mac can be under heavy load) for the stray rejection instead of a fixed sleep, then put the harness listener back */
+  return { done: async function () { for (var w = 0; w < 300 && !n; w++) await new Promise(function (r) { setTimeout(r, 10); }); if (n) await new Promise(function (r) { setTimeout(r, 100); }); process.removeListener('unhandledRejection', h); keep.forEach(function (f) { process.on('unhandledRejection', f); }); return n; } };
 }
 H.knownBug('F8', 'unpack of a truncated gzip payload leaves no unhandled promise rejection behind', async function (t) {
   var c = setup(), P = H.ev(c, 'PE_SAVE'), z = await P.pack({ a: 'medieval'.repeat(400) }), r = catchUnhandled();
