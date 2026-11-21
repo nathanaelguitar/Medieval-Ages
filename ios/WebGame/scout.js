@@ -139,6 +139,32 @@
   };
   S.label = function (u) { var m = u && u.sc && u.sc.m; return m === 'x' ? T('Exploring...') : m === 'h' ? T('Returning') : m === 'w' ? T('Walking') : ''; };
   S.busy = function (u) { return !!(u && u.sc && u.sc.m); };
+  /* IDLE AT HOME: the Idle pill / button count him only when he is standing idle beside the village (K.homeNear tiles), never while he explores, rides back or stands somewhere out in the country */
+  K.homeNear = 14;
+  S.atHome = function (u) {
+    if (!u || !u.sc || u.sc.m || u.dead || !on() || !u.order || u.order.type !== 'idle') return false;
+    var g = glob(u, isLive(u)), h = RM().home; return dist(g.x, g.y, h.x, h.y) <= K.homeNear;
+  };
+  /* THE SCOUT CHIP: a scout on a mission (exploring, riding back, a long walk) that is not at hand has a small chip under the minimap: tap = bring him into view and select him
+     (a sleeping one is woken by one window shift, as the Idle button wakes a sleeping villager), the small x = ride home. */
+  S.mission = function () {
+    if (!on()) return null; var rec = scouts().filter(function (r) { return r.u.sc.m; })[0]; if (!rec) return null;
+    var u = rec.u, g = glob(u, rec.live), m = u.sc.m;
+    return { id: u.id, live: rec.live, m: m, x: g.x, y: g.y, text: m === 'x' ? T('Scout exploring') : m === 'h' ? T('Scout returning') : T('Scout walking'), canRecall: m !== 'h' };
+  };
+  S.recall = function (u) {
+    if (!u) { var r = scouts().filter(function (q) { return q.u.sc.m && q.u.sc.m !== 'h'; })[0]; u = r && r.u; } if (!u || !u.sc || !u.sc.m) return false;
+    var sc = u.sc, rt = rtOf(u); sc.m = 'h'; sc.then = 0; sc.tx = sc.ty = undefined; sc.gx = sc.gy = undefined; rt.path = null; rt.t = -9; rt.bad.clear(); rt.stall = 0;
+    if (isLive(u)) { u.order = { type: 'idle' }; u.path = null; u.nT = 0; } try { toast(T('Scout returning')); } catch (_) {} refresh(); return true;
+  };
+  S.locate = function () {
+    var rec = scouts().filter(function (r) { return r.u.sc.m; })[0]; if (!rec) return false; var u = rec.u;
+    if (!rec.live && root.PE_HOME && PE_HOME.pull) PE_HOME.pull([u]);
+    if (!rec.live && !isLive(u)) { var st = PW.state(), lx = u.x - st.ox, ly = u.y - st.oy; if (lx >= 2 && ly >= 2 && lx <= MAP - 3 && ly <= MAP - 3 && PW.wakeUnits([u])) S.stats.wakes++; }   // the window now covers him: a real unit
+    var live = isLive(u), g = glob(u, live); if (root.PE_ENDLESS && PE_ENDLESS.lookAt) PE_ENDLESS.lookAt(g.x, g.y);
+    if (live) { selection = [u]; try { sfx('sel'); } catch (_) {} refresh(); } else { S.want = u.id; S.wantT = tn(); }   // still asleep: select him the moment he wakes (tick)
+    return true;
+  };
   function finish(u) {
     var sc = u.sc, rt = rtOf(u); rt.path = null;
     if (sc.then === 'x') { begin(u); sc.then = 0; refresh(); return; }
@@ -252,6 +278,7 @@
     var t = tn(), dt = t - lastT; lastT = t; if (dt <= 0) { if (dt < 0) acc = 0; return; } if (dt > 3) dt = K.step;
     acc += dt; if (acc < K.step) return; dt = acc; acc = 0;
     if (S.pend) S.spawn();
+    if (S.want) { var wu = units.filter(function (q) { return q.id === S.want && q.sc && !q.dead; })[0]; if (wu) { selection = [wu]; S.want = 0; try { sfx('sel'); } catch (_) {} refresh(); } else if (tn() - (S.wantT || (S.wantT = tn())) > 8) { S.want = 0; S.wantT = 0; } }
     scouts().forEach(function (rec) { if (!rec.u.sc.m) return; try { drive(rec, dt); } catch (e) { S.err = String(e && e.stack || e); } });
   };
 

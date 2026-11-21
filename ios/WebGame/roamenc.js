@@ -230,14 +230,31 @@
     }
     return out;
   }
+  /* names of a squad: 'Pikeman' / '4 Pikemen' (English: man -> men, else -s/-es; Spanish: the table's word, pluralised) */
+  function unitLbl(type, n, short) {   // short: the narrow command-bar label (Spanish has abbreviations in ES['btn::<name>'], which stay as they are)
+    var nm = OWE() ? OWE().unitName(type) : type, es = typeof LANG !== 'undefined' && LANG === 'es', base = es && root.ES && root.ES[nm] ? root.ES[nm] : nm;
+    if (short && es && root.ES && root.ES['btn::' + base]) { base = root.ES['btn::' + base]; if (/\./.test(base)) return base; }
+    if (n === 1) return base;
+    function pl(w) {
+      if (es) { if (/[íó]n$/i.test(w)) return w.replace(/í/i, 'i').replace(/ó/i, 'o') + 'es'; if (/[aeiouáéíóú]$/i.test(w)) return w + 's'; if (/z$/i.test(w)) return w.slice(0, -1) + 'ces'; return w + 'es'; }
+      if (/-at-Arms$/.test(w)) return w.replace('Man-', 'Men-'); if (/man$/.test(w)) return w.slice(0, -3) + 'men'; if (/(s|x|ch|sh)$/i.test(w)) return w + 'es'; return w + 's';
+    }
+    var ws = base.split(' ');
+    if (es) return ws.length > 1 && ws[1] === 'de' ? [pl(ws[0])].concat(ws.slice(1)).join(' ') : ws.map(pl).join(' ');
+    var i = ws.length - 1; ws[i] = pl(ws[i]); return ws.join(' ');
+  }
+  var popT = -99;
+  function popFull(o) { try { return popOf(0) + (o.n | 0) > popCap[0]; } catch (_) { return false; } }
+  function popSay() { var t = typeof time === 'number' ? time : 0; if (t - popT < 20 && t >= popT) return; popT = t; say(T('Population limit: build a House')); }
   function hire(b, P, o) {
     if (!gate(b)) return false;
     if (res[0].g < o.price) { say(T('Not enough gold.')); try { sfx('no'); } catch (_) {} return false; }
+    if (popFull(o)) { popSay(); try { sfx('no'); } catch (_) {} return false; }   /* the squad must fit under the population cap: no hiring past it */
     var own = nearestOwn(b) || { x: b.cx, y: b.cy + b.size }, spots = freeSpots(own.x, own.y, o.n), made = [];
     res[0].g -= o.price;
     for (var i = 0; i < o.n; i++) { var s = spots[i] || spots[0] || [Math.floor(own.x), Math.floor(own.y)]; made.push(mkUnit(0, playable(o.type), s[0] + 0.5, s[1] + 0.5)); }
     var grp = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && Math.hypot(u.x - b.cx, u.y - b.cy) < 16; });
-    selection = grp; say(T('Hired {0} {1}', o.n, OWE() ? OWE().unitName(o.type) : o.type)); try { sfx('ok'); } catch (_) {}
+    selection = grp; say(T('Hired {0} {1}', o.n, unitLbl(o.type, o.n).toLowerCase())); try { sfx('ok'); } catch (_) {}
     afterUse(); return made.length;
   }
   function rest(b) {
@@ -269,12 +286,22 @@
     relic: '<svg viewBox="0 0 20 20"><path d="M6 4h8l-1.6 6h-4.8zM10 10v5M6.5 17h7" fill="none" stroke="#e8e2d2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="2.6" r="1" fill="#c89b52"/></svg>',
     search: '<svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M12.3 12.3 17 17" stroke="#c89b52" stroke-width="2.2" stroke-linecap="round"/></svg>'
   };
+  /* the command panel's header glyph of an encounter building: the encounter's own, never the Barracks / House icon of the sprite it borrows */
+  var PIC = {
+    church: '<svg viewBox="0 0 20 20"><path d="M10 1.8v5M7.6 4h4.8" stroke="#c89b52" stroke-width="1.6" stroke-linecap="round"/><path d="M4 18V9.5L10 7l6 2.5V18z" fill="#e8e2d2"/><path d="M8.2 18v-4.2a1.8 1.8 0 013.6 0V18z" fill="#5b4a33"/></svg>',
+    camp: '<svg viewBox="0 0 20 20"><path d="M10 3 2.5 17h15z" fill="#e8e2d2"/><path d="M10 3v14M10 17l-3-5.6M10 17l3-5.6" stroke="#5b4a33" stroke-width="1.2" fill="none"/><path d="M1.5 17h17" stroke="#c89b52" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    shrine: '<svg viewBox="0 0 20 20"><path d="M6 4h8l-1.6 6H7.6zM10 10v5M6.5 17h7" fill="#e8e2d2" stroke="#e8e2d2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="2.2" r="1.1" fill="#c89b52"/></svg>',
+    ruin: '<svg viewBox="0 0 20 20"><path d="M4 18V8l2.2-2 1.8 1.6L10 4.6V18zM12.4 18v-6.5l1.8-1.6 1.8 1.4V18z" fill="#e8e2d2"/><path d="M2.5 18h15" stroke="#c89b52" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    stall: '<svg viewBox="0 0 20 20"><path d="M3 8.4 4.6 4h10.8L17 8.4z" fill="#c89b52"/><path d="M4.4 8.4V17M15.6 8.4V17M4.4 12.4h11.2" stroke="#e8e2d2" stroke-width="1.5" fill="none"/><circle cx="10" cy="14.7" r="1.4" fill="#e8e2d2"/></svg>'
+  };
+  X.icon = function (b) { return (b && b.enc && PIC[b.role]) || ''; };
   X.acts = function (b) {
     var P = S && b && b.enc ? S.byId[b.enc] && findP(b.enc) : null; if (!P) return [];
     var acts = [], e = OWE();
     if (P.kind === 'merc' && e) {
-      e.offersFor({ id: P.id, d: P.d }).forEach(function (o) {
-        acts.push({ l: T('Hire {0} {1}', o.n, e.unitName(o.type)), s: e.unitName(o.type), c: o.price + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON[o.type]) || undefined, off: res[0].g < o.price, fn: function () { hire(b, P, o); } });
+      e.offersFor({ id: P.id, d: P.d }).concat(root.PE_VIKING ? PE_VIKING.mercOffers(P) : []).forEach(function (o) {   /* + the Viking axemen and berserkers while there is a truce (viking.js) */
+        var sq = unitLbl(o.type, o.n);
+        acts.push({ l: T('Hire {0} {1}: {2}g', o.n, sq, o.price), s: o.n + ' ' + unitLbl(o.type, o.n, true), c: o.price + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON[o.type]) || undefined, off: res[0].g < o.price || popFull(o), offf: function () { return res[0].g < o.price || popFull(o); }, fn: function () { hire(b, P, o); } });
       });
     } else if (P.kind === 'monastery') {
       acts.push({ l: T('Rest'), s: T('Rest'), c: '', t: 'enc', ic: IC.rest, fn: function () { rest(b); } });
@@ -286,8 +313,8 @@
     } else if (P.kind === 'merchant') {
       (P.data.offers || []).forEach(function (o, i) {
         var buy = o.give.res === 'g', other = buy ? o.get : o.give, gold = buy ? o.give : o.get;
-        var l = T(buy ? 'Buy {0} {1} for {2} gold' : 'Sell {0} {1} for {2} gold', other.qty, T(RESN[other.res]), gold.qty);
-        acts.push({ l: l, s: T(buy ? 'Buy' : 'Sell'), c: o.give.qty + o.give.res, t: 'enc', ic: (typeof ICON !== 'undefined' && ICON.trade) || undefined, off: (res[0][o.give.res] || 0) < o.give.qty, fn: function () { trade(b, P, i); } });
+        var l = T(buy ? 'Buy {0} {1}: {2}g' : 'Sell {0} {1}: +{2}g', other.qty, T(RESN[other.res]), gold.qty);
+        acts.push({ l: l, s: T(buy ? 'Buy {0} {1}' : 'Sell {0} {1}', other.qty, T(RESN[other.res])), c: (buy ? '' : '+') + gold.qty + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON.trade) || undefined, off: (res[0][o.give.res] || 0) < o.give.qty, fn: function () { trade(b, P, i); } });
       });
     }
     return acts;

@@ -313,7 +313,7 @@
     var rep = rp.out === 'repelled', lines = [];
     if (rep) lines.push('<div class="rcL ok">' + T('Repelled') + (rp.bounty ? ' · ' + T('+{0} gold', rp.bounty) : '') + '</div>');
     else { lines.push('<div class="rcL bad">' + T('Gold lost: {0}', rp.gold) + '</div>'); lines.push('<div class="rcL">' + T('Buildings damaged: {0}', rp.dmg) + '</div>'); }
-    try { toast(T('Raid on your village: {0}', rep ? T('repelled') : T('{0} gold lost, {1} buildings damaged', rp.gold, rp.dmg))); } catch (_) {}
+    try { toast(T('Raid on your village: {0}', rep ? T('repelled') : (rp.dmg === 1 ? T('{0} gold lost, 1 building damaged', rp.gold) : T('{0} gold lost, {1} buildings damaged', rp.gold, rp.dmg)))); } catch (_) {}
     if (!cardEl) {
       cardEl = doc.createElement('div'); cardEl.id = 'raidCard'; doc.body.appendChild(cardEl);
       ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { cardEl.addEventListener(n, function (ev) { ev.stopPropagation(); }); });

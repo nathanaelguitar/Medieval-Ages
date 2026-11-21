@@ -1286,7 +1286,8 @@ const T={on:false,i:0};
 const selMil=()=>selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type!=='vill'&&!s.dead&&!s.garrisoned);
 const selUnits=t=>selection.filter(s=>s.kind==='unit'&&s.team===t&&!s.dead&&!s.garrisoned);
 const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0)+(window.PE_ROAM&&PE_ROAM.active?PE_WINDOW.dormantPop(t).units:0);   /* roam: the sleepers count too */
-const idleOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&(u.type==='vill'||(u.sc&&!u.sc.m))&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);   /* roam: idle villagers asleep in a chunk count too */
+const idleScoutHome=u=>!!(u.sc&&window.PE_SCOUT&&PE_SCOUT.atHome&&PE_SCOUT.atHome(u));   /* the Hobelar counts as idle only while he stands idle beside the village, and only when no villager is idle (the Idle button never mixes him in with them) */
+const idleOf=t=>{const v=units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);return v||(t===0?units.reduce((n,u)=>n+(u.team===0&&!u.garrisoned&&idleScoutHome(u)?1:0),0):0)};   /* roam: idle villagers asleep in a chunk count too */
 
 /* ============ audio ============ */
 let AC=null,masterG=null,audioGateG=null;
@@ -3388,8 +3389,8 @@ function refreshPanel(force){
  if(selUnits(0).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
   if(window.PE_SCOUT&&selection.length&&selection.every(s=>s.kind==='unit'&&s.team===0&&s.sc))acts.push({l:'Explore',s:'Explore',c:'',t:'explore',fn:()=>PE_SCOUT.explore(selection.filter(u=>u.sc))});   /* roam: the starting Hobelar rides out on his own to reveal the fog around home */
   if(CAMP&&CAMP.M.stakes&&CAMP.stakes>0&&selUnits(0).some(u=>u.type==='archer'))acts.push({l:'Deploy Stakes',s:'Stakes',c:CAMP.stakes+' left',t:'stakes'});
-  if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Archer Stakes',s:'Stakes',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
-  if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Town Center',s:'Town Ctr',c:'275w 100s',t:'tc'},{l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
+  if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood Yard',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Archer Stakes',s:'Stakes',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
+  if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Town Center',s:'Town Ctr',c:'275w 100s',t:'tc'},{l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'},{l:'Monastery',s:'Monastery',c:'175w 100g',t:'monastery'});
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
   if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
   if(selection.length===1&&first.garrison&&first.garrison.length)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram */
@@ -3417,7 +3418,7 @@ function refreshPanel(force){
  /* The commands get a row of their own, and only when there are any: a soldier with nothing to
     build or train is one 22px row, not two. */
  if(acts.length){
-  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.q?repBadge(a):''}${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
+  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${a.offf&&a.offf()?' no':''}${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.q?repBadge(a):''}${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
   if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">'+tr('Idle')+'</span></div>'}
  el.innerHTML=html;tipHide();
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing
@@ -3492,14 +3493,17 @@ function updHUD(){
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
    off screen so it does not yank the camera while you are already looking at them. */
 function selectIdle(){
- let idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&(u.type==='vill'||(u.sc&&!u.sc.m))&&u.order.type==='idle');
- if(!idle.length&&window.PE_HOME&&PE_HOME.idleList){const dl=PE_HOME.idleList();if(dl.length){PE_HOME.pull(dl);idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&(u.type==='vill'||(u.sc&&!u.sc.m))&&u.order.type==='idle')}}   /* roam: the idle ones asleep come to the window */
+ const vil=()=>units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
+ let idle=vil();
+ if(!idle.length&&window.PE_HOME&&PE_HOME.idleList){const dl=PE_HOME.idleList();if(dl.length){PE_HOME.pull(dl);idle=vil()}}   /* roam: the idle ones asleep come to the window */
+ let scoutOnly=false;
+ if(!idle.length){idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&idleScoutHome(u));scoutOnly=idle.length>0}   /* only the Hobelar waits at home: he is selected alone, never along with villagers */
  if(!idle.length){toast(tr('No idle villagers'));sfx('no');refreshPanel(true);return}
  const s=idle.reduce((a,u)=>{const p=w2s(u.x,u.y);a[0]+=p[0];a[1]+=p[1];return a},[0,0]);
  s[0]/=idle.length;s[1]/=idle.length;
  const L=camX-cw/(2*zoom),R=camX+cw/(2*zoom),T=camY-ch/(2*zoom),B=camY+ch/(2*zoom);
  if(!(s[0]>L&&s[0]<R&&s[1]>T&&s[1]<B)){camX=s[0];camY=s[1];clampCam()}
- selection=idle;sfx('sel');toast(tr(idle.length===1?'{0} villager idle':'{0} villagers idle',idle.length));
+ selection=idle;sfx('sel');toast(scoutOnly?tr('Scout idle at home'):tr(idle.length===1?'{0} villager idle':'{0} villagers idle',idle.length));
  refreshPanel(true)}
 
 /* ============ desktop: keys, tooltips, key card ============ */
@@ -5672,7 +5676,7 @@ function update(dt){
  afT-=dt;
  if(afT<=0){afT=0.4;
   $('panel').querySelectorAll('.abtn').forEach((btn,i)=>{const a=pActs[i];if(!a)return;
-   const affordable=a.t==='age'?(canAfford(0,DEFS.age.cost)&&ageStatus(0).ok&&!ageBusy(0)):a.t==='ungarrison'||a.t==='garrison'||(!DEFS[a.t]&&a.t!=='trade')||(a.t==='trade'?(a.sell?res[0][a.k]>=100:res[0].g>=mktBuy(a.k)):canAfford(0,DEFS[a.t].cost));
+   const affordable=a.offf?!a.offf():a.t==='age'?(canAfford(0,DEFS.age.cost)&&ageStatus(0).ok&&!ageBusy(0)):a.t==='ungarrison'||a.t==='garrison'||(!DEFS[a.t]&&a.t!=='trade')||(a.t==='trade'?(a.sell?res[0][a.k]>=100:res[0].g>=mktBuy(a.k)):canAfford(0,DEFS[a.t].cost));
    btn.classList.toggle('no',!affordable);
    {const rp=btn.querySelector('.rpt');if(rp){const st=repState(repBlds(),a.t);rp.classList.toggle('on',st.on);rp.classList.toggle('wait',st.wait)}}
    btn.classList.toggle('on',(!!placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick))})}

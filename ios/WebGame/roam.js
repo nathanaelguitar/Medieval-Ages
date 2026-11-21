@@ -414,7 +414,7 @@
         '#roamDefeat .rdCard{width:min(380px,90vw);background:rgba(16,20,12,.96);border:1px solid #c9a253;border-radius:14px;padding:18px 20px;text-align:center;color:#efe8d6;box-shadow:0 10px 30px rgba(0,0,0,.6)}' +
         '#roamDefeat h2{margin:0 0 4px;color:#ecd29a;font-size:22px}#roamDefeat p{margin:6px 0;color:#d9d1bd;font-size:14px}#roamDefeat .rdAsk{font-size:16px;color:#f3e6c0;margin-top:10px}' +
         '#roamDefeat button{display:block;width:100%;margin:8px 0 0;font:700 14px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:10px;padding:10px;cursor:pointer;touch-action:manipulation}' +
-        '#roamDefeat button.ghost{background:rgba(10,14,9,.8);color:#ecd29a}#roamDefeat .rdCivs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#roamDefeat .rdCivs[hidden]{display:none}#roamDefeat .rdCivs button{margin:0}';
+        '#roamDefeat button.ghost{background:rgba(10,14,9,.8);color:#ecd29a}#roamDefeat .rdCivs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}#roamDefeat .rdCivs[hidden]{display:none}#roamDefeat .rdCivs button{margin:0;width:calc(50% - 4px)}';
       doc.head.appendChild(css);
       civEl = doc.createElement('div'); civEl.id = 'roamDefeat'; civEl.style.display = 'none';
       civEl.innerHTML = '<div class="rdCard"><h2 id="rdT"></h2><p id="rdW"></p><p class="rdAsk" id="rdQ"></p><button id="rdAgain"></button><button class="ghost" id="rdPick"></button><div class="rdCivs" id="rdCivs" hidden></div></div>';
@@ -553,7 +553,8 @@
     doc.head.appendChild(css);
     hudEl = doc.createElement('div'); hudEl.id = 'roamMm';                   // the place caption and one chip, attached under the minimap (there is no left panel any more)
     hudEl.innerHTML = '<div id="roamCap"><b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel"></span></div>' +
-      '<div id="roamChip"><span id="roamRaid" style="display:none"></span><button data-d="back" id="roamBack" type="button" style="display:none">' + T('Back to group') + '</button><span id="roamGoal" style="display:none"></span><button data-d="stop" id="roamStop" type="button" style="display:none" aria-label="' + T('Stop') + '" title="' + T('Stop') + '">&#215;</button></div>';
+      '<div id="roamChip"><span id="roamRaid" style="display:none"></span><button data-d="back" id="roamBack" type="button" style="display:none">' + T('Back to group') + '</button><span id="roamGoal" style="display:none"></span><button data-d="stop" id="roamStop" type="button" style="display:none" aria-label="' + T('Stop') + '" title="' + T('Stop') + '">&#215;</button></div>' +
+      '<div id="roamScout"><button data-d="scout" id="roamScoutGo" type="button"></button><button data-d="scoutx" id="roamScoutX" type="button" style="display:none" aria-label="' + T('Scout: ride home') + '" title="' + T('Scout: ride home') + '">&#215;</button></div>';
     doc.body.appendChild(hudEl);
     if (R.demo) { var dbg = doc.createElement('div'); dbg.id = 'roamDbg'; doc.body.appendChild(dbg); }
     hudEl.addEventListener('click', function (ev) {
@@ -579,6 +580,7 @@
     var wh = name || !root.PE_ENDLESS ? '' : PE_ENDLESS.where(g.gx, g.gy);            // over open sea, or in the wilderness of the frontier
     return [name || (wh === 'sea' ? T('At sea') : wh === 'wilds' ? T('The Wilds') : T('Open country')), pos];
   }
+      '#roamScout{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 2px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;pointer-events:auto;white-space:nowrap}#roamScout button{font:700 10.5px/1 Palatino,Georgia,serif;color:#fff3d0;background:none;border:0;border-radius:9px;padding:5px 7px;margin:0;cursor:pointer;touch-action:manipulation}#roamScout #roamScoutGo{color:#9fe08a}#roamScout #roamScoutX{font-size:13px}' +
   function drawOv() {
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
@@ -591,6 +593,8 @@
       var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5;                  // any city in view, past the window too; only the ones you have discovered are named
       var p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * zoom, sy = ch / 2 + (p[1] - camY) * zoom;
       if (sx < -60 || sy < -60 || sx > W + 60 || sy > Hh + 60) return;
+      else if (d === 'scout') { if (root.PE_SCOUT) PE_SCOUT.locate(); }
+      else if (d === 'scoutx') { if (root.PE_SCOUT) PE_SCOUT.recall(); }
       if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
       ovc.font = '700 ' + (big ? 15 : 12) + 'px Palatino,Georgia,serif';
@@ -630,3 +634,5 @@
   R.begin = begin;
   if (DEMO) root.addEventListener('load', function () { setTimeout(function () { begin({}); }, 250); });
 })(typeof self !== 'undefined' ? self : this);
+        { var sce = doc.getElementById('roamScout'), scg = doc.getElementById('roamScoutGo'), scx = doc.getElementById('roamScoutX'), ms = root.PE_SCOUT && PE_SCOUT.mission ? PE_SCOUT.mission() : null;   // the scout on a mission has his own small chip
+          if (sce && scg && scx) { sce.style.display = ms ? 'flex' : 'none'; if (ms) { if (scg.textContent !== ms.text) scg.textContent = ms.text; scx.style.display = ms.canRecall ? '' : 'none'; } } }

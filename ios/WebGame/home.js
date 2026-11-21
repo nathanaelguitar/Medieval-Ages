@@ -442,7 +442,7 @@
   var idleT = -9, idleN = 0;
   H.idleList = function () {
     var st = PW.state(), out = [], a = H.away && H.away.units; if (!st) return out;
-    st.dormant.forEach(function (r) { for (var i = 0; i < r.units.length; i++) { var u = r.units[i]; if (u.team === 0 && (u.type === 'vill' || (u.sc && !u.sc.m)) && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job && !(a && a.indexOf(u) >= 0)) out.push(u); } });
+    st.dormant.forEach(function (r) { for (var i = 0; i < r.units.length; i++) { var u = r.units[i]; if (u.team === 0 && u.type === 'vill' && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job && !(a && a.indexOf(u) >= 0)) out.push(u); } });
     return out;
   };
   H.idleAsleep = function () { var tn = typeof time === 'number' ? time : 0; if (tn - idleT > 0.5 || tn < idleT) { idleT = tn; idleN = on() ? H.idleList().length : 0; } return idleN; };
