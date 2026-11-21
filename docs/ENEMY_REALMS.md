@@ -17,15 +17,18 @@ Code: `ios/WebGame/realm.js` (`PE_REALM`, new, everything below). Tests: `tests/
    Rank: hamlet, village, town, city, capital (the capital of a realm is its most populous town). Tier 1..4 grows with the distance from YOUR home: `tier = 1 + floor((km - realmMinKm) / realmTierKm)`
    (60 to 210 km is tier 1, then every 150 km), a capital is at least tier 2. Men = `round(tier roster size x rank multiplier)`, at most `realmMaxMen` (40), and **a tier 1 garrison never has more than 6** (`realmTier1Max`).
    So the first towns have 4 to 6 weak men.
-4. **War and peace.** Realms stay Neutral by default. A Neutral (or Ally) realm's garrison is PEACEFUL: its men do not attack, and your men do not auto-attack them. Tap the town on the big map
-   (its card) or press "Send group" in Targets: you are asked **"Declare war on <Realm>?"** once. Confirm = `PE_DIPLO.set(realm, 'enemy')` (the existing stance code, so the diplomacy panel and the
-   raid code see it), the horn cue sounds once, toast "War declared on <Realm>". From then on the realm's garrisons are hostile: they attack on sight inside their leash. Ordering your men to attack a
-   peaceful garrison man is the same as declaring war (the blow declares it, same toast). The realm becomes a possible raider (`raid.js` already raids from Enemy realms) unless it is Subdued.
+4. **War and peace (owner correction, 2026-11-21: NO "Declare war?" prompt).** Realms stay Neutral by default, and a Neutral realm is neutral both ways: its garrison does not attack you on sight and your men do not
+   auto-attack it. But you may ATTACK its towns at once, like Age of Empires, and take them BY SURPRISE. "Send group" on a Neutral town just marches the group to the edge of the town; give the attack order
+   (or attack-move) as usual. The **first hostile act** (one of your units damages a garrison man, or you start capturing) flips the realm's stance to ENEMY through the existing stance code
+   (`PE_DIPLO.set`), with the toast "War: <Realm>" once and the existing horn cue only; attacking an ALLY's town first breaks the alliance the same way (stance goes to Enemy). From then on all that realm's
+   garrisons are hostile (attack on sight inside their leash) and the realm may raid you (`raid.js`) unless it is Subdued. **Surprise advantage**: the men of a town that is hit stay on hold (peaceful) for
+   `realmSurpriseSec` (20 s), so the first strike is free; towns of that realm you have not hit are hostile at once. You can also set a realm to Enemy by hand in the diplomacy panel first.
+   You can never attack your own tributaries (captured towns are yours, inert and unhittable).
 5. **Targets.** Enemy towns appear in the Map's Targets list (nearest first, together with the bandit camps) once SEEN (the group's chunk woke) or DISCOVERED (the fog is lifted there): tier pips,
    town + realm name, distance, garrison size, tribute value and "Send group". Captured towns are listed below as "Tributary". The big map draws a red banner and tower on every seen enemy
    town (a gold flag on a tributary), with the realm name when zoomed in; its card says the realm, rank, garrison and tribute.
 6. **Conquest.** When the garrison is dead (toast "Garrison of <Town> destroyed") and a soldier of yours (not a villager) stands within `realmCaptureR` (3.5 tiles) of the town centre for
-   `realmCaptureSec` (20 s) while no garrison man lives, the town is CAPTURED. The timer pauses while you step out and RESETS if a hostile garrison man is alive again. It needs war (Enemy stance).
+   `realmCaptureSec` (20 s) while no garrison man lives, the town is CAPTURED. The timer pauses while you step out and RESETS if a hostile garrison man is alive again. Starting a capture is a hostile act (it flips the realm to Enemy if it was not).
    Capture pays a one-time purse (`realmPurse` by rank, +25% per tier above 1, at most `realmPurseCap`), reveals the surroundings (`realmRevealR`) and plays the horn cue once; toast "You captured <Town>:
    +N gold tribute every 5 min". Capturing the realm's CAPITAL marks the realm **Subdued**: it sends no more raids; its other towns stay hostile and attackable.
 7. **Tribute.** A tributary town pays, every `realmTributeIntervalMin` (5) GAME minutes, gold by rank (`realmTribute` hamlet 30, village 45, town 70, city 160, capital 360, +15% per tier above 1) and
@@ -56,7 +59,7 @@ Garrison size by rank and tier (Scottish table; the mix of unit types follows th
 | capital | 3.0 | tier 2 min: 30 | 30 | 40 (cap) | 40 (cap) |
 
 ## Tuning keys (`PE_OW.econ.tune.realm<Key>`, defaults in `PE_REALM.K`)
-`realmEnabled` true, `realmMinKm` 60, `realmTierKm` 150, `realmCapitalMinTier` 2, `realmTier1Max` 6, `realmMaxMen` 40, `realmMulHamlet/Village/Town/City/Capital` 0.8 / 1 / 1.3 / 2 / 3, `realmLeash` 9,
+`realmEnabled` true, `realmMinKm` 60, `realmTierKm` 150, `realmCapitalMinTier` 2, `realmTier1Max` 6, `realmMaxMen` 40, `realmMulHamlet/Village/Town/City/Capital` 0.8 / 1 / 1.3 / 2 / 3, `realmLeash` 9, `realmSurpriseSec` 20,
 `realmCaptureSec` 20, `realmCaptureR` 3.5, `realmPurseHamlet/Village/Town/City/Capital` 60 / 90 / 140 / 320 / 650, `realmPurseTierMul` 0.25, `realmPurseCap` 900, `realmRevealR` 14,
 `realmTributeIntervalMin` 5, `realmTributeHamlet/Village/Town/City/Capital` 30 / 45 / 70 / 160 / 360, `realmTributeTierMul` 0.15, `realmConscriptHamlet/Village/Town/City/Capital` 1 / 1 / 1 / 2 / 3, `realmConscriptCap` 8,
 `realmAwayScale` 0.2, `realmAwayCapPeriods` 12, `realmRegrowMin` 120. A key of the wrong type is ignored. Everything is a pure function of the world, the home town and these keys: no `Math.random`, the
