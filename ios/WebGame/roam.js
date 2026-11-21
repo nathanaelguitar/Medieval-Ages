@@ -174,6 +174,30 @@
     try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(T('Walking {0} km. Give any order to stop, or tap Stop.', Math.round(Math.hypot(gl.x - g0.gx, gl.y - g0.gy)))); } catch (_) {}
     return others.length || !sc.length ? R.goal : { x: cx, y: cy }; };
   /* Raiding (owner, 2026-11-20): for every enemy building you raze you collect a little gold (a fraction of what it cost; scenery cities are not razable). */
+  /* A gatherer far from his Town Center must not go idle (owner, 2026-11-20): when no drop-off is awake in the window but the home Town Center (or a matching camp)
+     sleeps in a chunk, he makes the trip abstractly: he waits with his load for the round-trip time, the load is credited, then he goes back to gathering. Once a
+     camp stands near him the normal live drop-off search finds it and the trip is never needed. */
+  R.tripHome = function (u, o) {
+    if (!R.active || !u || !o) return false;
+    var st = PW.state(); if (!st) return false;
+    if (o.trip) {
+      if (time < o.trip.t) { u.path = null; return true; }
+      var amt = Math.floor(u.carry || 0); u.carry = 0; o.trip = null;
+      if (amt > 0) { res[0][o.ctype] = (res[0][o.ctype] || 0) + amt; try { texts.push({ x: u.x, y: u.y - 1, str: String(amt), t: 0, col: '#ffe08a' }); } catch (_) {} }
+      o.phase = 'go'; u.path = null; return true;
+    }
+    var ox = st.ox, oy = st.oy, best = null, bd = 1e9, kind = o.ctype;
+    st.dormant.forEach(function (rec) {
+      rec.buildings.forEach(function (b) {
+        if (b.dead || !b.done || b.team !== 0 || b.scenery) return;
+        var acc = b.type === 'tc' || (kind === 'w' && b.type === 'woodyard') || (kind === 'f' && b.type === 'mill') || ((kind === 'g' || kind === 's') && b.type === 'mine');
+        if (!acc) return; var d = Math.hypot(b.cx - (u.x + ox), b.cy - (u.y + oy)); if (d < bd) { bd = d; best = b; }
+      });
+    });
+    if (!best) return false;
+    var spd = (typeof uspd === 'function' ? uspd(u) : 2) || 2, dur = Math.min(900, 2 * bd / spd + 2);
+    o.trip = { t: time + dur, d: bd }; u.path = null; return true;
+  };
   var RAZE_FRAC = 0.2;
   R.onRaze = function (b) {
     if (!R.active || !b || b.scenery || b.team !== 1) return 0;
@@ -273,6 +297,23 @@
   };
   /* ---------------------------------------- the HOME VIEW: look at (and command) the village while the group is away ---------------------------------------- */
   function originAround(gx, gy) { var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH; return [clampTo(Math.round((gx - MAP / 2) / CH) * CH, 0, lim), clampTo(Math.round((gy - MAP / 2) / CH) * CH, 0, lim)]; }
+  /* the window of the Home view: of the chunk-aligned windows that hold the Town Center well inside, the one that holds the most of the village (every own unit counts
+     1, every building 2, awake or asleep), so as many workers as possible are real units; the rest wake when tapped (PE_HOME.pickGhost). */
+  function homeOrigin() {
+    var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH, hx = R.home.x, hy = R.home.y, pts = [];
+    units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x + st.ox, u.y + st.oy, 1]); });
+    buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx + st.ox, b.cy + st.oy, 2]); });
+    st.dormant.forEach(function (r) { r.units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x, u.y, 1]); }); r.buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx, b.cy, 2]); }); });
+    var best = originAround(hx, hy), bs = -1, cx0 = Math.floor(hx / CH), cy0 = Math.floor(hy / CH);
+    [-1, 0].forEach(function (i) { [-1, 0].forEach(function (j) {
+      var ox = clampTo((cx0 + i) * CH, 0, lim), oy = clampTo((cy0 + j) * CH, 0, lim);
+      if (hx < ox + 6 || hx >= ox + MAP - 6 || hy < oy + 6 || hy >= oy + MAP - 6) return;
+      var sc = 0; pts.forEach(function (q) { if (q[0] >= ox + 1.5 && q[1] >= oy + 1.5 && q[0] < ox + MAP - 1.5 && q[1] < oy + MAP - 1.5) sc += q[2]; });
+      sc -= Math.hypot(hx - (ox + MAP / 2), hy - (oy + MAP / 2)) * 0.01;   /* a tie keeps the village centred */
+      if (sc > bs) { bs = sc; best = [ox, oy]; }
+    }); });
+    return best;
+  }
   function lookAtGlobal(gx, gy) { var st = PW.state(); if (root.PE_ENDLESS) PE_ENDLESS.lookAt(gx, gy); else { var c = w2s(gx - st.ox, gy - st.oy); camX = c[0]; camY = c[1]; clampCam(); } }
   /* Home: the CAMERA goes home at once (the window shifts to the village; it wakes and is commandable). The group is not frozen: when the window leaves it, it
      becomes a marching party that carries on with its long walk (PE_HOME). 'Back to group' returns. */
@@ -297,23 +338,6 @@
       var o = originAround(a.x, a.y), party = a.units.slice(); if (st.ox !== o[0] || st.oy !== o[1]) PW.shiftTo(o[0], o[1]);
       if (PE_HOME.away) PE_HOME.wake(true); else selection = party.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; });   // the shift already woke the party: select it
     }
-  /* the window of the Home view: of the chunk-aligned windows that hold the Town Center well inside, the one that holds the most of the village (every own unit counts
-     1, every building 2, awake or asleep), so as many workers as possible are real units; the rest wake when tapped (PE_HOME.pickGhost). */
-  function homeOrigin() {
-    var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH, hx = R.home.x, hy = R.home.y, pts = [];
-    units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x + st.ox, u.y + st.oy, 1]); });
-    buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx + st.ox, b.cy + st.oy, 2]); });
-    st.dormant.forEach(function (r) { r.units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x, u.y, 1]); }); r.buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx, b.cy, 2]); }); });
-    var best = originAround(hx, hy), bs = -1, cx0 = Math.floor(hx / CH), cy0 = Math.floor(hy / CH);
-    [-1, 0].forEach(function (i) { [-1, 0].forEach(function (j) {
-      var ox = clampTo((cx0 + i) * CH, 0, lim), oy = clampTo((cy0 + j) * CH, 0, lim);
-      if (hx < ox + 6 || hx >= ox + MAP - 6 || hy < oy + 6 || hy >= oy + MAP - 6) return;
-      var sc = 0; pts.forEach(function (q) { if (q[0] >= ox + 1.5 && q[1] >= oy + 1.5 && q[0] < ox + MAP - 1.5 && q[1] < oy + MAP - 1.5) sc += q[2]; });
-      sc -= Math.hypot(hx - (ox + MAP / 2), hy - (oy + MAP / 2)) * 0.01;   /* a tie keeps the village centred */
-      if (sc > bs) { bs = sc; best = [ox, oy]; }
-    }); });
-    return best;
-  }
     R.viewHome = false; R.snap(); return true;
   };
   /* the long walk home (the old Home button): the group walks to the village, a Stop button cancels */
@@ -466,7 +490,7 @@
     var OW = root.PE_OW; if (!OW || !R.ready || R.mapOpen) return false;
     if (root.PE_HOME && PE_HOME.away) R.backToGroup();                       // the Map shows the army: the window goes back to it first
     try { R.save(); } catch (_) {}
-    R.mapOpen = true; setPaused(true);
+    R.mapOpen = true; setPaused(true, false, true);
     OW.econ.roamMode(true);
     try { await OW.open(); } catch (e) { R.mapOpen = false; setPaused(false); return false; }
     var E = OW.econ, st = PW.state(), g = R.info().group;
@@ -511,12 +535,18 @@
     hudEl.innerHTML = '<div id="roamCap"><b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel"></span></div>' +
       '<div id="roamChip"><button data-d="back" id="roamBack" type="button" style="display:none">' + T('Back to group') + '</button><span id="roamGoal" style="display:none"></span><button data-d="stop" id="roamStop" type="button" style="display:none" aria-label="' + T('Stop') + '" title="' + T('Stop') + '">&#215;</button></div>';
     doc.body.appendChild(hudEl);
+    if (R.demo) { var dbg = doc.createElement('div'); dbg.id = 'roamDbg'; doc.body.appendChild(dbg); }
     hudEl.addEventListener('click', function (ev) {
       var t = ev.target.closest ? ev.target.closest('[data-d]') : null, d = t && t.getAttribute('data-d'); if (!d) return; ev.stopPropagation();
       if (d === 'stop') { if (!(root.PE_HOME && PE_HOME.stop())) R.cancelGoal('Walk stopped'); else try { toast(T('Walk stopped')); } catch (_) {} }
       else if (d === 'back') R.backToGroup();
     });
     hudEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    R.placeMm = function () {                                                // sit under the minimap circle, as wide as it (at most 140 px)
+      var mw = doc.getElementById('mmWrap'); if (!mw || !hudEl) return; var r = mw.getBoundingClientRect(); if (r.width < 2) { hudEl.style.display = 'none'; return; }
+      var w = Math.min(140, Math.round(r.width * 1.25)); hudEl.style.display = 'flex'; hudEl.style.width = w + 'px';
+      hudEl.style.left = Math.round(Math.max(2, Math.min(root.innerWidth - w - 2, r.left + r.width / 2 - w / 2))) + 'px'; hudEl.style.top = Math.round(r.bottom + 3) + 'px';
+    };
     ov = doc.createElement('canvas'); ov.id = 'roamOv'; doc.body.appendChild(ov); ovc = ov.getContext('2d');
   }
   function placeText(g) {                       // "Near Reims" / "In Reims" and the way back home ("12 km north-east of home")
@@ -532,7 +562,6 @@
   function drawOv() {
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
-    if (R.demo) { var dbg = doc.createElement('div'); dbg.id = 'roamDbg'; doc.body.appendChild(dbg); }
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
     var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); ovc.textAlign = 'center';
     st.sites.forEach(function (s) {
@@ -542,11 +571,6 @@
       if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
       ovc.font = '700 ' + (big ? 15 : 12) + 'px Palatino,Georgia,serif';
-    R.placeMm = function () {                                                // sit under the minimap circle, as wide as it (at most 140 px)
-      var mw = doc.getElementById('mmWrap'); if (!mw || !hudEl) return; var r = mw.getBoundingClientRect(); if (r.width < 2) { hudEl.style.display = 'none'; return; }
-      var w = Math.min(140, Math.round(r.width * 1.25)); hudEl.style.display = 'flex'; hudEl.style.width = w + 'px';
-      hudEl.style.left = Math.round(Math.max(2, Math.min(root.innerWidth - w - 2, r.left + r.width / 2 - w / 2))) + 'px'; hudEl.style.top = Math.round(r.bottom + 3) + 'px';
-    };
       ovc.fillStyle = '#fff3d0'; ovc.strokeStyle = 'rgba(0,0,0,.75)'; ovc.lineWidth = 3.5; ovc.strokeText(s.name, sx, sy - lift); ovc.fillText(s.name, sx, sy - lift);
       if (ce.rank) { ovc.font = 'italic 10px Palatino,Georgia,serif'; ovc.fillStyle = '#ecd29a'; ovc.lineWidth = 3; ovc.strokeText(T(ce.rank), sx, sy - lift + 12); ovc.fillText(T(ce.rank), sx, sy - lift + 12); }
     });
