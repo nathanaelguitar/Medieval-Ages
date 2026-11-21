@@ -262,3 +262,21 @@ normal commands), not as an abstract map you click around. Decision for the next
 - Design pointers: a unique named unit (one at a time, revives at a building or is lost for the match), aura or bonus for nearby Italian mercenaries
   (Condottieri / Genoese crossbowmen), shares the Condottiero body and shoulder-sword animation set but with his own look.
 - Not planned yet: how heroes are obtained in the open world (campaign reward? relic? mercenary camp?), their stats and their voice lines.
+
+## Vikings / Nordic realm (owner, 2026-11-21; slice D3, after the raids slice D2)
+- A VIKING realm lives in the Nordic part of the map (baked region 26 'Scandinavia': Denmark, Sweden, Norway; Finland is in the same region id, treat as the Nordic fringe).
+  Inspiration image: art/source/concepts/vikings/inspiration_raiders.jpeg (nasal helms with mail aventails, wolf-fur cloak, bearded axe-man, round painted shields
+  green/red/natural, mail, two-handed bearded axe, swords).
+- VIKING RAIDS from the sea: they arrive in LONGBOATS (landing from the coast) in the FEUDAL AGE, LATE Feudal (after the player has had time to build army and
+  economy), never in the early grace. Raids strike coastal and river-side villages first; inland villages are reached only by river or after landing.
+- THREAT / DANEGELD: before raiding, the Vikings send a THREAT: a small card/message from their jarl 'Pay N gold within X minutes or we raid you'
+  (N scales with the player's age/stock, capped like other raid losses; X is generous, about 4-6 game minutes, with a visible countdown on the chip). Pay in gold
+  = no raid from that realm for a cooldown (they may come back with a bigger demand later); refuse or ignore = the raid sails in at the deadline using the D2
+  raid model (telegraphed by longboats on the minimap, first raid still small). Accepting the demand never makes the realm Ally (stance stays Neutral/Enemy).
+  New-player safety: the first threat comes with an obvious 'Pay' button and plain wording, and the first raid after a refusal is tier-1-sized.
+- VIKING MERCENARIES: buy Viking mercenaries (axemen / raiders; Huskarl-like) at the Mercenary camps and from Viking longboat landings that you have made peace
+  with (Neutral or Ally), for gold (use the existing mercenary-camp hire UI and ECON prices); they are expensive and fast to field.
+- Viking CIV (later, with its own roster, art and voices): longboats as the key unit (raid ships), axe infantry, Huskarl-style elite; art follows the standing unit
+  pipeline (Gemini refs via agy -> Hunyuan3D -> Blender; reuse existing models where possible).
+- Engine plan: raids D2 first (raid model), then D3 adds (1) the Nordic realm entity + diplomacy stance rules (Vikings default Neutral until the threat clock runs), (2) threat card + pay action
+  + countdown chip, (3) longboat landing as the raid vector (sea spawn + beach landing near the village), (4) Viking mercenary roster entries.
