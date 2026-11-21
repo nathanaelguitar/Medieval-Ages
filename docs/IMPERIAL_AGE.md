@@ -284,3 +284,7 @@ everything after it is a polish pass.
 2. Team colour on the all-plate man-at-arms (there is no cloth): default a team-coloured sash + helm plume. OK?
 3. Skirmish pop limit stays 60 (the 200/300 limit is the open world only)? Default yes.
 4. Imperial in the campaign and in AI levels 1-7: stay Castle Age (default). Levels 8-10 optionally age up (default: yes, after Phase 0 sims).
+
+## Owner answers (2026-11-21)
+- Q1 (Gendarme): the CAVALIER upgrade comes FIRST (Knight -> Cavalier), and the GENDARME is a SEPARATE further purchase after it: research cost **1300 food + 700 gold** (French-line civs). Cavalier is the agreed spelling ('Chevalier' in docs/CASTLE_AGE.md is to be renamed).
+- Q2-Q4: defaults stand until the owner says otherwise (plate man-at-arms team colour = sash + helm plume; skirmish pop limit 60 with 200/300 in the open world only; Imperial stays out of campaign/AI levels 1-7).
