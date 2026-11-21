@@ -1,0 +1,292 @@
+[
+ {
+  "cue": "villager_spawn",
+  "title": "Villager created: \"ssh\" then a breath",
+  "options": [
+   {
+    "id": "cb_a",
+    "label": "Chatterbox, plain voice A",
+    "dur": 0.59,
+    "desc": "Chatterbox English, vill_m voice; best measured shhh + best measured ha, 90 ms gap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.991,
+      "cen": 4480,
+      "dur": 0.3
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.274,
+      "cen": 1303,
+      "dur": 0.102
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: Chatterbox take plain_shh4_g2_s2 (text '[whisper] Shhhh.', exag 0.25, cfg 0.5, temp 0.6, seed 2002)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     },
+     {
+      "file": "ha: Chatterbox take plain_ha3_g0_s1 (text '[exhale] Ha.', exag 0.3, cfg 0.2, temp 0.7, seed 2001)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ],
+    "rms": -22.4,
+    "peak": -5.0
+   },
+   {
+    "id": "cb_b",
+    "label": "Chatterbox, whisper-style voice",
+    "dur": 0.59,
+    "desc": "Chatterbox English with a whisperised (unvoiced) copy of the vill_m reference, best shhh + best ha, 90 ms gap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.987,
+      "cen": 4519,
+      "dur": 0.16
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.293,
+      "cen": 1616,
+      "dur": 0.2
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: Chatterbox take whisp_shh4_g0_s2 (text '[whisper] Shhhh.', exag 0.3, cfg 0.2, temp 0.7, seed 2002)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     },
+     {
+      "file": "ha: Chatterbox take whisp_ha1_g0_s1 (text 'Ha.', exag 0.3, cfg 0.2, temp 0.7, seed 2001)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ],
+    "rms": -21.1,
+    "peak": -5.6
+   },
+   {
+    "id": "cb_c",
+    "label": "Chatterbox, tight overlap",
+    "dur": 0.48,
+    "desc": "Chatterbox, runner-up shhh + runner-up ha (plain voice), 20 ms overlap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.985,
+      "cen": 4482,
+      "dur": 0.201
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.331,
+      "cen": 1189,
+      "dur": 0.155
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: Chatterbox take plain_shh6_g0_s0 (text 'Ssshhhhhh!', exag 0.3, cfg 0.2, temp 0.7, seed 2000)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     },
+     {
+      "file": "ha: Chatterbox take plain_ha1_g0_s0 (text 'Ha.', exag 0.3, cfg 0.2, temp 0.7, seed 2000)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ],
+    "rms": -21.3,
+    "peak": -4.9
+   },
+   {
+    "id": "cb_d",
+    "label": "Chatterbox, mixed voices",
+    "dur": 0.56,
+    "desc": "Chatterbox: best whisper-style shhh + best plain-voice ha, 60 ms gap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.987,
+      "cen": 4519,
+      "dur": 0.16
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.274,
+      "cen": 1303,
+      "dur": 0.102
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: Chatterbox take whisp_shh4_g0_s2 (text '[whisper] Shhhh.', exag 0.3, cfg 0.2, temp 0.7, seed 2002)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     },
+     {
+      "file": "ha: Chatterbox take plain_ha3_g0_s1 (text '[exhale] Ha.', exag 0.3, cfg 0.2, temp 0.7, seed 2001)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ],
+    "rms": -22.9,
+    "peak": -4.9
+   },
+   {
+    "id": "real_a",
+    "label": "Real recording, shush + exhale",
+    "dur": 0.69,
+    "desc": "REAL recordings (CC0): best shush + best exhale, 90 ms gap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.971,
+      "cen": 4520,
+      "dur": 0.298
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.22,
+      "cen": 1800,
+      "dur": 0.255
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: \"sssh.wav\" (Freesound 418370, hq preview)",
+      "author": "elliedixon",
+      "licence": "CC0 1.0 (stated on the Freesound page)",
+      "url": "https://freesound.org/people/elliedixon/sounds/418370/",
+      "kind": "recording"
+     },
+     {
+      "file": "ha: \"exhales-01.wav\" (Freesound 345483, hq preview)",
+      "author": "isbeorn",
+      "licence": "CC0 1.0 (stated on the Freesound page)",
+      "url": "https://freesound.org/people/isbeorn/sounds/345483/",
+      "kind": "recording"
+     }
+    ],
+    "rms": -20.8,
+    "peak": -5.1
+   },
+   {
+    "id": "real_b",
+    "label": "Real recording, second pair",
+    "dur": 0.58,
+    "desc": "REAL recordings (CC0): runner-up shush + runner-up exhale, 20 ms overlap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.986,
+      "cen": 4954,
+      "dur": 0.138
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.171,
+      "cen": 1959,
+      "dur": 0.3
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: \"Shush!\" (Freesound 151224, hq preview)",
+      "author": "OwlStorm",
+      "licence": "CC0 1.0 (stated on the Freesound page)",
+      "url": "https://freesound.org/people/OwlStorm/sounds/151224/",
+      "kind": "recording"
+     },
+     {
+      "file": "ha: \"exhaling.wav\" (Freesound 611181, hq preview)",
+      "author": "leffrank",
+      "licence": "CC0 1.0 (stated on the Freesound page)",
+      "url": "https://freesound.org/people/leffrank/sounds/611181/",
+      "kind": "recording"
+     }
+    ],
+    "rms": -23.5,
+    "peak": -4.9
+   },
+   {
+    "id": "mix_a",
+    "label": "Real shush + Chatterbox ha",
+    "dur": 0.58,
+    "desc": "HYBRID: real CC0 shush + the best Chatterbox ha, 80 ms gap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.971,
+      "cen": 4520,
+      "dur": 0.298
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.293,
+      "cen": 1616,
+      "dur": 0.2
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: \"sssh.wav\" (Freesound 418370, hq preview)",
+      "author": "elliedixon",
+      "licence": "CC0 1.0 (stated on the Freesound page)",
+      "url": "https://freesound.org/people/elliedixon/sounds/418370/",
+      "kind": "recording"
+     },
+     {
+      "file": "ha: Chatterbox take whisp_ha1_g0_s1 (text 'Ha.', exag 0.3, cfg 0.2, temp 0.7, seed 2001)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ],
+    "rms": -20.8,
+    "peak": -5.5
+   },
+   {
+    "id": "mix_b",
+    "label": "Chatterbox shhh + real exhale",
+    "dur": 0.68,
+    "desc": "HYBRID: best Chatterbox shhh + real CC0 exhale, 80 ms gap",
+    "measure": {
+     "shh": {
+      "voiced": 0.0,
+      "hf": 0.991,
+      "cen": 4480,
+      "dur": 0.3
+     },
+     "ha": {
+      "voiced": 0.0,
+      "r_med": 0.22,
+      "cen": 1800,
+      "dur": 0.255
+     }
+    },
+    "sources": [
+     {
+      "file": "shhh: Chatterbox take plain_shh4_g2_s2 (text '[whisper] Shhhh.', exag 0.25, cfg 0.5, temp 0.6, seed 2002)",
+      "licence": "generated locally with Chatterbox (MIT) from a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     },
+     {
+      "file": "ha: \"exhales-01.wav\" (Freesound 345483, hq preview)",
+      "author": "isbeorn",
+      "licence": "CC0 1.0 (stated on the Freesound page)",
+      "url": "https://freesound.org/people/isbeorn/sounds/345483/",
+      "kind": "recording"
+     }
+    ],
+    "rms": -20.7,
+    "peak": -5.3
+   }
+  ]
+ }
+]
