@@ -232,6 +232,15 @@ normal commands), not as an abstract map you click around. Decision for the next
   while advancing (idle/walk), and fights differently from the man-at-arms (heavier, deliberate two-handed chops/pommel-forward half-sword work rather than
   the man-at-arms sword-and-shield pattern): new idle/walk/attack clips, death can reuse the man-at-arms set. Colour: team cloth only on a small
   surcoat/belt sash; richness comes from gilt trim on the steel.
+- **Sprites built 2026-11-21** (`art/source/condottiero/run_condottiero_v1.sh`, set `condottiero`, 368 blue PNGs + 32 mask strips, 3.0 MB after the
+  256-colour pass; red tinted at runtime, fill #925456). Body: the October steel-harness man-at-arms (`art/models/man_at_arms_v4`: the only steel
+  full-harness body we have; its helm is a kettle-hat sallet, there is NO bascinet model) with the tabard's undyed half turned black, the team half
+  kept. Sword: `rig_condottiero.py` kind `bastard` (hand-and-a-half, straight cross-guard, big gilt wheel pommel; no shield). Clips derived from the
+  man-at-arms v4 clips: idle/walk with the sword resting back on the right shoulder in one hand, attack = short wind-up off the shoulder into a
+  two-handed overhead chop (10 frames, 1.2 s, impact frame 5), death = the man-at-arms death with the sword dropped. Same camera, light and
+  14.34 px/unit as the infantry. QA: `art/source/condottiero/qa_sprites.py` (Playwright WebKit, standalone page, PASS: 128 frames, all masks).
+  Not wired: no DEFS entry, and index.html needs `<script src="sprites/manifest_condottiero.js"></script>` beside the other manifests to load it.
+  Open: no gilt trim on the steel (the TRELLIS texture atlas has no steel-edge mask); no half-sword/pommel move (one chop only).
 
 ### Italian unit bonuses (owner, 2026-11-21)
 - Condottiero: attack BONUS against GUNPOWDER units (hand cannoneers, arquebusiers, cannons' crews), a professional captain who closes with gunners.
