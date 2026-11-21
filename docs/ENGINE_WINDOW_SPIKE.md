@@ -120,3 +120,25 @@ Scale: London to Edinburgh is 133 cells = 533 tiles at F=4 (800 at F=6). A villa
   the baked data edge: void renders as water, so the east frontier of Eastern Europe still has to be baked; WKWebView memory and fps are unmeasured here.
 * Order of work: (1) productise `window.js` as the engine layer (world-mode flag, SaveV1 meta for origin + dormant, dormant chunk delta storage); (2) global fog + global minimap; (3) pop cap and economy for dormant chunks, offline production; (4) settlement sites as real places
   (the city-layout generator, then the TC placement rules); (5) encounters and camps as chunk resources/entities (PE_ENC onto `chunkRes`); (6) A* cap / hierarchical hop planner in the engine, shift-while-engaged rule; (7) bake the eastern frontier; (8) on-device WKWebView perf run before any release.
+
+## Home view and the window size (2026-11-21, owner bug "Home idled my villagers, two were not selectable")
+
+Cause: `PE_ROAM.homeView` shifts the window onto the village and `PE_HOME.leave` turned every own unit the shift parked into the marching party, wiping its order. Villagers who worked
+farther from the Town Center than the window reaches (measured at 37, 40 and 46 tiles) became idle ghosts that live in the dormant records, not in `units`: not selectable by tap or box, not counted by Idle.
+Fix: workers near home never join the party (they keep their order and earn in the catch-up), the Home window is the chunk-aligned one holding the most of the village, a ghost of an own villager wakes on tap, box
+select or the Idle button (one chunk shift), the Idle counter counts sleeping idle villagers, a worker whose node is parked by a shift is re-bound to the nearest live node of the same kind (or keeps a global job), ghosts are drawn dimmed without the team ring.
+Test: `tests/test_roam_home_idle.py`.
+
+Window size 56 / 84 / 96 (`tests/test_window_spike.py --bench`, Spark, loaded; the test's own "8 shifts east" / "TC dormant" checks assume a 56 or 96 walk and fail at 84 by design of the walk length, not of the engine):
+
+| | WebKit 56 | WebKit 84 | WebKit 96 | Chromium 56 | Chromium 84 | Chromium 96 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Shift p50 / p95 / max ms | 1 / 4 / 4 | 4 / 11 / 11 | 3 / 9 / 11 | 1.0 / 2.3 / 2.8 | 3.7 / 4 / 4 | 1.8 / 4.4 / 5.7 |
+| Shift warm mean ms | 0.26 | 0.28 | 0.35 | 0.21 | 0.34 | 0.32 |
+| `findPath` corner to corner mean ms | 1.07 | 2.03 | n/m | 1.09 | 0.85 | n/m |
+| Hop search mean / max ms | 0.32 / 7 | 0.66 / 7 | 0.48 / 8 | 0.22 / 7.1 | 0.23 / 2.8 | 0.38 / 14.5 |
+| Frame mean / p95 / max ms (real-time walk) | 126 / 191 / 218 | 116 / 174 / 222 | 95 / 124 / 214 | 17.1 / 20.5 / 28.7 | 17.0 / 21.2 / 33.3 | 16.8 / 20.4 / 31.6 |
+| Dormant JSON after the walk | 192 KB | 55 KB (1 shift) | 442 KB | 192 KB | 55 KB | 442 KB |
+
+Reading: every size shifts in under 12 ms and holds Chromium at 60 fps; 84 and 96 cost roughly twice the pathfinding on WebKit. Recommendation: keep 56. A larger window does not remove the bug
+(a gatherer 46 tiles out is outside 56 but a 90 tile excursion is outside 96 too) and doubles the entities in play; waking a ghost on demand covers any distance with the same 1 to 5 ms shift. MAP stays a per-session constant.
