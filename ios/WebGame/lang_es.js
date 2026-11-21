@@ -1127,3 +1127,17 @@ window.ES=Object.assign(window.ES||{},{
 "{0} gold lost, 1 building damaged":"{0} de oro perdido, 1 edificio dañado",
 "1 man":"1 hombre"
 });
+/* enemy realms (realm.js, docs/ENEMY_REALMS.md) */
+window.ES=Object.assign(window.ES||{},{
+"War: {0}":"Guerra: {0}","{0} is subdued":"{0} está sometido","Garrison of {0} destroyed":"Guarnición de {0} destruida",
+"You captured {0}: +{1} gold tribute every {2} min":"Has conquistado {0}: +{1} de oro de tributo cada {2} min",
+"Tribute from {0}: +{1} gold":"Tributo de {0}: +{1} de oro","Your tributary towns paid {0} gold while you were away":"Tus pueblos tributarios pagaron {0} de oro mientras estabas fuera",
+"Tribute {0}":"Tributo {0}","Tributary":"Tributario","Subdued":"Sometido","{0} tributary":"{0} tributario(s)","+{0} gold / {1} min":"+{0} de oro / {1} min","Enemy town of {0}":"Pueblo enemigo de {0}"
+});
+/* the attack sheet (attack.js) */
+window.ES=Object.assign(window.ES||{},{
+"Nearby targets":"Objetivos cercanos","Deploying: {0}":"Desplegando: {0}","Quick attack":"Ataque rápido","Attack":"Atacar","Attacking {0}":"Atacando {0}","Send scout":"Enviar explorador",
+"Easy":"Fácil","Fair":"Parejo","Hard":"Difícil","Deadly":"Mortal","(surprise attack)":"(ataque por sorpresa)","(breaks the alliance)":"(rompe la alianza)",
+"No good targets nearby: explore with your scout":"No hay buenos objetivos cerca: explora con tu explorador","No targets discovered yet. Explore to find them.":"Aún no hay objetivos descubiertos. Explora para encontrarlos.",
+"Spoils {0} · Tribute {1}":"Botín {0} · Tributo {1}","Loot {0}":"Botín {0}","Close":"Cerrar"
+});

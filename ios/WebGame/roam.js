@@ -82,6 +82,7 @@
       if (!DEMO && root.PE_RENC && root.PE_OW && root.PE_OW.econ) {
         try { await PE_OW.whenReady(); PE_OW.econ.init(civ, !side); PE_OW.econ.roamWorld(true); } catch (_) {}
         PE_RENC.init({ world: world, civ: civ, home: { x: node.x, y: node.y }, state: side && side.enc });
+        if (root.PE_REALM && PE_REALM.init) { try { PE_REALM.init({ world: world, civ: civ, home: { x: node.x, y: node.y }, state: side && side.rl }); } catch (_) {} }   // the garrisons of the other realms' towns (realm.js)
       }
       function openAt(ox, oy) {
         var cx = DEMO ? node.x + 0.5 : world.W / 2, cy = DEMO ? node.y + 0.5 : world.H / 2;
@@ -102,6 +103,7 @@
           R.home = side.home; restored = true;
           if (root.PE_SCOUT) { try { PE_SCOUT.restore(side.sc); } catch (_) {} }   // the Hobelar's mission (exploring, returning, walking) is on the unit; the sidecar repeats it. An old save without a Hobelar gets none.
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
+          if (root.PE_REALM) { try { PE_REALM.restoreAway(side.savedAt); } catch (_) {} }   // the tribute of the captured towns while the app was closed
           if (root.PE_RAID) { try { PE_RAID.restore(side.rd); } catch (_) {} }    // the raid state (next roll, a raid on its way, the last five): an old save has none
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
@@ -154,7 +156,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
@@ -296,6 +298,8 @@
   R.tick = function () {
     var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if (root.PE_RAID) PE_RAID.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
+    if (root.PE_REALM) PE_REALM.tick();
+    if (root.PE_ATTACK) PE_ATTACK.tick();
     if (root.PE_ENDLESS && R.ready) PE_ENDLESS.update();                   // the fog of war: sight of your units, the discovered grid, the world minimap
     if (!R.demo && R.ready && !R.defeated && time >= R.strT) { R.strT = time + 1; strandedCheck(); }
     return r;
@@ -495,6 +499,8 @@
     try { root.localStorage.setItem('pe_civ', civ); root.localStorage.setItem('pe_foe', FOE_DEF[civ] || 'eng'); root.localStorage.setItem('pe_side', civ === 'eng' ? '1' : '0'); } catch (_) {}
     R.active = false; R.starting = false; R.ready = false; R.goal = null; R.defeated = null; R.restored = false;
     if (root.PE_RENC) PE_RENC.stop();
+    if (root.PE_REALM) PE_REALM.stop();
+    if (root.PE_ATTACK) PE_ATTACK.close();
     try { setPaused(false); } catch (_) {}
     return begin({ fresh: true, civ: civ });
   };
@@ -585,7 +591,7 @@
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
-    var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); ovc.textAlign = 'center';
+    var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); if (root.PE_REALM && R.ready && !R.defeated) PE_REALM.draw(ovc, W, Hh); ovc.textAlign = 'center';
     R.hudNow = function () { try { hudRefresh(); } catch (_) {} if (R.placeMm) R.placeMm(); };
     var relayout = function () { if (R.placeMm) R.placeMm(); };            // a resize / rotation moves the minimap: the caption follows it at once (it only moved on the next 0.25 s tick)
     root.addEventListener('resize', relayout); root.addEventListener('orientationchange', function () { relayout(); setTimeout(relayout, 250); });

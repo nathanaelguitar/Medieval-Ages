@@ -133,14 +133,14 @@
       else {
         others++; var want = X.stance(r.id), eff = X.effective(r.id);
         h += '<div class="dipSeg" role="group" aria-label="' + esc(r.name) + '">' + STANCES.map(function (s) { return '<button type="button" data-k="' + r.id + '" data-s="' + s + '"' + (want === s ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(T(s === 'enemy' ? 'Enemy' : s === 'ally' ? 'Ally' : 'Neutral')) + '</button>'; }).join('') + '</div>';
-        h += '<div class="dipNote' + (want === 'ally' && eff !== 'ally' ? ' no' : '') + '">' + (want === 'ally' ? (eff === 'ally' ? '&#10003; ' + esc(T('mutual')) + ' · ' + esc(T('Trade allowed')) : esc(T('refuses'))) : '') + '</div>';
+        h += '<div class="dipNote' + (want === 'ally' && eff !== 'ally' ? ' no' : '') + '">' + (want === 'ally' ? (eff === 'ally' ? '&#10003; ' + esc(T('mutual')) + ' · ' + esc(T('Trade allowed')) : esc(T('refuses'))) : '') + (root.PE_REALM && PE_REALM.realmNote && PE_REALM.realmNote(r.id) ? (want === 'ally' ? ' \u00b7 ' : '') + esc(PE_REALM.realmNote(r.id)) : '') + '</div>';
       }
       h += '</div>';
     });
     if (!others) h += '<div class="dipNone">' + esc(T('No other realms found yet. Explore to meet them.')) + '</div>';
     return h;
   }
-  function signature() { return X.realms().map(function (r) { return r.id + ':' + r.towns + ':' + X.stance(r.id) + ':' + X.effective(r.id); }).join('|') + '|' + root.innerWidth + 'x' + root.innerHeight; }
+  function signature() { return X.realms().map(function (r) { return r.id + ':' + r.towns + ':' + X.stance(r.id) + ':' + X.effective(r.id) + (root.PE_REALM && PE_REALM.realmNote ? PE_REALM.realmNote(r.id) : ''); }).join('|') + '|' + root.innerWidth + 'x' + root.innerHeight; }
   function place() {                                                                                    /* left of the minimap when there is room for it, else under the caption and chip */
     if (!panel || !openNow) return;
     var mw = doc.getElementById('mmWrap'), m = mw ? mw.getBoundingClientRect() : { left: root.innerWidth - 150, right: root.innerWidth - 10, top: 10, bottom: 150 }, vw = root.innerWidth, vh = root.innerHeight, w = Math.min(280, vw - 16), top, right;

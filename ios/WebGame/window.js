@@ -374,7 +374,7 @@
       if (rec && rec.resGen) { (rec.res || []).forEach(function (r) { trRes(r, -st.ox, -st.oy); resources.push(r); }); rec.res = null; }
       else { chunkRes(st, c[0], c[1]).forEach(function (d) { resources.push(instRes(d, st.ox, st.oy)); }); recOf(st, chunkKey(c[0], c[1])).resGen = true; }
     });
-    if (root.PE_RENC && root.PE_RENC.wake) root.PE_RENC.wake(st, chunks);   /* encounters that are due (never met, or regrown) appear when their chunk wakes */
+    if (root.PE_RENC && root.PE_RENC.wake) root.PE_RENC.wake(st, chunks);   if (root.PE_REALM && root.PE_REALM.wake) root.PE_REALM.wake(st, chunks);   /* encounters that are due (never met, or regrown) appear when their chunk wakes */
   }
 
   /* A worker whose node or site fell out of the window (parked, or used up) does not simply go idle: he is bound to the equivalent live object (the nearest of the same

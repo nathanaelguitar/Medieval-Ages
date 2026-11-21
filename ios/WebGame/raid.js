@@ -87,7 +87,7 @@
       out.push({ id: p.id, kind: 'camp', name: T('Bandits'), tier: p.tier, d: p.d, gx: (p.cx - st.c0x) * st.F, gy: (p.cy - st.c0y) * st.F, civ: p.data && p.data.civ || null });
     });
     var D = root.PE_DIPLO; if (D && D.realms) D.realms().forEach(function (rl) {
-      if (rl.yours || !D.atWar(rl.id)) return; var best = null, bd = 1e9;
+      if (rl.yours || !D.atWar(rl.id) || (root.PE_REALM && PE_REALM.subdued && PE_REALM.subdued(rl.id))) return; var best = null, bd = 1e9;
       st.sites.forEach(function (s) { if (s.k !== rl.id || (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy))) return; var dd = Math.hypot(s.gx - hm.x, s.gy - hm.y); if (dd < bd) { bd = dd; best = s; } });
       if (best) out.push({ id: 'realm:' + rl.id, kind: 'realm', name: rl.name, tier: tierForCells(bd / st.F), d: bd / st.F, gx: best.gx, gy: best.gy, civ: null });
     });

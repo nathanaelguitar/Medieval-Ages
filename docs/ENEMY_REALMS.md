@@ -58,11 +58,32 @@ Garrison size by rank and tier (Scottish table; the mix of unit types follows th
 | city | 2.0 | 6 (cap) | 20 | 32 | 40 (cap) |
 | capital | 3.0 | tier 2 min: 30 | 30 | 40 (cap) | 40 (cap) |
 
+## The Attack sheet: one tap from the roam view to a marching army (owner, 2026-11-21)
+Code: `ios/WebGame/attack.js` (`PE_ATTACK`). Tests: `tests/unit/attack.test.cjs` (pure), `tests/test_roam_realms.py` (the sheet and the march).
+- **The button.** The round sword at the bottom left of the roam HUD (index.html `commandSelected`) keeps its old jobs (a building armed, only villagers selected = the hammer, a selected tower) and
+  otherwise OPENS the sheet (tap again or outside, or Escape, closes it). No new HUD button. The Map's Targets panel has an "Attack" entry that closes the Map and opens the same sheet, and its "Send group"
+  rows start the same march. 2 taps: sword, then Attack on a row.
+- **Deploying = exactly the selection**: whatever is selected (soldiers, monks, scouts and villagers, box-selected or tapped; the ghost box-select / Idle button has already woken sleepers into the window with
+  `PE_HOME.pull`). With nothing selected: every soldier (no villagers, no monks, no scouts). The sheet header shows "Deploying: N" and one chip per unit type with its count; tap a chip to leave that type out
+  (tap again to bring it back). Villagers, monks and scouts are SUPPORT: they add 0 power.
+- **Rows** (at most `attackRows` 5 shown, `attackMaxRows` 12 kept, scroll): realm towns that are SEEN/DISCOVERED and not yet captured, and bandit camps/forts the group has seen, sorted by distance from the
+  deployed army (nearest first; a town and a camp are ranked together because the nearest fight is the useful one). Each row: name + realm, a difficulty chip, km, men standing, spoils (towns: capture purse +
+  tribute per payment; camps: loot) and a big Attack button. A Neutral realm's row carries "(surprise attack)"; an Ally's "(breaks the alliance)".
+- **Difficulty chip** (pure `PE_ATTACK.difficulty`): ratio = the deployed fighters' power over the defenders' power (`PE_HOME.raidUnitPower` = sqrt(hp x atk / cdr), the same helper the raid code uses; a garrison
+  counts only the men still standing): Easy >= `attackEasy` 2.5, Fair >= `attackFair` 1.2, Hard >= `attackHard` 0.7, else Deadly. No defenders = Easy, no army = Deadly.
+- **Quick attack** (top row, one tap): the nearest Fair target, else the nearest Easy, else "No good targets nearby: explore with your scout". With nothing discovered at all the sheet says "No targets discovered
+  yet. Explore to find them." and offers "Send scout" (the Hobelar's explore).
+- **The march.** Attack closes the sheet and the fighters START WALKING at once on the existing long-walk machinery (`PE_ROAM.go`) with `goal.am = true`: attack-move, so they engage whatever they meet on the way and
+  at the town, neutral or not (a neutral town is otherwise never auto-attacked). Support walks as a second party to the HOLD POINT, `attackHold` (14) tiles from the town on the army's side, and stays there (the
+  garrison's leash is 9), so villagers are never sent into the fight; they stand idle there and the Idle button finds them; nothing is built automatically. The usual walking chip and Stop apply.
+- **One party, one speed.** The whole deployed set walks at its slowest unit's base speed (`u.spd` is set to the minimum while the march lasts and released when the walk ends), so knights do not outrun villagers.
+- Tuning keys: `PE_OW.econ.tune.attackEasy / attackFair / attackHard / attackHold / attackRows / attackMaxRows / attackEnabled`.
+
 ## Tuning keys (`PE_OW.econ.tune.realm<Key>`, defaults in `PE_REALM.K`)
 `realmEnabled` true, `realmMinKm` 60, `realmTierKm` 150, `realmCapitalMinTier` 2, `realmTier1Max` 6, `realmMaxMen` 40, `realmMulHamlet/Village/Town/City/Capital` 0.8 / 1 / 1.3 / 2 / 3, `realmLeash` 9, `realmSurpriseSec` 20,
 `realmCaptureSec` 20, `realmCaptureR` 3.5, `realmPurseHamlet/Village/Town/City/Capital` 60 / 90 / 140 / 320 / 650, `realmPurseTierMul` 0.25, `realmPurseCap` 900, `realmRevealR` 14,
 `realmTributeIntervalMin` 5, `realmTributeHamlet/Village/Town/City/Capital` 30 / 45 / 70 / 160 / 360, `realmTributeTierMul` 0.15, `realmConscriptHamlet/Village/Town/City/Capital` 1 / 1 / 1 / 2 / 3, `realmConscriptCap` 8,
-`realmAwayScale` 0.2, `realmAwayCapPeriods` 12, `realmRegrowMin` 120. A key of the wrong type is ignored. Everything is a pure function of the world, the home town and these keys: no `Math.random`, the
+`realmAwayScale` 0.2, `realmAwayCapPeriods` 12, `realmRegrowMin` 120. The attack sheet has its own keys (above). A key of the wrong type is ignored. Everything is a pure function of the world, the home town and these keys: no `Math.random`, the
 same world gives the same garrisons on every device.
 
 ## Storage and hooks
@@ -70,7 +91,7 @@ same world gives the same garrisons on every device.
   team-1 units (tag `u.gar = townId`) in the snapshot / dormant records. The away tribute is computed at restore from the sidecar's `savedAt`.
 - New file `realm.js`. One-line hooks: `index.html` (script tag; `acquire` skips peaceful garrison men, `damage` calls `PE_REALM.provoked`), `window.js` (`spawnRes` calls `PE_REALM.wake` after the camps),
   `roam.js` (init / restore / save / tick / stop / draw), `roamenc.js` (the Targets list), `overworld.js` (banner on the big map, card line, the confirm before sending), `diplomacy.js` (a note per realm),
-  `raid.js` (a Subdued realm never raids), `lang_es.js` (Spanish).
+  `raid.js` (a Subdued realm never raids), `lang_es.js` (Spanish), `attack.js` (new: the sheet; hooks in `index.html` `commandSelected`, `roam.js` tick, `roamenc.js` Targets).
 
 ## Limits and deferred
 - **No AI armies marching across the world yet**, no human players. A realm at war only raids as `raid.js` already does (raiders appear at the window edge).

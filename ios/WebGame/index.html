@@ -866,6 +866,8 @@ const PET=(()=>{
 <script src="roam.js"></script>
 <script src="scout.js"></script>
 <script src="raid.js"></script>
+<script src="realm.js"></script>
+<script src="attack.js"></script>
 <script>
 "use strict";
 applyLang();   /* static HTML text (the table is lang_es.js) */
@@ -1986,7 +1988,8 @@ function updArrow(a,dt){
  a.life-=dt;if(a.life<=0)a.dead=true}
 /* How far a unit fighting on its own initiative may stray from its post. */
 const leash=u=>u.leash||(u.type==='treb'?40:u.team===0?4.5:9);
-function damage(t,amt,fromTeam,src){if(!PET_F.hit&&started&&!over&&time>1){PET_F.hit=1;PET.ev('contact',{t:Math.round(time),m:CAMP?CAMP.m:0,c:CAMP?CAMP.camp:'sk'})}
+function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_REALM.provoked(t);   /* the first blow on a neutral realm's garrison flips the realm to Enemy (realm.js) */
+ if(!PET_F.hit&&started&&!over&&time>1){PET_F.hit=1;PET.ev('contact',{t:Math.round(time),m:CAMP?CAMP.m:0,c:CAMP?CAMP.camp:'sk'})}
  if(t.dead||t.captured||t.hp<=0)return;
  if(t.animal){hurtGame(t,amt,src);return}
  /* Return fire. A soldier that is idle, or marching with no unit to fight, turns on whoever hit
@@ -2137,10 +2140,12 @@ function trebTarget(u){
    idle Longbowman (7.5) shoots whatever it can reach instead of waiting to be hit first. */
 function seek(u,r){return DEFS[u.type].ranged?Math.max(r,urng(u)):r}
 function acquire(u,r){
+ if(u.peace)return null;   /* a neutral realm's garrison man never starts a fight (realm.js) */
  if(DEFS[u.type].siege)return trebTarget(u);   /* the trebuchet and the mangonel pick the best clump in range */
  if(u.type==='ram')return ramTarget(u,r);
  let best=null,bd=r*r;
- for(const t of units){if(t.dead||t.captured||t.garrisoned||t.team===u.team)continue;if(u.rdn!==undefined&&t.type==='vill'&&window.PE_RAID&&PE_RAID.spare(u))continue;   /* the first raids leave villagers alone (raid.js) */
+ for(const t of units){if(t.dead||t.captured||t.garrisoned||t.team===u.team)continue;if(t.neu&&u.order.type!=='amove')continue;   /* nor do you auto-attack a neutral garrison (attack-move still engages it) */
+  if(u.rdn!==undefined&&t.type==='vill'&&window.PE_RAID&&PE_RAID.spare(u))continue;   /* the first raids leave villagers alone (raid.js) */
   const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
  if(best)return best;
  bd=r*r+4;
@@ -3229,6 +3234,7 @@ addEventListener('gestureend',e=>{if(!MAC)return;e.preventDefault();pinchGesture
 $('selBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!started)return;
  selArm=!selArm;sfx('sel');if(selArm)toast(tr('Drag across the map to select'));updateCommandButton()});
 function commandSelected(){
+ if(window.PE_ATTACK&&PE_ATTACK.onSword&&PE_ATTACK.onSword())return;   /* roam world: the sword opens the Nearby targets sheet (attack.js) */
  const villagers=selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type==='vill'&&!s.dead);
  /* a building armed: the hammer is the touch Shift -- queue several sites, then the hammer again (or the red X) ends it */
  if(villagers.length&&placing&&!WALL_LINE[placing.type]&&placing.type!=='gate'){

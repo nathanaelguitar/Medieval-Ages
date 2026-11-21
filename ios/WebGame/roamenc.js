@@ -446,6 +446,7 @@
     return out;
   };
   X.send = function (id) {     // march the group to the edge of the camp (the fight is then played with the normal commands)
+    if (root.PE_REALM && PE_REALM.town(id)) return PE_REALM.send(id);   // an enemy town: no prompt, the group just marches there
     var R = root.PE_ROAM; if (!R || !R.ready) return false; var g = R.info().group, pos = X.posOf(id); if (!pos || !g.n) return false;
     var vx = g.gx - pos.gx, vy = g.gy - pos.gy, L = Math.hypot(vx, vy) || 1, stop = 10;
     if (L < stop + 1) { return true; }
@@ -461,14 +462,18 @@
     if (!panel) {
       var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
       panel = doc.createElement('div'); panel.id = 'rtTargets'; ov.appendChild(panel);
-      panel.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-id]'); if (b) X.send(b.getAttribute('data-id')); });
+      panel.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('button[data-atk]'); if (a && root.PE_ATTACK) { try { if (root.PE_OW && PE_OW.isOpen()) PE_OW.close(); } catch (_) {} PE_ATTACK.open(); return; } var b = ev.target.closest && ev.target.closest('button[data-id]'); if (b && !(root.PE_ATTACK && PE_ATTACK.go(b.getAttribute('data-id')))) X.send(b.getAttribute('data-id')); });
       panel.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
     }
-    var g = PE_ROAM.info().group, l = X.targets(g).slice(0, 6), h = '<h4>' + T('Targets') + '</h4>';
+    var g = PE_ROAM.info().group, l = X.targets(g), h = '<h4>' + T('Targets') + (root.PE_ATTACK ? ' <button data-atk="1" style="float:right">' + T('Attack') + '</button>' : '') + '</h4>';
+    if (root.PE_REALM && PE_REALM.active()) l = l.concat(PE_REALM.targets(g)).sort(function (a, b) { return a.dist - b.dist; });   /* the seen enemy towns (realm.js) */
+    l = l.slice(0, 6);
     if (!l.length) h += '<div class="rtNone">' + T('No camps found yet. Explore to find them.') + '</div>';
     l.forEach(function (t) {
+      if (t.town) { h += PE_REALM.rowHtml(t); return; }
       h += '<div class="rtRow" data-row="' + t.id + '"><div><span class="rtPips">' + new Array(t.tier + 1).join('●') + '</span> <b>' + t.name + '</b><br><span class="rtNo">' + T('{0} km', Math.round(t.dist)) + '</span> · <span class="rtNo">' + (t.force === 1 ? T('1 man') : T('{0} men', t.force)) + '</span> · <span class="rtNo">' + T('Loot {0}', t.loot) + '</span></div><button data-id="' + t.id + '">' + T('Send group') + '</button></div>';
     });
+    if (root.PE_REALM && PE_REALM.active()) h += PE_REALM.tributaryHtml();
     if (panel.innerHTML !== h) panel.innerHTML = h;
   }
   X.renderTargets = renderTargets;

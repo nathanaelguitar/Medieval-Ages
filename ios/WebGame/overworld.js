@@ -874,7 +874,8 @@
       if (n.port) { r += 0.8; c.moveTo(X, Y - r * 1.2); c.lineTo(X + r * 1.2, Y); c.lineTo(X, Y + r * 1.2); c.lineTo(X - r * 1.2, Y); c.closePath(); }
       else c.arc(X, Y, r, 0, 6.2832);
       c.fill(); c.stroke();
-      if (ROAM && root.PE_DIPLO) PE_DIPLO.mapRing(c, X, Y, r, n);                        // a red ring on an Enemy realm's places, green on an Ally's (roam world only)
+      if (ROAM && root.PE_DIPLO) PE_DIPLO.mapRing(c, X, Y, r, n);
+      if (ROAM && root.PE_REALM) PE_REALM.mapIcon(c, X, Y, r, n, sc);                    // a red banner on a town that holds a garrison (gold when it is yours)                        // a red ring on an Enemy realm's places, green on an Ally's (roam world only)
       if (n.port) { c.fillStyle = '#245f8f'; c.beginPath(); c.arc(X, Y, Math.max(1.1, r * 0.34), 0, 6.2832); c.fill(); }
       drawn.push({ id: n.id, x: X, y: Y, r: r });
     }
@@ -941,6 +942,7 @@
     el.cSub.textContent = T(RANK[n.t] || 'Town') + (rn ? ' · ' + rn : '') + (prov ? ' · ' + prov : '');
     el.cPort.textContent = n.port ? T(n.port === 2 ? 'River port: ships can dock here.' : 'Seaport: ships can dock here.') : '';
     el.cPort.style.display = n.port ? '' : 'none';
+    if (ROAM && root.PE_REALM) { var rl = el.card.querySelector('#owRealm'); if (!rl) { rl = doc.createElement('span'); rl.id = 'owRealm'; rl.style.color = '#f0b0a8'; el.cPort.parentNode.insertBefore(rl, el.cPort.nextSibling); } rl.textContent = PE_REALM.cardLine(n.id); rl.style.display = rl.textContent ? '' : 'none'; }   // the realm, garrison and tribute of an enemy town (realm.js)
     el.card.hidden = false; syncEnter(); dirty();
   }
   function hit(px, py) {
