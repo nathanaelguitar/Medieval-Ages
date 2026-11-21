@@ -549,6 +549,7 @@
       '#roamCap b,#roamCap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#roamCap b{font-size:12px;color:#ecd29a;letter-spacing:.02em}#roamCap span{color:#d9d1bd;font-size:10px}#roamCap span#roamRel{color:#f2c230;display:none}' +
       '#roamChip #roamRaid{color:#ff9a8a;font-weight:700;padding:0 4px}#roamChip{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 8px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;color:#9fe08a;font-size:10.5px;pointer-events:auto;white-space:nowrap}' +
       '#roamChip button{font:700 11px/1 Palatino,Georgia,serif;color:#fff3d0;background:none;border:0;border-radius:9px;padding:5px 7px;margin:0;cursor:pointer;touch-action:manipulation}#roamChip #roamBack{background:#7a5a1c;padding:4px 8px;margin:1px 0}#roamChip #roamStop{font-size:13px}' +
+      '#roamScout{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 2px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;pointer-events:auto;white-space:nowrap}#roamScout button{font:700 10.5px/1 Palatino,Georgia,serif;color:#fff3d0;background:none;border:0;border-radius:9px;padding:5px 7px;margin:0;cursor:pointer;touch-action:manipulation}#roamScout #roamScoutGo{color:#9fe08a}#roamScout #roamScoutX{font-size:13px}' +
       '#roamDbg{position:fixed;left:6px;bottom:2px;z-index:40;font:10px monospace;color:#cbd;pointer-events:none}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
     doc.head.appendChild(css);
     hudEl = doc.createElement('div'); hudEl.id = 'roamMm';                   // the place caption and one chip, attached under the minimap (there is no left panel any more)
@@ -580,7 +581,6 @@
     var wh = name || !root.PE_ENDLESS ? '' : PE_ENDLESS.where(g.gx, g.gy);            // over open sea, or in the wilderness of the frontier
     return [name || (wh === 'sea' ? T('At sea') : wh === 'wilds' ? T('The Wilds') : T('Open country')), pos];
   }
-      '#roamScout{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 2px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;pointer-events:auto;white-space:nowrap}#roamScout button{font:700 10.5px/1 Palatino,Georgia,serif;color:#fff3d0;background:none;border:0;border-radius:9px;padding:5px 7px;margin:0;cursor:pointer;touch-action:manipulation}#roamScout #roamScoutGo{color:#9fe08a}#roamScout #roamScoutX{font-size:13px}' +
   function drawOv() {
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
@@ -624,6 +624,8 @@
           be.style.display = pa ? '' : 'none'; ge.style.display = !pa && on ? '' : 'none'; gs.style.display = on ? '' : 'none'; chip.style.display = pa || on || rdt ? 'flex' : 'none';
           if (!pa && on) ge.textContent = T('Walking: {0} km', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy)));
         }
+        { var sce = doc.getElementById('roamScout'), scg = doc.getElementById('roamScoutGo'), scx = doc.getElementById('roamScoutX'), ms = root.PE_SCOUT && PE_SCOUT.mission ? PE_SCOUT.mission() : null;   // the scout on a mission has his own small chip
+          if (sce && scg && scx) { sce.style.display = ms ? 'flex' : 'none'; if (ms) { if (scg.textContent !== ms.text) scg.textContent = ms.text; scx.style.display = ms.canRecall ? '' : 'none'; } } }
         var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.home.x, i.group.gy - R.home.y);
         R.canSendHome = far > 12 && !(gx0 && Math.hypot(gx0.x - R.home.x, gx0.y - R.home.y) < 8);
         if (se) se.style.display = R.canSendHome && root.PE_ENDLESS && PE_ENDLESS.on() ? 'block' : 'none'; }
@@ -634,5 +636,3 @@
   R.begin = begin;
   if (DEMO) root.addEventListener('load', function () { setTimeout(function () { begin({}); }, 250); });
 })(typeof self !== 'undefined' ? self : this);
-        { var sce = doc.getElementById('roamScout'), scg = doc.getElementById('roamScoutGo'), scx = doc.getElementById('roamScoutX'), ms = root.PE_SCOUT && PE_SCOUT.mission ? PE_SCOUT.mission() : null;   // the scout on a mission has his own small chip
-          if (sce && scg && scx) { sce.style.display = ms ? 'flex' : 'none'; if (ms) { if (scg.textContent !== ms.text) scg.textContent = ms.text; scx.style.display = ms.canRecall ? '' : 'none'; } } }
