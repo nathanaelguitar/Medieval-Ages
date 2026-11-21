@@ -651,6 +651,7 @@
       c.save(); c.translate(q.x, q.y); c.rotate(0.785); c.fillStyle = PP.goal ? '#ff9a3c' : '#c9a253'; c.strokeStyle = '#2a1608'; c.lineWidth = 1.2; c.fillRect(-3.6, -3.6, 7.2, 7.2); c.strokeRect(-3.6, -3.6, 7.2, 7.2);
       if (PP.goal) { c.rotate(-0.785); c.strokeStyle = 'rgba(255,170,80,' + (0.35 + 0.4 * pulse) + ')'; c.beginPath(); c.arc(0, 0, 6 + 2 * pulse, 0, 6.2832); c.stroke(); } c.restore();
     }
+    if (root.PE_RAID) { try { PE_RAID.mmDraw(c, X, Y, rim); } catch (_) {} }                    /* a raid on its way: a dashed line to the village and a pulsing dot */
     c.restore();
     return true;
   };

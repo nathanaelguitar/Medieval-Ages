@@ -102,6 +102,7 @@
           R.home = side.home; restored = true;
           if (root.PE_SCOUT) { try { PE_SCOUT.restore(side.sc); } catch (_) {} }   // the Hobelar's mission (exploring, returning, walking) is on the unit; the sidecar repeats it. An old save without a Hobelar gets none.
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
+          if (root.PE_RAID) { try { PE_RAID.restore(side.rd); } catch (_) {} }    // the raid state (next roll, a raid on its way, the last five): an old save has none
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
       if (!restored) {
@@ -122,6 +123,7 @@
         if (root.PE_SCOUT && !DEMO) PE_SCOUT.pend = true;                  // the start kit: ONE Hobelar beside the Town Center (made as soon as his sprite set is loaded: scout.js)
         var c = w2s(tc.cx, tc.cy); camX = c[0]; camY = c[1]; clampCam();
       }
+      if (root.PE_RAID && !restored) { try { PE_RAID.reset(); } catch (_) {} }
       ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
       R.defeated = null; R.strT = 0; R.strikes = 0; R.xw = [];
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
@@ -152,7 +154,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
@@ -292,7 +294,7 @@
   }
   var regT = 0;
   R.tick = function () {
-    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
+    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if (root.PE_RAID) PE_RAID.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
     if (root.PE_ENDLESS && R.ready) PE_ENDLESS.update();                   // the fog of war: sight of your units, the discovered grid, the world minimap
     if (!R.demo && R.ready && !R.defeated && time >= R.strT) { R.strT = time + 1; strandedCheck(); }
@@ -541,13 +543,13 @@
     css.textContent = '#roamMm{position:fixed;z-index:40;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;font:11px/1.25 Palatino,Georgia,serif;color:#efe8d6;text-align:center;box-sizing:border-box}' +
       '#roamCap{max-width:100%;box-sizing:border-box;padding:2px 9px 3px;border-radius:10px;background:rgba(10,14,9,.55);text-shadow:0 1px 2px #000;overflow:hidden}' +
       '#roamCap b,#roamCap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#roamCap b{font-size:12px;color:#ecd29a;letter-spacing:.02em}#roamCap span{color:#d9d1bd;font-size:10px}#roamCap span#roamRel{color:#f2c230;display:none}' +
-      '#roamChip{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 8px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;color:#9fe08a;font-size:10.5px;pointer-events:auto;white-space:nowrap}' +
+      '#roamChip #roamRaid{color:#ff9a8a;font-weight:700;padding:0 4px}#roamChip{display:none;max-width:100%;box-sizing:border-box;align-items:center;gap:2px;padding:1px 2px 1px 8px;border-radius:12px;background:rgba(10,14,9,.78);border:1px solid #c9a253;color:#9fe08a;font-size:10.5px;pointer-events:auto;white-space:nowrap}' +
       '#roamChip button{font:700 11px/1 Palatino,Georgia,serif;color:#fff3d0;background:none;border:0;border-radius:9px;padding:5px 7px;margin:0;cursor:pointer;touch-action:manipulation}#roamChip #roamBack{background:#7a5a1c;padding:4px 8px;margin:1px 0}#roamChip #roamStop{font-size:13px}' +
       '#roamDbg{position:fixed;left:6px;bottom:2px;z-index:40;font:10px monospace;color:#cbd;pointer-events:none}#roamOv{position:fixed;inset:0;z-index:4;pointer-events:none}';
     doc.head.appendChild(css);
     hudEl = doc.createElement('div'); hudEl.id = 'roamMm';                   // the place caption and one chip, attached under the minimap (there is no left panel any more)
     hudEl.innerHTML = '<div id="roamCap"><b id="roamPlace"></b><span id="roamPos"></span><span id="roamRel"></span></div>' +
-      '<div id="roamChip"><button data-d="back" id="roamBack" type="button" style="display:none">' + T('Back to group') + '</button><span id="roamGoal" style="display:none"></span><button data-d="stop" id="roamStop" type="button" style="display:none" aria-label="' + T('Stop') + '" title="' + T('Stop') + '">&#215;</button></div>';
+      '<div id="roamChip"><span id="roamRaid" style="display:none"></span><button data-d="back" id="roamBack" type="button" style="display:none">' + T('Back to group') + '</button><span id="roamGoal" style="display:none"></span><button data-d="stop" id="roamStop" type="button" style="display:none" aria-label="' + T('Stop') + '" title="' + T('Stop') + '">&#215;</button></div>';
     doc.body.appendChild(hudEl);
     if (R.demo) { var dbg = doc.createElement('div'); dbg.id = 'roamDbg'; doc.body.appendChild(dbg); }
     hudEl.addEventListener('click', function (ev) {
@@ -602,7 +604,8 @@
         var be = doc.getElementById('roamBack'), se = doc.getElementById('roamHomeSend');
         /* ONE chip at a time: away from the group -> 'Back to group' (with a small x while that group is on a long walk); else a long walk -> 'Walking: N km' + x */
         if (chip && ge && gs && be) {
-          be.style.display = pa ? '' : 'none'; ge.style.display = !pa && on ? '' : 'none'; gs.style.display = on ? '' : 'none'; chip.style.display = pa || on ? 'flex' : 'none';
+          var rds = doc.getElementById('roamRaid'), rdt = root.PE_RAID ? PE_RAID.chipText() : ''; if (rds) { rds.style.display = rdt ? '' : 'none'; if (rds.textContent !== rdt) rds.textContent = rdt; }   // a raid on its way: its countdown shares the chip
+          be.style.display = pa ? '' : 'none'; ge.style.display = !pa && on ? '' : 'none'; gs.style.display = on ? '' : 'none'; chip.style.display = pa || on || rdt ? 'flex' : 'none';
           if (!pa && on) ge.textContent = T('Walking: {0} km', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy)));
         }
         var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.home.x, i.group.gy - R.home.y);

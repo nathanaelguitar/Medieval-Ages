@@ -859,6 +859,7 @@ const PET=(()=>{
 <script src="home.js"></script>
 <script src="roam.js"></script>
 <script src="scout.js"></script>
+<script src="raid.js"></script>
 <script>
 "use strict";
 applyLang();   /* static HTML text (the table is lang_es.js) */
@@ -2043,6 +2044,7 @@ function damage(t,amt,fromTeam,src){if(!PET_F.hit&&started&&!over&&time>1){PET_F
  /* A capturable commander is taken, not killed, when the net is already closed: this runs before
     the lethal blow so a capture can never lose a race with the death that same frame. */
  if(t.kind==='unit'&&t.capture&&!t.captured&&t.hp-amt<=0&&campCapture(t)){campDoCapture(t);return}
+ if(t.kind==='bld'&&fromTeam===1&&window.PE_RAID)amt=PE_RAID.floor(t,amt);   /* a raid never destroys the Town Center, and in the first raids nothing (raid.js) */
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
  if(t.team===0&&fromTeam===1){const[nx,ny]=entPos(t),[sx,sy]=w2s(nx,ny);lastNote={x:nx,y:ny,t:time};
@@ -2129,7 +2131,8 @@ function acquire(u,r){
  if(DEFS[u.type].siege)return trebTarget(u);   /* the trebuchet and the mangonel pick the best clump in range */
  if(u.type==='ram')return ramTarget(u,r);
  let best=null,bd=r*r;
- for(const t of units){if(t.dead||t.captured||t.garrisoned||t.team===u.team)continue;const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
+ for(const t of units){if(t.dead||t.captured||t.garrisoned||t.team===u.team)continue;if(u.rdn!==undefined&&t.type==='vill'&&window.PE_RAID&&PE_RAID.spare(u))continue;   /* the first raids leave villagers alone (raid.js) */
+  const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
  if(best)return best;
  bd=r*r+4;
  for(const b of buildings){if(b.dead||b.team===u.team||b.type==='palisade'||b.scenery)continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}   /* stakes are walked through, not hacked down, unless ordered */

@@ -446,4 +446,62 @@
     return out;
   };
   H.idleAsleep = function () { var tn = typeof time === 'number' ? time : 0; if (tn - idleT > 0.5 || tn < idleT) { idleT = tn; idleN = on() ? H.idleList().length : 0; } return idleN; };
+
+  /* ---------------------------------------------------------------- RAIDS ON THE HOME VILLAGE: the pure resolver (docs/RAIDS.md) ---------------------------------------------------------------- */
+  /* Slice D2. The raid scheduler, the live raiders and the UI are raid.js (PE_RAID); this is the part that has to be deterministic and testable: given what the village
+     defends with and what the raid brings, what is the outcome? No engine globals but DEFS (read for the unit power), no randomness, inputs sorted by id.
+     Every knob lives in PE_OW.econ.tune.raid<Key> (RAID_K below holds the defaults; H.raidTune() merges the overrides). */
+  var RAID_K = {
+    enabled: true, intervalMin: 6, warnSec: 75, cooldownMin: 8, reach: 30, firstP: 1, pBase: 0.3, pAge: 0.1, pPop: 0.0015, pMax: 0.85,   /* when: roll every intervalMin, P rises gently with Age and pop */
+    maxStrength: 1.25, minDef: 30, minMen: 3, firstMaxMen: 6, maxMen: 40, ageMul: 0.15, popMul: 0.005, safeRaids: 2,                       /* who: raid power <= maxStrength x max(defence, minDef) */
+    tcBase: 30, wallV: 0.6, gateV: 1, stakeV: 0.3, wallCap: 24, towerV: 14, garrisonV: 3, castleV: 50, defR: 45,                            /* defence value */
+    repelRatio: 0.9, breachRatio: 1.6, lootCapPct: 0.15, lootCapGold: 250, breachPct: 0.25, breachGold: 450, bountyPerPower: 0.8, bountyMax: 120,
+    hitPartial: 0.25, hitBreach: 0.4, hpFloor: 0.2, liveMaxS: 150, startDist: 48
+  };
+  H.RAID_K = RAID_K;
+  H.raidTune = function (over) {
+    var t = root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.tune, o = Object.assign({}, RAID_K);
+    [t, over].forEach(function (src) { if (!src) return; Object.keys(RAID_K).forEach(function (k) { var v = src['raid' + k.charAt(0).toUpperCase() + k.slice(1)]; if (v !== undefined && v !== null && (typeof v === typeof RAID_K[k])) o[k] = v; }); });
+    return o;
+  };
+  var P_FALL = { vill: 10, swords: 29, archer: 14, pike: 19, hob: 18, knight: 46, mxbow: 20, mlong: 19, mhc: 27, jn: 20 };
+  /* power of one unit: sqrt(hp x damage per second), from DEFS (a man-at-arms 29, an archer 14, a knight 46) */
+  function unitPower(type) {
+    var d = typeof DEFS !== 'undefined' ? DEFS[type] : null;
+    if (d && d.hp && d.atk) return Math.sqrt(d.hp * d.atk / (d.cdr || 1));
+    return P_FALL[type] || 15;
+  }
+  H.raidUnitPower = unitPower;
+  function rosterPower(r) { var p = 0; Object.keys(r || {}).sort().forEach(function (k) { p += unitPower(k) * Math.max(0, r[k] | 0); }); return p; }
+  H.raidRosterPower = rosterPower;
+  /* what the village defends with, as ONE number: a Town Center baseline, walls / gates / stakes (capped), towers and castles, the men garrisoned inside, and the soldiers at home */
+  function raidDefenceValue(d, k) {
+    d = d || {}; k = k || RAID_K;
+    var walls = Math.min(k.wallCap, (d.walls | 0) * k.wallV + (d.gates | 0) * k.gateV + (d.stakes | 0) * k.stakeV);
+    return (d.tc === 0 ? k.tcBase * 0.5 : k.tcBase) + walls + (d.towers | 0) * k.towerV + (d.castles | 0) * k.castleV + (d.garrison | 0) * k.garrisonV + rosterPower(d.soldiers);
+  }
+  H.raidDefenceValue = raidDefenceValue;
+  var RAID_HIT = { farm: 1, house: 1, woodyard: 1, mill: 1, mine: 1, market: 1, barracks: 1, stable: 1, siege: 1 };
+  /* PURE. defence = { tc, walls, gates, stakes, towers, castles, garrison, soldiers {type: n}, gold, buildings [{id, type, hp, maxhp, d}] }  (d = tiles from the Town Center)
+     raid = { n (the raid's number, 1 for the first), roster {type: n} }.  Returns { outcome 'repelled' | 'partial' | 'breached', ratio, def, str, gold (stolen), bounty, dmg [{id, hp}], destroyed [] }.
+     ratio = raid power / defence. Repelled below repelRatio (the raiders are destroyed, a small bounty); partial up to breachRatio (up to lootCapPct of the gold, at most lootCapGold, 1-2 outlying
+     buildings damaged); breached above (up to breachPct / breachGold, 2-5 buildings damaged). The first safeRaids raids can never be breached. Damage only lowers hp (never below hpFloor of the
+     maximum), nothing is deleted and the Town Center is never touched; gold never goes negative. A pure function: the same inputs always give the same answer, whatever the list order. */
+  H.raidResolve = function (defence, raid, tune) {
+    var k = Object.assign({}, RAID_K, tune || {}), d = defence || {}, r = raid || {}, def = raidDefenceValue(d, k), str = rosterPower(r.roster), ratio = str / Math.max(1e-6, def), n = r.n | 0;
+    var out = { outcome: 'repelled', ratio: ratio, def: def, str: str, gold: 0, bounty: 0, dmg: [], destroyed: [] };
+    var gold = Math.max(0, Math.floor(d.gold || 0)), f = 0;
+    if (ratio < k.repelRatio) { out.bounty = Math.min(k.bountyMax, Math.round(str * k.bountyPerPower)); return out; }
+    if (ratio >= k.breachRatio && n > k.safeRaids) out.outcome = 'breached'; else out.outcome = 'partial';
+    var pct, cap, hit, cnt;
+    if (out.outcome === 'partial') {
+      f = Math.min(1, (ratio - k.repelRatio) / (k.breachRatio - k.repelRatio)); pct = k.lootCapPct * (0.3 + 0.7 * f); cap = k.lootCapGold * (0.3 + 0.7 * f); hit = k.hitPartial; cnt = 1 + Math.floor(f * 2 + 1e-9);
+    } else {
+      var g = Math.min(1, ratio - k.breachRatio); pct = k.lootCapPct + (k.breachPct - k.lootCapPct) * g; cap = k.lootCapGold + (k.breachGold - k.lootCapGold) * g; hit = k.hitBreach; cnt = 2 + Math.min(3, Math.floor(ratio - k.breachRatio + 1e-9));
+    }
+    out.gold = Math.max(0, Math.min(gold, Math.floor(gold * pct), Math.floor(cap)));
+    var cands = (d.buildings || []).filter(function (b) { return b && RAID_HIT[b.type] && b.maxhp > 0 && b.hp > b.maxhp * k.hpFloor + 1e-6; }).slice().sort(function (a, b) { return (b.d - a.d) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    cands.slice(0, cnt).forEach(function (b) { out.dmg.push({ id: b.id, hp: Math.max(b.maxhp * k.hpFloor, b.hp - b.maxhp * hit) }); });
+    return out;
+  };
 })(typeof self !== 'undefined' ? self : this);

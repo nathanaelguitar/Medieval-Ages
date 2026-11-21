@@ -4,6 +4,10 @@
 window.ES=Object.assign(window.ES||{},{
 "Diplomacy":"Diplomacia","Enemy":"Enemigo","Neutral":"Neutral","Ally":"Aliado","Yours":"Tuyo","mutual":"mutuo","refuses":"rechaza","Trade allowed":"Comercio permitido","1 town":"1 ciudad","{0} towns":"{0} ciudades","No other realms found yet. Explore to meet them.":"Aún no hay otros reinos. Explora para conocerlos.",
 "Bandits (tier {0}): their force {1}":"Bandidos (nivel {0}): su fuerza {1}",
+"1 minute":"1 minuto","{0} minutes":"{0} minutos","Bandits approach from the {0}, about {1}":"Bandidos se acercan desde el {0}, en unos {1}","Raiders from {0} approach from the {1}, about {2}":"Asaltantes de {0} se acercan desde el {1}, en unos {2}",
+"The raiders have arrived!":"¡Los asaltantes han llegado!","Raid repelled: +{0} gold":"Asalto rechazado: +{0} de oro","The raiders withdrew with {0} gold":"Los asaltantes se retiraron con {0} de oro","The raiders withdrew":"Los asaltantes se retiraron",
+"Raid in {0}":"Asalto en {0}","Raiders: {0}":"Asaltantes: {0}","Repelled":"Rechazado","repelled":"rechazado","Gold lost: {0}":"Oro perdido: {0}","Buildings damaged: {0}":"Edificios dañados: {0}",
+"Raid on your village: {0}":"Asalto a tu aldea: {0}","{0} gold lost, {1} buildings damaged":"{0} de oro perdido, {1} edificios dañados","Raid on your village":"Asalto a tu aldea","View":"Ver",
 "Walk away":"Alejarse",
 "You need soldiers: hire some or train them":"Necesitas soldados: contrata o entrena algunos",
 "Rest":"Descansar",
