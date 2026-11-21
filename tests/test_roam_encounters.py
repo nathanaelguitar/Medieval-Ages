@@ -26,6 +26,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 from test_overworld import INIT, URL
 
+# These tests are about encounter / scout MECHANICS at particular camps, and several steps depend on where the nearest camps lie (a window shift, a chunk edge).
+# They keep the old layout (graceRadius 18, no first-contact camp); the new pacing layout is covered by test_roam_pacing.py and tests/unit/encounters.test.cjs.
+PIN = "window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0}catch(_){}});"
+INIT = INIT + PIN
+
 PLACED = "(q) => !!PE_RENC.place(q.id)"
 
 

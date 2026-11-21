@@ -316,8 +316,7 @@
   function campSeen(p) {        // in the player's own discovered fog (the Hobelar's light, a building's sight); the home region revealed at the start does not count
     var st = PW.state(), E = root.PE_ENDLESS; if (!st || !E || !E.discovered) return false;
     if (p.d * st.F <= (E.K && E.K.homeR || 36) + 2) return false;
-    var P = findP(p.id), gx = P ? P.gx : (p.cx - st.c0x) * st.F, gy = P ? P.gy : (p.cy - st.c0y) * st.F;
-    return !!E.discovered(gx, gy);
+    return !!E.discovered((p.cx - st.c0x) * st.F, (p.cy - st.c0y) * st.F);   // the nominal cell centre: cheap (findP would lay out and generate every far chunk)
   }
   function awareness() {
     var g = S.gr; if (!g) return;

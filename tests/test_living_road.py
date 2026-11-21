@@ -173,7 +173,7 @@ def main():
         check(gold(P) == 5 and "Not enough resources" in toast(P), "merchant: a purchase without the gold is refused with a toast")
 
         # ---------------------------------------------------------------- monastery: rest heals, hire a monk, one relic only
-        mo = pick(kinds["monastery"], lambda q: q["d"] > 20 and q["data"]["relicId"])
+        mo = pick(kinds["monastery"], lambda q: q["d"] > 20 and q["data"]["relicId"] and q["data"]["relicId"] != rl["data"]["relicId"])   # (relic ids repeat across the map, F7: a monastery whose relic the shrine already gave would add none)
         ev("PE_OW.econ.ext().enc.wd = 3; PE_OW.econ.setGold(400)")
         warp(P, mo); r0 = rows(P)
         check(r0[0] == "Rest" and r0[1].startswith("Hire a monk"), "monastery prompt: Rest and Hire a monk %s" % r0)

@@ -22,6 +22,11 @@ from test_mounted_shooters import URL
 
 INIT = "try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng')}catch(_){};window.PE_SKIP_INTRO=true;"
 
+# These tests are about encounter / scout MECHANICS at particular camps, and several steps depend on where the nearest camps lie (a window shift, a chunk edge).
+# They keep the old layout (graceRadius 18, no first-contact camp); the new pacing layout is covered by test_roam_pacing.py and tests/unit/encounters.test.cjs.
+PIN = "window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0}catch(_){}});"
+INIT = INIT + PIN
+
 STATE = """() => {
     const E = PE_ENDLESS, S = PE_WINDOW.state(), home = PE_ROAM.info().home, sc = PE_SCOUT.info()[0] || null;
     const fi = E.fogInfo(); let far = 0;
