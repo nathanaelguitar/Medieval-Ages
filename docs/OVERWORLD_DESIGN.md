@@ -204,3 +204,13 @@ normal commands), not as an abstract map you click around. Decision for the next
   and would not chase, but a lone scout should still not ride into one), returns to the village when the area inside the radius is explored or when idle
   too long, and never leaves the radius (tuning knob ECON scoutRadius, default about 80 km); the player can still ride it manually or send it further.
 - Implemented (2026-11-21): ios/WebGame/scout.js. The roam start makes the Hobelar as soon as his sprite set is loaded (old saves get none). u.sc = {m '' | 'x' explore | 'h' return | 'w' long walk, r, tx, ty, ...} is saved with the unit (SaveV1 'sc') and in pe_roam_v1 (`sc`). Explore = breadth-first over 4 tile blocks inside ECON scoutRadius to the nearest undiscovered block, never through water/rock or within scoutCampMargin of a seen bandit camp, home when done or after scoutIdleS s without a new cell. Out of the window he is parked and marches as his own party (PE_WINDOW.parkUnit / moveUnit, fog revealed with PE_ENDLESS.discoverDisc); the window follows the village (window.js group() ignores an exploring scout). Long walks belong to the units sent (R.walkers; replaced walks live on in R.xw; scouts walk through the scout engine). Note: the Hobelar counts for population, so a start shows 6/5 until a house stands.
+
+## Population and production (owner, 2026-11-21)
+- AoE flow: a good player keeps every Town Center producing villagers continuously; you build 2-3 Town Centers in the Castle Age and a 4th in the
+  Imperial Age to reach about 130-150 villagers inside a pop limit of 200. In the open world the pop limit is 200 for now (tunable
+  PE_OW.econ.tune.popMax, may go to 300; the skirmish stays at 60).
+- Continuous production must be easy on a phone: a 'Repeat' toggle on each Town Center's villager button (and later other production buildings):
+  while it is on, the building re-queues the unit whenever food and population room allow, until you turn it off; the queue and the repeat state show
+  on the building; houses still limit it ('Population limit: build a House'). It keeps working while the village is off-screen (the away catch-up sim
+  trains repeating villagers by elapsed time within food and pop limits).
+- Wording: the owner dislikes 'sleeping'; player-facing text and my reports call chunks outside the active area 'off-screen' (internal code keeps dormant).
