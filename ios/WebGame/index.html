@@ -597,6 +597,13 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <body>
 <script src="lang_es.js"></script>
 <script>
+/* developer switches, file:// or localhost only (never reachable in the app): ?fresh wipes the saved games once, ?cheat keeps wood/food/gold/stone at 99999 */
+(function(){try{var L=location,q=L.search+L.hash;if(!/^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(L.href))return;
+ if(/[?&#]fresh\b/.test(q)){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(pe_save_v1|pe_roam_v1)/.test(k))ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)});
+  try{history.replaceState(null,'',L.pathname+L.search.replace(/([?&])fresh\b&?/,'$1').replace(/[?&]$/,'')+L.hash)}catch(_){}}
+ if(/[?&#]cheat\b/.test(q))setInterval(function(){try{if(typeof res!=='undefined'&&res[0]&&window.PE_ROAM&&PE_ROAM.active)for(var c in{w:1,f:1,g:1,s:1})if(res[0][c]<99999)res[0][c]=99999}catch(_){}},400)}catch(_){}})();
+</script>
+<script>
 /* Language (en | es). The English source string is the key: tr('Some text') returns the Spanish from the ES table (lang_es.js) or, when there is
    none, the English itself, so a missing entry can never blank a label. tr('Need {0} gold',n) fills {0},{1}. LANG is fixed for the page's life:
    the setting saves pe_lang and reloads into the main menu, so nothing is ever half-translated. The narrator (tutorial, campaign briefings and outcomes) has Spanish clips; unit voices stay English (see ES-AUDIO). */

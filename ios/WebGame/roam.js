@@ -58,6 +58,16 @@
   /* ---------------------------------------------------------------- begin ---------------------------------------------------------------- */
   async function begin(o) {
     o = o || {}; if (R.active || R.starting) return R.ready; R.starting = true;
+    /* developer flags (URL only, file:// or localhost, never reachable from the app UI): ?fresh clears every saved world key once, ?cheat tops the stock up to 99999 */
+    try {
+      var devOk = /^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(root.location.href), q = root.location.search + root.location.hash;
+      if (devOk && /[?&#]fresh\b/.test(q)) {
+        var ks = []; for (var ki = 0; ki < root.localStorage.length; ki++) { var kk = root.localStorage.key(ki); if (/^(pe_save_v1|pe_roam_v1|pe_world_v1)/.test(kk)) ks.push(kk); }
+        ks.forEach(function (k) { root.localStorage.removeItem(k); });
+        try { root.history.replaceState(null, '', root.location.pathname + root.location.search.replace(/([?&])fresh\b&?/, '$1').replace(/[?&]$/, '') + root.location.hash.replace(/[&#]?fresh\b/, '')); } catch (_) {}
+      }
+      if (devOk && /[?&#]cheat\b/.test(q) && !R.cheatT) R.cheatT = setInterval(function () { try { if (R.active && typeof res !== 'undefined') for (var c in { w: 1, f: 1, g: 1, s: 1 }) if (res[0][c] < 99999) res[0][c] = 99999; } catch (_) {} }, 400);
+    } catch (_) {}
     try {
       if (!root.MAWorld) await loadScript('world_decode.js');
       if (!root.MA_WORLD) await loadScript('world_inline.js');
