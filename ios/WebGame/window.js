@@ -535,6 +535,20 @@
     });
     st.dp = null; return n;
   }
+  /* wake dormant BUILDINGS by hand: a building that straddles chunks can stay in its record when the window comes over it (a shift only wakes the chunks that ENTER);
+     the ones now wholly inside the window become live, in local coordinates (home.js pullBld: tapping a sleeping building of the player) */
+  function wakeBuildings(list) {
+    var st = S, n = 0; if (!st) return 0; var W = st.WIN;
+    st.dormant.forEach(function (rec) {
+      for (var i = rec.buildings.length - 1; i >= 0; i--) {
+        var b = rec.buildings[i]; if (list.indexOf(b) < 0 || b.dead) continue;
+        var lx = b.tx - st.ox, ly = b.ty - st.oy; if (lx < 0 || ly < 0 || lx + b.size > W || ly + b.size > W) continue;
+        rec.buildings.splice(i, 1); trBld(b, -st.ox, -st.oy); buildings.push(b); n++;
+      }
+    });
+    if (n) { rebuildIndex(); ptc = buildings.find(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; }) || ptc; st.dp = null; recalcPop(); }
+    return n;
+  }
   function moveUnit(u, nx, ny) {   /* a sleeping unit walks on in global coordinates and changes chunk record when it crosses a chunk edge */
     var st = S, CH = st.CH, ok = Math.floor(u.x / CH) + ',' + Math.floor(u.y / CH), dx = nx - u.x, dy = ny - u.y;
     u.x = nx; u.y = ny; u.lx += dx; u.ly += dy; u.dx += dx; u.dy += dy;
@@ -575,6 +589,6 @@
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
     hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
-    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, parkUnit: parkUnit, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, claim: claimField, sceneryParts: sceneryParts, baseKind: baseKind
+    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, wakeBuildings: wakeBuildings, parkUnit: parkUnit, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, claim: claimField, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);

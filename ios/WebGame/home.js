@@ -24,7 +24,7 @@
     toastMin: 6, minAwayS: 2, nodeR: 14,
     homeR: 70                      /* own units this near the home Town Center belong to the village, not to the marching party */
   };
-  var H = root.PE_HOME = { K: K, away: null, last: null, stats: { runs: 0, ms: 0 } };
+  var H = root.PE_HOME = { K: K, away: null, boxB: [], last: null, stats: { runs: 0, ms: 0 } };
   function KN() { var t = root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.tune; return t && t.home ? Object.assign({}, K, t.home) : K; }
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function clampn(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -349,8 +349,45 @@
   H.pullBox = function (x0, y0, x1, y1) {
     if (!on() || !K.ghost) return 0;
     var list = []; ghostsOf().forEach(function (g) { var q = w2s(g.x, g.y), px = (q[0] - camX) * zoom + cw / 2, py = (q[1] - camY) * zoom + ch / 2; if (px >= x0 && px <= x1 && py >= y0 && py <= y1) list.push(srcOf(g)); });
-    return list.length ? H.pull(list).length : 0;
+    H.boxB = [];
+    ghostsB().forEach(function (g) { var q = w2s(g.cx, g.cy), px = (q[0] - camX) * zoom + cw / 2, py = (q[1] - camY) * zoom + ch / 2; if (px >= x0 && px <= x1 && py >= y0 && py <= y1) H.boxB.push(srcOf(g)); });
+    var n = list.length ? H.pull(list).length : 0, bl = H.boxB.slice(); H.boxB = [];
+    if (bl.length) { var o = originFor(PW.state(), bl[0].tx + bl[0].size / 2, bl[0].ty + bl[0].size / 2), st = PW.state(), near = bl.filter(function (b2) { return Math.hypot(b2.tx - bl[0].tx, b2.ty - bl[0].ty) < st.CH; }); if (near.length) { var c0 = near.reduce(function (a, b2) { return [a[0] + b2.tx, a[1] + b2.ty]; }, [0, 0]); o = originFor(st, c0[0] / near.length, c0[1] / near.length); if (st.ox !== o[0] || st.oy !== o[1]) shiftKeeping(st, o); if (PW.wakeBuildings) PW.wakeBuildings(near); H.boxB = near.filter(function (b2) { return buildings.indexOf(b2) >= 0; }); } }
+    return n + H.boxB.length;
   };
+  /* ---- sleeping BUILDINGS of the player (owner bug 2026-11-21: the Town Center drawn by the ghost renderer could not be clicked) ---- */
+  /* one window shift onto a building; the group that was awake and is left behind becomes the marching party (as the Home view does), its long walk goes on */
+  function shiftKeeping(st, o) {
+    var R0 = root.PE_ROAM, g = PW.group().slice(), goal = R0 && R0.goal ? { x: R0.goal.x, y: R0.goal.y } : null, had = !!H.away;
+    if (R0) { R0.goal = null; R0.gw = null; R0.walkers = null; }
+    PW.shiftTo(o[0], o[1]);
+    if (!had && g.length) {
+      var live = g.filter(function (u) { return units.indexOf(u) >= 0; });
+      if (live.length < g.length) H.leave(g, goal);
+      else if (goal && R0) { R0.goal = goal; R0.walkers = live; R0.need = true; }
+    }
+  }
+  H.pullBld = function (b) {
+    if (!on() || !b || b.dead) return null;
+    if (buildings.indexOf(b) >= 0) return b;
+    var st = PW.state(), o = originFor(st, b.tx + b.size / 2, b.ty + b.size / 2);
+    if (st.ox !== o[0] || st.oy !== o[1]) shiftKeeping(st, o);
+    if (buildings.indexOf(b) < 0 && PW.wakeBuildings) PW.wakeBuildings([b]);   /* a building that straddles chunks is not woken by the shift itself */
+    return buildings.indexOf(b) >= 0 ? b : null;
+  };
+  function ghostsB() { return H.ghostB(-1e7, 1e7, -1e7, 1e7, typeof zoom === 'number' ? zoom : 1); }
+  /* the ghost building under a screen point (the footprint and the roof, as entityAt does for live buildings); the frontmost one */
+  function ghostBAt(px, py) {
+    if (!on() || !K.ghost) return null;
+    var w = scr2wS(px, py), wx = (w[0] / TW2 + w[1] / TH2) / 2, wy = (w[1] / TH2 - w[0] / TW2) / 2, best = null, bd = -1e9;
+    ghostsB().forEach(function (g) {
+      var k = (g.hh || 32) / 32, hit = (wx > g.tx - 0.3 && wx < g.tx + g.size + 0.3 && wy > g.ty - 0.3 && wy < g.ty + g.size + 0.3) || (wx > g.tx - 0.3 - k && wx < g.tx + g.size + 0.3 - k && wy > g.ty - 0.3 - k && wy < g.ty + g.size + 0.3 - k);
+      if (hit && g.tx + g.ty > bd) { bd = g.tx + g.ty; best = g; }
+    });
+    return best;
+  }
+  H.hoverGhostB = function (px, py) { return !!ghostBAt(px, py); };
+  H.pickGhostB = function (px, py) { var g = ghostBAt(px, py); return g ? H.pullBld(srcOf(g)) : null; };
   /* idle villagers of yours that sleep (no order, no job, not walking with the party): the Idle counter counts them, the Idle button wakes them */
   var idleT = -9, idleN = 0;
   H.idleList = function () {
