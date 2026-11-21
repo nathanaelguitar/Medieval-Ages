@@ -140,6 +140,14 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
   "h": 478,
   "w": 578
  },
+ "med_monastery": {
+  "file": "med_monastery.png",
+  "fp_cx": 289.67,
+  "fp_cy": 330.86,
+  "fp_w": 576.0,
+  "h": 500,
+  "w": 580
+ },
  "med_stable": {
   "file": "med_stable.png",
   "fp_cx": 289.51,

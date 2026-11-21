@@ -33362,6 +33362,28 @@ window.PE_TEAM_MASKS = Object.assign(window.PE_TEAM_MASKS || {}, {
    "red": "#c01b1e"
   }
  },
+ "med_monastery": {
+  "bb": [
+   171,
+   8,
+   346,
+   370,
+   0
+  ],
+  "dodge": {
+   "red": "#060606"
+  },
+  "file": "masks/med_monastery.png",
+  "fit_rms": {
+   "red": 1.3
+  },
+  "lift": {
+   "red": "#2c0000"
+  },
+  "tint": {
+   "red": "#c26863"
+  }
+ },
  "med_stable": {
   "bb": [
    143,

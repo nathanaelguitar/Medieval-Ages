@@ -913,6 +913,7 @@ const TEAMC=[SIDE_C[0],SIDE_C[1]];   /* indexed by team (0 = you, 1 = the AI); s
 const BLD={tc:{w1:'#dcbd82',w2:'#c2a468',roof:'#a06a35',trim:'#7c4f24'},
  barracks:{w1:'#a89a88',w2:'#8e8071',roof:'#6f4e2e',trim:'#54391f'},
  stable:{w1:'#b39064',w2:'#8f6f48',roof:'#c2a161',trim:'#5a3e22'},
+ monastery:{w1:'#a8a398',w2:'#8c877c',roof:'#55606b',trim:'#3d3a34'},
  siege:{w1:'#a98a62',w2:'#86684a',roof:'#7d5a36',trim:'#4f361f'},
  house:{w1:'#d3ae74',w2:'#b8935c',roof:'#916034',trim:'#6d431f'},
  farm:{w1:'#7a5f38',w2:'#6b5230',roof:'#8fae4a',trim:'#5b4a2c'},
@@ -970,6 +971,7 @@ const DEFS={
  barracks:{name:'Barracks',hp:550,size:3,hh:40,t:16,cost:{w:125}},
  stable:{name:'Stable',hp:700,size:3,hh:34,t:22,cost:{w:175},minAge:3},   /* Castle Age (III): every horseman (user, 2026-10-18): the Hobelar and the Mounted Knight.
     Also the civ's mounted shooter (CIV mshoot): England's Mounted Longbowman, everyone else's Mounted Crossbowman (docs/CASTLE_AGE.md "Light cavalry"). */
+ monastery:{name:'Monastery',hp:600,size:3,hh:40,t:40,cost:{w:175,g:100},minAge:3},   /* Castle Age (III), 3x3 (docs/MONASTERY_RELICS.md): villagers build it, it trains Monks (MONK build / train hotkeys: HK.monastery, HK.monk). The roam world's monasteries (b.use) are the same type as scenery */
  siege:{name:'Siege Workshop',hp:900,size:3,hh:38,t:30,cost:{w:200},minAge:3},   /* Castle Age (III), the Barracks' size (docs/CASTLE_AGE.md "The Siege Workshop"): the Ram, the Mangonel and the Springald */
  woodyard:{name:'Wood Yard',hp:350,size:2,hh:24,t:10,cost:{w:50}},
  mill:{name:'Mill',hp:380,size:2,hh:26,t:11,cost:{w:60}},
@@ -3790,7 +3792,7 @@ function drawSpr(k,sx,sy,targetW){
    each footprint lands on the tile diamond. Every structure now has its own sprite, the Mill,
    farms and walls included; without its sprite a structure draws as vector art. */
 const BLDSPR={tc:'med_tc',barracks:'med_barracks',woodyard:'med_woodyard',mine:'med_mine',market:'med_market',
- tower:'med_tower',castle:'med_castle',stable:'med_stable',siege:'med_siege',mill:'med_mill',farm:'med_farm',palisade:'med_palisade',stonewall:'med_stonewall',gate:'med_gate'};
+ tower:'med_tower',castle:'med_castle',stable:'med_stable',monastery:'med_monastery',siege:'med_siege',mill:'med_mill',farm:'med_farm',palisade:'med_palisade',stonewall:'med_stonewall',gate:'med_gate'};
 const HOUSES=['med_house_a','med_house_b'];   /* single-storey cottages; the two-storey house_c read as leaning and was dropped */
 /* The Mill's sails are their own face-on sprite (med_mill_sails, hub at its centre), turned over the
    sail-less body at the windshaft. MILL_HUB is that windshaft in med_mill's (@2x) pixels and
@@ -5027,7 +5029,7 @@ function drawBuilding(b,ghost){
     the information the player needs. Scaling the model's projected ground footprint onto this
     building's tile diamond keeps every structure on the grid and preserves scale between types. */
  const bs=ghost&&b.type!=='gate'?null:buildingSprite(b);   /* a gate ghost shows its sprite: which way it faces is the point */
- const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='siege')&&!ghost&&!b.scenery&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
+ const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='monastery'||b.type==='siege')&&!ghost&&!b.scenery&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
  if(bimg){
   const bm=SPRM[bs],kk=(s*TW)/bm[1];
   const[ccx,ccy]=w2s(b.cx,b.cy);
@@ -5044,7 +5046,7 @@ function drawBuilding(b,ghost){
   if(b.type==='mill'&&b.done&&!ghost)drawSails(b,dx+MILL_HUB[0]*kk,dy+MILL_HUB[1]*kk,kk);   /* none while it is going up */
   /* Banner on the sprite path too, planted on the sprite's own top edge rather than the tile
      footprint, so it sits on the roof instead of floating over the middle of the model. */
-  if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
+  if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='monastery'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
   if((selection.includes(b)||b.hp<b.maxhp)&&!b.use)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
   return}
  ctx.save();if(ghost)ctx.globalAlpha=0.55;

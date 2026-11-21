@@ -1,0 +1,10 @@
+Use your image generation tool to create ONE image and save it in the current working directory as exactly `monastery_a.png`. Square 1024x1024.
+
+The FIRST attached image is a building (a stable) from a medieval strategy game, on a flat light-grey studio background: use it as the exact framing, camera, earth patch, scale and render-style reference. The SECOND attached image is the game's stone castle: match its stone masonry, weathering, roof slate and lighting.
+
+Make a NEW building for that game in exactly the same style: a MONASTERY of the late 13th century (a small Benedictine priory), a stone chapel with a long nave under a steep dark slate roof, a small square stone bell tower with an open belfry and a low pyramid roof rising at the end of the nave toward the viewer, a tall pointed-arch window and a pointed-arch west door; around the front and right sides of the earth patch a low cloister wall of weathered stone with a small arched gateway with a wooden door and a tiled cap, and a small herb garden with a well inside the wall.
+
+Camera and framing (match the first image exactly): corner-on (the building's diagonal pointing at the camera, 45 degrees yaw), elevated camera about 30-35 degrees above the horizon, orthographic-looking with minimal perspective. The monastery stands on a flat square patch of packed brown earth that is exactly its footprint, seen as a diamond with the SAME size, shape and position in the frame as the stable's earth diamond (left corner near (6,568), front corner near (553,942), right corner near (1018,632)); the whole building and the whole earth diamond fit inside the image with a margin. Plain flat light-grey studio background, soft even daylight from the upper left, photoreal pre-rendered 3D game-asset look.
+
+Plausible, weathered, no people, no animals, no other buildings, no trees, no text, no letters, no watermark. A small plain SOLID ROYAL BLUE pennant (swallow-tail flag, no emblem) flies from a pole on the bell tower: it is the ONLY blue thing in the image.
+When done, save the file in the current working directory and print the file path.

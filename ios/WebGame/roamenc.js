@@ -104,7 +104,7 @@
       for (var sy = -4; sy <= 4; sy++) for (var sx = -4; sx <= 4; sx++) { var dd = Math.hypot(sx, sy); if (dd >= 1.2 && dd <= 3.7 && !occ.has(sx + ',' + sy)) slots.push([sx, sy]); }
       for (var m = slots.length - 1; m > 0; m--) { var r2 = Math.floor(R() * (m + 1)), tmp = slots[m]; slots[m] = slots[r2]; slots[r2] = tmp; }
     } else if (P.kind === 'monastery') {
-      put('barracks', -1, -1, 3, { use: 1, name: nm, role: 'church' }); put('tower', 2, -1, 2, { role: 'bell' }); put('house', -4, 0, 2, { role: 'cell' });
+      put('monastery', -1, -1, 3, { use: 1, name: nm, role: 'church' });   // its own sprite (chapel, bell tower and cloister wall in one 3x3 footprint)
     } else if (P.kind === 'merc') {
       put('stable', -1, -1, 3, { use: 1, name: nm, role: 'camp' }); put('house', 3, -1, 2, { role: 'tent' }); put('palisade', -3, 2, 1); put('palisade', -2, 2, 1); occ.add('0,3'); fires.push([0, 3]);
     } else if (P.kind === 'relic') {
@@ -419,7 +419,7 @@
         c.fillStyle = '#b8322a'; c.strokeStyle = '#1b0a08'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(sx + 1, sy - h); c.lineTo(sx + 17, sy - h + 4); c.lineTo(sx + 12, sy - h + 10); c.lineTo(sx + 17, sy - h + 16); c.lineTo(sx + 1, sy - h + 16); c.closePath(); c.fill(); c.stroke();
         c.fillStyle = '#e5534b'; for (var i = 0; i < P.tier; i++) { c.beginPath(); c.arc(sx + (i - (P.tier - 1) / 2) * 7, sy - h - 8, 2.5, 0, 6.2832); c.fill(); c.stroke(); }
         label(c, T(P.tier >= 3 ? NAME.fort : NAME.bandits), sx, sy - h - 20);
-      } else if (!bandit && P.kind !== 'hunt' && !gone) { label(c, P.name, sx, sy - 40 * z - 6); }
+      } else if (!bandit && P.kind !== 'hunt' && !gone) { label(c, P.name, sx, sy - (P.kind === 'monastery' ? 66 : 40) * z - 6); }   // the monastery is taller: its name floats above the bell tower
       else if (P.kind === 'hunt' && !gone) label(c, T(P.data.name || NAME.hunt), sx, sy - 30 * z);
     });
     c.textAlign = 'start';
