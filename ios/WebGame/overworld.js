@@ -55,6 +55,7 @@
     touchR: 1.1, seeR: 12, litR: 9,                   // pick-up radius; a place is discovered inside seeR of the army, or litR of a discovered settlement
     dotScale: 0.5, coinScale: 1.6, campScale: 1.0,    // map zoom (px per cell) from which markers show as dots / sprites
     discoverPurse: { 1: 400, 2: 250, 3: 150, 4: 80 }, // one-time purse for discovering a settlement by rank (also grows with distance from home)
+    popMax: 200,                                      // population ceiling in the open world (skirmish stays 60); the owner may raise it to 300
     startGold: 100,
     scoutRadius: 80, scoutCampMargin: 10, scoutIdleS: 150,   // the starting Hobelar's auto-explore (scout.js): how far from home (tiles = km), how far he keeps from a bandit camp he has seen, seconds without a new discovery before he rides home
     startRoster: { vill: 5 },                         // AoE start (owner): a settler party of 5 villagers, no soldiers; troops come from villages or camps (unit types are DEFS keys)
