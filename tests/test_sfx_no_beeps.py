@@ -38,7 +38,7 @@ window.PE_SKIP_INTRO = true;
 """
 
 CUES = ["sel", "ok", "no", "coin", "atk", "done"]   # UI / event cues: silent until a picked clip is banked
-PICKED = ["hand_gonne_shot", "hand_gonne_ignite", "cannon_shot", "attack_horn", "ui_victory", "ui_defeat"]                  # the owner's approved clips (cut from his reference videos)
+PICKED = ["hand_gonne_shot", "hand_gonne_ignite", "cannon_shot", "attack_horn", "ui_victory", "ui_defeat", "vill_spawn_m", "vill_spawn_f"]                  # the owner's approved clips (cut from his reference videos)
 
 
 def main():
@@ -78,6 +78,9 @@ def main():
         for k in ('victory', 'defeat'):
             r = page.evaluate("""(k => { window.__osc.length = 0; window.__bufsrc = 0; sfx(k); return [window.__osc.length, window.__bufsrc]; })""", k)
             check(r[0] == 0 and r[1] == 1, f"sfx('{k}') plays the owner's pick from the Logic samples: {r}")
+        for k in ('vill_spawn_m', 'vill_spawn_f'):
+            r = page.evaluate("""(k => { window.__osc.length = 0; window.__bufsrc = 0; playS(k, 1, 0.1); return [window.__osc.length, window.__bufsrc]; })""", k)
+            check(r[0] == 0 and r[1] == 1, f"{k} plays one authored buffer: {r}")
         # pause / resume are silent too
         page.evaluate("document.getElementById('startBtn').click()")
         page.wait_for_timeout(800)
