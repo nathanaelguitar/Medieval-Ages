@@ -288,3 +288,4 @@ everything after it is a polish pass.
 ## Owner answers (2026-11-21)
 - Q1 (Gendarme): the CAVALIER upgrade comes FIRST (Knight -> Cavalier), and the GENDARME is a SEPARATE further purchase after it: research cost **1300 food + 700 gold** (French-line civs). Cavalier is the agreed spelling ('Chevalier' in docs/CASTLE_AGE.md is to be renamed).
 - Q2-Q4: defaults stand until the owner says otherwise (plate man-at-arms team colour = sash + helm plume; skirmish pop limit 60 with 200/300 in the open world only; Imperial stays out of campaign/AI levels 1-7).
+- Cavalier upgrade (Knight -> Cavalier) costs **300 food + 200 gold** (owner, 2026-11-21). Gendarme (after it) 1300 food + 700 gold. Display spelling pending: 'Cavalier' (AoE) vs 'Chevalier' (French): owner typed 'Chavelier (note spelling)'.
