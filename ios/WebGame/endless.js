@@ -29,6 +29,7 @@
     mmMist: 0.5,        /* the minimap's mist over undiscovered land (alpha): the world shape stays readable on the map */
     spriteZoom: 0.55,   /* below this the ghost cities are footprints only (cheaper far-out style) */
     texMax: 240, texPerFrame: 2, texBudgetMs: 5,
+    sleepSight: true,   /* the player's SLEEPING units (dormant chunks, the Home-view ghosts, the marching party) see like live ones: the ground around them is clear (false = measurement switch) */
     fogN: 256, fogEvery: 0.25, fogTauVis: 0.10, fogTauDisc: 0.35,   /* fogEvery: how often the buildings' sight is re-checked; the Tau: ease times (s) of the sight edge and of a newly discovered cell */
     mm: 128, mmRegion: 560
   };
@@ -312,7 +313,7 @@
     /* the shown state lives in WORLD cells (dd: discovered feather, vs: in sight), eased toward its targets every frame; the N x N texture is only a window onto it, so re-anchoring
        the window is a pure repaint (pixel-identical in the overlap) */
     F = { st: st, CW: CW, CM: CM, disc: new Uint8Array(n), blur: new Uint8Array(n), coarse: new Uint8Array(CM * CM), N: N, ci0: 0, cj0: 0, cv: cv, cx: cv.getContext('2d'), img: null, next: 0, dirty: true, nDisc: 0, t: -1, ready: false,
-      dd: new Float32Array(n), vs: new Float32Array(n), visU: new Float32Array(n), visB: new Float32Array(n), stamp: new Uint32Array(n), st0: 0, uRects: [], bRects: [], act: [], dbox: null, bSig: '', ver: 0, snap: true };
+      dd: new Float32Array(n), vs: new Float32Array(n), visU: new Float32Array(n), visB: new Float32Array(n), visD: new Float32Array(n), dRects: [], dSig: '', stamp: new Uint32Array(n), st0: 0, uRects: [], bRects: [], act: [], dbox: null, bSig: '', ver: 0, snap: true };
     F.img = F.cx.createImageData(N, N); return F;
   }
   function setDisc(f, ci, cj) {
@@ -353,6 +354,18 @@
     var prev = f.uRects, i; clearRects(f, f.visU, prev); var now = [];
     for (i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.garrisoned || u.team !== 0) continue; light(f, f.visU, now, u.x + ox, u.y + oy, sightU(u)); }
     f.uRects = now; return prev;
+  }
+  /* the player's SLEEPING units give sight too (owner 2026-11-21: back home, the army must not stand in fog): their discs live in visD, in GLOBAL cells, relit only when the sleepers
+     change (a position, a death, one more or fewer), so 100 sleepers cost nothing per frame; a newly lit disc is shown at once (no ease-in), so a wake or a Home jump shows clear ground on the first frame */
+  function sleepersSig() {
+    var s = 0, n = 0, H = root.PE_HOME; if (!K.sleepSight || !H || !H.eachSleeper) return '';
+    H.eachSleeper(function (u) { n++; s = (s * 31 + Math.round(u.x * 4) * 7 + Math.round(u.y * 4) * 3 + (u.type.charCodeAt(0) | 0)) % 1000000007; });
+    return n ? n + ':' + s : '';
+  }
+  function relightSleepers(f) {
+    var prev = f.dRects; clearRects(f, f.visD, prev); var now = [], H = root.PE_HOME, n = 0;
+    if (K.sleepSight && H && H.eachSleeper) n = H.eachSleeper(function (u) { light(f, f.visD, now, u.x, u.y, sightU(u)); });
+    f.dRects = now; E.stats.sleepers = n; return prev;
   }
   function bSigOf(ox, oy) {
     var s = 0, n = 0; for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; n++; s = (s * 31 + Math.round((b.cx + ox) * 4) * 7 + Math.round((b.cy + oy) * 4) + b.size * 131) % 1000000007; }
@@ -395,12 +408,19 @@
   function refresh() {
     var st = PW.state(), f = fogFor(st), ox = st.ox, oy = st.oy, n = f.CW * f.CW, k;
     f.visU.fill(0); f.visB.fill(0); f.uRects = []; f.bRects = []; f.act = []; f.dbox = null;
-    relightUnits(f, ox, oy); relightBuildings(f, ox, oy); f.bSig = bSigOf(ox, oy); f.snap = false;
-    for (k = 0; k < n; k++) { f.dd[k] = f.blur[k] / 255; f.vs[k] = f.visU[k] > f.visB[k] ? f.visU[k] : f.visB[k]; }
+    f.visD.fill(0); f.dRects = [];
+    relightUnits(f, ox, oy); relightBuildings(f, ox, oy); relightSleepers(f); f.bSig = bSigOf(ox, oy); f.dSig = sleepersSig(); f.snap = false;
+    for (k = 0; k < n; k++) { var m = f.visU[k] > f.visB[k] ? f.visU[k] : f.visB[k]; f.dd[k] = f.blur[k] / 255; f.vs[k] = m > f.visD[k] ? m : f.visD[k]; }
     f.dbox = null; reanchor(f);
   }
   /* debug / test hooks: repaint the texture window around the camera without touching any state; where the window is */
   E.reanchor = function () { reanchor(fogFor(PW.state())); };
+  /* the fog at a GLOBAL tile as the renderer paints it: dd (discovered feather), vs (in sight), a (the overlay alpha 0..1, the very formula of paintRange); tests and tuning */
+  E.fogAt = function (gx, gy) {
+    var f = fogFor(PW.state()), ci = clampn(Math.floor(gx / 2), 0, f.CW - 1), cj = clampn(Math.floor(gy / 2), 0, f.CW - 1), c = cj * f.CW + ci, dv = f.dd[c], vv = f.vs[c];
+    var aM = (1 - K.hint) * (1 - dv) * NOISE[((cj & 63) << 6) | (ci & 63)], aD = K.dim * dv * (1 - Math.min(1, vv * 1.1));
+    return { disc: f.disc[c], dd: dv, vs: vv, a: dv > 0.996 && vv > 0.92 ? 0 : aM + aD * (1 - aM) };
+  };
   E.fogWindow = function () { var f = fogFor(PW.state()); return { ci0: f.ci0, cj0: f.cj0, N: f.N, ox: PW.state().ox, oy: PW.state().oy }; };
   var tmNow = function () { return typeof time !== 'undefined' ? time : 0; };
   E.refresh = function () { if (E.on()) { refresh(); var f = fogFor(PW.state()); f.next = tmNow() + K.fogEvery; f.t = tmNow(); } };
@@ -415,19 +435,22 @@
       f.next = tm + K.fogEvery; var sg = bSigOf(ox, oy);
       if (sg !== f.bSig) { f.bSig = sg; var pb = relightBuildings(f, ox, oy); work = work.concat(pb, f.bRects); }
     }
+    var sgD = sleepersSig(), fresh = null;
+    if (sgD !== f.dSig) { f.dSig = sgD; var pd = relightSleepers(f); fresh = f.dRects; work = work.concat(pd); }
     if (f.dbox) { work.push(f.dbox); f.dbox = null; }
     work = work.concat(act); f.act = [];
     if (work.length) stepFog(f, work, dt);
+    if (fresh && fresh.length) { var keep = f.act; stepFog(f, fresh, 1e4); f.act = keep.concat(f.act); }   /* the sleepers' new discs show at once: dt huge = both eases complete (the first frame after a Home jump or a wake is clear) */
     mmCheck();
   };
   function stepFog(f, rects, dt) {
-    var CW = f.CW, dd = f.dd, vs = f.vs, blur = f.blur, vu = f.visU, vb = f.visB, stamp = f.stamp, sv = ++f.st0, av = 1 - Math.exp(-dt / K.fogTauVis), ad = 1 - Math.exp(-dt / K.fogTauDisc), nAct = [], changedAny = false;
+    var CW = f.CW, dd = f.dd, vs = f.vs, blur = f.blur, vu = f.visU, vb = f.visB, vd = f.visD, stamp = f.stamp, sv = ++f.st0, av = 1 - Math.exp(-dt / K.fogTauVis), ad = 1 - Math.exp(-dt / K.fogTauDisc), nAct = [], changedAny = false;
     for (var n = 0; n < rects.length; n++) {
       var r = rects[n], pend = false, ci0 = 1e9, cj0 = 1e9, ci1 = -1, cj1 = -1;
       for (var j = r.j0; j <= r.j1; j++) for (var i = r.i0; i <= r.i1; i++) {
         if (i < 0 || j < 0 || i >= CW || j >= CW) continue;
         var k = j * CW + i; if (stamp[k] === sv) continue; stamp[k] = sv;
-        var tv = vu[k] > vb[k] ? vu[k] : vb[k], td = blur[k] / 255, v = vs[k], d = dd[k], ch = false;
+        var tv = vu[k] > vb[k] ? vu[k] : vb[k]; if (vd[k] > tv) tv = vd[k]; var td = blur[k] / 255, v = vs[k], d = dd[k], ch = false;
         if (v !== tv) { v += (tv - v) * av; if (Math.abs(tv - v) < 0.004) v = tv; else pend = true; if (v !== vs[k]) { vs[k] = v; ch = true; } }
         if (d !== td) { d += (td - d) * ad; if (Math.abs(td - d) < 0.004) d = td; else pend = true; if (d !== dd[k]) { dd[k] = d; ch = true; } }
         if (ch) { if (i < ci0) ci0 = i; if (i > ci1) ci1 = i; if (j < cj0) cj0 = j; if (j > cj1) cj1 = j; }
@@ -448,7 +471,7 @@
   E.sees = function (lx, ly) {
     var st = PW.state(), f = F; if (!f) return true;
     var i = clampn(Math.floor((lx + st.ox) / 2), 0, f.CW - 1), j = clampn(Math.floor((ly + st.oy) / 2), 0, f.CW - 1), k = j * f.CW + i;
-    return (f.visU[k] > f.visB[k] ? f.visU[k] : f.visB[k]) > 0.5;
+    return Math.max(f.visU[k], f.visB[k], f.visD[k]) > 0.5;
   };
   /* hostile units and wild game are drawn and picked only in sight */
   E.hides = function (e) {

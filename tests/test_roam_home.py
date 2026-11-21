@@ -199,7 +199,7 @@ def main():
         p.reload(); err = enter_world()
         post = ev("({ pos: PE_HOME.position(), disc: PE_ENDLESS.fogInfo().discovered, ox: PE_WINDOW.state().ox, restored: PE_ROAM.restored })")
         check(post["restored"] and post["pos"] is not None and abs(post["pos"]["x"] - pre["pos"]["x"]) < 8 and post["pos"]["goal"], "after a reload the party is still marching from the same place %s" % json.dumps(post["pos"]))
-        check(post["disc"] == pre["disc"] and post["disc"] > 100, "the explored (fog) grid persisted: %d cells" % post["disc"])
+        check(pre["disc"] <= post["disc"] <= pre["disc"] + 80 and post["disc"] > 100, "the explored (fog) grid persisted: %d cells (was %d; the marching party keeps seeing, so the walk after the reload may add a few cells, never lose any)" % (post["disc"], pre["disc"]))
         ff(200); check(ev("PE_HOME.position()") is None or ev("PE_HOME.position().x") > post["pos"]["x"], "and it keeps walking after the reload")
         # an old save: no 'hm'
         ev("(() => { PE_ROAM.save = () => ({ ok: false }); const s = JSON.parse(localStorage.getItem('pe_roam_v1')); delete s.hm; localStorage.setItem('pe_roam_v1', JSON.stringify(s)); })()")
