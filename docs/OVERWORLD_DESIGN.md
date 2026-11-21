@@ -232,3 +232,8 @@ normal commands), not as an abstract map you click around. Decision for the next
   while advancing (idle/walk), and fights differently from the man-at-arms (heavier, deliberate two-handed chops/pommel-forward half-sword work rather than
   the man-at-arms sword-and-shield pattern): new idle/walk/attack clips, death can reuse the man-at-arms set. Colour: team cloth only on a small
   surcoat/belt sash; richness comes from gilt trim on the steel.
+
+### Italian unit bonuses (owner, 2026-11-21)
+- Condottiero: attack BONUS against GUNPOWDER units (hand cannoneers, arquebusiers, cannons' crews), a professional captain who closes with gunners.
+- Genoese Crossbowman with Pavise (GC): attack BONUS against CAVALRY (the pavise wall plus crossbows stops horse).
+- Numbers are tuned when the units are wired (use the existing bonus mechanism in DEFS/damage tables; keep them in the tuning table with the other unit stats).
