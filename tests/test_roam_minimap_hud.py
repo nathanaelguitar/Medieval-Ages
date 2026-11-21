@@ -67,14 +67,18 @@ def main():
             cap = ev("document.getElementById('roamPlace').textContent + ' | ' + document.getElementById('roamPos').textContent")
             check(("At home" in cap or "of home" in cap) and len(cap) > 6, "%s: the caption shows the place and distance (%s)" % (name, cap))
             # walk far away: the caption follows; the home send button appears
-            ev("PE_ROAM.go(PE_ROAM.info().group.gx + 70, PE_ROAM.info().group.gy)")
-            for _ in range(30):
+            # WEST, beyond the 70-tile resident rule, so the walking group really is away from home. (East runs the villagers into the English camp at x~960 and the whole group is killed
+            # on the way, 5 -> 0 at 1280x720; west the camp costs one or two villagers but a party survives.)
+            ev("PE_ROAM.go(PE_ROAM.info().group.gx - 150, PE_ROAM.info().group.gy)")
+            for _ in range(120):
                 ff(20)
                 if ev("PE_ROAM.info().goal") is None: break
             ev("PE_ROAM.cancelGoal('test')"); ff(2)
             p.wait_for_timeout(600)
             cap2 = ev("document.getElementById('roamPos').textContent")
-            check("km" in cap2 and "east" in cap2 and cap2 != cap, "%s: the caption updated as the group walked (%s)" % (name, cap2))
+            far = ev("(() => { const g = PE_ROAM.info().group, h = PE_ROAM.home; return [g.n, Math.hypot(g.gx - h.x, g.gy - h.y)]; })()")
+            check(far[0] >= 1 and far[1] > 75, "%s: a surviving walking group stands beyond the 70-tile resident rule (n=%d, %.0f tiles from home)" % (name, far[0], far[1]))
+            check("km" in cap2 and "west" in cap2 and cap2 != cap, "%s: the caption updated as the group walked (%s)" % (name, cap2))
             check(ev("PE_ROAM.canSendHome") and ev("getComputedStyle(document.getElementById('roamHomeSend')).display") != "none", "%s: the small send-home button shows when far from home" % name)
             st = ev("[getComputedStyle(document.getElementById('roamChip')).display, !!PE_HOME.away, document.getElementById('roamBack').style.display, !!PE_ROAM.info().goal]"); check(st[0] == 'none', "%s: no chip while idle %s" % (name, st))
             layout("idle, far from home")
