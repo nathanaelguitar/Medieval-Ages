@@ -597,4 +597,83 @@ H.test('the baked world: every place on walkable land, clear of every settlement
   t.eq(JSON.stringify(ENC.placeAll(w, 20261120, { home: 'fr-tours' })), JSON.stringify(p), 'deterministic on the real world');
 });
 
+/* ================================================================ pacing: first contact + the awareness grace (2026-11-21) ================================================================ */
+function fcOf(places) { return places.filter(function (q) { return q.data && q.data.firstContact; }); }
+
+H.test('first contact: ONE gentle tier-1 camp 10..12 cells from home, on land reachable in a straight line, for several seeds and home sites (synthetic world)', function (t) {
+  [{ x: 10, y: 10 }, { x: 40, y: 40 }, { x: 30, y: 70 }, { x: 62, y: 20 }].forEach(function (home) {
+    [1, 7, 42, 1415, 20261120].forEach(function (seed) {
+      var p = ENC.placeAll(world, seed, { home: home }), fc = fcOf(p);
+      t.eq(fc.length, 1, 'exactly one first-contact camp (seed ' + seed + ' home ' + home.x + ',' + home.y + ')');
+      var q = fc[0], d = Math.hypot(q.x - home.x, q.y - home.y);
+      t.eq(q.kind, 'bandits'); t.eq(q.tier, 1); t.eq(q.data.defensiveStance, true); t.eq(q.data.chases, false); t.eq(q.data.gentle, true); t.eq(q.data.loot, 120);
+      t.ok(d > 8 && d >= 10 && d <= 15, 'distance ' + d.toFixed(2) + ' cells');
+      t.ok(onLand(world, q), 'on walkable land');
+      for (var i = 2; i * 0.5 <= d; i++) { var f = i * 0.5 / d; t.ok(onLand(world, { x: Math.round(home.x + (q.x - home.x) * f), y: Math.round(home.y + (q.y - home.y) * f) }), 'no sea or rock between home and the camp'); }
+      p.filter(function (o) { return o.kind === 'bandits' && o !== q; }).forEach(function (o) { t.gt(Math.hypot(o.x - home.x, o.y - home.y), 8, 'ordinary camps stay outside the 8 cell radius'); t.ok(Math.hypot(o.x - q.x, o.y - q.y) >= 10 - 1e-9, 'and keep their spacing from the first camp'); });
+    });
+  });
+});
+
+H.test('first contact: deterministic, independent of the other kinds, switchable, and a coastal home gets a camp on the land side', function (t) {
+  var a = ENC.placeAll(world, 99, { home: { x: 10, y: 10 } }), b = ENC.placeAll(world, 99, { home: { x: 10, y: 10 } });
+  t.deep(fcOf(a), fcOf(b), 'same seed, same camp');
+  var off = ENC.placeAll(world, 99, { home: { x: 10, y: 10 }, firstContact: 0 }); t.eq(fcOf(off).length, 0, 'firstContact 0 places none');
+  var seeds = {}; [1, 2, 3, 4, 5, 6, 7, 8].forEach(function (sd) { var q = fcOf(ENC.placeAll(world, sd, { home: { x: 10, y: 10 } }))[0]; seeds[q.x + ',' + q.y] = 1; }); t.gt(Object.keys(seeds).length, 2, 'the direction varies with the seed');
+  /* a home on a peninsula: sea to the west and south (x < 4 and y > 76 are sea), the camp must be to the north / east, over land */
+  var coast = { x: 6, y: 80 }; var pc = ENC.placeAll(world, 5, { home: coast }), q = fcOf(pc)[0];
+  /* (6, 80) is inside the south coast band of the synthetic world: its land side is north / east */
+  if (q) { t.ok(onLand(world, q)); t.ok(q.y < coast.y + 1, 'not out to sea to the south'); }
+  /* an island: no land route anywhere = no camp, and no crash */
+  var isl = landWorld(60, 60); for (var i = 0; i < 3600; i++) { var x = i % 60, y = (i - x) / 60; if (Math.hypot(x - 30, y - 30) > 4) isl.terrain[i] = 0; }
+  t.eq(fcOf(ENC.placeAll(isl, 3, { home: { x: 30, y: 30 } })).length, 0, 'a home on a tiny island has no first-contact camp and nothing throws');
+});
+
+H.test('first contact honours a larger graceRadius: the camp sits just outside it', function (t) {
+  var home = world.nodes[0], p = ENC.placeAll(world, 5, { graceRadius: 14 }), q = fcOf(p)[0];
+  t.ok(q, 'a camp'); t.gt(Math.hypot(q.x - home.x, q.y - home.y), 14);
+});
+
+H.test('the baked world: every civ home gets a tier-1 first-contact camp 10..12 cells (40..48 km) away, over land, on every seed tried', async function (t) {
+  var w = await H.bakedWorld();
+  ['sc-stirling', 'en-winchester', 'fr-tours', 'es-burgos'].forEach(function (id) {
+    var home = w.nodes.filter(function (n) { return n.id === id; })[0];
+    [20261120, 1, 2, 3].forEach(function (seed) {
+      var p = ENC.placeAll(w, seed, { home: id }), fc = fcOf(p); t.eq(fc.length, 1, id + ' ' + seed);
+      var d = Math.hypot(fc[0].x - home.x, fc[0].y - home.y); t.ok(d >= 10 && d <= 12.01, id + ' camp at ' + d.toFixed(2) + ' cells'); t.eq(fc[0].tier, 1); t.ok(onLand(w, fc[0]));
+      t.eq(p.filter(function (q) { return q.kind === 'bandits' && !q.data.firstContact && Math.hypot(q.x - home.x, q.y - home.y) <= 8; }).length, 0, 'no ordinary camp within 8 cells of ' + id);
+    });
+  });
+});
+
+H.test('the baked world: coastal homes (sea within 4 cells) also get one first-contact camp, over land, never across the water', async function (t) {
+  var w = await H.bakedWorld(), W = w.W, coastal = [];
+  w.nodes.forEach(function (n) { if (coastal.length >= 12 || n.t > 3) return; var sea = false; for (var dy = -4; dy <= 4 && !sea; dy++) for (var dx = -4; dx <= 4; dx++) { var x = n.x + dx, y = n.y + dy; if (x >= 0 && y >= 0 && x < W && y < w.H && w.terrain[y * W + x] <= 1) { sea = true; break; } } if (sea && n.id) coastal.push(n); });
+  t.gt(coastal.length, 4, 'coastal settlements exist');
+  var missing = [], bad = [];
+  coastal.forEach(function (n) {
+    var p = ENC.placeAll(w, 20261120, { home: n.id }), fc = fcOf(p); if (fc.length !== 1) { missing.push(n.id); return; }
+    var q = fc[0], d = Math.hypot(q.x - n.x, q.y - n.y); if (d < 10 || d > 15.01 || !onLand(w, q)) bad.push(n.id + ' ' + d.toFixed(1));
+    for (var i = 4; i * 0.5 <= d; i++) { var f = i * 0.5 / d; if (!onLand(w, { x: Math.round(n.x + (q.x - n.x) * f), y: Math.round(n.y + (q.y - n.y) * f) })) { bad.push(n.id + ' crosses water'); break; } }
+  });
+  t.none(missing, 'coastal homes without a first-contact camp'); t.none(bad, 'bad first-contact camps');
+});
+
+H.test('banditForce: the gentle band is three men, an ordinary tier-1 band five; the default stays untouched', function (t) {
+  var g = ENC.banditForce(1, 'sco', true), n = function (r) { return Object.keys(r).reduce(function (a, k) { return a + r[k]; }, 0); };
+  t.eq(n(g), 3); t.eq(n(ENC.banditForce(1, 'sco')), 5); t.eq(n(ENC.banditForce(1, 'sco', { swords: 1 })), 1, 'a custom roster'); g.swords = 99; t.eq(ENC.banditForce(1, 'sco', true).swords, 2, 'fresh copy');
+  t.eq(ENC.startSkirmish({ id: 'x', kind: 'bandits', tier: 1, data: { gentle: true, civ: 'sco' } }).enemyRoster.swords, 2, 'the skirmish hook uses it too');
+});
+
+H.test('graceActive: the awareness model (cap, Castle Age countdown with a floor, sighting)', function (t) {
+  var T0 = { graceMin: 25, graceAfterCastleMin: 7, graceFloorMin: 6, graceOnSeen: 1 }, G = ENC.graceActive;
+  t.eq(G(0, null, null).active, true, 'defaults: active at 0'); t.eq(G(24 * 60, { ca: 0, sn: 0 }, T0).active, true); t.eq(G(25 * 60, { ca: 0, sn: 0 }, T0).active, false, 'the cap ends it'); t.eq(G(25 * 60, { ca: 0, sn: 0 }, T0).why, 'cap');
+  t.eq(G(600 + 419, { ca: 600, sn: 0 }, T0).active, true); t.eq(G(600 + 421, { ca: 600, sn: 0 }, T0).active, false, '7 minutes after the Castle Age'); t.eq(G(1000, { ca: 600, sn: 0 }, T0).why, 'castle');
+  t.eq(G(100, { ca: 100, sn: 0 }, { graceAfterCastleMin: 1 }).active, true, 'a 1 minute countdown at second 100 is held by the floor'); t.eq(G(361, { ca: 100, sn: 0 }, { graceAfterCastleMin: 1 }).active, false, 'floor 6 min');
+  t.eq(G(90, { ca: 0, sn: 90 }, T0).active, false, 'a camp seen at 90 s ends it at once, before the floor'); t.eq(G(89, { ca: 0, sn: 90 }, T0).active, true, 'before the sighting it is active'); t.eq(G(90, { ca: 0, sn: 90 }, T0).why, 'seen');
+  t.eq(G(90, { ca: 0, sn: 90 }, { graceOnSeen: 0 }).active, true, 'graceOnSeen 0: the sighting does not end it');
+  t.eq(G(500, { ca: 300, sn: 200 }, T0).end, 200, 'the earliest end wins'); t.eq(G(5, { ca: 0, sn: 0 }, { graceMin: 0 }).active, false, 'graceMin 0 = no grace');
+  t.eq(G(NaN, undefined, undefined).active, true, 'garbage in, no throw');
+});
+
 H.run();

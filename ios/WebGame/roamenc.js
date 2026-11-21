@@ -35,7 +35,7 @@
   var RESN = { g: 'gold', f: 'food', w: 'wood', s: 'stone' };
   var CLEAR_R = { bandits: 6, monastery: 5, merc: 5, relic: 4, ruin: 4, merchant: 4, hunt: 5 };
 
-  function blank() { return { v: 1, rec: {}, seen: {}, relics: [], visited: {}, inc: 0 }; }
+  function blank() { return { v: 1, rec: {}, seen: {}, relics: [], visited: {}, inc: 0, gr: { ca: 0, sn: 0, ts: 0 } }; }   // gr: the awareness clock of the home grace period (ca = second the Castle Age was reached, sn = second the first camp was seen, ts = its toast was shown); absent in old saves
   function clean(o) {
     var s = blank(), k;
     for (k in (o.rec || {})) { var r = o.rec[k]; if (r && typeof r === 'object') s.rec[k] = { sp: r.sp ? 1 : 0, cl: isFinite(r.cl) ? r.cl : 0, us: isFinite(r.us) ? r.us : 0 }; }
@@ -43,6 +43,8 @@
     s.relics = Array.isArray(o.relics) ? o.relics.filter(function (x) { return typeof x === 'string'; }) : [];
     for (k in (o.visited || {})) s.visited[k] = 1;
     s.inc = isFinite(o.inc) ? o.inc : 0;
+    if (o.gr && typeof o.gr === 'object') s.gr = { ca: o.gr.ca > 0 ? +o.gr.ca : 0, sn: o.gr.sn > 0 ? +o.gr.sn : 0, ts: o.gr.ts ? 1 : 0 };
+    else s.gr.ts = 1;                                                      // an old save (no awareness clock): the grace follows the cap, but no 'camp spotted' toast for ground it already knew
     return s;
   }
   function rec(id) { return S.rec[id] || (S.rec[id] = { sp: 0, cl: 0, us: 0 }); }
@@ -59,7 +61,7 @@
   };
   X.stop = function () { X.on = false; S = null; };
   X.active = function () { return X.on && !!S; };
-  X.export = function () { return S ? JSON.parse(JSON.stringify({ v: 1, rec: S.rec, seen: S.seen, relics: S.relics, visited: S.visited, inc: S.inc })) : null; };
+  X.export = function () { return S ? JSON.parse(JSON.stringify({ v: 1, rec: S.rec, seen: S.seen, relics: S.relics, visited: S.visited, inc: S.inc, gr: S.gr })) : null; };
   X.state = X.export;
 
   /* ------------------------------------------------------------- placement */
@@ -146,11 +148,15 @@
     return t;
   }
   function slotAt(P, slot, st) { var o = P.slots[slot % Math.max(1, P.slots.length)] || [0, 1]; return { x: P.gx + o[0] - st.ox + 0.5, y: P.gy + o[1] - st.oy + 0.5 }; }
-  function graceNow(P) { var t = root.PE_OW && root.PE_OW.tune; return !!t && typeof time !== 'undefined' && time < (t.graceMin || 0) * 60 && P.d < kn('graceRadius', 18) * kn('graceZone', 1.6); }
+  /* the home grace period is an AWARENESS model (PE_ENC.graceActive): it ends at the earliest of the cap (PE_OW.tune.graceMin), graceAfterCastleMin after the
+     Castle Age (not before graceFloorMin) and the moment the first bandit camp is seen. Camps near home (graceRadius x graceZone cells) stand their ground meanwhile. */
+  function graceInfo() { var t = root.PE_OW && root.PE_OW.tune; return t && S && typeof time !== 'undefined' ? ENC.graceActive(time, S.gr, t) : { active: false, end: 0, why: 'cap' }; }
+  function graceNow(P) { return graceInfo().active && P.d < kn('graceRadius', 8) * kn('graceZone', 1.6); }
+  function forceOf(P) { return ENC.banditForce(P.tier, P.data.civ, P.data.gentle ? (tune().firstContactForce || true) : 0); }
   function spawn(st, P) {
     var r = rec(P.id), made = 0;
     if (P.kind === 'bandits') {
-      var ros = ENC.banditForce(P.tier, P.data.civ), types = [];
+      var ros = forceOf(P), types = [];
       Object.keys(ros).sort().forEach(function (t) { for (var i = 0; i < ros[t]; i++) types.push(t); });
       types.forEach(function (t, i) {
         var pos = slotAt(P, i, st), u = mkUnit(1, playable(t), pos.x, pos.y);
@@ -297,13 +303,36 @@
   }
   X.tick = function () {
     if (!S || !X.on || typeof time === 'undefined') return; var st = PW.state(); if (!st || st.busy) return;
-    var dt = time - S.lastT; S.lastT = time; relicIncome(dt);
+    var dt = time - S.lastT; S.lastT = time; relicIncome(dt); awareness();
     var ox = st.ox / st.CH, oy = st.oy / st.CH, n = st.WIN / st.CH, cx, cy;
     if (time >= S.fxT || S.fxT - time > 1) { S.fxT = time + 0.12; for (cy = oy; cy < oy + n; cy++) for (cx = ox; cx < ox + n; cx++) placedIn(st, cx, cy).forEach(function (P) { if (P.fires.length && burning(P)) flame(st, P); }); }
     if (time < S.tkT && S.tkT - time < 1) return; S.tkT = time + 0.5;
     for (cy = oy; cy < oy + n; cy++) for (cx = ox; cx < ox + n; cx++) placedIn(st, cx, cy).forEach(function (P) { work(st, P); });
     selSig();
   };
+  /* AWARENESS: the clock of the home grace period. The Castle Age and the first bandit camp the player has seen (its ground is in the discovered fog:
+     the Hobelar's light, a building's sight; it also enters the Map's Targets list as before) are recorded once; the first camp gives one small toast, no sound, no panel. */
+  var DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+  function campSeen(p) {        // in the player's own discovered fog (the Hobelar's light, a building's sight); the home region revealed at the start does not count
+    var st = PW.state(), E = root.PE_ENDLESS; if (!st || !E || !E.discovered) return false;
+    if (p.d * st.F <= (E.K && E.K.homeR || 36) + 2) return false;
+    var P = findP(p.id), gx = P ? P.gx : (p.cx - st.c0x) * st.F, gy = P ? P.gy : (p.cy - st.c0y) * st.F;
+    return !!E.discovered(gx, gy);
+  }
+  function awareness() {
+    var g = S.gr; if (!g) return;
+    if (!g.ca && typeof AGE !== 'undefined' && AGE[0] >= 3) g.ca = Math.max(1, time);
+    if (g.sn || time < S.awT && S.awT - time < 5) return; S.awT = time + 1;
+    var first = null;
+    S.list.forEach(function (p) { if (p.kind === 'bandits' && campSeen(p) && (!first || p.d < first.d)) first = p; });
+    if (!first) return;
+    g.sn = Math.max(1, time); S.seen[first.id] = 1;
+    if (!g.ts) {
+      g.ts = 1; var st = PW.state(), ang = Math.atan2(first.cy - (S.home.y + 0.5), first.cx - (S.home.x + 0.5)), km = Math.round(first.d * (st ? st.F : 4));
+      say(T('Bandit camp spotted {0} km {1}', km, T(DIRS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8])));
+    }
+  }
+  X.grace = function () { var i = graceInfo(); return { active: i.active, end: i.end, why: i.why, ca: S ? S.gr.ca : 0, sn: S ? S.gr.sn : 0, toast: S ? S.gr.ts : 0 }; };
   function burning(P) { var r = S.rec[P.id]; return P.kind === 'merc' || (P.kind === 'bandits' && !!r && !!r.sp && !r.cl); }
   function work(st, P) {
     var r = S.rec[P.id];
@@ -376,7 +405,7 @@
       var op = owPlace(p.id); if (!S.seen[p.id] && !(op && e && e.visible(op))) return;
       var gx = Math.floor((p.cx - st.c0x) * st.F), gy = Math.floor((p.cy - st.c0y) * st.F), P = findP(p.id);
       if (P) { gx = P.gx; gy = P.gy; }
-      out.push({ id: p.id, name: T(p.tier >= 3 ? NAME.fort : NAME.bandits), fort: p.tier >= 3, tier: p.tier, gx: gx, gy: gy, dist: Math.hypot(gx - from.gx, gy - from.gy), loot: ENC.banditLoot(p.tier, tune()), force: Object.keys(ENC.banditForce(p.tier, p.data.civ)).reduce(function (n, k) { return n + ENC.banditForce(p.tier, p.data.civ)[k]; }, 0) });
+      out.push({ id: p.id, name: T(p.tier >= 3 ? NAME.fort : NAME.bandits), fort: p.tier >= 3, tier: p.tier, gx: gx, gy: gy, dist: Math.hypot(gx - from.gx, gy - from.gy), loot: ENC.banditLoot(p.tier, tune()), force: Object.keys(forceOf(p)).reduce(function (n, k) { return n + forceOf(p)[k]; }, 0) });
     });
     out.sort(function (a, b) { return a.dist - b.dist || (a.id < b.id ? -1 : 1); });
     return out;

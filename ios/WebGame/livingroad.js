@@ -31,7 +31,7 @@
     useR: 8,                // ... tiles: a monastery, camp, shrine, ruin or merchant is used by a group within this many tiles of it
     healR: 14,              // ... tiles: Rest heals the player's units within this distance of the monastery
     banditLeash: 5,         // ... tiles a bandit strays from its post when it answers a foe; then it walks back to camp
-    graceZone: 1.6,         // ... camps closer to home than graceRadius x this stand their ground (hit only what is in weapon reach) while the home grace period (PE_OW.tune.graceMin minutes) lasts
+    graceZone: 1.6,         // ... camps closer to home than graceRadius x this stand their ground (hit only what is in weapon reach) while the home grace period lasts (awareness model: PE_OW.tune.graceMin cap, graceAfterCastleMin, graceFloorMin, graceOnSeen)
     leaveR: 4,              // a dismissed prompt re-arms once the army is this far from the place
     labelScale: 3,          // map zoom (px per cell) from which a place shows its label
     iconScale: 1            // ... and from which it shows its icon (below that: a coloured dot)
@@ -65,7 +65,7 @@
     if (p.kind === 'bandits') { var t = e.cl[p.id]; return !!t && E.nowMs() - t < regrowMs(); }
     return !!e.st.cleared[p.id];
   }
-  function force(p) { return ENC.banditForce(p.tier, p.enc.data.civ); }
+  function force(p) { return ENC.banditForce(p.tier, p.enc.data.civ, p.enc.data.gentle ? (TUNE.firstContactForce || true) : 0); }
 
   /* ---- placement: the module's own pure function of the world, the seed and the civ's home; cached per world and civ ---- */
   E.registerPlaces(function () {

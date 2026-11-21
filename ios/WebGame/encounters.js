@@ -8,8 +8,9 @@
  *   window.PE_ENC
  *     tuneDefault()
  *     placeAll(world, seed, tune)
- *     banditForce(tier, civ)
+ *     banditForce(tier, civ, gentle)
  *     banditLoot(tier)
+ *     graceActive(t, gs, tune)     the home grace period (awareness model, docs/OVERWORLD_DESIGN.md "Pacing")
  *     newState()
  *     visibleFrom(places, armyXY, sight, state)
  *     canInteract(place, armyXY, radius)
@@ -56,7 +57,11 @@
   var TUNE_DEFAULT = {
     sight: 14,                  // default sight radius (cells, matches overworld.js TUNE.sight)
     interactRadius: 2.5,        // default interaction radius (cells, matches overworld.js TUNE.enterR)
-    graceRadius: 18,            // cells around home settlement where bandits never spawn
+    graceRadius: 8,             // cells around home settlement where ordinary bandit camps never spawn (the first-contact camp sits just outside it)
+    firstContact: 1,            // 1 = guarantee ONE gentle tier-1 bandit camp near home (data.firstContact), so the first explore finds something
+    firstContactMin: 10,        // cells from home (1 cell = 4 km): 10..12 cells = 40..48 km: outside the 36 km home region revealed at the start (endless.js homeR),
+    firstContactMax: 12,        // inside the starting Hobelar's 80 km scout radius, so his first explore finds it
+    firstContactForce: { swords: 2, archer: 1 },   // the gentle first camp: three men (a tier-1 camp has five)
     maxTierDist: 260,           // distance (cells) at which tier reaches 4 on large maps (clamped to map maxDist on small maps)
     settlementClearance: 2,     // minimum cell distance from any settlement node
     minAnyDist: 2,              // minimum cell distance between any two encounters of different kinds
@@ -74,6 +79,9 @@
       ruin:      { per1000: 1.4, minDist: 14, distScale: 1.1 }
     }
   };
+
+  /* Fallbacks of the home grace period (the live values are PE_OW.tune, overworld.js; see graceActive). */
+  var GRACE_DEFAULT = { graceMin: 25, graceAfterCastleMin: 7, graceFloorMin: 6, graceOnSeen: 1 };
 
   function cloneDeep(obj) {
     if (obj === null || typeof obj !== 'object') return obj;
@@ -379,6 +387,38 @@
     };
   }
 
+  /* The first-contact camp site: the best land cell 10..12 cells from home (widened by up to 3 cells when the coast leaves nothing), reached from the
+     home settlement over walkable land in a straight line (never across the sea), away from settlements. Pure function of world, seed and home. */
+  function placeFirstContact(world, cfg, seed, home, clearMask, graceR) {
+    var W = world.W, H = world.H, rng = mulberry32((hashSeed(seed) ^ 0x1F3D5B79) >>> 0);
+    var lo = Math.max(1, cfg.firstContactMin || 10, graceR), hi = Math.max(lo + 1, cfg.firstContactMax || 12, graceR + 3);   // never inside the grace radius
+    function lineOpen(x, y) {                       // every cell from 2 cells out of home to the site is walkable land
+      var dx = x - home.x, dy = y - home.y, L = Math.hypot(dx, dy), n = Math.ceil(L * 2);
+      for (var i = 1; i <= n; i++) {
+        var r = (i / n) * L; if (r < 2) continue;
+        if (!isWalkableLand(world, Math.round(home.x + dx * i / n), Math.round(home.y + dy * i / n))) return false;
+      }
+      return true;
+    }
+    for (var widen = 0; widen <= 3; widen += 3) {
+      var best = null, bestScore = -1e9, a0 = rng() * 6.2832;
+      for (var k = 0; k < 48; k++) {
+        var ang = a0 + k * 6.2832 / 48;
+        for (var r = lo; r <= hi + widen + 1e-9; r += 0.5) {
+          var x = Math.round(home.x + Math.cos(ang) * r), y = Math.round(home.y + Math.sin(ang) * r);
+          if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
+          var d = Math.hypot(x - home.x, y - home.y);
+          if (d < lo || d <= graceR || d > hi + widen || !isWalkableLand(world, x, y) || clearMask[y * W + x]) continue;
+          if (!lineOpen(x, y)) continue;
+          var t = world.terrain[y * W + x], score = rng() * 0.6 - Math.abs(d - (lo + hi) / 2) * 0.1 + (t === 3 ? 0.8 : t === 4 ? 0.2 : t === 5 ? 0.1 : -0.6);   // open ground, middle of the band
+          if (score > bestScore) { bestScore = score; best = { x: x, y: y }; }
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
   /* ---- 1. placeAll(world, seed, tune) ---- */
   function placeAll(world, seed, tune) {
     if (!world || !world.W || !world.H || !world.terrain) {
@@ -437,6 +477,23 @@
       var r = relicDeck[relicCursor % relicDeck.length];
       relicCursor++;
       return r;
+    }
+
+    // FIRST CONTACT: one gentle tier-1 camp 10..12 cells (40..48 km) from home, on land the army can walk to (no sea between). Its own PRNG stream,
+    // so the rest of the world does not depend on it. It is placed first, so ordinary camps keep their spacing from it.
+    var fcPlace = (cfg.firstContact && graceR > 0) ? placeFirstContact(world, cfg, seed, home, clearMask, graceR) : null;
+    if (fcPlace) {
+      var fcData = {
+        name: pick(mulberry32((hashSeed(seed) ^ 0x2A6C4E11) >>> 0), BANDIT_NAMES[0]),
+        stance: 'defensive', defensiveStance: true, chases: false, canDisengage: true,
+        civ: civAtCell(world, fcPlace.y * W + fcPlace.x, mulberry32((hashSeed(seed) ^ 0x3B7D5F22) >>> 0)),
+        mapSeed: ((mulberry32((hashSeed(seed) ^ 0x4C8E6033) >>> 0)() * 0xFFFFFFFF) >>> 0) || 1,
+        onRoad: roadMask[fcPlace.y * W + fcPlace.x] > 0 || !!(world.nav && (world.nav[fcPlace.y * W + fcPlace.x] & 4)),
+        loot: banditLoot(1, cfg), firstContact: true, gentle: true
+      };
+      var fcp = { id: 'bandits-fc', kind: 'bandits', x: fcPlace.x, y: fcPlace.y, tier: 1, data: fcData };
+      places.push(fcp);
+      spatial.add(fcp);
     }
 
     for (var ki = 0; ki < KINDS.length; ki++) {
@@ -575,7 +632,11 @@
     return Math.max(1, Math.min(4, t));
   }
 
-  function banditForce(tier, civ) {
+  function banditForce(tier, civ, gentle) {
+    if (gentle) {
+      var gf = (gentle && typeof gentle === 'object') ? gentle : TUNE_DEFAULT.firstContactForce;   // the first-contact camp: a small, gentle band
+      return cloneDeep(gf);
+    }
     var t = clampTier(tier);
     var c = civ || 'default';
     var tables = {
@@ -616,6 +677,23 @@
     var t = clampTier(tier);
     var arr = (tune && Array.isArray(tune.banditLoot)) ? tune.banditLoot : TUNE_DEFAULT.banditLoot;
     return arr[t] != null ? arr[t] : (120 * t);
+  }
+
+  /* ---- the home grace period (docs/OVERWORLD_DESIGN.md "Pacing"): an AWARENESS model, pure and deterministic ----
+     t = game seconds; gs = { ca: second the player reached the Castle Age (0 = not yet), sn: second the first bandit camp was seen (0 = none) };
+     tune = { graceMin (hard cap), graceAfterCastleMin, graceFloorMin, graceOnSeen } (missing keys use the defaults).
+     The grace ends at the EARLIEST of: the cap; the moment a camp is seen; the Castle Age second + graceAfterCastleMin, but never before graceFloorMin.
+     Returns { active, end (second, null if open), why: 'cap' | 'seen' | 'castle' }. */
+  function graceActive(t, gs, tune) {
+    var tu = tune || {}, g = gs || {};
+    function num(k) { var v = tu[k]; return typeof v === 'number' && isFinite(v) ? v : GRACE_DEFAULT[k]; }
+    var end = num('graceMin') * 60, why = 'cap';
+    if (g.sn > 0 && num('graceOnSeen') && g.sn < end) { end = g.sn; why = 'seen'; }
+    if (g.ca > 0) {
+      var e = Math.max(g.ca + num('graceAfterCastleMin') * 60, num('graceFloorMin') * 60);
+      if (e < end) { end = e; why = 'castle'; }
+    }
+    return { active: (Number(t) || 0) < end, end: end, why: why };
   }
 
   /* ---- 3 & 4. State, visibility, interaction, skirmish hooks, and rules ---- */
@@ -896,7 +974,7 @@
       placeId: place.id,
       tier: tier,
       civ: civ,
-      enemyRoster: banditForce(tier, civ),
+      enemyRoster: banditForce(tier, civ, data.gentle ? TUNE_DEFAULT.firstContactForce : 0),
       mapSeed: mapSeed,
       defensiveStance: true,
       chases: false,
@@ -1015,6 +1093,7 @@
     placeAll: placeAll,
     banditForce: banditForce,
     banditLoot: banditLoot,
+    graceActive: graceActive,
     newState: newState,
     visibleFrom: visibleFrom,
     canInteract: canInteract,

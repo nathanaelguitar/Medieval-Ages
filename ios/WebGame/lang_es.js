@@ -91,7 +91,7 @@ window.ES=Object.assign(window.ES||{},{
 "Discovered {0}":"Descubierto: {0}",
 "Walk up to it first":"Acércate primero","Hire {0} {1}":"Contratar {0} {1}","Nothing left here":"Aquí ya no queda nada","Take relic":"Tomar la reliquia","Relic":"Reliquia","Search the ruins":"Registrar las ruinas","Search":"Registrar",
 "Buy {0} {1} for {2} gold":"Comprar {0} de {1} por {2} de oro","Sell {0} {1} for {2} gold":"Vender {0} de {1} por {2} de oro","Buy":"Comprar","Sell":"Vender","Bandit camp":"Campamento de bandidos","Bandit fort":"Fortín de bandidos",
-"Targets":"Objetivos","Send group":"Enviar grupo","No camps found yet. Explore to find them.":"Aún no hay campamentos a la vista. Explora para encontrarlos.","{0} km":"{0} km","{0} men":"{0} hombres","Loot {0}":"Botín {0}",
+"Bandit camp spotted {0} km {1}":"Campamento de bandidos avistado a {0} km al {1}","Targets":"Objetivos","Send group":"Enviar grupo","No camps found yet. Explore to find them.":"Aún no hay campamentos a la vista. Explora para encontrarlos.","{0} km":"{0} km","{0} men":"{0} hombres","Loot {0}":"Botín {0}",
 "Every villager and every building of yours has fallen.":"Han caído todos tus aldeanos y todos tus edificios.","Nothing is left to rebuild with.":"Ya no queda con qué reconstruir.","Your village has fallen.":"Tu aldea ha caído.",
 "Want to try a different civ?":"¿Quieres probar otra civilización?","Start again as {0}":"Empezar de nuevo como {0}","Choose a civ":"Elegir civilización",
 "Map":"Mapa","Home":"Inicio","Open country":"Campo abierto","At home":"En casa","In {0}":"En {0}","Near {0}":"Cerca de {0}","{0} km {1} of home":"A {0} km al {1} de casa",

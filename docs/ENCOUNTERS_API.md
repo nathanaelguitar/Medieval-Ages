@@ -23,7 +23,8 @@ Returns an array of place records:
 - `tier`: `1..4`, increasing monotonically with distance from the home settlement
 - `data`: kind-specific deterministic metadata:
   - `bandits`: `{ name, stance: 'defensive', defensiveStance: true, chases: false, canDisengage: true, civ, mapSeed, onRoad, loot }`
-    - Never placed inside `tune.graceRadius` of the home settlement.
+    - Never placed inside `tune.graceRadius` (8 cells) of the home settlement (the first-contact camp lies just outside it too).
+    - Exactly one first-contact camp (`id: 'bandits-fc'`, `data.firstContact: true, gentle: true`, tier 1) is placed first, 10..12 cells from home over open walkable land (`tune.firstContact*`); `banditForce(1, civ, true)` is its three-man roster.
     - Biased toward chokepoints (carved passes `nav & 4`, pinched corridors, river crossings) and approximated road links between nearby settlements.
   - `monastery`: `{ name, healCost: 0, monkCost: 100, monksAvailable, relicId, relicName }`
   - `relic`: `{ name, relicId, relicName, goldPerMin: 24 }`
@@ -35,6 +36,12 @@ Home resolution priority: `tune.home` -> `world.home` -> `tune.civ` lookup in `w
 
 ### `PE_ENC.banditForce(tier, civ)`
 Returns a fresh roster `{ unitType: count }` scaled by `tier` (`1..4`) and optional `civ` (`'sco' | 'eng' | 'fra' | 'spa'`). All unit IDs match `DEFS` in `ios/WebGame/index.html` (`swords`, `archer`, `pike`, `hob`, `knight`, `mxbow`, `mlong`, `mhc`, `jn`).
+
+### `PE_ENC.banditForce(tier, civ, gentle)` (third argument)
+`gentle` = `true` (or a roster object) returns the small first-contact roster instead of the tier table.
+
+### `PE_ENC.graceActive(t, gs, tune)`
+Pure. `t` game seconds, `gs = { ca, sn }` (second the Castle Age was reached / the first camp seen, 0 = not yet), `tune` = `PE_OW.tune` keys. Returns `{ active, end, why: 'cap' | 'seen' | 'castle' }`.
 
 ### `PE_ENC.banditLoot(tier, tune)`
 Returns the gold reward for defeating a bandit band of `tier` (`1..4`): defaults `120 / 240 / 420 / 680`.
@@ -71,7 +78,10 @@ Treasury keys accept either canonical short keys `{ g, f, w, s }` or long aliase
 | --- | --- | --- |
 | `sight` | `14` | Default visibility radius in cells (56 km) |
 | `interactRadius` | `2.5` | Default interaction radius in cells |
-| `graceRadius` | `18` | Radius around home settlement where bandits never spawn |
+| `graceRadius` | `8` | Radius around home settlement where ordinary bandit camps never spawn |
+| `firstContact` | `1` | 1 = place one gentle tier-1 first-contact camp (deterministic from the seed) |
+| `firstContactMin` / `firstContactMax` | `10` / `12` | Its distance from home in cells (40..48 km); widened by up to 3 cells on a hostile coast, never inside `graceRadius` |
+| `firstContactForce` | `{ swords: 2, archer: 1 }` | Its roster (an ordinary tier-1 camp has five men) |
 | `maxTierDist` | `260` | Distance (cells) where tier reaches 4 on full-size maps |
 | `settlementClearance` | `2` | Minimum cell clearance from settlement nodes |
 | `minAnyDist` | `2` | Minimum spacing between encounters of different kinds |
@@ -109,5 +119,5 @@ ground is kept clear of trees (`PE_RENC.reserved`), its buildings are scenery pa
 | hunting ground | a herd of boars | hunt them; regrows after `huntRegrowMin` once hunted out |
 
 State (sidecar `pe_roam_v1.enc`): `{rec: {id: {sp, cl, us}}, seen, relics, visited, inc}`; ids, never indices. Using a place needs one of your units within `tune.enc.useR` tiles. During the home grace period
-(`PE_OW.tune.graceMin`) camps within `graceRadius x graceZone` cells of home hold Stand Ground. Raid targets (`PE_RENC.targets`, listed on the Map under "Targets", nearest first, tier pips, loot, "Send group") are the
+(awareness model, `PE_ENC.graceActive(t, {ca, sn}, PE_OW.tune)`: ends at the earliest of `graceMin` = 25 min (cap), `graceAfterCastleMin` = 7 min after the Castle Age but not before `graceFloorMin` = 6, and the first camp seen when `graceOnSeen` = 1; see docs/OVERWORLD_DESIGN.md "Pacing") camps within `graceRadius x graceZone` cells of home hold Stand Ground. Raid targets (`PE_RENC.targets`, listed on the Map under "Targets", nearest first, tier pips, loot, "Send group") are the
 camps and forts the group has seen. Known limit: there is no monk unit in the engine, so a monastery offers no "Hire monk" yet.

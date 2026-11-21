@@ -36,7 +36,10 @@
     walkSpeed: 3,         // cells per second; the same in Walk and Map style (a march across the Channel coast takes about a minute)
     sailMul: 2.2,         // ships cover the sea lanes this much faster than the army walks
     followZoom: 120,      // follow view shows about this many cells across the screen
-    graceMin: 45,         // minutes with no attacks on the home region (read by the RTS / AI slice, not used by the map yet)
+    graceMin: 25,         // the home grace period (no attacks; camps near home stand their ground): HARD CAP in minutes of play. It ends earlier by awareness (below)
+    graceAfterCastleMin: 7,   // ... it ends this many minutes after the player reaches the Castle Age (see PE_ENC.graceActive, docs/OVERWORLD_DESIGN.md "Pacing")
+    graceFloorMin: 6,     // ... but never before this many minutes of play, unless a bandit camp has been seen
+    graceOnSeen: 1,       // 1 = the grace ends the moment the player has SEEN a bandit camp (e.g. the Hobelar's explore); 0 = clock and age only
     saveMs: 1500,         // while marching, save the world state at most this often
     enterR: 2.5           // the army can enter a discovered settlement this close (the 'Enter <name>' prompt appears inside it)
   };

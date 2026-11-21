@@ -154,12 +154,14 @@ def main():
         check(r["maxOut"] <= r["leash"] + 3.0, "no bandit strays more than leash %d (+ a body's reach) from its post: max %.1f tiles" % (r["leash"], r["maxOut"]))
         check(r["worst"] < 1.8, "and every bandit is back at its post afterwards (worst %.1f tiles; the man got %.0f tiles away)" % (r["worst"], r["mdist"]))
         ev("() => { units.filter(u => u.team === 0 && u.type === 'swords').forEach(u => { u.dead = true; u.hp = 0; }); selection = []; }")
-        # grace period: a camp near the home region stands its ground (hits only what is in weapon reach) until PE_OW.tune.graceMin has passed
+        # grace period: a camp near the home region stands its ground (hits only what is in weapon reach) until the grace is over (here: the PE_OW.tune.graceMin cap)
         gz = ev("""() => { const e = PE_OW.econ, zone = e.tune.enc.graceRadius * e.tune.enc.graceZone; const q = PE_RENC.list('bandits').filter(x => PE_RENC.place(x.id) && x.d < zone).sort((a, b) => a.d - b.d)[0]; return q ? { id: q.id, d: q.d, zone: zone, min: PE_OW.tune.graceMin } : null; }""")
         if gz:
+            ev("PE_OW.tune.graceOnSeen = 0; 0")   # the awareness model ends the grace the moment a camp is seen (test_roam_pacing.py); this check is about the clock, so seeing the camp must not end it
             goto_place(gz["id"], 16); ff(30)
             st_in = ev("(id) => [...new Set(units.filter(u => u.enc === id && !u.dead).map(u => u.stance))]", gz["id"])
             ev("(m) => { time = m * 60 + 5; }", gz["min"]); ff(30)
+            ev("PE_OW.tune.graceOnSeen = 1; 0")
             st_out = ev("(id) => [...new Set(units.filter(u => u.enc === id && !u.dead).map(u => u.stance))]", gz["id"])
             check(st_in == ["stand"] and st_out == ["def"], "a camp %.0f cells from home stands its ground during the %d minute grace period (%s), then goes defensive (%s)" % (gz["d"], gz["min"], st_in, st_out))
         else:
