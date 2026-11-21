@@ -117,10 +117,12 @@
       });
     });
     st.dp = null; try { recalcPop(); } catch (_) {}
-    /* 2. training queues: the same seconds, one after another */
+    /* 2. training queues: the same seconds, one after another. A building with Repeat on and an emptied queue keeps its leftover seconds for pass 4 */
+    var rq = [];
     parts.forEach(function (p) {
       p.buildings.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) {
-        if (b.dead || !b.done || b.team !== 0 || !b.queue || !b.queue.length) return;
+        if (b.dead || !b.done || b.team !== 0 || !b.queue) return;
+        if (!b.queue.length) { if (b.rep) rq.push({ p: p, b: b, dt: p.dt }); return; }
         var dt = p.dt;
         while (b.queue.length && dt > 1e-9) {
           var q = b.queue[0], need = Math.max(0, q.total - q.t);
@@ -131,6 +133,7 @@
           rep.trained++;
           if (p.live) { try { spawnFrom(b, q.type); } catch (_) {} } else spawnSleeper(p, b, q.type, nodes);
         }
+        if (b.rep && !b.queue.length) rq.push({ p: p, b: b, dt: dt });
       });
     });
     /* 3. gatherers */
@@ -138,8 +141,47 @@
       p.units.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (u) { var j = jobOf(u, p); if (j && j.t === 'g') gatherFor(u, p, j, p.dt); });
       if (p.dirty && p.rec) { p.rec.res = (p.rec.res || []).filter(function (r) { return !r.dead; }); p.rec.buildings = p.rec.buildings.filter(function (b) { return !b.dead; }); }
     });
+    /* 4. Repeat (owner 2026-11-21): a Town Center (or any trainer) with Repeat on keeps training by elapsed time within the food and the population room.
+       Runs AFTER the gatherers, so these units gather nothing for the away time (no double credit, F5 is not made worse). */
     st.dp = null; try { recalcPop(); } catch (_) {}
+    if (rq.length) {
+      var seen = [], room = (popCap[0] || 0) - popOf(0);
+      function countQ(b) { if (b.dead || b.team !== 0 || !b.queue || seen.indexOf(b) >= 0) return; seen.push(b); b.queue.forEach(function (q) { if (q.type !== 'age') room--; }); }
+      parts.forEach(function (p) { p.buildings.forEach(countQ); }); buildings.forEach(countQ);
+      rq.forEach(function (e) {
+        var b = e.b, dt = e.dt;
+        Object.keys(b.rep).sort().forEach(function (k) {
+          var d = DEFS[k]; if (!d || dt <= 0 || (d.at && d.at !== b.type) || (d.minAge || 2) > AGE[0]) return;
+          var plan = repeatPlan({ dt: dt, total: d.t, cost: d.cost, have: res[0], room: room });
+          if (!plan.n && plan.part === null) return;
+          Object.keys(plan.spent).forEach(function (c) { res[0][c] -= plan.spent[c]; });
+          for (var i = 0; i < plan.n; i++) { rep.trained++; if (e.p.live) { try { spawnFrom(b, k); } catch (_) {} } else spawnSleeper(e.p, b, k, nodes); }
+          room -= plan.n; dt -= plan.n * d.t;
+          if (plan.part !== null) { b.queue.push({ type: k, t: plan.part, total: d.t }); room--; dt = 0; }
+        });
+      });
+      st.dp = null; try { recalcPop(); } catch (_) {}
+    }
     return rep;
+  }
+  /* PURE: how many units a repeating building trains in dt seconds. o = { dt, total (s per unit), cost {w,f,g,s}, have {w,f,g,s}, room (pop room), max }.
+     Each unit is paid when queued: n = the most whole units that fit in the time, the stock (every cost resource) and the room, at most max (REPEAT_MAX).
+     When the TIME is what stopped it and one more unit is affordable with room, that one is queued too and has `part` seconds done (0 < part < total),
+     otherwise part is null (no food or no room: the building just waits, no progress is banked). spent = what the n units (and the part one) cost. */
+  var REPEAT_MAX = 100;
+  function repeatPlan(o) {
+    var dt = +o.dt || 0, total = +o.total || 0, room = Math.floor(+o.room || 0), have = o.have || {}, cost = o.cost || {}, mx = o.max > 0 ? Math.min(o.max, REPEAT_MAX) : REPEAT_MAX;
+    var out = { n: 0, part: null, spent: {} };
+    if (!(dt > 0) || !(total > 0) || room < 1) return out;
+    var byTime = Math.floor(dt / total + 1e-9), n = Math.min(byTime, room, mx), k;
+    for (k in cost) if (cost[k] > 0) n = Math.min(n, Math.floor((have[k] || 0) / cost[k] + 1e-9));
+    n = Math.max(0, n);
+    var left = dt - n * total, more = n === byTime && n < room && n < mx && left > 1e-9;
+    if (more) for (k in cost) if (cost[k] > 0 && (have[k] || 0) < cost[k] * (n + 1) - 1e-9) more = false;
+    if (more) out.part = Math.min(left, total - 1e-6);
+    var cnt = n + (out.part !== null ? 1 : 0);
+    for (k in cost) if (cost[k] > 0) out.spent[k] = cost[k] * cnt;
+    out.n = n; return out;
   }
   /* a trained unit appears beside its building, asleep (global coordinates, in the chunk record of the spot) */
   function spawnSleeper(p, b, type, nodes) {
@@ -198,6 +240,7 @@
   }
   H.beforeWake = function (entering) { return catchUpAll(entering); };
   /* test hook: catch every sleeping chunk up by `secs` seconds at once */
+  H.repeatPlan = repeatPlan;
   H.catchUp = function (secs) { return catchUpAll([], secs); };
 
   /* the app was closed for `sec` wall seconds: the live village and the sleepers earn their share when it opens again */

@@ -219,6 +219,13 @@ normal commands), not as an abstract map you click around. Decision for the next
   while it is on, the building re-queues the unit whenever food and population room allow, until you turn it off; the queue and the repeat state show
   on the building; houses still limit it ('Population limit: build a House'). It keeps working while the village is off-screen (the away catch-up sim
   trains repeating villagers by elapsed time within food and pop limits).
+- **Repeat built 2026-11-21** (`index.html` repeatTick/repQueue/setRepeat, `home.js` repeatPlan, test `tests/test_repeat_production.py`): every unit button of a finished production building
+  (Town Center villager, Barracks, Stable, Siege, Castle) has a small circular-arrow badge (hollow = off, gold = on, gold + dashed = waiting for food; 28 px tap area; Shift + the unit's key
+  also toggles). State = `b.rep = {unitType: 1}` per building and unit type, saved in SaveV1 (`rep`, old saves load with it off) and carried by the dormant records. ON: every 0.3 s, if the queue is
+  under 2, the unit is queued and paid like a manual queue when the food and pop room (pop + all queued units < cap) allow; otherwise it waits silently ('Population limit: build a House'
+  toast at most once per 20 s). Tapping the queue strip cancels the last queued unit (refund) and turns that Repeat off. Off-screen: `PE_HOME.repeatPlan` (pure) trains
+  floor(away seconds / unit time) units within the home food stock and pop room, at most 100 per building per catch-up, the next one banked as progress when time stopped it; it runs after the
+  gatherers so these units add no gathering credit for the away time (F5 untouched). Away food income is converted to gold as before, so the repeat spends the food stock only.
 - Wording: the owner dislikes 'sleeping'; player-facing text and my reports call chunks outside the active area 'off-screen' (internal code keeps dormant).
 
 ### Pavise look (owner inspiration image, 2026-11-21: art/source/concepts/genoese_pavise/inspiration_pavise_line.jpeg)

@@ -47,7 +47,7 @@
     },
     bld: {
       save: ('id team type tx ty size hh hp maxhp done progress paidCost queue garrison gcap rally rallyRes alertT cd cx cy gx gy amt ' +
-        'focus seen hold leash name axis axisHint scenery ' +
+        'focus seen hold leash name axis axisHint scenery rep ' +   /* rep: Repeat production flags {unitType:1} (old saves lack it: Repeat off) */
         /* cosmetic timers that still draw from Math.random when they fire (site dust, damage smoke): saved so the random stream stays aligned */
         'dustT smk').split(' '),
       drop: 'kind dead flash popT sailT sailV sailA gateOpen'.split(' ')

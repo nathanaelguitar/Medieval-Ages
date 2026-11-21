@@ -184,3 +184,46 @@ test('the marching party: leave() takes the long walkers, residents near home st
 });
 
 H.run();
+
+/* Repeat production (owner 2026-11-21): the pure plan and the away catch-up of a repeating trainer (pass 4, after the gatherers) */
+test('repeatPlan: whole units by time, stock and pop room; one more banked as progress only when the TIME stopped it; deterministic', function (t) {
+  var c = setup(), P = function (o) { return H.ev(c, 'PE_HOME.repeatPlan(' + JSON.stringify(o) + ')'); }, cost = { f: 50 };
+  var a = P({ dt: 100, total: 25, cost: cost, have: { f: 1000 }, room: 50 });
+  t.eq(a.n, 4); t.eq(a.part, null, 'exact multiple: nothing left over'); t.deep(a.spent, { f: 200 });
+  var b = P({ dt: 110, total: 25, cost: cost, have: { f: 1000 }, room: 50 });
+  t.eq(b.n, 4); t.near(b.part, 10, 1e-9, '10 s of the fifth is banked'); t.deep(b.spent, { f: 250 }, 'the banked one is paid too (cost at queue time)');
+  var f = P({ dt: 500, total: 25, cost: cost, have: { f: 120 }, room: 50 });
+  t.eq(f.n, 2, 'food limits it (120 / 50)'); t.eq(f.part, null, 'no food: waits, nothing banked'); t.deep(f.spent, { f: 100 });
+  var r = P({ dt: 500, total: 25, cost: cost, have: { f: 9999 }, room: 3 });
+  t.eq(r.n, 3, 'pop room limits it'); t.eq(r.part, null); t.deep(r.spent, { f: 150 });
+  t.deep(P({ dt: 500, total: 25, cost: cost, have: { f: 9999 }, room: 0 }), { n: 0, part: null, spent: {} }, 'no room: nothing');
+  t.eq(P({ dt: 5, total: 25, cost: cost, have: { f: 49 }, room: 9 }).part, null, 'cannot pay for one: nothing');
+  t.eq(P({ dt: 5, total: 25, cost: cost, have: { f: 50 }, room: 9 }).part, 5, 'under one unit of time but affordable: it is queued with 5 s done');
+  t.eq(P({ dt: 1e9, total: 1, cost: { f: 1 }, have: { f: 1e9 }, room: 1e9 }).n, 100, 'capped at 100 per building');
+  t.eq(P({ dt: 1e9, total: 1, cost: { f: 1 }, have: { f: 1e9 }, room: 1e9, max: 7 }).n, 7, 'a lower max is honoured');
+  t.deep(P({ dt: 100, total: 25, cost: { w: 10, g: 5 }, have: { w: 25, g: 1000 }, room: 9 }).spent, { w: 20, g: 10 }, 'every cost resource limits it (wood 25 / 10 = 2)');
+  t.deep(P({ dt: 110, total: 25, cost: cost, have: { f: 1000 }, room: 50 }), b, 'same input, same plan');
+});
+
+test('a repeating Town Center trains by elapsed time within food and pop room while off-screen; Repeat off or no food or no room trains nothing', function (t) {
+  function tcSetup(rep, food, cap) {
+    var c = setup();
+    H.ev(c, 'var rec = sleep("' + KEY + '", 0), tc = zB("tc", 174, 175, { rep: ' + JSON.stringify(rep) + ' }), hs = zB("house", 170, 170), tree = zR("tree", 180, 176, 1e6); rec.buildings.push(tc, hs); rec.res.push(tree);' +
+      'res[0].f = ' + food + '; recalcPop(); popCap[0] = ' + cap + ';');
+    return c;
+  }
+  var vt = function (c) { return H.ev(c, 'DEFS.vill.t'); }, cost = function (c) { return H.ev(c, 'DEFS.vill.cost.f'); };
+  var c = tcSetup({ vill: 1 }, 5000, 200), n = Math.floor(100 / vt(c)), f0 = H.ev(c, 'res[0].f'), rep = H.ev(c, 'PE_HOME.catchUp(100)');
+  t.eq(rep.trained, n, 'floor(100 s / villager time) villagers'); t.eq(H.ev(c, 'PE_WINDOW.dormantCounts().units'), n, 'they sleep in the record');
+  var left = 100 - n * vt(c), part = left > 1e-9 ? 1 : 0;
+  t.eq(f0 - H.ev(c, 'res[0].f'), cost(c) * (n + part), 'food paid per unit at queue time, including the one in progress');
+  t.eq(H.ev(c, 'tc.queue.length'), part, 'the next villager is already in the queue with the leftover seconds');
+  t.near(H.ev(c, 'rep0 = (tc.queue[0] || { t: 0 }).t'), part ? left : 0, 1e-9);
+  var off = tcSetup({}, 5000, 200); t.eq(H.ev(off, 'PE_HOME.catchUp(100)').trained, 0, 'Repeat off: an idle Town Center trains nothing');
+  var broke = tcSetup({ vill: 1 }, cost(c) * 2, 200), rb = H.ev(broke, 'PE_HOME.catchUp(1000)'); t.eq(rb.trained, 2, 'food for two villagers only'); t.eq(H.ev(broke, 'res[0].f'), 0);
+  var full = tcSetup({ vill: 1 }, 5000, 3), pop0 = H.ev(full, 'popOf(0)'), rf = H.ev(full, 'PE_HOME.catchUp(1000)');
+  t.eq(rf.trained, Math.max(0, 3 - pop0), 'stops at the pop cap');
+  var a = tcSetup({ vill: 1 }, 5000, 200), b = tcSetup({ vill: 1 }, 5000, 200);
+  t.deep(H.ev(a, 'PE_HOME.catchUp(333)').trained, H.ev(b, 'PE_HOME.catchUp(333)').trained, 'deterministic');
+  var cap = tcSetup({ vill: 1 }, 1e9, 1000); t.le(H.ev(cap, 'PE_HOME.catchUp(1800)').trained, 100, 'capped at 100 per building');
+});

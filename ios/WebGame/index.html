@@ -180,6 +180,13 @@ body.desk .pseg button{width:28px}
 
 .abtn{flex:1 0 auto;min-width:44px;max-width:84px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:9px;padding:4px 2px;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px}
 .abtn svg{width:20px;height:20px}
+/* Repeat badge: a small circular arrow in the unit button's top-left corner; its tap area is 28 x 28 px (inside the button). Off = hollow and dim, on = gold, waiting for food = gold but faded and dashed. */
+.abtn{position:relative}
+.abtn .rpt{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#e8e2d2;opacity:.7;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
+.abtn .rpt::after{content:'';position:absolute;left:-4px;top:-4px;width:28px;height:28px}
+html body .abtn .rpt svg{width:9px;height:9px;display:block}
+.abtn .rpt.on{background:#e6c35c;border-color:#fff1bd;color:#1a1408;opacity:1;box-shadow:0 0 0 1px rgba(255,215,122,.55)}
+.abtn .rpt.on.wait{opacity:.5;border-style:dashed;box-shadow:none}
 /* One-word caption. Icons alone made Barracks (a flag) unreadable. */
 .abtn .albl{font-size:8.5px;font-weight:700;color:#d7cfba;line-height:1;white-space:nowrap;letter-spacing:.01em}
 .abtn span{font-size:9px;color:#d9b36a;display:flex;gap:5px;font-weight:600;line-height:1;white-space:nowrap}
@@ -2475,6 +2482,41 @@ function tryQueue(b,type){const d=DEFS[type];
  if(b.queue.length>=5){if(b.team===0){toast(tr('Queue is full'));sfx('no')}return}
  if(!canAfford(b.team,d.cost)){if(b.team===0){toast(tr('Not enough resources'));sfx('no')}return}
  pay(b.team,d.cost);b.queue.push({type,t:0,total:d.t});if(b.team===0)sfx('ok')}
+/* REPEAT production (owner 2026-11-21: a good player keeps every Town Center producing villagers). b.rep = {unitType:1} per building and unit type (saved).
+   While it is on and the queue is short (under 2), the building queues another one by itself, paying at queue time like a manual queue, as soon as the
+   food (or whatever the unit costs) and the population room are there; otherwise it waits and retries silently. Cancelling the queued unit by hand turns it off. */
+const repOn=(b,t)=>!!(b&&b.rep&&b.rep[t]);
+function setRepeat(b,t,on){if(!b||b.kind!=='bld')return;
+ if(on){(b.rep||(b.rep={}))[t]=1;b._repT=0}
+ else if(b.rep){delete b.rep[t];if(!Object.keys(b.rep).length)delete b.rep;if(b._rw)delete b._rw[t]}}
+let repPopT=-99;   /* game time of the last 'Population limit' toast a repeating building raised: at most one per 20 s */
+function repQueue(b,t){const d=DEFS[t];
+ if(!d||(d.at&&(b.type!==d.at||!b.done))||(t==='vill'&&b.queue.some(q=>q.type==='age'))||(d.minAge||2)>AGE[b.team]||b.queue.length>=5)return'no';
+ let q=0;for(const o of buildings)if(!o.dead&&o.team===b.team)for(const x of o.queue)if(x.type!=='age')q++;
+ if(popOf(b.team)+q>=popCap[b.team]){if(time<repPopT)repPopT=-99;if(b.team===0&&time-repPopT>=20){repPopT=time;toast(tr('Population limit: build a House'))}return'pop'}
+ if(!canAfford(b.team,d.cost))return'food';
+ pay(b.team,d.cost);b.queue.push({type:t,t:0,total:d.t});return'ok'}
+function repeatTick(b,dt){
+ b._repT=(b._repT||0)-dt;if(b._repT>0)return;b._repT=0.3;
+ for(const t of Object.keys(b.rep)){
+  if(b.queue.length>=2)break;
+  const r=repQueue(b,t);
+  if(r==='food')(b._rw||(b._rw={}))[t]=1;else if(b._rw)delete b._rw[t]}}
+/* the buildings a Repeat toggle applies to: every selected building when they are all finished and of the player's and of one type */
+function repBlds(){const f=selection[0];
+ return f&&f.kind==='bld'&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.done&&!s.dead&&s.type===f.type&&!s.scenery)?selection:[]}
+const REPSVG='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.6 4.6A4 4 0 1 0 10 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M10.2 1.6v3.3H6.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function repState(bs,t){const on=bs.length>0&&bs.every(b=>repOn(b,t));return{on,wait:on&&bs.some(b=>b._rw&&b._rw[t])}}
+function repBadge(a){const bs=repBlds();if(!bs.length)return'';const st=repState(bs,a.t),lb=tr(st.wait?'Repeat: waiting for food':st.on?'Repeat: on':'Repeat: off');
+ return`<i class="rpt${st.on?' on':''}${st.wait?' wait':''}" data-k="${a.t}" role="switch" aria-checked="${st.on}" aria-label="${lb}" title="${lb}">${REPSVG}</i>`}
+function toggleRepeat(t){const bs=repBlds();if(!bs.length||!DEFS[t])return false;
+ const on=!repState(bs,t).on;bs.forEach(b=>setRepeat(b,t,on));sfx('sel');refreshPanel(true);return true}
+/* cancel the last queued unit by hand (tap the queue strip): refunds it and turns its Repeat off, so the building does not queue it again */
+function cancelQueued(b){
+ for(let i=b.queue.length-1;i>=0;i--){const q=b.queue[i];if(q.type==='age')continue;
+  const d=DEFS[q.type];for(const k in d.cost)res[b.team][k]+=d.cost[k];
+  b.queue.splice(i,1);setRepeat(b,q.type,false);return q}
+ return null}
 function spawnFrom(b,type){
  const s=freeTileAround(b);
  const u=mkUnit(b.team,type,s[0]+0.5,s[1]+0.5);
@@ -3365,7 +3407,7 @@ function refreshPanel(force){
  /* The commands get a row of their own, and only when there are any: a soldier with nothing to
     build or train is one 22px row, not two. */
  if(acts.length){
-  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
+  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.q?repBadge(a):''}${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
   if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">'+tr('Idle')+'</span></div>'}
  el.innerHTML=html;tipHide();
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing
@@ -3380,8 +3422,12 @@ function refreshPanel(force){
    const st=btn.dataset.st;
    setStance(selUnits(0).filter(u=>u.type!=='vill'),st);
    toast(tr('Stance: {0}',STANCE_LABEL[st]));sfx('sel')}});
+ {const pq=el.querySelector('.pq');
+  if(pq&&selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0)pq.onclick=()=>{const b=selection[0],q=cancelQueued(b);
+   if(q){toast(tr('Cancelled {0}: resources returned',uname(q.type,b.team)));sfx('no')}refreshPanel(true)}}
  el.querySelectorAll('.abtn').forEach(btn=>{
   const a=acts[+btn.dataset.i];
+  const rp=btn.querySelector('.rpt');if(rp)rp.onclick=e=>{e.stopPropagation();toggleRepeat(a.t)};
   btn.onclick=()=>{
    if(a.fn){a.fn();return}
    if(DEFS[a.t]&&DEFS[a.t].size)startPlace(a.t);
@@ -3613,6 +3659,7 @@ addEventListener('keydown',e=>{
  if(K===','||K==='<'){e.preventDefault();cycleIdleMil();return}
  if(K==='R'&&placing&&placing.type==='gate'){e.preventDefault();rotGate();return}
  if(K==='T'&&armGround()){e.preventDefault();return}   /* attack ground, as in AoE (Shift+T too); with no engine selected, T stays Garrison */
+ if(e.shiftKey&&/^[A-Z]$/.test(K)){const ra=pActs.find(a=>a.hk===K&&a.q);if(ra&&repBlds().length){e.preventDefault();toggleRepeat(ra.t);return}}   /* Shift + a unit's key toggles its Repeat */
  if(/^[A-Z]$/.test(K)&&pressAct(K)){e.preventDefault();return}
  if(MAC&&K==='K'){e.preventDefault();selectArmy();refreshPanel(true);return}
  if(MAC&&(K==='N'||K==='F2')){e.preventDefault();commandSelected();return}
@@ -5563,6 +5610,7 @@ function update(dt){
    continue}
   /* the gate lifts its portcullis while one of the owner's units is in the gateway */
   if(b.type==='gate')b.gateOpen=!!b.scenery||units.some(u=>!u.dead&&!u.garrisoned&&u.team===b.team&&dist2(u.x,u.y,b.cx,b.cy)<3.2);
+  if(b.rep&&b.team===0)repeatTick(b,dt);
   if(b.queue.length){const q=b.queue[0];q.t+=dt;
    if(q.t>=q.total){
     if(q.type==='age'){b.queue.shift();advanceAge(b.team)}
@@ -5609,6 +5657,7 @@ function update(dt){
   $('panel').querySelectorAll('.abtn').forEach((btn,i)=>{const a=pActs[i];if(!a)return;
    const affordable=a.t==='age'?(canAfford(0,DEFS.age.cost)&&ageStatus(0).ok&&!ageBusy(0)):a.t==='ungarrison'||a.t==='garrison'||(!DEFS[a.t]&&a.t!=='trade')||(a.t==='trade'?(a.sell?res[0][a.k]>=100:res[0].g>=mktBuy(a.k)):canAfford(0,DEFS[a.t].cost));
    btn.classList.toggle('no',!affordable);
+   {const rp=btn.querySelector('.rpt');if(rp){const st=repState(repBlds(),a.t);rp.classList.toggle('on',st.on);rp.classList.toggle('wait',st.wait)}}
    btn.classList.toggle('on',(!!placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick))})}
  if(pHP&&selection.length===1)pHP.style.width=(Math.max(0,selection[0].hp/selection[0].maxhp*100))+'%';
  {const n=$('phpn');if(n&&selection.length===1)n.textContent=Math.max(0,Math.ceil(selection[0].hp))}
