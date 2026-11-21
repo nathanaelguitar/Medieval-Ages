@@ -17,3 +17,5 @@ Approved (owner, 2026-11-20): the under-attack horn (sfx bank `attack_horn`, mad
 Approved 2026-11-20 from picker batch 2 (Logic sound library samples; the owner owns Logic Pro): victory = victory_horns (French horns C-G-C into a held chord, timpani, tubular bell), defeat = defeat_gong (gong and low drum). Coin and building-done: silence (owner chose none). Horn alert stays the Logic attack_horn.
 
 Owner 2026-11-20: villager produced = a Chatterbox 'Shh-hah!' (spawn_m1 male, spawn_f1 female from sfx batch 3; the owner said use Chatterbox; swap via the batch-3 picker if he prefers another take). The queue tap: all batch-3 CC0 taps were rejected; new options coming (batch 4).
+
+Owner 2026-11-21: villager produced = real_a with a longer ha (sfx batch 5: Freesound 418370 'sssh' by elliedixon + 345483 'exhales-01' by isbeorn, both CC0; the 'ha' stretched x1.6, 0.89 s): 'best one so far'. Banked as vill_spawn_m / vill_spawn_f.
