@@ -1,0 +1,136 @@
+[
+ {
+  "cue": "queue_tap",
+  "title": "Queue tap (tap Villager or a unit to queue it)",
+  "options": [
+   {
+    "id": "tap4_woodblock",
+    "label": "Wood block",
+    "dur": 0.055,
+    "desc": "a small wood block tap (EXS Percussion); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/03 Drums & Percussion/05 Percussion/Wood Block_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 2 at 1.90 s of the strip",
+    "cen": 1606
+   },
+   {
+    "id": "tap4_jamblock",
+    "label": "Jam block",
+    "dur": 0.057,
+    "desc": "a low, dull jam block knock (EXS Percussion); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/03 Drums & Percussion/05 Percussion/Jam Block_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 11 at 8.33 s of the strip",
+    "cen": 980
+   },
+   {
+    "id": "tap4_bongo",
+    "label": "Bongo finger tap",
+    "dur": 0.056,
+    "desc": "a soft finger tap on a bongo skin (EXS Percussion); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/03 Drums & Percussion/05 Percussion/Bongo_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 175 at 153.20 s of the strip",
+    "cen": 635
+   },
+   {
+    "id": "tap4_bongostick",
+    "label": "Bongo, light stick",
+    "dur": 0.057,
+    "desc": "a light stick tap on a bongo (EXS Percussion); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/03 Drums & Percussion/05 Percussion/Bongo Stick_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 145 at 117.82 s of the strip",
+    "cen": 762
+   },
+   {
+    "id": "tap4_conga",
+    "label": "Conga, muted tap",
+    "dur": 0.058,
+    "desc": "a muted palm tap on a conga, round and low (EXS Percussion); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/03 Drums & Percussion/05 Percussion/Conga_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 69 at 84.87 s of the strip",
+    "cen": 426
+   },
+   {
+    "id": "tap4_cajon",
+    "label": "Cajon, soft tap",
+    "dur": 0.065,
+    "desc": "a soft hand tap on a wooden cajon (EXS Percussion); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/03 Drums & Percussion/05 Percussion/Cajon_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 101 at 89.46 s of the strip",
+    "cen": 537
+   },
+   {
+    "id": "tap4_ghostsnare",
+    "label": "Snare, ghost tap",
+    "dur": 0.097,
+    "desc": "a very light ghost note on a snare, Drum Kit Designer Modern Maple kit; made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/EXS Factory Samples/Drum Kit Designer Consolidated/Drum Kit Designer/Modern Maple Kit Snare_Mono_consolidated.caf",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 652 at 554.70 s of the strip",
+    "cen": 722
+   },
+   {
+    "id": "tap4_woodsticks",
+    "label": "Small wood sticks",
+    "dur": 0.054,
+    "desc": "a gentle single hit of small wood sticks (Alchemy Foley); made from Logic Pro / GarageBand sampled instruments (owner owns Logic)",
+    "sources": [
+     {
+      "file": "Logic/Alchemy Samples/Sound Effects/Foley/Small Wood Sticks.wav",
+      "author": "Apple Logic Pro / GarageBand sample library",
+      "licence": "installed with Logic Pro; the owner owns Logic Pro (grandfathered licence)",
+      "kind": "sampled instrument"
+     }
+    ],
+    "hit": "hit 2 at 3.96 s of the strip",
+    "cen": 1984
+   }
+  ]
+ }
+]
