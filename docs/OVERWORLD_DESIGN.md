@@ -225,3 +225,10 @@ normal commands), not as an abstract map you click around. Decision for the next
 - Tall RECTANGULAR pavise (flat top, slightly rounded corners, a little taller than a crouching man's head), a central vertical ridge, weathered cream/white face with a RED CROSS (vertical + horizontal bands) and rows of rivets/studs along the edges; not heater-shaped (the first mock was; redo it).
 - The crossbow rests on top of the shield rim, the crossbowman crouches/stands behind it; a spare man-at-arms/captain stands behind the line. A shield wall is a line of pavises side by side.
 - Because the pavise is a plain board, it can be modelled as a simple procedural prop (box with a ridge + a cross texture) instead of generated art.
+
+### Condottiero plan change (owner inspiration image, 2026-11-21: art/source/concepts/condottiero/inspiration_steel_captain.jpeg)
+- The Condottiero REUSES the existing steel man-at-arms body/armour model (bascinet with visor, mail aventail, full steel harness, weathered steel, belt and
+  scabbard) so no new Hunyuan body is needed; his difference is the ANIMATION SET: he carries a long sword resting on the shoulder in a one-handed grip
+  while advancing (idle/walk), and fights differently from the man-at-arms (heavier, deliberate two-handed chops/pommel-forward half-sword work rather than
+  the man-at-arms sword-and-shield pattern): new idle/walk/attack clips, death can reuse the man-at-arms set. Colour: team cloth only on a small
+  surcoat/belt sash; richness comes from gilt trim on the steel.
