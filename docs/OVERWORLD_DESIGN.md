@@ -205,6 +205,12 @@ normal commands), not as an abstract map you click around. Decision for the next
   too long, and never leaves the radius (tuning knob ECON scoutRadius, default about 80 km); the player can still ride it manually or send it further.
 - Implemented (2026-11-21): ios/WebGame/scout.js. The roam start makes the Hobelar as soon as his sprite set is loaded (old saves get none). u.sc = {m '' | 'x' explore | 'h' return | 'w' long walk, r, tx, ty, ...} is saved with the unit (SaveV1 'sc') and in pe_roam_v1 (`sc`). Explore = breadth-first over 4 tile blocks inside ECON scoutRadius to the nearest undiscovered block, never through water/rock or within scoutCampMargin of a seen bandit camp, home when done or after scoutIdleS s without a new cell. Out of the window he is parked and marches as his own party (PE_WINDOW.parkUnit / moveUnit, fog revealed with PE_ENDLESS.discoverDisc); the window follows the village (window.js group() ignores an exploring scout). Long walks belong to the units sent (R.walkers; replaced walks live on in R.xw; scouts walk through the scout engine). Note: the Hobelar counts for population, so a start shows 6/5 until a house stands.
 
+## Portugal / Italy unit art and gameplay notes (owner, 2026-11-21)
+- Studio workflow for new units: reference images, then a 3D model, then rig/bake if needed; reuse existing models wherever possible.
+- Portuguese Arcabuzeiro reuses the hand cannoneer model (foot variant too) with the hand cannon replaced by an arquebus (longer barrel, curved butt, serpentine matchlock lever with slow match, early 1500s). Gameplay: arquebusier accuracy is HIGHER than the hand cannoneer's; same reload class unless tuned.
+- Genoese pavise crossbowman reuses the crossbow model but needs its OWN shoot/reload animation set (crossbow stays braced on the pavise between shots, no lowering); arquebus sound may be re-engineered later (leave the hand-cannon shot for now).
+- Concept references and composite mocks: art/source/concepts/arcabuzeiro/ and art/source/concepts/genoese_pavise/. The Condottiero is a new body, handled in a separate art run.
+
 ## Population and production (owner, 2026-11-21)
 - AoE flow: a good player keeps every Town Center producing villagers continuously; you build 2-3 Town Centers in the Castle Age and a 4th in the
   Imperial Age to reach about 130-150 villagers inside a pop limit of 200. In the open world the pop limit is 200 for now (tunable
