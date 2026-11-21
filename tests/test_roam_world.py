@@ -42,6 +42,7 @@ def main():
         p = ctx.new_page()
         p.on("pageerror", lambda e: None if "EncodingError" in str(e) else errors.append(str(e)))
         p.add_init_script(INIT)
+        p.add_init_script("setInterval(() => { try { units.forEach(u => { if (u.team === 1 && !u.dead && !u.scenery) { u.hp = 0; u.dead = true } }) } catch (_) {} }, 200)")   # bandit camps are not under test here (test_roam_encounters covers them): they must not kill the walkers
         ev = lambda js, arg=None: p.evaluate(js, arg) if arg is not None else p.evaluate(js)
 
         def enter_world():
@@ -199,7 +200,9 @@ def main():
             return { gx: h.tx + S.ox, gy: h.ty + S.oy, tc: [tc.tx + S.ox, tc.ty + S.oy], ox: S.ox, oy: S.oy, popCap: popCap[0], scen: buildings.filter(b => b.scenery).length }; }""")
         check(built is not None, "back home with the Town Center awake and a house built at %s" % (built and [built["gx"], built["gy"]]))
         # leave for a while so the home sleeps, then save
-        ev("([gx, gy]) => PE_ROAM.teleport(gx + 120, gy + 10)", [built["gx"], built["gy"]]); ev("PE_ROAM.ff(40)")
+        ev("([gx, gy]) => PE_ROAM.teleport(gx + 120, gy + 10)", [built["gx"], built["gy"]])
+        ev("units.forEach(u => { if (u.team === 1 && !u.dead) { u.hp = 0; u.dead = true } })")   # an English bandit camp lies out there: this test is about the sleeping village, not about the camp killing the walkers
+        ev("PE_ROAM.ff(40)")
         away = ev("(() => { const S = PE_WINDOW.state(); return { ox: S.ox, oy: S.oy, vill: units.filter(u => u.team === 0 && u.type === 'vill').length + [...S.dormant.values()].reduce((n, r) => n + r.units.filter(u => u.team === 0 && u.type === 'vill').length, 0), dorm: PE_WINDOW.dormantCounts(), res: res[0], scen: buildings.filter(b => b.scenery).length, time: time }; })()")
         check(away["dorm"]["buildings"] >= 2, "the home (Town Center and house) sleeps in its chunk (%s)" % away["dorm"])
         ev("autosaveNow()")
