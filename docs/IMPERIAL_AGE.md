@@ -1,0 +1,286 @@
+# Imperial Age (IV): scoping document
+
+Status: SCOPE ONLY (2026-11-21, owner: "we can scope the Imperial Age"). Nothing here is built. No game code, no bakes and no Spark jobs
+were run to write it. Numbers come from the code in `ios/WebGame/index.html`, the run logs on the Spark (`~/medieval/art/out/*/`,
+`~/wt/condottiero`, `~/trellis2/*.log`, read 2026-11-21) and the sprite dirs. Starting stats below are proposals to tune, not decisions.
+
+Related: [CASTLE_AGE.md](CASTLE_AGE.md) (older Imperial notes, section "Imperial Age (IV): maybe later"), [OVERWORLD_DESIGN.md](OVERWORLD_DESIGN.md)
+("Italy civ plan", "Population and production"), [MONASTERY_RELICS.md](MONASTERY_RELICS.md).
+
+## 0. Where the game stands today (what Imperial builds on)
+
+- `AGE=[2,2]` (index.html:1008); Castle = 3. `civ(team,k)` reads `CIV[civ][k][AGE-2]` and clamps to the last value, so a third column
+  (index 2) already works for any key. `CIV._all.swordsName/Atk/Cdr/Hp/Spd` already have a THIRD value (Two-Handed Swordsman, atk +4, HP +10,
+  speed -0.2), unreachable today. `urng()` already adds `AGE-2` range, so age 4 gives +2 total on its own.
+- One age-up exists: `DEFS.age` (800 f + 200 g, 100 s), a Town Center queue entry `{type:'age'}`; `ageStatus/tryAge/advanceAge/ageBanner`
+  (2451-2480) are hard-wired to "Castle Age". The HUD pill `#pla` prints `III`/`II` (3479-3482). Hard `AGE>=3` / `<3` gates: 2462, 2679-2719 (AI),
+  3385-3398 (build bar), 3479-3482 (HUD), 4215 (PELoad prefetch of the next age's sets), 5619 (queue completion), 6429 (campaign sets both to 3).
+- `minAge` gating exists on DEFS (pike, hob, knight, stable, siege, castle, tc, ram...) and is enforced in `tryQueue`, `repQueue`, `startPlace`,
+  `tryPlace` with the text "Needs the Castle Age" (hard-coded).
+- Town Centers: buildable from Castle Age (275 w + 100 s). There is NO count limit today. Pop: `POP_MAX()` = 60 skirmish, 200 open world
+  (`PE_OW.econ.tune.popMax`, may be 300). House +5, TC +5, Castle +10.
+- There is NO research/tech system beyond the age queue entry, and NO Blacksmith, Monastery or University building in `DEFS`.
+- `DEFS.treb` exists (`campOnly:true`, 150 HP, range 16, min 4, 8 s, bld x4, 200 w 150 g, 30 s), with `trebPose`, `siegeCombat`, `spawnStone`,
+  `trebTarget`, AI behaviour and a canvas-drawn `drawTreb`; no baked sprites, no pack/unpack (TODO in the code), trained nowhere.
+- Open-world villages reset `AGE[0]=AGE[1]=2` on entry (village.js:210, 303): check how the open world keeps the player's age (section 6).
+- Art pipeline today (sets load lazily per unit type through `PELoad`; red is tinted at runtime from blue + masks, so only blue is shipped):
+  bodies from TRELLIS.2 (NOT Hunyuan3D: `trellis_units_v1.sh`; the Hunyuan venv only runs the BiRefNet cut-outs, and `hy3d_body.py` is the older
+  path with no timing logs), rigged and baked in Blender (`rig_body.py`, `rig_knight.py`, `rig_siege.py`, `bake_sprites.py`), 8 directions,
+  clips idle 12 / walk 12 / attack 10 / death 12 frames. Buildings are 2D: one reference image each, matted and warped (`buildings_from_images.py`),
+  no 3D model exists for any building.
+
+## 1. PRIORITY AND SCHEDULING RULE
+
+1. Imperial is the LOWEST priority work in the project. The open world (fun first) always wins, then Canopy ML research (absolute priority on
+   the Spark), then everything else. If an open-world task and an Imperial task compete for the same agent, the Imperial one stops.
+2. No Spark use by Imperial unless `spark-status` shows no research job, no FastH3 promo job and no open-world bake. Always: `~/bin/spark-claim`
+   (as the Condottiero run did), `flock ~/fasth3_promo.lock`, `nice -n 10`, `~/bin/heavy` memory cap, own worktree under `~/wt/<unit>` (never
+   `~/medieval`). Heavy builds stay off the Mac.
+3. ONE unit at a time on the Spark (one GPU stage, one Blender bake). Image generation (agy/Codex) for the NEXT unit can run while the Spark
+   is busy or idle; it uses no Spark.
+4. Engine work (Phase 0) is behind a flag `IMPERIAL_ON` (default false in builds) so that nothing visible ships, nothing in the open-world
+   path changes, and `index.html` merge conflicts stay small: all new code in ONE contiguous block ("Imperial Age") plus one-line hooks.
+   Branch `feature/imperial-age` off the integration branch; rebase daily; never block an open-world merge on it.
+5. Phases are independently shippable. Stop after any phase with a coherent game.
+
+## 2. PHASE 0: engine-only Imperial Age (no new art)
+
+Goal: AGE 4 is reachable and meaningful using ONLY existing sprites, so the whole rule set, UI and balance can be tested before any bake.
+
+### Scope
+
+| Item | Plan |
+|---|---|
+| Age ladder | `AGE` values 2..4. Replace `DEFS.age` by a table `AGEUP={3:{name:'Castle Age',t:100,cost:{f:800,g:200}},4:{name:'Imperial Age',t:120,cost:{f:1000,g:800}}}` (AoE II scale; 120 s instead of its 190 s). One generic `ageNext(team)`; `tryAge/ageStatus/advanceAge/ageBanner` take the target age. Queue entry stays `{type:'age'}`; the TC cannot train villagers while researching (existing rule). |
+| Requirements to enter IV | a finished Castle, or a finished Stable AND Siege Workshop; button greyed with a tooltip listing what is missing (same `ageStatus` shape as Castle Age). |
+| UI | HUD pill `IV` (new CSS class `iv`, gold-on-dark), progress fill while researching; banner "Imperial Age" + a sting (reuse `victory` sfx); TC button "Advance to Imperial Age 1000f 800g" shown at age 3, hidden at 4; texts "Needs the Imperial Age" in `tryQueue/repQueue/startPlace/tryPlace`. 6-8 new i18n strings (`lang_es.js`; es audit test). |
+| Gating minAge 4 | `minAge:4` content: Condottiero, Trebuchet (Phase 3), the Imperial techs. Generic message by `minAge` value (replace the three hard-coded toasts). |
+| TC count rule | `tcCap(team)`: 1 in Feudal, 3 in Castle, 4 in Imperial (counting the starting TC and sites under construction). Enforced in `startPlace` and `tryPlace` (toast "Town Center limit: advance to the Imperial Age for a fourth"), greyed build button, AI never exceeds it. Open world uses the same rule (owner: "2-3 TCs in Castle and a 4th in Imperial"). |
+| Pop limit | `POP_MAX()` unchanged: 200 in the open world (tunable to 300), 60 in skirmish. No engine change except a regression test; 200 needs about 4 TC (20) + Castle (10) + 34 houses, which the tests should check is reachable. Skirmish stays 60 (question 3). |
+| Condottiero hook | Add `DEFS.condottiero` (starting stats: HP 130, atk 14, range 1.1, cd 1.2, speed 2.2, 80 f + 60 g, 13 s, `minAge:4`, `at:'castle'`, bonus x2 vs gunpowder: `hc`, `mhc`, `mhcf`, Portuguese arquebusier when it exists) and a per-age `CIV.unique` column, so `CIV.ita.unique=[null,null,'condottiero']` unlocks it at IV for Italy only (the Spanish `CIV.unique` hook, extended to three columns). The set `condottiero` is installed (2.1 MB) but its `<script>` tag is deliberately absent; Phase 0 adds the tag lazily and puts the unit on a dev/test roster until the Italy civ exists (like the Jinete). |
+| Upgrades as stat-only | Add a minimal `TECH` table + research queue entries `{type:'tech:<id>'}` at EXISTING buildings (no Blacksmith exists). Starting list (all `minAge:4`, 60-100 s, one-time, per team): **Cavalier** (Stable; knight HP 180 -> 220, atk 14 -> 16), **Halberdier** (Barracks; pike HP 80 -> 95, atk 6 -> 8, keeps x3 vs knights), **Arbalester** (Barracks; crossbow atk +1, HP +5, range +0 (age already gives +1)), **Gendarmerie** (Castle; France/Italy/Spain: knight line atk +2, HP +30, name Gendarme), **Warwolf** and **Yeomen** (Castle; England; designed in CASTLE_AGE.md), **Imperial Castle** (automatic: Castle range 8 -> 9.5, i.e. `range:64 -> 90`). Automatic at the age (third `CIV._all` column, free): Two-Handed Swordsman (already coded), +1 archer range (already in `urng`). Optional: 3 economy techs (+15% gather rates). Costs 200-500 f/g each. |
+| Placeholders for art | Cavalier/Gendarme = knight set with a small gold badge pip drawn under the health bar (and the Gendarme a lilies pip); Halberdier = pike set + badge; Arbalester = crossbow set + badge; plate man-at-arms = the existing `two_hander` set (sallet, brigandine; dirSet already returns it at IV); Trebuchet = `drawTreb` canvas figure. The badge is 10 lines in the unit draw path (`uname()` already differs, so key it on the upgrade name). |
+| AI | Levels 1-7: never advance (unchanged). Levels 8-10: `ageAt4` column (second age-up at 560/500/440 s, 1000f 800g discounted like `AIAGE`), builds a Castle, trains cavalier/halberd mix. Can be cut from Phase 0 if time is short (skirmish is not the priority). |
+| Save / world | `save.js` already stores `age:[a,b]`; verify the load path accepts 4 and clamps garbage; village.js resets (210, 303) and the open-world player age persistence (section 6). |
+| Not in Phase 0 | new sprites, Onager, Elite line (names only), campaign changes (campaign stays Castle Age), Blacksmith/Monastery/University. |
+
+### Estimate: 22-28 agent-hours (3-4 working days of one agent), 0 Spark hours
+
+| Work | h |
+|---|---|
+| AGEUP table + generic age-up, requirements, queue completion, banner | 3 |
+| HUD pill/CSS/progress, build bar, toasts, i18n (6-8 strings) | 2.5 |
+| `minAge` gating cleanup + Imperial roster/techs data | 2 |
+| TC cap (place, button, AI, open world) | 2 |
+| CIV third columns, `uname`/`dirSet` placeholder routing, badge pip, PELoad prefetch for knight/pike/crossbow | 3 |
+| Condottiero hook (DEFS, `CIV.unique` column, dev roster, lazy script tag) | 2 |
+| Tech system (queue entries, 7 techs, buttons, tooltips, save of researched set) | 5 |
+| AI second age-up (optional) | 2 |
+| Save/village/open-world age handling | 1.5 |
+| Tests (below) | 4 |
+| Balance pass with the headless sims | 2 |
+
+### Files and tests to touch
+
+- `ios/WebGame/index.html` (all above), `ios/WebGame/lang_es.js`, `ios/WebGame/save.js`, `ios/WebGame/village.js` (age reset), `ios/WebGame/overworld.js`
+  and `roam.js`/`window.js` only if the open-world age is not persisted, `docs/CASTLE_AGE.md` + `docs/ROADMAP.md` (point at this file).
+- New `tests/test_imperial_age.py` (age 3 -> 4 gating, cost, requirements, HUD `IV`, techs apply, Condottiero only for Italy at IV, castle range 9.5,
+  save/load at age 4). Extend `tests/test_town_center.py` and `tests/test_tc_place.py` (cap 1/3/4), `tests/test_roam_popcap.py` (200/300 reachable),
+  `tests/test_save.py` (age 4 round-trip), `tests/i18n/es_audit.cjs`, `tests/test_repeat_production.py` (repeat respects `minAge:4`),
+  `tests/test_spain.py` (no regression in CIV rows). Per the repo rule: `canopy-ci run pre-merge` + a Terra review before any merge.
+
+DONE when: a player can reach IV in a skirmish and in the open world; the pill, banner, build bar and toasts are right in EN and ES;
+TC cap 1/3/4 holds for player and AI; Italy gets the Condottiero at IV and nobody else does; all 7 techs change stats and survive save/load;
+all listed tests pass; `IMPERIAL_ON=false` leaves every existing test byte-for-byte unchanged.
+
+## 3. PHASE 1: Imperial units (the baking cost)
+
+### Real pipeline timings (from the Spark logs)
+
+| Stage | Observed | Notes |
+|---|---|---|
+| View cut-outs (BiRefNet) | 57-107 s | per unit |
+| TRELLIS.2 shape | 251-271 s (infantry, rider, hobelar); 301-625 s (siege engines) | 40k faces |
+| TRELLIS.2 texture+merge | 202-228 s PER TEAM; 306-434 s for engines | blue + red = about 7 min for infantry; blue only about 3.6 min |
+| Skin recolor | 7-21 s | |
+| Rig (Blender) | 312 s (longsword), 687 s (maa v5), 2079 s (two_hander, with probing) | typical 5-12 min, long when tuning props/clips |
+| Bake (Blender, 8 dirs x ~46 frames) | Condottiero 336 s; crossbow 363 s; pike 432 s; hobelar 589 s; knight 675-680 s; longsword 1462 s and maa v5 1595 s (lock contention) | 5.6 min is the clean case; plan 6-12 min, 2 bakes per unit |
+| Previews | 6-70 s (maa v5 952 s) | |
+| Image generation | not on the Spark | agy quota is the real limiter (Condottiero refs sat waiting for quota) |
+
+A unit with a NEW body: about 10-13 min GPU (TRELLIS) + 10-30 min rig + 2 x 6-12 min bake = 0.7-1.2 h of Spark. A unit that REUSES a body
+(Condottiero style): rig + bake only, 20-40 min. Wall-clock with agent iteration is 2-4 times that.
+
+### Unit table
+
+| Unit | Base reused | What changes | New animations | Body gen needed? | Spark h (incl. 2 bakes) | Set size (blue + masks) |
+|---|---|---|---|---|---|---|
+| **Plate man-at-arms** (Imperial MAA = Two-Handed Swordsman line; look from `art/source/concepts/imperial/inspiration_plate_man_at_arms.jpeg`) | man-at-arms v4/v5 rig and clips | NEW body: closed sallet/armet with a horizontal visor slit, full white harness with fluted plates (breastplate, pauldrons with lames, couters, gauntlets, cuisses, poleyns), mail skirt, NO shield, NO tabard. Team colour moved to a sash + plume (mask) because plate has no cloth (question 2). Prop: two-handed sword (`greatsword` kind exists) | half-sword grip: idle with the blade point-down/forward held in both hands, walk carry, attack = a thrust and a pommel/cut combo (derive from the Condottiero two-handed chop clips: `derive_clip.py` curves, 10 frames 1.2 s), death = the v4 death. Left hand grips the blade (new hand-pitch curves) | YES (TRELLIS.2 `trellis_units_v1.sh`; 4 A-pose views from agy/Codex, 3-4 variants to pick) | 1.2-1.6 | 2.3 MB (368 frames, same as Condottiero/two_hander) |
+| **Cavalier** (Knight -> Cavalier) | knight horse + rider seat rig + `rig_knight.py` combine + knight clips | NEW rider body: the 13th-century panel (flat-topped great helm, full mail, plate couters/poleyns, surcoat with team cloth); horse reused unchanged (team caparison already in the mask) or a cloth-only trapper | none (seated clips reused: gallop, rear attack, death) | rider only (TRELLIS 4 views, about 10 min); horse is NOT regenerated | 1.1-1.5 | 5.1 MB |
+| **Gendarme** (France, and France-like civs; top tier after Cavalier) | same horse + same clips, shares the Cavalier rig/bake script (one run script, `RIDER=` switch) | NEW rider body: 14th-15th-century transitional plate over mail, visored bascinet, full plate arms, lance with lilies pennon; horse gets a plate chamfron + steel-trimmed caparison (texture/prop swap only, 10 min) | none | rider only (TRELLIS) | 0.9-1.2 (cheaper once Cavalier's scripts are tuned) | 5.1 MB |
+| **Halberdier** (Pikeman -> Halberdier) | pike body and rig | Option A (recommended): same body, new prop `halberd` in `rig_body.py` (2.0 m ash shaft, axe blade, back spike, top spike, hook) + head swap by `recolor_glb.py`; Option B: new body in a sallet and brigandine (+0.3 h) | attack = a chop/thrust (derive from the two_hander overhead cut), brace/idle as the pike | A: no; B: yes | A: 0.5-0.7; B: +0.3 | 3-5.7 MB (pike is 5.7 MB because of the pike's long cell; a halberd is shorter, so smaller cell) |
+| **Arbalester** (Crossbowman -> Arbalester; "small visual change") | crossbow body, rig and clips | prop swap only: bigger steel prod, windlass/cranequin at the stock, a team-coloured quiver sash; optional helm swap (barbute) by recolor. No new body | none (shoot + span clip reused) | no | 0.4-0.6 | 5.1 MB, or 0 MB if shipped as badge + tint only (recommended minimum) |
+| **Condottiero** (Italy, IV) | DONE (commit 740bfd25): steel body, bastard sword on the shoulder, 368 frames | wiring only (Phase 0) | done | done | 0 (done in 336 s of bake) | 2.1 MB already in the bundle |
+| Trebuchet | see Phase 3 | | | | | |
+
+Not asked for, parked: Onager (re-skin of the mangonel, about 0.5 Spark h, +7 MB), Elite versions (stat-only), Doppelsoldner name.
+
+### Order and sharing
+
+1. **Plate man-at-arms** first: longest lead (image generation + the owner's own inspiration image), and it needs the new `greatsword`
+   half-sword animation work that nothing else shares. Start image generation as soon as the owner approves; Spark use only after.
+2. **Cavalier**, then **Gendarme** straight after on the same rig/combine/bake script (they share horse, clips, and scripts; only the rider
+   body and the horse trapper differ). The Gendarme needs: the 14th-century rider body, the lilies pennon, the plate chamfron on the horse, and
+   `CIV.fra` (and `ita`, `spa`) pointing at the Gendarme name/set (a `dirSet` branch like the sword line).
+3. **Halberdier** (Option A) next: cheapest, exercises the new prop, no GPU body stage.
+4. **Arbalester** last (optional; ship badge-only if time or quota is short).
+
+### Estimate
+Spark: about 4.1-5.6 h for the five new looks (best case 3 h, worst case 8 h with 3 bakes each and contention). Agent hours: about 18 (art direction,
+image generation, picking variants, rig/prop code) + 5 (engine wiring of each set: `<script>` tags, `dirSet`, masks via `make_team_masks.py`,
+`install_unit_sprites.py`, `quantize_sprites.py`, QA page) = 23 h.
+
+DONE when: each set is installed with masks, loads lazily, the red team tints correctly, WebKit QA page (like `qa_sprites.py`) shows idle/walk/attack/death
+in 8 directions, Cavalier and Gendarme look distinct from the Knight at game zoom, the plate man-at-arms reads as the inspiration image at 72 px, the
+placeholder badges are removed for each unit whose set landed.
+
+## 4. PHASE 2: stone buildings
+
+### Which sets
+
+Existing building sprites (14 manifest entries, all 2D, 0.1-0.8 MB each, 4.8 MB total): tc, barracks, stable, siege, castle, house a/b/(c unused), mill (+sails),
+woodyard, mine, market, farm, tower, stonewall, gate, palisade (stakes).
+
+| Building | Imperial variant? | Priority |
+|---|---|---|
+| Town Center | YES (the most seen: up to 4 of them) | 1 |
+| House a, house b | YES (most numerous; the village reads as "Imperial" from the houses) | 2 |
+| Barracks | YES | 3 |
+| Stable, Siege Workshop | YES | 4 |
+| Market | YES | 5 |
+| Mill, Wood Yard, Mining Camp | optional (low visibility; Mill needs its sails overlay re-fitted) | 6 |
+| Castle | NO for the first release (already stone); optional extra banners/barbican later | - |
+| Tower, Stone Wall, Gate | NO (already stone) | - |
+| Farm, Archer Stakes | NO | - |
+
+Selection rule in code: `buildingSprite(b)` returns `<key>_imp` when `AGE[b.team]>=4` and `SPRM[key+'_imp']` exists, so every existing building of that
+team changes look on age-up (AoE style), with fallback to the current sprite. Team colour through the existing building masks (`bldTinted`). About 2 h of
+engine work, in Phase 0 if wanted (inert until sprites exist).
+
+### How to produce them (decision)
+
+The buildings are 2D images, not 3D models, so "retexturing existing 3D" is not available. Two options:
+- (A, recommended) **image edit of the existing reference + `buildings_from_images.py`**. Feed each existing `art/source/buildings/gen/bld_*.png`
+  (and the TC/mill sheets in `art/source/buildings/`) to the image model with the instruction "same building, same footprint patch, same camera and
+  framing, rebuilt in cut stone: ashlar walls, arched windows, slate roof, stone chimney; 15th-century imperial Europe". The script then mattes (BiRefNet),
+  finds the footprint corners (RANSAC), segments (SAM), warps and writes sprites + manifest. Spark cost per building: minutes at nice (matte and SAM are
+  seconds each); the whole set under 10-15 min. Real cost = image-gen iterations to keep the footprint patch flat and the framing identical (corner
+  detection fails on mismatched framing; `manual` overrides exist in `corners.json`), about 3-4 generations per building.
+- (B) new 3D models + bake: weeks, no building has a 3D model; rejected.
+- (C) 2D recolor of the current sprites to grey: cheap but reads as "same building, grey", not "more sophisticated"; only as a stopgap for Mill/Wood Yard/Mine.
+
+### Estimate
+
+| Subset | Buildings | Agent h | Spark h | Size |
+|---|---|---|---|---|
+| Minimal first release | TC, house a, house b, barracks (4 sprites) | 3-4 | under 0.3 | about 2.2 MB |
+| Core | + stable, siege, market (7 sprites) | 5-6 | under 0.5 | about 3.4 MB |
+| Full | + mill (+sails), woodyard, mine (11-12 sprites) | 8-10 | under 1 | 5-6 MB |
+
+DONE when: age-up flips existing buildings of that team to stone in one frame without layout shifts (footprint anchors identical: `fp_cx/fp_cy/fp_w`
+within 2 px of the Feudal sprite), tint works for both teams, no sprite is bigger than 0.9 MB, fog/selection/damage overlays line up, a screenshot comparison
+of a Feudal and an Imperial village is attached to the PR.
+
+## 5. PHASE 3: Trebuchet
+
+### Art
+No baked siege art for a trebuchet exists. Existing siege sets: ram 192 frames (6.2 MB), mangonel 192 (7.3 MB), springald 192 (5.6 MB), bombard 384
+(26.6 MB; big cells). They are engine + crew baked together from `run_siege_v1.sh` / `rig_siege.py` (engine from one TRELLIS shape 300-625 s + one texture
+pass 300-430 s; ONE crew body shared by all engines, so crew is already available). Trebuchet adds: a new engine shape (A-frame, long arm, counterweight
+box, sling), a hinged arm and sling in `rig_siege.py`, and crew clips for hauling/winding (crew reuse, new curves).
+- Option A, full unit set: clips idle (set up), walk (packed, towed), attack (release: arm swing 190 deg, 0.9 s), PACK and UNPACK (2 new clips about 12
+  frames each), death (collapse). 8 directions. Estimated Spark 2.5-3.5 h (shape+texture 15 min, rig 30-60 min, bake 20-40 min because of the large
+  cell and 6 clips, 2 bakes), size about 10-14 MB (between the mangonel 7.3 and bombard 26.6).
+- Option B (cheap, ship first): keep `drawTreb` (canvas, already shipped in code, arm animation, team pennon) for release 1 and bake later. 0 MB, 0 Spark.
+Recommendation: B in Phase 3a (engine, 18 h), A in Phase 3b only if the owner still wants it after the open world ships.
+
+### Mechanics (fits the existing siege code)
+- `DEFS.treb`: set `at:'castle'`, `minAge:4`, drop `campOnly`; cost 200 w + 150 g, 30 s (as coded). It already rides `siegeCombat/trebTarget/spawnStone`,
+  half damage to its own side, bld x4, range 16 (the one engine that outranges the Castle: Castle 9.5 at IV), min range 4, the AI behaviour in the CASTLE_AGE notes
+  (holds position, picks the biggest clump, retreats from foes inside 4, held troops sally).
+- NEW: pack/unpack state (`u.packed`, setup 2.0 s, pack 1.5 s; cannot fire while packed or move while set up; auto-unpack when ordered to attack in range;
+  a pack/unpack order button). Engine hooks go in `siegeCombat` (the `d<=urng+0.12` branch) and `stepMove`. The AI treats unpack as part of its hold.
+- Castle panel: the training button plus England's Warwolf research (scatter 1.5/0.5 tiles removed, target lead) from CASTLE_AGE.md.
+- Counter: arrows full damage, no melee defence, so men-at-arms and cavalry remain the answer; `isEngine` rules (no blood, never garrisoned) apply.
+- Estimate (3a): pack/unpack 5 h, Castle button + training 1.5 h, AI use of the Castle-trained treb 2 h, Warwolf 3 h, sprite wiring (`DIR_UNIT.treb`
+  loop like the other engines) 2 h, tests (`test_trebuchet.py`: range 16 vs Castle 9.5, pack rules, scatter, Warwolf) 3 h, balance 2 h = 18 h.
+
+DONE when: a trebuchet trains at an Imperial Castle, sets up, outranges and razes a Castle, cannot fire packed, is outranged by nothing but is killed by cavalry,
+the AI uses one, the Warwolf research removes the scatter, and (3b) the baked set replaces `drawTreb` with no frame hitch on a mid-range phone.
+
+## 6. RISKS AND DEPENDENCIES
+
+| Risk | Detail | Mitigation |
+|---|---|---|
+| Image-gen quota (agy / Codex) | Condottiero reference images were stuck "pending: agy image quota"; plate MAA, 2 riders and about 40 building images are needed (about 60-80 generations) | start with plate MAA + TC/houses; run image gen on idle days; Codex as a fallback; badge placeholders keep the game playable meanwhile |
+| TRELLIS.2 time and flakiness | 4.3 min shape + 3.6 min texture per team is fine, but a bad A-pose view costs a full re-run; rider shapes are the fragile ones (the knight needed 6 rig passes) | only blue needs generating (red tinted at runtime); pick views by variant sheet before the GPU run; reuse horse + clips |
+| Spark contention | research has absolute priority; the Spark was hung once by an OOM (11-19); rig and bake times doubled under lock contention (maa v5 bake 1595 s vs 336 s clean) | rules in section 1; one unit at a time; `spark-status` before each stage |
+| Spark disk | `df -h /`: 3.7 TB, 3.4 TB used, 106 GB free, 98% full. Existing art: models 4.9 GB, out 4.0 GB, `~/wt` 6.3 GB (siege_v1 alone 1.8 GB). Imperial needs about 5-7 GB (about 0.6 GB per rider/infantry unit, about 1.8 GB for a trebuchet) | fits, but prune `~/wt/*` and old `art/out` bake dirs first; hourly `prune-build-junk` timer; never delete abliterated models |
+| App size | see below | lazy loading does NOT shrink the download |
+| Open-world age | village.js resets `AGE=2` on entering a village; the open world must keep the player's age (and the TC cap) across village entries and saves | decide in Phase 0 with `test_roam_*` coverage; owner open-world agent to confirm |
+| `index.html` conflicts | one 7168-line file shared with open-world work | one contiguous Imperial block + `IMPERIAL_ON` flag + daily rebase |
+| Balance | Cavalier/Gendarme/Two-Handed/Halberdier at age 4 against the AI levels 8-10 and the open-world raids, which never age up | AI keeps Castle Age except an optional ageAt4; headless sims after Phase 0 |
+| Plate MAA vs Condottiero look overlap | both are full steel harness; the Condottiero has a parti-coloured tabard and a shouldered bastard sword | keep the plate MAA bare white harness, no tabard, half-sword grip; compare lineups at 72 px |
+| Docs drift | CASTLE_AGE.md says "Chevalier" and "Imperial man-at-arms = Doppelsoldner/Two-Handed"; the owner now says Cavalier and a plate MAA with no shield | update CASTLE_AGE.md after owner OK (question 1) |
+
+### App size growth (iOS build, and Android which copies the same dir)
+Current web root `ios/WebGame` = 233 MB (sprites 162 MB, audio 66 MB, rest under 5 MB). Sets are blue + masks only (red is tinted at runtime).
+Measured: infantry set 2.1-2.3 MB (368 frames); knight 5.1, pike 5.7, crossbow 5.1, hobelar 4.0, mxbow 4.3, jinete 10.2; engines 5.6-7.3 (bombard 26.6);
+villagers 11.6 each; buildings 0.1-0.8 each.
+
+| Addition | MB |
+|---|---|
+| Plate man-at-arms | 2.3 |
+| Cavalier | 5.1 |
+| Gendarme | 5.1 |
+| Halberdier | 3-5.7 |
+| Arbalester (or 0 if badge-only) | 0-5.1 |
+| Trebuchet baked (Option A) | 10-14 |
+| Stone buildings: minimal / core / full | 2.2 / 3.4 / 5-6 |
+| **Minimal Imperial** (plate MAA, Cavalier, 4 stone buildings, vector trebuchet) | **about 10 MB (+4%)** |
+| **Everything** (all units incl. Arbalester + Gendarme + baked trebuchet + full buildings) | **about 36-46 MB (+15-20% of the web root; +22-28% of sprites)** |
+
+Flags: (1) Android: the game dir is copied into the APK/AAB assets; Google Play's base module limit is 200 MB download, and 233 MB of assets is already
+past it if they are in the base module, so check how the current build ships it (Play Asset Delivery install-time or on-demand pack) before adding 40 MB.
+(2) iOS has no hard limit at this size, but the store listing shows the install size; On-Demand Resources could hold an "imperial" tag. (3) The existing lazy
+loading (`PELoad`: a set's frames are fetched as image objects the first time a unit of that type is trained or about to be, with an age-up prefetch of the next
+age's sword/archer sets, and villager frames only when villagers exist) saves startup time and memory, NOT download size: files are in the bundle either way.
+Add knight/pike/crossbow to that age-up prefetch list so the first Cavalier does not wait on the 6 s `typeReady` gate. (4) Prefer `quantize_sprites.py` on every
+new set (the shipped sets are quantized) and keep cells tight (the pike/jinete sets are big because of oversized cells).
+
+## 7. RECOMMENDED ORDER AND DEFINITION OF DONE
+
+Total effort: about 86 agent-hours (Phase 0 26, Phase 1 23, Phase 2 11, Phase 3a 18 + 3b 8), about 8 Spark hours for units + 3 for the baked trebuchet,
+about 1 Spark hour for buildings. Spread across idle slots that is 2-3 weeks of background work, with the first playable (Phase 0) in about 4 days.
+
+| Step | Work | Gate before the next |
+|---|---|---|
+| 1 | Phase 0 engine (flag off by default) | tests green, sims sane, no diff with `IMPERIAL_ON=false` |
+| 2 | Start image generation for the plate MAA and TC/houses in parallel (no Spark) | owner picks the plate MAA variant (a one-page picker) |
+| 3 | Phase 1a plate MAA bake, Phase 2 minimal buildings (TC, houses, barracks) | each installed with masks and QA page |
+| 4 | Phase 1b Cavalier, Gendarme | same |
+| 5 | Phase 3a trebuchet mechanics with the vector figure | Phase 0 tests plus `test_trebuchet.py` |
+| 6 | Phase 1c Halberdier, Arbalester; Phase 2 core/full buildings | optional |
+| 7 | Phase 3b baked trebuchet | only if the owner still wants it |
+| 8 | Flip `IMPERIAL_ON` for the open world, then skirmish; ES voices/strings check | `canopy-ci run pre-merge` + Terra review, owner on-device QA (no phone automation) |
+
+Release rule: a "minimal Imperial" (Phase 0 + plate MAA + Cavalier + TC/houses/barracks + vector trebuchet, about 10 MB) is a complete, honest Imperial Age;
+everything after it is a polish pass.
+
+## 8. QUESTIONS FOR THE OWNER (only these; defaults apply if unanswered)
+
+1. Gendarme: does it REPLACE the Cavalier for France/Italy/Spain at Imperial (free, automatic), or is it a further paid research after the Cavalier? Default:
+   a Castle research after Cavalier, French-line civs only. Also OK to rename the docs' "Chevalier" to "Cavalier"? Default yes.
+2. Team colour on the all-plate man-at-arms (there is no cloth): default a team-coloured sash + helm plume. OK?
+3. Skirmish pop limit stays 60 (the 200/300 limit is the open world only)? Default yes.
+4. Imperial in the campaign and in AI levels 1-7: stay Castle Age (default). Levels 8-10 optionally age up (default: yes, after Phase 0 sims).
