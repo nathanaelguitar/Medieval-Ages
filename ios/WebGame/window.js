@@ -291,12 +291,23 @@
     });
     return out;
   }
+  /* a field the player claimed (an ordinary team 0 farm from then on): remembered by position, and read back from the farms he owns (live or asleep) so it also survives a reload */
+  function fieldClaimed(st, key) {
+    if (st.claimed && st.claimed.has(key)) return true;
+    var ox = st.ox, oy = st.oy, hit = false;
+    buildings.forEach(function (b) { if (!b.dead && !b.scenery && b.team === 0 && b.type === 'farm' && (b.tx + ox) + ',' + (b.ty + oy) === key) hit = true; });
+    if (!hit) st.dormant.forEach(function (r) { r.buildings.forEach(function (b) { if (!b.dead && b.team === 0 && b.type === 'farm' && b.tx + ',' + b.ty === key) hit = true; }); });
+    return hit;
+  }
+  function claimField(b) { var st = S; if (!st || !b.fkey) return; (st.claimed || (st.claimed = new Set())).add(b.fkey); }
   function spawnScenery(st) {
     st = st || S; var n = 0;
     sceneryParts(st).forEach(function (p) {
+      if (p.type === 'farm' && !p.enc && fieldClaimed(st, p.x + ',' + p.y)) return;      /* claimed by the player: it is his farm now, never scenery again */
       var b = mkBuilding(1, p.type, p.x - st.ox, p.y - st.oy, true);
       b.scenery = true; b.hp = b.maxhp = 1e6; b.site = p.site; b.role = p.role;
       if (p.axis) b.axis = p.axis;
+      if (p.type === 'farm' && !p.enc) { b.free = true; b.fkey = p.x + ',' + p.y; }   /* a city's field: a villager ordered onto it claims it (index.html claimFree) */
       if (p.enc) { b.enc = p.enc; if (p.use) b.use = true; if (p.name) b.encName = p.name; }
       if (p.type === 'gate') gateBlock(b, false);
       n++;
@@ -533,6 +544,6 @@
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
     hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
-    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, sceneryParts: sceneryParts, baseKind: baseKind
+    hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, claim: claimField, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);

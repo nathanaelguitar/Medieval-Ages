@@ -2216,12 +2216,10 @@ const gatherCol=r=>GATHERCOL[r.kind]||'#d8c68a';
 function openBeside(q){for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if((i||j)&&passable(q.tx+i,q.ty+j))return true;return false}
 function findResByKind(kind,x,y,r,skip){let best=null,bd=r*r;for(const q of resources){if(q.dead||q.amt<=0||q.kind!==kind)continue;
   if(skip&&skip.includes(q))continue;if(!q.animal&&!openBeside(q))continue;const d=dist2(x,y,q.gx,q.gy);if(d<bd){bd=d;best=q}}return best}
-/* Roam world: a city's farm field (b.free, scenery for everything but the player's villagers) is never razed or removed. Worked dry it rests and regrows
-   FREE_FARM_REGROW food a second of game time, and can be farmed again from FREE_FARM_MIN. */
-const FREE_FARM_REGROW=0.2,FREE_FARM_MIN=30;
-const farmable=b=>!!b&&!b.dead&&b.done&&b.amt>0&&!b.rest;
+/* Roam world: a city's farm field (b.free, scenery) is claimed by the first villager ordered onto it: it becomes an ordinary player farm (AoE rule). */
+function claimFree(b){b.team=0;b.scenery=false;b.free=false;b.claimed=true;b.hp=b.maxhp=DEFS.farm.hp;b.flash=0;
+ if(window.PE_WINDOW&&PE_WINDOW.claim)PE_WINDOW.claim(b);recalcPop();toast(tr('Field claimed'))}
 function deplete(r){r.amt=0;
- if(r.free){r.rest=true;return}
  if(r.kind==='bld'){r.dead=true;gridBlock(r,false)}
  /* Game animals never claimed a grid tile or a resMap slot, so they must not release one
     either: clearing the tile they happen to stand on would unblock real terrain. */
@@ -2332,7 +2330,7 @@ function leadSheep(wx,wy,b){
 const GATHER_RATE=1.1,GATHER_CARRY=10;
 function gatherStep(u,dt){
  const o=u.order;let r=o.res;
- if(!r||r.dead||r.amt<=0||r.rest){
+ if(!r||r.dead||r.amt<=0){
   r=(o.kind==='farm')?null:findResByKind(o.kind,u.x,u.y,11);
   if(r){o.res=r;o.phase='go';u.path=null}
   else if(u.carry>=1)o.phase='ret';
@@ -2390,7 +2388,7 @@ function gatherStep(u,dt){
    const amt=Math.floor(u.carry);u.carry=0;
    if(amt>0){res[u.team][o.ctype]+=amt;
     if(u.team===0){texts.push({x:d.cx,y:d.cy-1,str:String(amt),ic:CTI[o.ctype],t:0})   /* the label adds the + itself */}}
-   if(r&&!r.dead&&r.amt>0&&!r.rest){o.phase='go';u.path=null}
+   if(r&&!r.dead&&r.amt>0){o.phase='go';u.path=null}
    else{const nr=o.kind==='farm'?null:findResByKind(o.kind,u.x,u.y,12);
     if(nr){o.res=nr;o.phase='go';u.path=null}else u.order={type:'idle'}}
   }else{
@@ -2685,18 +2683,18 @@ function aiScouts(){const home=buildings.find(b=>b.team===1&&b.type==='tc'&&!b.d
 const entPos=t=>t.kind==='bld'?[t.cx,t.cy]:t.x!==undefined?[t.x,t.y]:[t.gx,t.gy];
 function runOrd(u,o){
  if(o.t==='move'){u.order={type:'move',wp:1};u.path=null;u.nT=0;setPath(u,o.x,o.y);return true}
- if(o.t==='gather'){if(u.type!=='vill'||!o.r||o.r.dead||!(o.r.amt>0)||o.r.rest)return false;setGather(u,o.r);return true}
+ if(o.t==='gather'){if(u.type!=='vill'||!o.r||o.r.dead||!(o.r.amt>0))return false;setGather(u,o.r);return true}
  if(o.t==='build')return u.type==='vill'&&assignBuild(u,o.b);
  if(!o.e||o.e.dead||o.e.hp<=0)return false;u.order={type:'attack',target:o.e};u.path=null;u.nT=0;return true}
 function nextOrd(u){while(u.oq&&u.oq.length)if(runOrd(u,u.oq.shift()))return;u.oq=null}
 const ordPt=o=>o.t==='move'?[o.x,o.y]:entPos(o.r||o.b||o.e);
 function queueOrders(e,wx,wy){const f=selUnits(0),off=formSlots(f,wx,wy);
  f.forEach((u,i)=>{const v=u.type==='vill',fo=off?off[i]:FORM[i%FORM.length];
-  const o=e&&e.team===1&&!e.free?{t:'attack',e}:e&&v&&(KCT[e.kind]||e.type==='farm'&&e.done&&!e.rest)?{t:'gather',r:e}:e&&v&&e.kind==='bld'&&!e.done?{t:'build',b:e}:{t:'move',x:wx+fo[0],y:wy+fo[1]};
+  const o=e&&e.team===1?{t:'attack',e}:e&&v&&(KCT[e.kind]||e.type==='farm'&&e.done)?{t:'gather',r:e}:e&&v&&e.kind==='bld'&&!e.done?{t:'build',b:e}:{t:'move',x:wx+fo[0],y:wy+fo[1]};
   /* a unit on a finite errand (or already queued) takes it after; an idle or gathering one starts now */
   if(u.oq||u.order.type==='move'||u.order.type==='amove'||u.order.type==='attack'||u.order.type==='build')(u.oq=u.oq||[]).push(o);
   else{rememberTask(u);u.oq=[];if(!runOrd(u,o))u.oq=null}});
- const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===1&&!e.free?TEAMPING[1]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
+ const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===1?TEAMPING[1]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
 function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
  list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
@@ -2879,6 +2877,8 @@ function tap(px,py,mode){
     rally flag on it, so villagers trained there walk straight out to work instead of just being
     told how much wood is left. */
  const rbs=rallyBlds(),rb=rbs[0]||null;
+ /* roam world: a villager ordered onto a city field claims it (it becomes his own farm and the normal farm rules follow); anyone else treats it as ground */
+ if(e&&e.free){if(!sel&&selUnits(0).some(u=>u.type==='vill'))claimFree(e);else e=null}
  /* Right click: a target the selection cannot act on (your own unit or finished building, a tree
     with no villagers) is just the ground under the cursor, so it moves or plants the flag there.
     Your Town Center or a tower takes villagers and archers in -- no Garrison button needed. */
@@ -2886,23 +2886,12 @@ function tap(px,py,mode){
   if(e.kind==='bld'&&e.team===0&&e.done&&e.gcap&&selUnits(0).some(canGarrison)){garrisonInto(e);refreshPanel(true);return}
   if(e.kind==='unit'&&e.team===0&&e.type==='ram'&&!selection.includes(e)&&selUnits(0).some(canRam)){boardInto(e);refreshPanel(true);return}
   const own=e.kind==='bld'&&e.team===0,farm=own&&e.type==='farm'&&e.done&&e.amt>0;
-  const act=e.free?v||rb:e.team===1?selUnits(0).length||selection.some(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done)
+  const act=e.team===1?selUnits(0).length||selection.some(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done)
    :KCT[e.kind]&&!own||farm?v||rb:own&&!e.done?v:false;
   if(!act)e=null}
  /* Shift+right-click queues the order behind what each unit is doing */
  if(cmd&&selAdd&&!rb&&selUnits(0).length){lastTap.ty=null;queueOrders(e,wx,wy);refreshPanel(true);return}
- /* roam world: a free farm (a city's field) is worked by villagers like your own farm, never attacked; anyone else just walks there */
- if(e&&e.free&&!(!sel&&rb)){
-  lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
-  const v=sel?[]:selUnits(0).filter(u=>u.type==='vill');
-  if(v.length){
-   if(!farmable(e)){toast(tr('The field is resting'));sfx('no')}
-   else if(cmd&&selAdd)queueOrders(e,wx,wy);
-   else{v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok');voice('ack',v[0])}
-   refreshPanel(true);return}
-  if(sel||!selUnits(0).length){selection=[e];sfx('sel');refreshPanel(true);return}
-  e=null}
- if(!sel&&rb&&e&&(KCT[e.kind]||(e.kind==='bld'&&e.team===0&&e.type==='farm'&&e.done)||e.free)){
+ if(!sel&&rb&&e&&(KCT[e.kind]||(e.kind==='bld'&&e.team===0&&e.type==='farm'&&e.done))){
   lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
   rbs.forEach(b=>{b.rally={x:e.gx,y:e.gy};b.rallyRes=e});ping(e.gx,e.gy,'#7fd4ff');sfx('ok');
   toast(tr(rb.type==='tc'?'New villagers will gather here':(rb.type==='tower'||rb.type==='castle')?'Unloaded units will go here':'Rally point set'));
@@ -3292,11 +3281,11 @@ function refreshPanel(force){
  let title='',stats='';
  if(selection.length===1){
   title=first.kind==='unit'?uname(first.type,first.team):first.use&&window.PE_RENC?PE_RENC.title(first):DEFS[first.type].name;
-  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'&&!first.use&&!first.free?bldStats(first):'')+
+  stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.kind==='bld'&&!first.use?bldStats(first):'')+
    (first.kind==='bld'&&!first.done?tr(' (building…)'):'')+
    (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?tr(' · {0}/{1} garrisoned',first.garrison.length,first.gcap):'')+
    (first.type==='ram'&&first.garrison?tr(' · {0}/{1} inside',first.garrison.length,first.gcap):'')+
-   (first.type==='farm'&&first.done?(first.rest?tr(' · resting'):tr(' · {0} food',Math.ceil(first.amt))):'')}
+   (first.type==='farm'&&first.done?tr(' · {0} food',Math.ceil(first.amt)):'')}
  else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:tr('{0} units',selection.length);
  const showName=first.kind==='bld'||selection.length>1;
  /* say what the next tap does while a building or a garrison is armed */
@@ -5545,7 +5534,6 @@ function update(dt){
  if(shake>0)shake=Math.max(0,shake-dt*16);
  for(const b of buildings){if(b.dead)continue;
   if(b.flash>0)b.flash-=dt;
-  if(b.free&&b.amt<b.amt0){b.amt=Math.min(b.amt0,b.amt+FREE_FARM_REGROW*dt);if(b.rest&&b.amt>=FREE_FARM_MIN)b.rest=false}   /* a worked-out city field regrows */
   if(!b.done){
    /* Dust at the build site while the scaffold is up, so a half-built structure reads as busy
       rather than as a hole in the map. Finished buildings smoke only once damaged. */

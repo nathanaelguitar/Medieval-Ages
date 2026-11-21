@@ -238,6 +238,7 @@ window.ES=Object.assign(window.ES||{},{
 "{0} sheep · right-click where to lead them":"{0} ovejas · clic derecho en el lugar al que guiarlas",
 "{0} sheep · tap where to lead them":"{0} ovejas · toca el lugar al que guiarlas",
 "New villagers will gather here":"Los nuevos aldeanos recolectarán aquí",
+"Field claimed":"Campo reclamado",
 "Unloaded units will go here":"Las unidades que salgan irán aquí",
 "Rally point set":"Punto de reunión fijado",
 "Towers":"Torres",
