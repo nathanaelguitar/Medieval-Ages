@@ -2,7 +2,7 @@
  * "Reference points: AoE gameplay, Clash of Clans meta"; engine: docs/ENGINE_WINDOW_SPIKE.md). Behind the hidden World flag (#world, localStorage
  * pe_world=1, or hold the title 2 s): the World menu card calls PE_ROAM.begin().
  *
- * What it is: an AoE-style Feudal start (Town Center + 3 villagers, 350 wood / 600 food / 250 gold / 100 stone, nothing else) at the civ's home
+ * What it is: an AoE-style Feudal start (Town Center + 5 villagers, 350 wood / 600 food / 250 gold / 100 stone, nothing else) at the civ's home
  * settlement (Stirling / Winchester / Tours / Burgos) on ONE continuous compressed map (window.js: sliding active window over a global tile map,
  * 1 tile = 1 km, 28 tile chunks). Cities are real places made of the existing building art (cities.js) and are neutral scenery. The overview map
  * (overworld.js) is optional chrome behind the small Map button: it shows the roam position as the army marker, and the army it is sent to is
@@ -102,7 +102,7 @@
         pref = [clampTo(pref[0], 12, MAP - 12), clampTo(pref[1], 12, MAP - 12)];
         var spot = findSpot(3, 3, pref); if (!spot) throw new Error('no ground for a Town Center');
         var tc = mkBuilding(0, 'tc', spot[0], spot[1], true);
-        for (var i = 0; i < 3; i++) { var s = freeTileAround(tc); mkUnit(0, 'vill', s[0] + 0.5, s[1] + 0.5); }
+        for (var i = 0; i < 5; i++) { var s = freeTileAround(tc); mkUnit(0, 'vill', s[0] + 0.5, s[1] + 0.5); }
         ptc = tc; etc = null; recalcPop();
         res[0] = { w: 350, f: 600, g: 250, s: 100 }; level = 1; LV = LEVELS[0]; AGE[0] = 2; AGE[1] = 2; ai.t = 0; delete ai.siegeOn;
         R.home = { x: tc.cx + st0.ox, y: tc.cy + st0.oy };

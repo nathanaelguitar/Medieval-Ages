@@ -82,7 +82,7 @@ def main():
             return finish(br, errors, fails)
         info = ev("({ on: PE_ENDLESS.on(), win: MAP, G: PE_WINDOW.state().G, ox: PE_WINDOW.state().ox, oy: PE_WINDOW.state().oy, home: PE_ROAM.home, fog: PE_ENDLESS.fogInfo(), mm: PE_ENDLESS.mmInfo(), vill: units.filter(u => u.team === 0).length })")
         G, MAP, home = info["G"], info["win"], info["home"]
-        check(info["on"] and info["win"] == 56 and info["vill"] == 3, "endless is on over the 56 tile window with the 3 villager start")
+        check(info["on"] and info["win"] == 56 and info["vill"] == 5, "endless is on over the 56 tile window with the 5 villager start")
         check(0.0002 < info["fog"]["share"] < 0.02, "only the start region is discovered at the start (%.3f%% of the world)" % (100 * info["fog"]["share"]))
         check(info["mm"]["size"] >= 100, "the minimap is a square world map (%d px), not the old diamond" % info["mm"]["size"])
         ev("zoom = 0.85; PE_ROAM.snap()"); settle()
@@ -178,7 +178,7 @@ def main():
         dist = ((i1["group"]["gx"] - gp[0]) ** 2 + (i1["group"]["gy"] - gp[1]) ** 2) ** 0.5
         total = ((g0["gx"] - gp[0]) ** 2 + (g0["gy"] - gp[1]) ** 2) ** 0.5
         shifts = ev("PE_WINDOW.state().shifts") - sh0
-        check(dist < 16 and shifts >= 2 and i1["group"]["n"] == 3, "the group walked %d of %d tiles (%.0f tiles left), the window followed (%d shifts) and all 3 villagers arrived" % (total - dist, total, dist, shifts))
+        check(dist < 16 and shifts >= 2 and i1["group"]["n"] == 5, "the group walked %d of %d tiles (%.0f tiles left), the window followed (%d shifts) and all 5 villagers arrived" % (total - dist, total, dist, shifts))
         check(ev("PE_WINDOW.state().ox") != ox0, "the active window origin moved with the group")
         # an attack-move past the window walks the same way
         ev("PE_ROAM.snap(); selection = units.filter(u => u.team === 0)")

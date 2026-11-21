@@ -145,7 +145,7 @@ def main():
             ff(200)
             if ev("PE_HOME.away") is None: break
         arr = ev("""() => { const S = PE_WINDOW.state(), h = PE_ROAM.info().home; const v = units.filter(u => u.team === 0 && u.type === 'vill'); return { away: !!PE_HOME.away, vills: v.length, near: v.some(u => Math.hypot(u.x + S.ox - h.x, u.y + S.oy - h.y) < 12), goal: PE_ROAM.info().goal }; }""")
-        check(not arr["away"] and arr["vills"] == 3 and arr["near"], "the party reached the window and woke as real units beside the village (3 villagers live)")
+        check(not arr["away"] and arr["vills"] == 5 and arr["near"], "the party reached the window and woke as real units beside the village (5 villagers live)")
         ff(400)
 
         # a second walk, away again, then Back to group wakes the party where it is

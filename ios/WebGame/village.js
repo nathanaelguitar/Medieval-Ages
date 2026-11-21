@@ -21,15 +21,15 @@
   }
   var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra' };
   /* size and wealth by rank: 4 = hamlet (market town), 3 = town, 2 = city, 1 = great city */
-  /* AoE style (owner, 2026-11-20): every village starts exactly like a skirmish in the Feudal Age: a Town Center, 3 villagers and the standard
+  /* AoE style (owner, 2026-11-20): every village starts exactly like a skirmish in the Feudal Age: a Town Center, 5 villagers and the standard
      starting stock, and the player builds everything else. The rank only changes how rich the land around it is (`rich` scales the gold and
      stone patches and the number of tree groves), never what the player starts with. */
   var START_RES = { w: 350, f: 600, g: 250, s: 100 };
   var RANKS = {
-    4: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 2, rich: 0.8 },
-    3: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 3, rich: 1.0 },
-    2: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 3, rich: 1.3 },
-    1: { vills: 3, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 4, rich: 1.6 }
+    4: { vills: 5, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 2, rich: 0.8 },
+    3: { vills: 5, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 3, rich: 1.0 },
+    2: { vills: 5, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 3, rich: 1.3 },
+    1: { vills: 5, houses: 0, farms: 0, extra: [], res: START_RES, foeV: 4, rich: 1.6 }
   };
   var C = 28;   /* MAP / 2 (56); MAP is not defined yet when this script loads */
 

@@ -120,7 +120,7 @@
   expensive, so it hurts, but it is never a game over: see the defeat and stranded rules).
 
 ## Starting state: AoE style (owner, 2026-11-20)
-- You build everything. Every start, in the world and in every village, is exactly a skirmish start in the Feudal Age: a Town Center and 3 villagers
+- You build everything. Every start, in the world and in every village, is exactly a skirmish start in the Feudal Age: a Town Center and 5 villagers
   with the standard starting stock (350 wood, 600 food, 250 gold, 100 stone), nothing pre-built, no soldiers.
 - The world army therefore starts as a small settler party (villagers only). Soldiers come from training them in a village you built up, or from
   hiring mercenaries with gold found on the road. Settlement rank only changes how rich the surrounding land is, never the starting kit.
@@ -149,7 +149,7 @@ normal commands), not as an abstract map you click around. Decision for the next
   Total War style strategy map where armies march around a campaign map and battles are separate screens.
 - The meta layer borrows from Clash of Clans: your VILLAGE is home. It is persistent (it keeps growing between sessions, resources and gold mines
   fill, tribute and trade pay in), it is the thing you invest in, and the world is where you go to RAID targets for loot and to find allies/rivals:
-  1. Home village: AoE-style start (TC + 3 villagers, Feudal), you build everything. Always playable in the game view, no map needed.
+  1. Home village: AoE-style start (TC + 5 villagers, Feudal), you build everything. Always playable in the game view, no map needed.
   2. Targets: nearby sites to attack (bandit camps, neutral and AI towns, later human bases), found by scouting and listed/shown on an optional
      map. Choosing one sends your army automatically (a short travel time, no micromanagement, no army-on-a-map moves).
   3. Raid: the target is played as a real RTS map (their base with towers, walls, defenders on defensive stance); you attack with the army you trained
@@ -195,3 +195,7 @@ normal commands), not as an abstract map you click around. Decision for the next
   (a crossbowman who plants a large standing shield for cover: braced/deployed mode that cuts incoming arrow damage while he reloads, slower to move).
   Exact stats and training building (Castle vs Barracks) to settle when art starts. Home region: northern Italy (Genoa, Venice or Florence).
 - Order so far: Spain (done), Holy Roman Empire, Portugal (voices done), Italy. Voices for Italy next (Italian of the 14th-15th centuries).
+- Start kit addition (owner, 2026-11-20): you also start with ONE HOBELAR (light mounted scout) so you can explore while the villagers build. This needs
+  a real split of the player's units: a long walk or explore order applies to the units you sent (the hobelar), never to the builders; the villagers keep their
+  build/gather orders; the scouting unit becomes its own marching party when it leaves the active window; the window follows the village/focus, not the scout
+  (see docs/ENGINE_WINDOW_SPIKE.md and home.js). The hobelar's sprite set must be loaded (HOB_ON); fog of war is revealed by the scout's sight as it rides.

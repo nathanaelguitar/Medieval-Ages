@@ -99,8 +99,8 @@ def main():
             const cx = Math.floor(P.gx / S.CH), cy = Math.floor(P.gy / S.CH); return P.gx - P.r >= cx * S.CH && P.gx + P.r < (cx + 1) * S.CH && P.gy - P.r >= cy * S.CH && P.gy + P.r < (cy + 1) * S.CH; }); }""")
         check(inchunk, "every place is snapped to open ground inside its own chunk")
         s0 = ev("""() => ({ mine: units.filter(u => u.team === 0).map(u => u.type), bld: buildings.filter(b => b.team === 0).map(b => b.type), foe: units.filter(u => u.team === 1).length, res: res[0], roster: PE_OW.econ.roster() })""")
-        check(s0["mine"] == ["vill"] * 3 and s0["bld"] == ["tc"] and s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100}, "AoE start untouched: 3 villagers, a Town Center, nothing pre-built or pre-hired")
-        check(s0["roster"] == {"vill": 3}, "the Map roster is the live count of the group: %s" % s0["roster"])
+        check(s0["mine"] == ["vill"] * 5 and s0["bld"] == ["tc"] and s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100}, "AoE start untouched: 5 villagers, a Town Center, nothing pre-built or pre-hired")
+        check(s0["roster"] == {"vill": 5}, "the Map roster is the live count of the group: %s" % s0["roster"])
 
         # ------------------------------------------------------------------ b. a camp wakes with its chunk
         camp = pick("bandits", "q.tier === 2")
@@ -188,7 +188,7 @@ def main():
         typ = offers[cheap]["type"]
         h = ev("""(t) => ({ n: units.filter(u => u.team === 0 && u.type === t).length, sel: selection.length, roster: PE_OW.econ.roster(), grp: PE_WINDOW.group().length })""", typ)
         check(gold() == g0 - offers[cheap]["price"] and h["n"] == 4, "hired 4 %s for %d gold: they stand beside your units (%d on the field)" % (typ, offers[cheap]["price"], h["n"]))
-        check(h["roster"].get(typ) == 4 and h["roster"].get("vill") == 3 and sum(h["roster"].values()) == h["grp"], "the roster chip is the live count of the group's units: %s (group %d)" % (h["roster"], h["grp"]))
+        check(h["roster"].get(typ) == 4 and h["roster"].get("vill") == 5 and sum(h["roster"].values()) == h["grp"], "the roster chip is the live count of the group's units: %s (group %d)" % (h["roster"], h["grp"]))
         select_use(merc["id"]); pn2 = panel(); check(len(pn2) == 3, "the camp is still there for the next squad")
 
         # ------------------------------------------------------------------ e. a real fight, loot once, cleared across a reload, regrow
@@ -323,14 +323,14 @@ def main():
 
         # ------------------------------------------------------------------ h. stranded and defeat
         ev("localStorage.clear(); PE_ROAM.save = () => ({ ok: false })"); p.reload(); err = enter_world(); check(err is None, "a clean world for the defeat rules")
-        st = ev("PE_ROAM.status()"); check(not st["stranded"] and st["vill"] == 3 and st["prod"] == 1 and st["lumber"] == ev("DEFS.woodyard.cost.w"), "start: not stranded (3 villagers, a Town Center; a lumber camp costs %d wood, read from DEFS)" % st["lumber"])
+        st = ev("PE_ROAM.status()"); check(not st["stranded"] and st["vill"] == 5 and st["prod"] == 1 and st["lumber"] == ev("DEFS.woodyard.cost.w"), "start: not stranded (5 villagers, a Town Center; a lumber camp costs %d wood, read from DEFS)" % st["lumber"])
         ev("() => { units.filter(u => u.team === 0 && u.type !== 'vill').forEach(u => { u.dead = true; }); }")
         ev("() => { const v = units.find(u => u.team === 0 && u.type === 'vill'); for (let i = 0; i < 3; i++) mkUnit(0, 'swords', v.x + 1 + i, v.y + 2); units.filter(u => u.team === 0 && u.type === 'swords').forEach(u => { u.dead = true; u.hp = 0; }); }"); ff(80)
         check(ev("PE_ROAM.info().defeated") is None, "losing every soldier is never a game over")
         # a villager, no Town Center, no camp, too little wood: stranded
         ev("() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); damage(tc, 99999, 1, null); res[0].w = 49; }"); ff(30)
         st = ev("PE_ROAM.status()")
-        check(st["stranded"] and st["why"] == "stranded" and st["vill"] == 3 and st["prod"] == 0, "3 villagers, no production building, no camp, wood 49 < %d: stranded (%s)" % (st["lumber"], st["why"]))
+        check(st["stranded"] and st["why"] == "stranded" and st["vill"] == 5 and st["prod"] == 0, "5 villagers, no production building, no camp, wood 49 < %d: stranded (%s)" % (st["lumber"], st["why"]))
         ev("res[0].w = %d" % st["lumber"]); ff(80)
         check(not ev("PE_ROAM.status().stranded") and ev("PE_ROAM.info().defeated") is None, "with the wood for a lumber camp a villager is not stranded")
         ev("res[0].w = 10; () => 0"); ev("() => { const tcs = buildings.filter(b => b.team === 0 && b.type === 'tc' && !b.dead); }")
@@ -342,15 +342,15 @@ def main():
         check(card["q"] == "Want to try a different civ?" and card["again"] == "Start again as Scotland" and card["civs"] and not card["save"], "the card asks 'Want to try a different civ?' with 'Start again as Scotland' as the default (%s)" % card)
         p.click("#rdPick"); check(not ev("document.getElementById('rdCivs').hidden") and ev("document.querySelectorAll('#rdCivs button').length") == 3, "the civ picker is an option")
         p.screenshot(path=str(out / "enc_defeat.png"))
-        p.click("#rdAgain"); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 3", timeout=60000); p.wait_for_timeout(800)
+        p.click("#rdAgain"); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 5", timeout=60000); p.wait_for_timeout(800)
         n = ev("({ vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => u.team === 0 && u.type !== 'vill').length, tc: buildings.filter(b => b.team === 0).map(b => b.type), res: res[0], civ: myCiv, card: document.getElementById('roamDefeat').style.display, paused: paused })")
-        check(n["vill"] == 3 and n["other"] == 0 and n["tc"] == ["tc"] and n["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and n["card"] == "none" and not n["paused"], "Start again begins a clean AoE start as the same civ (%s)" % n)
+        check(n["vill"] == 5 and n["other"] == 0 and n["tc"] == ["tc"] and n["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and n["card"] == "none" and not n["paused"], "Start again begins a clean AoE start as the same civ (%s)" % n)
         # resigning is a defeat too; the picked civ is used
         ev("end(false, true)"); p.wait_for_selector("#roamDefeat .rdCard", state="visible", timeout=5000)
         check(ev("PE_ROAM.info().defeated") == "resigned", "Resign shows the same card")
-        p.click("#rdPick"); p.click('#rdCivs button[data-civ="spa"]'); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 3", timeout=60000); p.wait_for_timeout(800)
+        p.click("#rdPick"); p.click('#rdCivs button[data-civ="spa"]'); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 5", timeout=60000); p.wait_for_timeout(800)
         n = ev("({ civ: myCiv, site: PE_ROAM.site.id, vill: units.filter(u => u.team === 0 && u.type === 'vill').length })")
-        check(n["civ"] == "spa" and n["site"] == "es-burgos" and n["vill"] == 3, "picking Spain starts again at Burgos (%s)" % n)
+        check(n["civ"] == "spa" and n["site"] == "es-burgos" and n["vill"] == 5, "picking Spain starts again at Burgos (%s)" % n)
     return finish(br, errors, fails)
 
 

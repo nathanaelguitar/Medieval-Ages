@@ -19,7 +19,7 @@ def main():
         p.goto(URL + "#world"); p.wait_for_timeout(1800)
         p.evaluate("PE_ROAM.begin()"); p.wait_for_timeout(2500)
         info = p.evaluate("PE_ROAM.info()")
-        check(info["group"]["n"] == 3, "3 villagers at the start")
+        check(info["group"]["n"] == 5, "5 villagers at the start")
         p.evaluate("PE_ROAM.go(PE_ROAM.info().group.gx + 40, PE_ROAM.info().group.gy)")
         p.evaluate("PE_ROAM.ff(20)")
         check(p.evaluate("!!PE_ROAM.info().goal"), "a long walk is under way")

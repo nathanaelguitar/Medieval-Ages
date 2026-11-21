@@ -4,7 +4,7 @@
     python3 tests/test_roam_world.py [--browser webkit|chromium] [--out DIR]
 
 a. The World card opens the game view (roam) at the civ's home settlement, never the overview map; the start is exactly an AoE Feudal start
-   (Town Center + 3 villagers, 350/600/250/100, nothing else, no AI), the HUD names the place, the player-visible text has Spanish strings.
+   (Town Center + 5 villagers, 350/600/250/100, nothing else, no AI), the HUD names the place, the player-visible text has Spanish strings.
 b. Settlements are real places: for each rank (hamlet, town, city, great city) the generator's parts exist in the engine as neutral scenery (the
    SCENERY RULE: a part exists iff its whole footprint is inside the window; the set is identical after shifting away and back), with the right
    name and rank, walls and gates from a town up, a keep and towers in cities, a quay where there is water; the layout is deterministic.
@@ -63,7 +63,7 @@ def main():
             res: res[0], age: AGE[0], aiOff: ai.next > time + 1e8, started: started, over: over, popCap: popCap.slice(), startVisible: document.getElementById('startOv').style.display })""")
         check(not s0["open"] and not s0["owShown"], "the World card opened the game view, not the overview map")
         check(s0["site"] == "sc-stirling" and s0["civ"] == "sco", "starts at the civ's home settlement (Stirling for Scotland)")
-        check(s0["vill"] == 3 and s0["other"] == 0 and s0["bld0"] == ["tc"] and s0["foeBld"] == 0, "AoE start: a Town Center and 3 villagers, nothing else, no rival")
+        check(s0["vill"] == 5 and s0["other"] == 0 and s0["bld0"] == ["tc"] and s0["foeBld"] == 0, "AoE start: a Town Center and 5 villagers, nothing else, no rival")
         check(s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and s0["age"] == 2, "standard stock, Feudal Age")
         check(s0["aiOff"] and s0["started"] and not s0["over"], "no AI in the open world, the game is running")
         check(s0["scen"] >= 3 and s0["popCap"][1] == 0, "the home region has settlement scenery (%d parts) that adds no pop cap (popCap %s)" % (s0["scen"], s0["popCap"]))
@@ -182,7 +182,7 @@ def main():
             dd = ((fin["g"]["gx"] - pair["b"]["gx"]) ** 2 + (fin["g"]["gy"] - pair["b"]["gy"]) ** 2) ** .5
             check(dd < 14, "walked from %s to %s in the game view (%.0f tiles from the gate of %s)" % (pair["a"]["name"], pair["b"]["name"], dd, pair["b"]["name"]))
             check(fin["shifts"] - sh0 >= 2, "the walk passed %d window shifts" % (fin["shifts"] - sh0))
-            check(fin["vills"] == 3 and fin["tcs"] == 1 and not fin["over"], "villagers (3) and the Town Center (1, asleep) preserved across the walk")
+            check(fin["vills"] == 5 and fin["tcs"] == 1 and not fin["over"], "villagers (5) and the Town Center (1, asleep) preserved across the walk")
             check(fin["scen"] == fin["scenExp"] and fin["scen"] > 0, "scenery of the destination is in place (%d parts); HUD: %s" % (fin["scen"], fin["label"]))
             check(pair["b"]["name"] in fin["label"], "the HUD says where we are")
 
@@ -210,7 +210,7 @@ def main():
         back = ev("""() => { const S = PE_WINDOW.state(); return { restored: PE_ROAM.restored, ox: S.ox, oy: S.oy, dorm: PE_WINDOW.dormantCounts(), res: res[0], scen: buildings.filter(b => b.scenery).length, scenExp: PE_WINDOW.sceneryParts(S).length,
             vill: units.filter(u => u.team === 0 && u.type === 'vill').length + [...S.dormant.values()].reduce((n, r) => n + r.units.filter(u => u.team === 0 && u.type === 'vill').length, 0), over: over, open: PE_OW.isOpen(), cont: localStorage.getItem('pe_save_v1') }; }""")
         check(back["restored"] and back["ox"] == away["ox"] and back["oy"] == away["oy"], "the roam was restored at the same place (origin %s,%s)" % (back["ox"], back["oy"]))
-        check(back["dorm"]["buildings"] == away["dorm"]["buildings"] and back["res"] == away["res"] and back["vill"] == away["vill"] == 3, "dormant home, the stock and the villagers came back (%s, %s, vill %s -> %s)" % (back["res"], back["dorm"], away["vill"], back["vill"]))
+        check(back["dorm"]["buildings"] == away["dorm"]["buildings"] and back["res"] == away["res"] and back["vill"] == away["vill"] == 5, "dormant home, the stock and the villagers came back (%s, %s, vill %s -> %s)" % (back["res"], back["dorm"], away["vill"], back["vill"]))
         check(back["scen"] == back["scenExp"] and back["scen"] == away["scen"] and not back["over"] and not back["open"] and back["cont"] is None, "scenery re-created, still no Continue slot, not the map")
         ev("PE_ROAM.teleport(PE_ROAM.info().home.x + 2, PE_ROAM.info().home.y + 8)"); ev("PE_ROAM.ff(20)")
         print("INFO home walk:", json.dumps(ev("(() => { const i = PE_ROAM.info(); return { g: i.group, home: i.home, goal: i.goal, ox: i.ox, oy: i.oy, tcs: buildings.filter(b => b.type === 'tc' && !b.scenery).length, dorm: i.dormant }; })()")))

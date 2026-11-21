@@ -56,7 +56,7 @@
     dotScale: 0.5, coinScale: 1.6, campScale: 1.0,    // map zoom (px per cell) from which markers show as dots / sprites
     discoverPurse: { 1: 400, 2: 250, 3: 150, 4: 80 }, // one-time purse for discovering a settlement by rank (also grows with distance from home)
     startGold: 100,
-    startRoster: { vill: 3 },                         // AoE start (owner): a settler party of 3 villagers, no soldiers; troops come from villages or camps (unit types are DEFS keys)
+    startRoster: { vill: 5 },                         // AoE start (owner): a settler party of 5 villagers, no soldiers; troops come from villages or camps (unit types are DEFS keys)
     campsPerRegion: 3, homeCamp: 1, campMin: 3, campMax: 7,   // mercenary camps near settlements (hash picked); homeCamp = extra camps near the start town
     offers: 3, squad: 4, markup: 1.6, resValue: { g: 1, f: 0.5, w: 0.5, s: 0.75 },   // price of a squad = squad x (DEFS cost in gold terms) x markup
     pool: [['swords', 'archer', 'pike'], ['swords', 'archer', 'pike', 'hob'], ['swords', 'archer', 'pike', 'hob', 'knight']],   // offer pool by distance tier

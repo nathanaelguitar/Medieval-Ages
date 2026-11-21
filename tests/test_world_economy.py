@@ -5,7 +5,7 @@
 
 Placement is deterministic and matches the tuning counts, density and purses grow with distance from home, markers are hidden before discovery and shown
 after, collecting adds exactly the deposit and empties it (re-grows on the clock), the discovery purse is paid once, treasury and roster persist across a
-reload, the AoE start roster is 3 villagers and no soldiers, mercenary hire deducts / adds / refuses when short, the village sees the same roster, no page errors.
+reload, the AoE start roster is 5 villagers and no soldiers, mercenary hire deducts / adds / refuses when short, the village sees the same roster, no page errors.
 Writes screenshots econ_*.png into --out.
 """
 import argparse, sys
@@ -40,7 +40,7 @@ def main():
         E = "PE_OW.econ"
 
         # ---- start state: AoE settlers
-        check(ev(E + ".roster()") == {"vill": 3} and ev(E + ".gold()") == ev(E + ".tune.startGold"), f"start: 3 villagers, no soldiers, small treasury {ev(E + '.roster()')} {ev(E + '.gold()')}")
+        check(ev(E + ".roster()") == {"vill": 5} and ev(E + ".gold()") == ev(E + ".tune.startGold"), f"start: 5 villagers, no soldiers, small treasury {ev(E + '.roster()')} {ev(E + '.gold()')}")
         check(ev("document.getElementById('owGoldN').textContent") == str(ev(E + ".gold()")) and ev("getComputedStyle(document.getElementById('owGold')).display") != "none", "the treasury HUD shows the gold")
 
         # ---- placement: deterministic, counts match tuning, density and purses rise with distance
