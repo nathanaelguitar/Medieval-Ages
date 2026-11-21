@@ -114,6 +114,8 @@
         var spot = findSpot(3, 3, pref); if (!spot) throw new Error('no ground for a Town Center');
         var tc = mkBuilding(0, 'tc', spot[0], spot[1], true);
         for (var i = 0; i < 5; i++) { var s = freeTileAround(tc); mkUnit(0, 'vill', s[0] + 0.5, s[1] + 0.5); }
+        var hs = findSpot(2, 2, [tc.cx + 5, tc.cy + 5]);                         // one House already standing (owner 2026-11-21): 5 villagers + the scout must not start housed
+        if (hs) mkBuilding(0, 'house', hs[0], hs[1], true);
         ptc = tc; etc = null; recalcPop();
         res[0] = { w: 350, f: 600, g: 250, s: 100 }; level = 1; LV = LEVELS[0]; AGE[0] = 2; AGE[1] = 2; ai.t = 0; delete ai.siegeOn;
         R.home = { x: tc.cx + st0.ox, y: tc.cy + st0.oy };

@@ -64,7 +64,7 @@ def main():
             res: res[0], age: AGE[0], aiOff: ai.next > time + 1e8, started: started, over: over, popCap: popCap.slice(), startVisible: document.getElementById('startOv').style.display })""")
         check(not s0["open"] and not s0["owShown"], "the World card opened the game view, not the overview map")
         check(s0["site"] == "sc-stirling" and s0["civ"] == "sco", "starts at the civ's home settlement (Stirling for Scotland)")
-        check(s0["vill"] == 5 and s0["other"] == 0 and s0["bld0"] == ["tc"] and s0["foeBld"] == 0, "AoE start: a Town Center and 5 villagers, nothing else, no rival")
+        check(s0["vill"] == 5 and s0["other"] == 0 and s0["bld0"] == ["tc", "house"] and s0["foeBld"] == 0, "start: a Town Center, one House (so 5 villagers + the scout are not housed) and 5 villagers, nothing else, no rival")
         check(s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and s0["age"] == 2, "standard stock, Feudal Age")
         check(s0["aiOff"] and s0["started"] and not s0["over"], "no AI in the open world, the game is running")
         check(s0["scen"] >= 3 and s0["popCap"][1] == 0, "the home region has settlement scenery (%d parts) that adds no pop cap (popCap %s)" % (s0["scen"], s0["popCap"]))

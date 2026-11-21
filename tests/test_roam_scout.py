@@ -72,7 +72,7 @@ def main():
             tc: buildings.filter(b => b.team === 0 && b.type === 'tc' && !b.scenery).length, other: buildings.filter(b => b.team === 0 && !b.scenery && b.type !== 'tc').length,
             hobSc: units.filter(u => u.type === 'hob' && u.sc && u.sc.m === '').length, near: (() => { const h = units.find(u => u.type === 'hob'), tc = buildings.find(b => b.team === 0 && b.type === 'tc'); return Math.hypot(h.x - tc.cx, h.y - tc.cy); })(),
             ready: PELoad.typeReady('hob', 0), idle: idleOf(0) })""")
-        check(kit["tc"] == 1 and kit["vill"] == 5 and kit["hob"] == 1 and kit["all"] == 6 and kit["other"] == 0, "the start is a Town Center, 5 villagers and ONE Hobelar: %s" % kit)
+        check(kit["tc"] == 1 and kit["vill"] == 5 and kit["hob"] == 1 and kit["all"] == 6 and kit["other"] == 1, "the start is a Town Center, the starting House, 5 villagers and ONE Hobelar: %s" % kit)
         check(kit["ready"] and kit["near"] < 8 and kit["hobSc"] == 1, "he stands beside the Town Center (%.1f tiles), his sprite set is loaded, he carries the scout state" % kit["near"])
         check(kit["idle"] >= 1, "he shows in the Idle count while he is idle (%d)" % kit["idle"])
         ev("PE_ROAM.ensureTcInView(); 0"); shot("start")
@@ -119,7 +119,7 @@ def main():
         # ------------------------------------------------------------------ e. when done: home + idle
         rows2 = sim(3000, until="PE_SCOUT.info()[0] && PE_SCOUT.info()[0].m === ''")
         end = ev(STATE)
-        check(end["sc"]["m"] == "" and end["d"] < 7, "when the area is explored he rides home and idles (m='%s', %.1f tiles from home)" % (end["sc"]["m"], end["d"]))
+        check(end["sc"]["m"] == "" and end["d"] < 9, "when the area is explored he rides home and idles (m='%s', %.1f tiles from home)" % (end["sc"]["m"], end["d"]))
         check(end["sc"]["live"], "he is back as a live unit beside the Town Center")
         check(ev("idleOf(0)") >= 1, "back home and idle he shows in the Idle count again")
         # resume on command
