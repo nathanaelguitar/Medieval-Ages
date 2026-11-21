@@ -603,4 +603,6 @@
     onHydrate: function (fn) { if (typeof fn === 'function') hooks.push(fn); },
     get lastReason() { return lastReason; }
   };
+  /* unit tests only (tests/unit/harness.cjs sets __PE_TEST__): the byte-plane codec and the checksum */
+  if (root.__PE_TEST__) root.PE_SAVE._test = { rle: rle, unrle: unrle, packBytes: packBytes, unpackBytes: unpackBytes, fnv: fnv, b64e: b64e, b64d: b64d };
 })(typeof window !== 'undefined' ? window : this);

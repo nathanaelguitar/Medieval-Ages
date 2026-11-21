@@ -266,4 +266,6 @@
     scouts().forEach(function (r) { var sc = r.u.sc; if (sc.m) { sc.pt = tn(); sc.nd = root.PE_ENDLESS ? PE_ENDLESS.fogInfo().discovered : 0; } });
   };
   S.info = function () { return scouts().map(function (r) { var u = r.u, g = glob(u, r.live); return { id: u.id, live: r.live, m: u.sc.m, x: g.x, y: g.y, r: u.sc.r, tx: u.sc.tx, ty: u.sc.ty }; }); };
+  /* unit tests only (tests/unit/harness.cjs sets __PE_TEST__): the route planner and the camp rule */
+  if (root.__PE_TEST__) S._test = { plan: plan, campOK: campOK, partyStep: partyStep, rtOf: rtOf };
 })(typeof self !== 'undefined' ? self : this);

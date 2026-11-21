@@ -642,4 +642,6 @@
     E.refresh(); mm.dirty = true;
   };
   E.mmInfo = function () { var cv = doc.getElementById('mm'), wrap = doc.getElementById('mmWrap'); return { mode: mm.mode, size: cv ? cv.width : 0, view: mm.view, span: mm.span, target: mm.target, round: !!(wrap && wrap.classList.contains('mmRound')), hits: mm.hits, camBox: mm.camBox }; };
+  /* unit tests only (tests/unit/harness.cjs sets __PE_TEST__): the fog internals, read-only use */
+  if (root.__PE_TEST__) E._test = { fog: function () { return F; }, fogFor: fogFor, blurAt: blurAt, light: light, setDisc: setDisc, stepFog: stepFog, discAt: discAt };
 })(typeof self !== 'undefined' ? self : this);
