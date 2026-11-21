@@ -840,6 +840,7 @@ const PET=(()=>{
 <script src="village.js"></script>
 <script src="livingroad.js"></script>
 <script src="roamenc.js"></script>
+<script src="diplomacy.js"></script>
 <script src="endless.js"></script>
 <script src="home.js"></script>
 <script src="roam.js"></script>
@@ -1606,7 +1607,9 @@ function ungarrison(b){
  if(!b||!b.garrison.length){toast(tr('Nobody is garrisoned'));sfx('no');return}
  selection=releaseGarrison(b);toast(tr('{0} unloaded',selection.length));sfx('ok');refreshPanel(true)
 }
-function recalcPop(){for(let t=0;t<2;t++){let c=0;buildings.forEach(b=>{if(!b.dead&&b.done&&b.team===t&&!b.scenery)c+=(DEFS[b.type].pop||0)});if(window.PE_ROAM&&PE_ROAM.active)c+=PE_WINDOW.dormantPop(t).cap;popCap[t]=Math.min(c,60)}}
+function recalcPop(){for(let t=0;t<2;t++){let c=0;buildings.forEach(b=>{if(!b.dead&&b.done&&b.team===t&&!b.scenery)c+=(DEFS[b.type].pop||0)});if(window.PE_ROAM&&PE_ROAM.active)c+=PE_WINDOW.dormantPop(t).cap;popCap[t]=Math.min(c,POP_MAX())}}
+/* population ceiling: 60 in a skirmish; in the open world AoE's 200 (owner, 2026-11-21: 'maybe 300 since it's open world, we'll see'), tunable as PE_OW.econ.tune.popMax */
+function POP_MAX(){if(window.PE_ROAM&&PE_ROAM.active){const k=window.PE_OW&&PE_OW.econ&&PE_OW.econ.tune&&PE_OW.econ.tune.popMax;return k>0?k:200}return 60}
 function rememberTask(u){
  const o=u.order;
  if(o.type==='build'&&o.b&&!o.b.dead&&!o.b.done)u.lastTask={type:'build',b:o.b};
@@ -2861,6 +2864,7 @@ function tap(px,py,mode){
   if(h&&(sel||!selUnits(0).some(u=>u.type==='vill'))){selection=h.g.filter(u=>!u.dead);sheepSel=[];refreshPanel(true);sfx('sel');return}}
  let e=unitAtScreen(px,py)||entityAt(wx,wy);
  if(!e&&window.PE_HOME&&PE_HOME.pickGhost)e=PE_HOME.pickGhost(px,py)||null;   /* roam: a sleeping villager of yours wakes where you tap him */
+ if((!e||(e.kind!=='unit'&&e.kind!=='bld'))&&window.PE_HOME&&PE_HOME.pickGhostB)e=PE_HOME.pickGhostB(px,py)||e;   /* roam: a sleeping building of yours (the Town Center first) wakes where you tap it; live things on top win */
  /* Livestock: with no villagers selected, tapping one of your sheep selects it and the flock
     around it; with sheep selected, another of yours adds to the flock, a building of yours or open
     ground leads them there, and tapping a unit drops the flock and selects as usual. */
@@ -2966,6 +2970,7 @@ function doBox(){sheepSel=[];
    const[sx,sy]=w2s(r.gx,r.gy),px=(sx-camX)*zoom+cw/2,py=(sy-camY)*zoom+ch/2;
    if(px>=x0&&px<=x1&&py>=y0&&py<=y1)sheepSel.push(r)}
   if(sheepSel.length){selection=[];sfx('sel');toast(tr(DESK?'{0} sheep · right-click where to lead them':'{0} sheep · tap where to lead them',sheepSel.length))}
+  else if(window.PE_HOME&&PE_HOME.boxB&&PE_HOME.boxB.length&&!selAdd){selection=PE_HOME.boxB.filter(q=>!q.dead&&buildings.includes(q));sfx('sel')}   /* roam: sleeping buildings of yours inside the box, woken by it */
   else if(box.ms&&!selAdd)selection=[]}   /* a mouse box over empty ground deselects, like a click */
  selArm=false;refreshPanel(true)}
 
@@ -3209,6 +3214,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')setDesk(true);else if(e.pointerType==='touch')setDesk(false)},true);
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
  mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;setDesk(true);
+ if(window.PE_HOME&&PE_HOME.hoverGhostB&&e.target===cv&&!placing)try{const hv=!!(started&&!paused&&PE_HOME.hoverGhostB(e.clientX,e.clientY));if(hv!==!!cv._gh){cv._gh=hv;cv.style.cursor=hv?'pointer':''}}catch(_){}   /* roam: a sleeping building of yours under the cursor */
  if(MAC)syncPointerRegion();
  if(mouse.mid){if(!(e.buttons&4)){mouse.mid=null;return}
   camX-=(e.clientX-mouse.mid.x)/zoom;camY-=(e.clientY-mouse.mid.y)/zoom;mouse.mid.x=e.clientX;mouse.mid.y=e.clientY;clampCam();followMute=2.5}

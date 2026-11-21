@@ -516,7 +516,7 @@
     });
     sb.addEventListener('click', function (ev) { ev.stopPropagation(); sendHome(); });
     rb.addEventListener('click', function (ev) { ev.stopPropagation(); E.mmRecenter(); });
-    mm.home = hb; mm.rec = rb;
+    mm.home = hb; mm.rec = rb; mm.dip = root.PE_DIPLO && PE_DIPLO.makeButton ? PE_DIPLO.makeButton(wrap) : null;     /* the diplomacy button: the rim's top-right, opposite the house */
     /* drag = pan the minimap view; a short tap = the full map */
     function pt(ev) { var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (cv.width / r.width), y: (ev.clientY - r.top) * (cv.height / r.height) }; }
     cv.addEventListener('pointerdown', function (ev) { if (!E.on()) return; var q = pt(ev); mm.drag = { x: q.x, y: q.y, mx: 0, t: now(), moved: false }; try { cv.setPointerCapture(ev.pointerId); } catch (_) {} });
@@ -576,9 +576,9 @@
   /* returns true when the roam minimap drew (index.html's renderMM then does nothing) */
   E.drawMM = function (c, cv) {
     var wrap = doc.getElementById('mmWrap');
-    if (!E.on()) { if (wrap) wrap.classList.remove('mmRound'); if (mm.home) { mm.home.style.display = 'none'; mm.rec.style.display = 'none'; } if (mm.saved && cv && (cv.width !== mm.saved.w || cv.height !== mm.saved.h) && mm.restored !== true) { cv.width = mm.saved.w; cv.height = mm.saved.h; mm.restored = true; } return false; }
+    if (!E.on()) { if (wrap) wrap.classList.remove('mmRound'); if (mm.home) { mm.home.style.display = 'none'; mm.rec.style.display = 'none'; } if (root.PE_DIPLO) PE_DIPLO.showButton(false); if (mm.saved && cv && (cv.width !== mm.saved.w || cv.height !== mm.saved.h) && mm.restored !== true) { cv.width = mm.saved.w; cv.height = mm.saved.h; mm.restored = true; } return false; }
     mm.restored = false; mmInit(); mmCheck(); if (wrap) wrap.classList.add('mmRound');
-    if (mm.rec) mm.rec.style.display = Math.hypot(mm.px, mm.py) > 3 ? 'block' : 'none'; if (mm.home) mm.home.style.display = 'block';
+    if (mm.rec) mm.rec.style.display = Math.hypot(mm.px, mm.py) > 3 ? 'block' : 'none'; if (mm.home) mm.home.style.display = 'block'; if (root.PE_DIPLO) PE_DIPLO.showButton(true);
     var st = PW.state(), S = cv.width, f = fogFor(st), i, tg = mmTarget(st, f);
     if (mm.first || !mm.span) { mm.cx = tg.cx; mm.cy = tg.cy; mm.span = tg.span; mm.first = false; }
     else { var e = mm.drag ? 1 : 0.35; mm.cx += (tg.cx - mm.cx) * e; mm.cy += (tg.cy - mm.cy) * e; mm.span = tg.span; }
@@ -594,6 +594,7 @@
     st.sites.forEach(function (s) {
       if (!discAt(f, s.gx >> 1, s.gy >> 1)) return; var x = X(s.gx), y = Y(s.gy); if (x < -3 || y < -3 || x > S + 3 || y > S + 3) return;
       var r = s.t <= 1 ? 2.6 : s.t === 2 ? 2.1 : s.t === 3 ? 1.6 : 1.3; c.fillStyle = vis(s.gx, s.gy) ? '#f4ecd2' : 'rgba(214,206,176,.78)'; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeStyle = 'rgba(20,16,8,.8)'; c.lineWidth = 0.6; c.strokeRect(x - r, y - r, r * 2, r * 2);
+      if (root.PE_DIPLO) PE_DIPLO.mmRing(c, x, y, r * 1.2, s);                                   /* a red ring on an Enemy realm's cities, a green one on an Ally's */
     });
     function dot(gx, gy, sz, col) { var x = X(gx), y = Y(gy); if (x < 0 || y < 0 || x > S || y > S) return; c.fillStyle = col; c.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
     st.dormant.forEach(function (rec) {

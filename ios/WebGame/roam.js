@@ -116,7 +116,8 @@
       var st = PW.state(); st.onShift = function () { R.need = true; if (root.PE_HOME) PE_HOME.onShift(); }; if (root.PE_HOME) st.beforeWake = PE_HOME.beforeWake;
       R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
       started = true; over = false;
-      if (root.PE_ENDLESS) PE_ENDLESS.begin({ fog: side && side.fog, fresh: !restored, home: R.home });   // the fog of war and the world minimap (endless.js); an old save without fog is fogged but for the start region
+      if (root.PE_ENDLESS) PE_ENDLESS.begin({ fog: side && side.fog, fresh: !restored, home: R.home });
+      if (root.PE_DIPLO) { try { PE_DIPLO.restore(side && side.dip); } catch (_) {} }   // the stances (an old save has none: all Neutral); an Ally's settlements are revealed again   // the fog of war and the world minimap (endless.js); an old save without fog is fogged but for the start region
       ['startOv', 'introOv', 'endOv'].forEach(function (x) { var e = doc.getElementById(x); if (e) e.style.display = 'none'; });
       selection = units.filter(function (u) { return u.team === 0 && !u.dead; });
       try { $('pmLevel').textContent = T('World'); } catch (_) {}
@@ -139,7 +140,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
@@ -205,6 +206,7 @@
     var v = (c.w || 0) * 0.5 + (c.f || 0) * 0.5 + (c.g || 0) + (c.s || 0) * 0.75, kf = (root.PE_OW && PE_OW.econ && PE_OW.econ.tune && PE_OW.econ.tune.razeFrac) || RAZE_FRAC;
     var gold = Math.max(5, Math.round(v * kf / 5) * 5); if (typeof res !== 'undefined') res[0].g += gold;
     try { texts.push({ x: b.cx, y: b.cy - 1, str: '+' + gold + ' ' + T('gold'), t: 0, col: '#ffd27a' }); } catch (_) {}
+    if (b.realm > 0 && root.PE_DIPLO) PE_DIPLO.noteRaze(b.realm);              // a razed realm building: that realm will not ally with you (docs/DIPLOMACY.md)
     R.razed = (R.razed || 0) + 1; R.razeGold = (R.razeGold || 0) + gold; return gold;
   };
   function haltWalkers(wk) { wk.forEach(function (u) { if (u.order && (u.order.type === 'move' || u.order.type === 'amove') && u.order.rg && !u.order.sc) { u.order = { type: 'idle' }; u.path = null; } }); }

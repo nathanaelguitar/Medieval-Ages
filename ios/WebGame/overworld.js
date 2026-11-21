@@ -870,6 +870,7 @@
       if (n.port) { r += 0.8; c.moveTo(X, Y - r * 1.2); c.lineTo(X + r * 1.2, Y); c.lineTo(X, Y + r * 1.2); c.lineTo(X - r * 1.2, Y); c.closePath(); }
       else c.arc(X, Y, r, 0, 6.2832);
       c.fill(); c.stroke();
+      if (ROAM && root.PE_DIPLO) PE_DIPLO.mapRing(c, X, Y, r, n);                        // a red ring on an Enemy realm's places, green on an Ally's (roam world only)
       if (n.port) { c.fillStyle = '#245f8f'; c.beginPath(); c.arc(X, Y, Math.max(1.1, r * 0.34), 0, 6.2832); c.fill(); }
       drawn.push({ id: n.id, x: X, y: Y, r: r });
     }
