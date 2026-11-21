@@ -335,3 +335,8 @@ Total A to D: about 140 to 190 agent-hours. **Recommended order: A, B (ship Rele
 | 5 | Minimum age for an account: 13+ (as in the current email policy), or 16+ to avoid regional consent differences? | 13+, review with counsel before launch. |
 | 6 | Release plan: ship A+B alone first (alliances, no fighting) and C+D later? | Yes. |
 | 7 | OK to put the invite pages on `medieval-ages.pages.dev` for now, and register a custom domain before launch (universal links are easier to keep stable on your own domain)? | Yes, register the domain before Release 1. |
+
+## Owner answers (2026-11-21)
+The owner accepted ALL recommended defaults: (1) ghost villages sit on free land cells, leaving AI towns alone; (2) accounts are email-code only, in a separate database from the other app; (3) multiplayer is FREE for everyone, at most cosmetic banners sold; (4) names picked from lists only for now (no typed names); (5) minimum age 13, reviewed with counsel before launch; (6) release plan: accounts + friends + clans first (Phases A+B), fighting later (C+D); (7) invite pages may live on medieval-ages.pages.dev until a custom domain is registered before Release 1.
+BUDGET RULE (owner): spend the MINIMUM money for now; the studio is not earning yet; in-app purchases may later fund better infrastructure. So: Cloudflare free/low tiers (Workers, D1, R2, Pages), no paid email or push services at first (use the existing free email sender; APNs and FCM are free), no custom domain yet, no paid third-party SDKs; revisit when revenue exists.
+Shared backend: the retention/referral backend foundation (docs/RETENTION_PLAN.md, written by a parallel audit) and the clans/friends backend should be ONE Worker + D1 (anonymous install ID first, email-code accounts when needed), not two.
