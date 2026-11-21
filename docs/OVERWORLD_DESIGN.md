@@ -188,3 +188,10 @@ normal commands), not as an abstract map you click around. Decision for the next
 - Attacking AI or bandits: for every enemy building you raze you collect a little gold (a fraction of its cost, tuning knob ECON razeFrac, default 20%;
   neutral scenery cities are not razable and pay nothing). Combined with the caps on camp loot this makes raiding worthwhile without farming.
 - Everything the village earns while you are away goes into the gold stockpile (food, wood and stone valued at market sell price).
+
+## Italians (owner, 2026-11-20)
+- The Italian civ gets two signature units: the Condottiero (a mercenary captain: the hired-sword tradition; think heavy cavalry or armoured
+  swordsman leading hired troops, discount or bonus when hiring mercenaries is a natural civ flavour) and the Genoese Crossbowman with a Pavise shield
+  (a crossbowman who plants a large standing shield for cover: braced/deployed mode that cuts incoming arrow damage while he reloads, slower to move).
+  Exact stats and training building (Castle vs Barracks) to settle when art starts. Home region: northern Italy (Genoa, Venice or Florence).
+- Order so far: Spain (done), Holy Roman Empire, Portugal (voices done), Italy. Voices for Italy next (Italian of the 14th-15th centuries).
