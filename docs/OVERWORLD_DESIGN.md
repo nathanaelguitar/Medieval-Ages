@@ -301,3 +301,22 @@ normal commands), not as an abstract map you click around. Decision for the next
   command lines in Old Norse, recorded like the other civs' voice banks (Chatterbox for most lines; Gemini custom designed voices only for charged cries such as
   battle cries / religious / jarl lines; the owner approves every line via a picker; Old Norse text written with a scholarly normalised orthography and checked,
   accent/pronunciation notes in docs/VOICES_NORSE.md when started). Not started; the Berserker unit has no voice yet.
+- **Berserker sprites built 2026-11-21** (`art/source/berserker/run_berserker_v1.sh`, unit key/set `berserker`; the Viking raiders' axeman, later a mercenary; NOT wired:
+  no DEFS entry, shop, roster or UI). The large central axeman of the inspiration image: references by Gemini (agy CLI, gemini-4-neon-high) in
+  `art/source/berserker/gen` (3 front variants, A picked: wolf pelt with the head over one shoulder, nasal helm + mail aventail, mail under a dark green wool
+  tunic, belt, bracers; team cloth = a royal-blue wool belt sash + wrist cuffs), body from TRELLIS.2 the man-at-arms v5 way (`trellis_units_v1.sh berserker`),
+  skin tone pulled down with recolor_glb.py. Axe: `rig_berserker.py` kind `daneaxe` (ash shaft ~1.5 m, iron socket collar, big bearded head), clips derived
+  from the man-at-arms v4 clips (idle/walk = the axe held two-handed across the body, head up and forward; attack = lifted back over the head, diagonal
+  overhead chop, 10 frames, 1.2 s, impact frame 5; death = the man-at-arms death with the axe dropped). 368 blue PNGs + 32 mask strips; red tinted at
+  runtime. QA: `art/source/berserker/qa_sprites.py` (Playwright WebKit). To load it: add `<script src="sprites/manifest_berserker.js"></script>` beside the
+  other manifests in index.html (deliberately NOT done).
+
+## Italy civ plan (owner, 2026-11-21)
+- ITALY plays like FRANCE (same base roster and tech tree as the French civ; copy it as the starting point) with two Italian specials:
+  1. GENOESE CROSSBOWMAN with PAVISE available from the CASTLE AGE (bonus vs cavalry; reuses the crossbowman model plus the pavise prop and its own braced
+     shoot/reload animations; see 'Pavise look' and 'Portugal / Italy unit art and gameplay notes').
+  2. CONDOTTIERO (elite mercenary captain, bonus vs gunpowder units) available from the IMPERIAL AGE, which the game does not have yet: the Imperial Age
+     (age 4) must be added to the age ladder (AGE[], age-up costs, building/unit gating, Town Center count rule 'a 4th TC in Imperial', pop limit 200) before
+     the Condottiero can be unlocked. Until then the Condottiero sprite set (unit key 'condottiero', installed but not loaded) stays unwired.
+- The Italian hero (Giustiniani) is a later addition (see 'Hero units').
+- Voices: Italian banks already exist (voice_it_bank.js); wiring happens when the civ is added.
