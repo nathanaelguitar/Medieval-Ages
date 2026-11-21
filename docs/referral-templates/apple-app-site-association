@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YPHP5T7N84.com.nathanaelguitar.medievalages"],
+        "components": [ { "/": "/invite/*", "comment": "Recruit Your Army links" } ]
+      }
+    ]
+  }
+}

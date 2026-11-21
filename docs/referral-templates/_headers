@@ -1,0 +1,9 @@
+# Cloudflare Pages. The association files must be served as JSON without redirects.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+/.well-known/assetlinks.json
+  Content-Type: application/json
+/invite/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=300

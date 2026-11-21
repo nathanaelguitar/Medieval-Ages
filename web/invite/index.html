@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Medieval Ages: a friend invited you</title>
+<style>
+:root{--bg:#0d0b08;--card:#1b160f;--gold:#e3bf78;--ink:#efe5cf;--mute:#b9a988}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg);color:var(--ink);font:17px/1.5 Palatino,Georgia,serif;text-align:center}
+main{width:min(440px,100%);padding:22px 18px;border:1px solid rgba(227,191,120,.3);border-radius:14px;background:var(--card)}
+h1{margin:0 0 6px;font-size:24px;color:var(--gold)}p{margin:8px 0;color:var(--mute)}
+#code{margin:14px 0 6px;font:800 32px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#fff;user-select:all}
+.btn{display:block;margin:10px 0 0;padding:12px;border-radius:10px;border:1px solid var(--gold);background:#3b2c0d;color:var(--ink);font:700 16px inherit;text-decoration:none;cursor:pointer;width:100%}
+small{display:block;margin-top:14px;color:var(--mute);font-size:13px}a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+  <h1>A friend invited you</h1>
+  <p>Install Medieval Ages, then enter this code in the game under Recruit Your Army, or in Settings.</p>
+  <div id="code" aria-live="polite">&nbsp;</div>
+  <button class="btn" id="copy" hidden>Copy code</button>
+  <a class="btn" id="ios" href="https://apps.apple.com/us/app/medieval-ages-kingdom-rts/id6821430069">App Store</a>
+  <a class="btn" id="and" href="https://play.google.com/store/apps/details?id=com.nathanaelguitar.medievalages">Google Play</a>
+  <a class="btn" href="/play">Play in your browser</a>
+  <small>No cookies, no tracking. <a href="/privacy">Privacy</a></small>
+</main>
+<script>
+/* /invite/<CODE>: show the code, and pass it to Google Play as the Install Referrer (read once by the app at first run). */
+(function(){
+  var m=location.pathname.match(/\/invite\/([A-Za-z0-9]{8})\/?$/),code=m?m[1].toUpperCase():'',ok=/^[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$/.test(code),box=document.getElementById('code');
+  if(!ok){box.textContent='';return}
+  box.textContent=code;
+  var a=document.getElementById('and');a.href+='&referrer='+encodeURIComponent('ref='+code);
+  var c=document.getElementById('copy');c.hidden=false;
+  c.onclick=function(){try{navigator.clipboard.writeText(code).then(function(){c.textContent='Copied'})}catch(e){}};
+})();
+</script>
+</body>
+</html>

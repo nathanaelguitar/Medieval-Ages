@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nathanaelguitar.medievalages",
+      "sha256_cert_fingerprints": ["PLACEHOLDER:REPLACE_WITH_THE_PLAY_APP_SIGNING_SHA-256_FROM_PLAY_CONSOLE"]
+    }
+  }
+]

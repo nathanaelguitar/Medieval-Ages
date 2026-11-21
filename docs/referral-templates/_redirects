@@ -1,0 +1,2 @@
+# Cloudflare Pages. /invite/<CODE> serves the invite landing page (status 200 = rewrite, the URL stays).
+/invite/*  /invite/index.html  200

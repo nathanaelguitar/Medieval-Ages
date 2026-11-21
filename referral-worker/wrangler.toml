@@ -1,0 +1,26 @@
+# Medieval Ages play backend: referral now, clans and friends later (docs/CLANS_FRIENDS.md): ONE Worker + ONE D1.
+# Every id below is a PLACEHOLDER. Nothing here is deployed. See docs/REFERRAL_SETUP.md for the owner's steps.
+name = "medieval-ages-play"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "medieval-ages-play"
+database_id = "00000000-0000-0000-0000-000000000000"   # PLACEHOLDER: from `wrangler d1 create medieval-ages-play`
+migrations_dir = "migrations"
+
+# Cloudflare Rate Limiting binding (free). Optional: without it the D1 counters in src/util.js still apply.
+# The Worker calls env.RL.limit({ key }) with a salted network hash, never the raw address.
+[[unsafe.bindings]]
+name = "RL"
+type = "ratelimit"
+namespace_id = "1001"                                   # PLACEHOLDER: any unique integer string in your account
+simple = { limit = 120, period = 60 }
+
+[triggers]
+crons = ["41 3 * * *"]                                   # purge expired nonces, rate rows, network hashes; release old holds
+
+# Secrets (never in this file): wrangler secret put ADMIN_KEY      (admin endpoints, x-key header)
+#                               wrangler secret put NET_PEPPER     (salt for the network hash, 32+ random chars)
+# Optional var: ALLOWED_ORIGINS = "https://medieval-ages.pages.dev"  (default: the game origins listed in src/util.js plus *)
