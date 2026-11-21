@@ -1217,7 +1217,7 @@ const keys=new Set();
 const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',explore:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
-HK.tc='S';HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
+HK.tc='Z';HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market','tc'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
@@ -3384,7 +3384,7 @@ function refreshPanel(force){
   const a=acts[+btn.dataset.i];
   btn.onclick=()=>{
    if(a.fn){a.fn();return}
-   if(DEFS[a.t]&&DEFS[a.t].size&&a.t!=='tc')startPlace(a.t);
+   if(DEFS[a.t]&&DEFS[a.t].size)startPlace(a.t);
    else if(a.t==='ungarrison')ungarrison(selection[0]);
    else if(a.t==='ground')armGround();
    else if(a.t==='stakes')campStakes();
@@ -3648,7 +3648,7 @@ const KEYMAP=()=>[
  ['Place','Click · <kbd>Shift</kbd> keeps placing, the crew queues each (farms too) · walls: drag, <kbd>Enter</kbd> · <kbd>R</kbd> turns a gate · right-click or <kbd>Esc</kbd> cancels'],
  ['Delete','<kbd>Delete</kbd> (Mac <kbd>delete</kbd>) one · <kbd>Shift</kbd>+<kbd>Delete</kbd> all selected · Town Centers and castles confirm first'],
  ['#','Command grid · AoE2 positions'],
- ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market'],
+ ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market <kbd>Z</kbd> Town Center (Castle Age)'],
  ['','<kbd>W</kbd> Military ▸ <kbd>Q</kbd> Barracks <kbd>S</kbd> Archer Stakes <kbd>D</kbd> Stone Wall <kbd>F</kbd> Tower <kbd>Z</kbd> Gate <kbd>C</kbd> Castle <kbd>E</kbd> Stable <kbd>R</kbd> Siege Workshop (Castle Age) · <kbd>T</kbd> Garrison (a ram takes 4 foot soldiers)'],
  ['Buildings','Town Center <kbd>Q</kbd> Villager <kbd>T</kbd> Castle Age · Barracks <kbd>Q</kbd> Man-at-Arms <kbd>W</kbd> Archer <kbd>E</kbd> Pikeman (Castle Age) · Stable (Castle Age; build <kbd>W</kbd> <kbd>E</kbd>) <kbd>Q</kbd> Hobelar <kbd>W</kbd> Mounted Knight <kbd>E</kbd> Mounted Crossbowman (England: Mounted Longbowman; Spain: Mounted Hand Cannoneer) · Siege Workshop <kbd>Q</kbd> Ram <kbd>W</kbd> Mangonel <kbd>E</kbd> Springald · <kbd>G</kbd> Unload · Market <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> sell <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> buy'],
  ['#','Game'],
