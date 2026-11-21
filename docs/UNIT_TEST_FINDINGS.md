@@ -1,7 +1,7 @@
 # Unit test findings (2026-11-21)
 
-Bugs and questions found while writing the unit layer (`tests/unit/`, see `docs/UNIT_TESTS.md`). **Fixed so far: F1, F2, F3 (with QA F13) (2026-11-21, see each entry).**
-Each bug has a test tagged `KNOWN BUG Fn` that runs as a strict expected failure: the suite stays green while the bug reproduces, and goes red
+Bugs and questions found while writing the unit layer (`tests/unit/`, see `docs/UNIT_TESTS.md`). **Fixed so far (2026-11-21, see each entry): F1, F2, F3 (with QA F13), F4, F5, F6, F7, F8; Q1 stays open (owner decision).**
+Each open bug has a test tagged `KNOWN BUG Fn` that runs as a strict expected failure: the suite stays green while the bug reproduces, and goes red
 (`XPASS`) the day it is fixed, so whoever fixes it turns that test into a plain `test(...)` and closes the entry here.
 
 All reproductions run from the repo root with plain `node` (Node 22).
@@ -11,11 +11,11 @@ All reproductions run from the repo root with plain `node` (Node 22).
 | F1 | ~~baked world data~~ **FIXED** (decoder patch) | low | 14 carved-pass cells (`nav & 4`) have the walk bit cleared |
 | F2 | `cities.js` **FIXED** | medium (visible) | a city whose water is east or west gets its quay and its open side on the LAND side about half the time (48 of 206 walled port cities) |
 | F3 | `window.js` **FIXED** (with QA F13) | low | a river is stamped over the settlement tile itself: 78 of 756 site tiles are water (Paris, Rouen, Hamburg, Turin ...) |
-| F4 | `endless.js` | low | `importFog` trusts the run list: a sidecar without `runs` aborts the roam start, runs past the grid inflate the discovered count |
-| F5 | `home.js` | medium (economy) | the catch-up credits time twice to a builder who finishes a drop site and to a villager trained mid-interval |
-| F6 | `scout.js` | high | `campOK` never keeps a parked scout out of a camp's margin (entering is allowed, backing out is refused): he rides into bandit camps he has seen |
-| F7 | `encounters.js` | medium (content) | 135 relic shrines share the 6 relic ids; in the roam world every shrine of a relic you hold loses its Take relic button |
-| F8 | `save.js` | low | `unpack` throws synchronously on malformed text, and a truncated gzip leaves an unhandled promise rejection |
+| F4 | `endless.js` | low | FIXED: `importFog` ignores a sidecar whose runs are missing, not whole non-negative integers, or do not add up to CW x CW (was: `importFog` trusts the run list: a sidecar without `runs` aborts the roam start, runs past the grid inflate the discovered count) |
+| F5 | `home.js` | medium (economy) | FIXED: per-unit time budget in the catch-up (a finishing builder and a mid-interval trainee are credited once) (was: the catch-up credits time twice to a builder who finishes a drop site and to a villager trained mid-interval) |
+| F6 | `scout.js` | high | FIXED: `campOK` refuses a step that gets closer than the margin (was: `campOK` never keeps a parked scout out of a camp's margin (entering is allowed, backing out is refused): he rides into bandit camps he has seen) |
+| F7 | `encounters.js` | medium (content) | FIXED: relic id is unique per shrine (`type@place id`), old plain ids migrate (was: 135 relic shrines share the 6 relic ids; in the roam world every shrine of a relic you hold loses its Take relic button) |
+| F8 | `save.js` | low | FIXED: `unpack` always returns a promise and handles the stream errors (was: `unpack` throws synchronously on malformed text, and a truncated gzip leaves an unhandled promise rejection) |
 | Q1 | `window.js` | question | resources stand on hills (1189 of 3882 on the hill fixture, 742 of 7845 sampled on the baked world): the request said never on hills |
 
 ---
@@ -51,6 +51,8 @@ Scenery is regenerated from the world seed (not saved), old saves keep working (
 
 ## F4: `importFog` trusts the run list (`endless.js`)
 
+**FIXED (2026-11-21).** `importFog` now returns false (and changes nothing) unless `runs` is an array of non-negative integers that add up to CW x CW. Tests: `endless.test.cjs` F4 (plain tests now). Old repro kept below as the regression note.
+
 `E.importFog(o)` checks `v` and `CW` but not `runs`: a sidecar without `runs` throws a TypeError. `roam.js` calls it through `PE_ENDLESS.begin` inside
 the start's `try`, whose `catch` sets `R.err` and returns false: a corrupt `pe_roam_v1.fog` aborts the roam start instead of being ignored; runs that add up to more than CW x CW count cells past the end
 of the grid into `nDisc` (`fogInfo().discovered` 17544 > 12544 cells in the test), so the scout's "a new cell was discovered" clock and the
@@ -63,6 +65,8 @@ minimap signature are off. Fix: validate (`Array.isArray(runs)`, non-negative in
 Tests: `endless.test.cjs` "KNOWN BUG F4" x2.
 
 ## F5: catch-up credits time twice (`home.js` `simulate`)
+
+**FIXED (2026-11-21).** `simulate` keeps a per-unit `budget`: a builder who finished a building is set to 0 (he already spent the interval building + gathering the rest), a unit trained mid-interval gets only the seconds left after training. Pass 3 gathers `budget` instead of the full `dt`. Tests: `home.test.cjs` F5 x2 (plain tests now). Old repro below.
 
 The catch-up runs three passes over the same `p.dt`: builders, trainers, gatherers. Two paths gather in pass 3 for the FULL interval although
 their work started part way through it:
@@ -86,6 +90,8 @@ Tests: `home.test.cjs` "KNOWN BUG F5" x2.
 
 ## F6: the parked scout's camp rule lets him into the camp (`scout.js` `campOK`)
 
+**FIXED (2026-11-21).** `campOK` now refuses `d < dist(from) - 0.01`: from outside a margin no step may enter it, inside it only a step that does not get closer (away or sideways) is allowed. Tests: `scout.test.cjs` F6 x2 (plain tests now). Old repro below.
+
 The comment says "Already inside a camp's margin he may only move away from it", but the code is
 `if (fx === undefined || d >= dist(fx, fy, c.x, c.y) - 0.01) return false;`: inside the margin, a step that does NOT get closer is refused, and any
 step that gets closer is accepted, INCLUDING the step from outside the margin into it. So for a parked scout (`partyStep`: exploring, riding home,
@@ -103,6 +109,8 @@ Tests: `scout.test.cjs` "KNOWN BUG F6" x2.
 
 ## F7: relic shrines reuse the 6 relic ids (`encounters.js`)
 
+**FIXED (2026-11-21).** `placeAll` gives every relic shrine and monastery gift its own id `<type>@<place id>` (`data.relicId`; `data.relicKind` = the type; `ENC.relicBase(id)` strips the suffix, used by `findRelic` and `livingroad.js` for names). Old saves that hold a plain type id (`true_cross`) are migrated in `roamenc.js` `init`: the plain id becomes the first untaken shrine of that type (marked visited), so income and count stay and nothing is lost. Tests: `encounters.test.cjs` F7 x2. Old repro below.
+
 `placeAll` deals relics from a shuffled 6-card deck that wraps (`relicCursor % relicDeck.length`). With the default density (0.6 shrines per 1000
 land cells) the baked world gets 135 relic shrines (seed 20261120, home Stirling) sharing 6 ids, plus the monasteries' gifts. Through the API a second
 shrine of a relic you hold says "Claimed relic" and adds nothing. In the roam world a relic SHRINE offers "Take relic" only while `!X.cleared(id)`, and
@@ -118,6 +126,8 @@ H.bakedWorld().then(w => { const r = ENC.placeAll(w, 20261120, { home: 'sc-stirl
 Test: `encounters.test.cjs` "KNOWN BUG F7".
 
 ## F8: `PE_SAVE.unpack` error paths (`save.js`)
+
+**FIXED (2026-11-21).** `unpack` is wrapped so every failure (bad JSON, bad base64, truncated gzip) is a rejected promise, and the writer-side promises have a no-op catch (the read carries the error). Tests: `save.test.cjs` F8 x2 (plain tests now). Old description below.
 
 Documented as async (`pack(snap) / unpack(s) -> async`). `unpack('j:{bad')` and `unpack('z:!!')` throw synchronously (JSON.parse / atob run before a
 promise exists), so `unpack(s).catch(...)` does not catch them; and for a truncated gzip payload the writer side (`w.write`, `w.close`, not awaited)

@@ -75,16 +75,17 @@ test('campOK: outside the margin always yes; inside the margin with no previous 
   t.eq(s.X.campOK(cs, 5, 0, undefined, undefined, 10), false);
   t.eq(s.X.campOK([], 0, 0, undefined, undefined, 10), true, 'no camps');
 });
-/* F6: campOK lets every step INTO a camp's margin through: `d >= dist(from) - 0.01` returns false only for a step that does not get closer, so stepping
+/* F6 (fixed): regression note. Before the fix campOK let every step INTO a camp's margin through: `d >= dist(from) - 0.01` returns false only for a step that does not get closer, so stepping
    from outside the margin to inside it is allowed, a step toward the camp inside it is allowed, and a step AWAY from it inside it is refused.
    partyStep (the parked scout: exploring, riding home, long walks) uses it, so the margin is never enforced on the parked half. */
-H.knownBug('F6', 'campOK: a step from outside into the margin is refused; inside it, away is allowed and closer refused', function (t) {
+test('F6: campOK: a step from outside into the margin is refused; inside it, away is allowed and closer refused', function (t) {
   var s = setup(), cs = [{ x: 0, y: 0 }];
   t.eq(s.X.campOK(cs, 9, 0, 11, 0, 10), false, 'entering the margin from outside');
   t.eq(s.X.campOK(cs, 6, 0, 5, 0, 10), true, 'moving away');
   t.eq(s.X.campOK(cs, 4, 0, 5, 0, 10), false, 'moving closer');
+  t.eq(s.X.campOK(cs, 5, 3, 5, 0, 10), true, 'sideways at the same distance'); t.eq(s.X.campOK(cs, 12, 0, 13, 0, 10), true, 'outside stays free');
 });
-H.knownBug('F6', 'a parked EXPLORING scout never walks into the margin of a camp he has seen', function (t) {
+test('F6: a parked EXPLORING scout never walks into the margin of a camp he has seen', function (t) {
   var s = setup(), c = s.c;
   H.ev(c, 'var __v = { kind: "unit", id: 901, team: 0, type: "hob", x: 95.5, y: 112.5, lx: 0, ly: 0, dx: 0, dy: 0, sc: { m: "x", r: 80 }, dead: false }; PE_WINDOW.recOf("3,4").units.push(__v);');
   var u = H.ev(c, '__v'), camp = { x: 106, y: 112.5 }, rt = s.X.rtOf(u), minD = 1e9;

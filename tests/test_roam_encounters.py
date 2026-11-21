@@ -185,6 +185,7 @@ def main():
         check(len(pn) == 3 and all(t["t"].startswith("Hire 4 ") for t in pn), "the normal command panel offers Hire <squad>: %s" % [t["t"] for t in pn])
         check([t["cost"].strip() for t in pn] == [str(o["price"]) for o in offers], "prices are the economy's (squad x DEFS cost x markup): %s" % [o["price"] for o in offers])
         cheap = min(range(3), key=lambda i: offers[i]["price"])
+        ev("recalcPop = () => { popCap[0] = 99; popCap[1] = 99; }; recalcPop(); 0")   # hiring respects the population cap (tests/test_roam_content_fixes.py): this test is about the hire itself
         ev("res[0].g = 5"); g0 = gold(); n0 = ev("units.filter(u => u.team === 0).length")
         press(pn[cheap]["t"]); check(gold() == g0 and ev("units.filter(u => u.team === 0).length") == n0, "too poor: nothing is hired and no gold is taken (%s)" % toast())
         ev("res[0].g = 3000"); p.wait_for_timeout(700)
@@ -251,6 +252,9 @@ def main():
         mon = pick("monastery", "!!q.data.relicId")
         goto_place(mon["id"], 5); select_use(mon["id"]); pn = panel()
         check([t["t"] for t in pn] == ["Rest", "Take relic"], "monastery panel: %s" % [t["t"] for t in pn])
+        ms = ev("""(id) => { const bs = buildings.filter(q => q.enc === id && !q.dead); const m = bs.find(q => q.use); return { n: bs.length, type: m && m.type, size: m && m.size, spr: m && buildingSprite(m), img: !!(m && spr(buildingSprite(m))) }; }""", mon["id"])
+        check(ms["type"] == "monastery" and ms["size"] == 3 and ms["n"] == 1, "the monastery is one 3x3 'monastery' building with its cloister in the sprite: %s" % ms)
+        check(ms["spr"] == "med_monastery" and ms["img"], "and it draws the real monastery sprite (not a borrowed Barracks): %s" % ms)
         ev("""(id) => { const b = buildings.find(q => q.enc === id && q.use), w = w2s(b.cx, b.cy); zoom = 0.95; camX = w[0]; camY = w[1] - 24; clampCam(); followMute = 6; document.getElementById('toasts').innerHTML = ''; }""", mon["id"])
         p.wait_for_timeout(400); p.screenshot(path=str(out / "enc_monastery.png"))
         ev("() => { units.filter(u => u.team === 0 && !u.dead).forEach(u => { u.hp = 3; }); }")
@@ -267,6 +271,10 @@ def main():
             check(len(ev("PE_RENC.relics()")) == 2, "a relic shrine hands over its relic (%s)" % ev("PE_RENC.relics()"))
             select_use(shr["id"]); check(panel() == [], "and offers nothing the second time")
             check(ev("(id) => PE_RENC.cleared(id)", shr["id"]), "and stays taken")
+            twin = pick("relic", "q.data.relicKind === %s && q.id !== %s" % (json.dumps(shr["data"]["relicKind"]), json.dumps(shr["id"])))   # F7: another shrine of the same relic type is not taken because this one was
+            if twin:
+                check(not ev("(id) => PE_RENC.cleared(id)", twin["id"]), "a second shrine of the same relic (%s) is still untaken" % shr["data"]["relicKind"])
+                check(twin["data"]["relicId"] not in ev("PE_RENC.relics()") and twin["data"]["relicId"] != shr["data"]["relicId"], "and has its own relic id (%s)" % twin["data"]["relicId"])
         ru = pick("ruin")
         goto_place(ru["id"], 4); select_use(ru["id"]); g0 = gold(); press("Search")
         check(gold() == g0 + ru["data"]["gold"], "ruin: Search pays its gold cache (+%d)" % ru["data"]["gold"])

@@ -152,9 +152,9 @@ test('pack / unpack (gzip + base64): round trips snapshots and odd-sized payload
   await t.rejects(P.unpack(42)); await t.rejects(P.unpack('q:abc'));
 });
 
-/* F8: unpack is documented async, but malformed input throws synchronously (JSON.parse / atob run before any promise exists), so
+/* F8 (fixed): before the fix unpack was documented async, but malformed input throws synchronously (JSON.parse / atob run before any promise exists), so
    `PE_SAVE.unpack(s).catch(...)` does not catch it. Not wired to anything yet (Phase 2 upload). */
-H.knownBug('F8', 'unpack of malformed text returns a rejected promise instead of throwing', async function (t) {
+test('F8: unpack of malformed text returns a rejected promise instead of throwing', async function (t) {
   var c = setup(), P = H.ev(c, 'PE_SAVE'), p1, p2;
   t.doesNotThrow(function () { p1 = P.unpack('j:{bad'); }); t.doesNotThrow(function () { p2 = P.unpack('z:!!not base64!!'); });
   await t.rejects(p1); await t.rejects(p2);
@@ -173,7 +173,7 @@ function catchUnhandled() {
   /* poll (up to 3 s, the Mac can be under heavy load) for the stray rejection instead of a fixed sleep, then put the harness listener back */
   return { done: async function () { for (var w = 0; w < 300 && !n; w++) await new Promise(function (r) { setTimeout(r, 10); }); if (n) await new Promise(function (r) { setTimeout(r, 100); }); process.removeListener('unhandledRejection', h); keep.forEach(function (f) { process.on('unhandledRejection', f); }); return n; } };
 }
-H.knownBug('F8', 'unpack of a truncated gzip payload leaves no unhandled promise rejection behind', async function (t) {
+test('F8: unpack of a truncated gzip payload leaves no unhandled promise rejection behind', async function (t) {
   var c = setup(), P = H.ev(c, 'PE_SAVE'), z = await P.pack({ a: 'medieval'.repeat(400) }), r = catchUnhandled();
   try { await P.unpack('z:' + z.slice(2, 2 + Math.floor((z.length - 2) / 8) * 4)); } catch (_) {}
   t.eq(await r.done(), 0, 'unhandled rejections');

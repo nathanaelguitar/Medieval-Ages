@@ -136,12 +136,13 @@ test('importFog refuses a foreign grid or version and leaves the fog untouched',
   t.deep(s.E.exportFog(), before, 'unchanged');
 });
 
-/* F4: importFog trusts the run list: a corrupt or truncated sidecar throws (no runs) or counts more discovered cells than the grid has (runs past the end). */
-H.knownBug('F4', 'importFog of a corrupt sidecar (runs longer than the grid) keeps the discovered count within the grid', function (t) {
-  var s = setup(); s.E.importFog({ v: 1, CW: CW, runs: [0, CW * CW + 5000] });
-  t.le(s.E.fogInfo().discovered, CW * CW, 'discovered <= cells');
+/* F4 (fixed): before the fix importFog trusted the run list: a corrupt or truncated sidecar throws (no runs) or counts more discovered cells than the grid has (runs past the end). */
+test('F4: importFog of a corrupt sidecar (runs longer than the grid) is rejected and changes nothing', function (t) {
+  var s = setup(), before = s.E.exportFog(); t.eq(s.E.importFog({ v: 1, CW: CW, runs: [0, CW * CW + 5000] }), false);
+  t.eq(s.E.importFog({ v: 1, CW: CW, runs: [0, -5, CW * CW + 5] }), false, 'negative run'); t.eq(s.E.importFog({ v: 1, CW: CW, runs: [0, 1.5] }), false, 'fractional run'); t.eq(s.E.importFog({ v: 1, CW: CW, runs: [0, 10] }), false, 'short');
+  t.le(s.E.fogInfo().discovered, CW * CW, 'discovered <= cells'); t.deep(s.E.exportFog(), before, 'unchanged');
 });
-H.knownBug('F4', 'importFog of a sidecar without runs returns false instead of throwing', function (t) {
+test('F4: importFog of a sidecar without runs returns false instead of throwing', function (t) {
   var s = setup(), r; t.doesNotThrow(function () { r = s.E.importFog({ v: 1, CW: CW }); }); t.eq(r, false);
 });
 

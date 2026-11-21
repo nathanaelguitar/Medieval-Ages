@@ -142,16 +142,16 @@ test('trainers: a queue completes in order with the seconds it has; a full house
   H.ev(d, 'PE_HOME.catchUp(40)'); t.eq(H.ev(d, 'AGE[0]'), 3, 'an age advance completes'); t.eq(H.ev(d, 'tc.queue.length'), 0);
 });
 
-/* F5: time is credited twice. A builder who finishes a drop site (mill, wood yard, mine) mid-interval gathers the time LEFT in step 1 and then the
-   FULL interval again in step 3 (setJob gave him a job, so jobOf() finds it); a villager trained mid-interval also gathers the full interval in step 3. */
-H.knownBug('F5', 'a builder who finishes a mill after 11 s of a 100 s catch-up gathers for 89 s, not 189 s', function (t) {
+/* F5 (fixed; regression note): time was credited twice. A builder who finishes a drop site (mill, wood yard, mine) mid-interval gathers the time LEFT in step 1 and then the
+   FULL interval again in step 3 (189.65 food instead of 89.31); a villager trained after 12 s of 100 s gathered 83.28 wood instead of 73.29. Now each unit has a time budget (home.js `budget`). */
+test('F5: a builder who finishes a mill after 11 s of a 100 s catch-up gathers for 89 s, not 189 s', function (t) {
   var c = setup();
   H.ev(c, 'var rec = sleep("' + KEY + '", 0), ml = zB("mill", 176, 176, { done: false, progress: 0 }); rec.buildings.push(ml); var b = zR("berry", 179, 177, 1e6); rec.res.push(b);' +
     'rec.units.push(zU("vill", 175, 176, { order: { type: "build", b: ml } }));');
   var need = H.ev(c, 'DEFS.mill.t'), rep = H.ev(c, 'PE_HOME.catchUp(100)'), d = Math.hypot(179.5 - 177, 177.5 - 177);
   t.eq(rep.built, 1); t.near(rep.raw.f, rate(c, d) * (100 - need), 1e-6, 'food for the time left after building');
 });
-H.knownBug('F5', 'a villager trained after 12 s of a 100 s catch-up gathers for 88 s, not 100 s', function (t) {
+test('F5: a villager trained after 12 s of a 100 s catch-up gathers for 88 s, not 100 s', function (t) {
   var c = setup();
   H.ev(c, 'var rec = sleep("' + KEY + '", 0), tc = zB("tc", 174, 175, { queue: [{ type: "vill", t: 0, total: 12 }] }); rec.buildings.push(tc); rec.res.push(zR("tree", 180, 176, 1e6));');
   var rep = H.ev(c, 'PE_HOME.catchUp(100)');

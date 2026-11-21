@@ -580,11 +580,22 @@ H.test('visibleFrom / canInteract boundaries: exactly at the radius counts; clea
   t.eq(ENC.canInteract({ x: 2.5, y: 0 }, [0, 0]), true, 'default radius 2.5 inclusive'); t.eq(ENC.canInteract({ x: 2.51, y: 0 }, [0, 0]), false); t.eq(ENC.canInteract(null, [0, 0]), false);
 });
 
-/* F7: there are 6 relics but placeAll deals relics from a 6-card deck that wraps: on the real world (0.6 shrines per 1000 land cells) hundreds of
-   shrines share those 6 ids, and in the roam world a shrine counts as taken as soon as its relic id is held (roamenc.js X.cleared). */
-H.knownBug('F7', 'every relic shrine on the baked world holds a distinct relic', async function (t) {
+/* F7 (fixed; regression note): there are 6 relic TYPES but placeAll dealt them from a 6-card deck that wraps, so on the real world (135 shrines, seed
+   20261120, home Stirling) the shrines shared 6 ids, and in the roam world a shrine counted as taken as soon as its relic id was held (roamenc.js X.cleared):
+   one True Cross removed the Take button from every True Cross shrine. Now data.relicId = '<type>@<place id>' (unique, deterministic), data.relicKind = the type. */
+H.test('F7: every relic shrine on the baked world holds a distinct relic id (type@place), the type stays readable', async function (t) {
   var w = await H.bakedWorld(), p = ENC.placeAll(w, 20261120, { home: 'sc-stirling' }), rel = p.filter(function (q) { return q.kind === 'relic'; }), ids = new Set(rel.map(function (q) { return q.data.relicId; }));
   t.gt(rel.length, 0); t.eq(ids.size, rel.length, rel.length + ' relic shrines share ' + ids.size + ' relic ids');
+  var kinds = new Set(ENC.RELICS.map(function (r) { return r.id; })), bad = [];
+  p.forEach(function (q) { if (q.data.relicId) { if (q.data.relicId !== q.data.relicKind + '@' + q.id || !kinds.has(q.data.relicKind) || ENC.relicBase(q.data.relicId) !== q.data.relicKind) bad.push(q.id); } });
+  t.none(bad, 'relicId = relicKind@place id');
+  t.eq(JSON.stringify(ENC.placeAll(w, 20261120, { home: 'sc-stirling' })), JSON.stringify(p), 'deterministic');
+});
+H.test('F7: two shrines of the same relic type are both claimable through the API; an old plain relic id still names its relic', function (t) {
+  var a = { id: 'relic-1', kind: 'relic', data: { relicId: 'true_cross@relic-1', relicKind: 'true_cross', relicName: 'True Cross' } }, b = { id: 'relic-2', kind: 'relic', data: { relicId: 'true_cross@relic-2', relicKind: 'true_cross', relicName: 'True Cross' } };
+  var r1 = ENC.interact(a, null, {}, {}), r2 = ENC.interact(b, r1.state, {}, {});
+  t.eq(r1.ok, true); t.eq(r2.ok, true, 'the second True Cross shrine is not "claimed"'); t.deep(r2.state.relics, ['true_cross@relic-1', 'true_cross@relic-2']);
+  t.eq(ENC.relicBase('oriflamme'), 'oriflamme'); t.eq(ENC.relicBase('oriflamme@relic-9'), 'oriflamme'); t.eq(ENC.relicBase(null), '');
 });
 
 H.test('the baked world: every place on walkable land, clear of every settlement, tiers 1..4, deterministic', async function (t) {
