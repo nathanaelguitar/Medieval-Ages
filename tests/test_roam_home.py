@@ -120,7 +120,7 @@ def main():
         check(hv["vills"] == 2, "the two villagers who stayed are awake and commandable (%d live villagers; the scout is away)" % hv["vills"])
         check(hv["away"] is not None and hv["away"]["goal"] is not None, "the group became a marching party with its long-walk goal %s" % json.dumps(hv["away"]))
         check(hv["house"] and hv["last"] and hv["last"]["built"] >= 1, "the sleeping house was finished while the window was away (caught up %.0f s: %s)" % ((hv["last"] or {}).get("secs", 0), json.dumps(hv["last"])))
-        check((hv["last"] or {}).get("gain", {}).get("w", 0) > 0 or (hv["last"] or {}).get("gain", {}).get("f", 0) > 0, "the woodcutter turned sleep time into resources (%s)" % json.dumps((hv["last"] or {}).get("gain")))
+        check((hv["last"] or {}).get("gold", 0) > 0, "the village turned sleep time into gold (%s)" % json.dumps((hv["last"] or {}).get("raw")))
         check(hv["back"] != "none", "a 'Back to group' button is shown")
         toast_txt = ev("document.getElementById('toasts').innerText")
         check("earned" in toast_txt.lower() and "away" in toast_txt.lower(), "toast: 'Your village earned ... while you were away' (%s)" % toast_txt.replace("\n", " | ")[:120])
