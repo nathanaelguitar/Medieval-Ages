@@ -1,0 +1,160 @@
+[
+ {
+  "cue": "villager_spawn",
+  "title": "Villager created (finishes training)",
+  "options": [
+   {
+    "id": "spawn_m1",
+    "label": "Male villager A \u201cShh-hah!\u201d",
+    "gender": "male",
+    "dur": 0.6,
+    "desc": "male, breathy, local Chatterbox (vill_m voice), take sshha_g0_s2",
+    "sources": [
+     {
+      "file": "Chatterbox vill_m seed take sshha_g0_s2 (exag 0.6, cfg 0.4, seed 1002)",
+      "licence": "generated locally with Chatterbox (MIT) on a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ]
+   },
+   {
+    "id": "spawn_m2",
+    "label": "Male villager B \u201cHeh-ha!\u201d",
+    "gender": "male",
+    "dur": 0.4,
+    "desc": "male, breathy, local Chatterbox (vill_m voice), take heha_g0_s2",
+    "sources": [
+     {
+      "file": "Chatterbox vill_m seed take heha_g0_s2 (exag 0.6, cfg 0.4, seed 1002)",
+      "licence": "generated locally with Chatterbox (MIT) on a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ]
+   },
+   {
+    "id": "spawn_f1",
+    "label": "Female villager A \u201cShh-hah!\u201d",
+    "gender": "female",
+    "dur": 0.43,
+    "desc": "female, breathy, local Chatterbox (vill_f voice), take sshha_g0_s3",
+    "sources": [
+     {
+      "file": "Chatterbox vill_f seed take sshha_g0_s3 (exag 0.6, cfg 0.4, seed 1003)",
+      "licence": "generated locally with Chatterbox (MIT) on a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ]
+   },
+   {
+    "id": "spawn_f2",
+    "label": "Female villager B \u201cShh-hah!\u201d",
+    "gender": "female",
+    "dur": 0.55,
+    "desc": "female, breathy, local Chatterbox (vill_f voice), take sshha_g0_s1",
+    "sources": [
+     {
+      "file": "Chatterbox vill_f seed take sshha_g0_s1 (exag 0.6, cfg 0.4, seed 1001)",
+      "licence": "generated locally with Chatterbox (MIT) on a Kokoro (Apache-2.0) seed voice; no real person cloned",
+      "kind": "generated"
+     }
+    ]
+   },
+   {
+    "id": "spawn_cc0",
+    "label": "Real male grunt (recording)",
+    "gender": "male",
+    "dur": 0.48,
+    "desc": "male, a real recorded exhale-grunt, not a spoken \"ha\"",
+    "sources": [
+     {
+      "file": "3grunt3.wav from \"Male Grunt/Yelling sounds\" (megaboots / Kistol)",
+      "licence": "CC0 (page also lists OGA-BY 3.0; CC0 is stated)",
+      "url": "https://opengameart.org/content/male-gruntyelling-sounds",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "cue": "queue_tap",
+  "title": "Queue tap (tap Villager or a unit to queue it)",
+  "options": [
+   {
+    "id": "tap_wood",
+    "label": "Wood tap",
+    "dur": 0.19,
+    "desc": "Soft wood tap, trimmed and kept quiet (peak -6 dBFS)",
+    "sources": [
+     {
+      "file": "wooden_02.ogg",
+      "licence": "CC0",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "tap_wood2",
+    "label": "Wood tap, lower",
+    "dur": 0.15,
+    "desc": "Lower, rounder wood tap, trimmed and kept quiet (peak -6 dBFS)",
+    "sources": [
+     {
+      "file": "wooden_01.ogg",
+      "licence": "CC0",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "tap_leather",
+    "label": "Leather pat",
+    "dur": 0.18,
+    "desc": "Pat on a leather pouch, trimmed and kept quiet (peak -6 dBFS)",
+    "sources": [
+     {
+      "file": "handleSmallLeather.ogg",
+      "licence": "CC0 1.0",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney (kenney.nl), RPG Audio",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "tap_soft",
+    "label": "Soft thud",
+    "dur": 0.15,
+    "desc": "Padded thud, the softest, trimmed and kept quiet (peak -6 dBFS)",
+    "sources": [
+     {
+      "file": "impactSoft_medium_001.ogg",
+      "licence": "CC0 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl), Impact Sounds",
+      "kind": "recording"
+     }
+    ]
+   },
+   {
+    "id": "tap_latch",
+    "label": "Latch click",
+    "dur": 0.15,
+    "desc": "Small wooden latch click, trimmed and kept quiet (peak -6 dBFS)",
+    "sources": [
+     {
+      "file": "key_open_02.ogg",
+      "licence": "CC0",
+      "url": "https://opengameart.org/content/100-cc0-sfx",
+      "author": "OpenGameArt 100 CC0 SFX (rubberduck)",
+      "kind": "recording"
+     }
+    ]
+   }
+  ]
+ }
+]

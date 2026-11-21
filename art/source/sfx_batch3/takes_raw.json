@@ -1,0 +1,1282 @@
+[
+ {
+  "voice": "vill_m",
+  "name": "sshha_g0_s0",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Shh, ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g0_s1",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Shh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g0_s2",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g0_s3",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Shh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g1_s0",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Shh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g1_s1",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Shh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g1_s2",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Ha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha_g1_s3",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Shh, ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g0_s0",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Shh. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g0_s1",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Ish. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g0_s2",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Shh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g0_s3",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Shh. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g1_s0",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Hah! Hah!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g1_s1",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Ha"
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g1_s2",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Shh, ha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "sshha2_g1_s3",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g0_s0",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Ish. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g0_s1",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Shh. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g0_s2",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Shh. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g0_s3",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g1_s0",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Ha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g1_s1",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Shh. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g1_s2",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Shh. Ah."
+ },
+ {
+  "voice": "vill_m",
+  "name": "shha_g1_s3",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Shh! Ha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g0_s0",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Hwaha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g0_s1",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Heh heh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g0_s2",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Heh heh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g0_s3",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Heh heh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g1_s0",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Wha-ha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g1_s1",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "equal."
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g1_s2",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Heh heh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "heha_g1_s3",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Heh heh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g0_s0",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Whoop hot."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g0_s1",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Hoopa."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g0_s2",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "hip-hop."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g0_s3",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Hoopah!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g1_s0",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Au revoir."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g1_s1",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Hoop. Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g1_s2",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "HUH!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "hupha_g1_s3",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Hoopah!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g0_s0",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Huh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g0_s1",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g0_s2",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Aha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g0_s3",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Huh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g1_s0",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Qua."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g1_s1",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Ha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g1_s2",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Haha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hah_g1_s3",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g0_s0",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Huh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g0_s1",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Haha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g0_s2",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Aha!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g0_s3",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Huh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g1_s0",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Wuh-huh!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g1_s1",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Ooha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g1_s2",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Huh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "huh_g1_s3",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Ha."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g0_s0",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Ugh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g0_s1",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Poop."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g0_s2",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Get up."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g0_s3",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Hup."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g1_s0",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Hup!"
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g1_s1",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Hup."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g1_s2",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Oh."
+ },
+ {
+  "voice": "vill_m",
+  "name": "hup_g1_s3",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "HUB"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g0_s0",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Ahem."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g0_s1",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Why you mean?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g0_s2",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Lorena!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g0_s3",
+  "text": "Shh-hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Bye-bye."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g1_s0",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Oh, yeah. Ah."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g1_s1",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Yeah!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g1_s2",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "W-h-h-h-h!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha_g1_s3",
+  "text": "Shh-hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Try it."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g0_s0",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Horace. Ha."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g0_s1",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Shh. Huh."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g0_s2",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "What? Shh."
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g0_s3",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Harka! Ha!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g1_s0",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Koala! Shh! Ha!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g1_s1",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Oh, ah!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g1_s2",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "What's this? Ha!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "sshha2_g1_s3",
+  "text": "Sshh... hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Fuck this, ha!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g0_s0",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Karsna."
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g0_s1",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Be well."
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g0_s2",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "went to."
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g0_s3",
+  "text": "Sh, ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Yeah."
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g1_s0",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Wonderful!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g1_s1",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "What?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g1_s2",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "WAH-WAH-WAH!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "shha_g1_s3",
+  "text": "Sh, ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Can I go up and down?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g0_s0",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah. Blah"
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g0_s1",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Aww."
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g0_s2",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Quack-Quack!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g0_s3",
+  "text": "Heh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Aloha."
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g1_s0",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Great job!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g1_s1",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Thank you very much."
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g1_s2",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "I'm talking about A, huh?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "heha_g1_s3",
+  "text": "Heh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Sayonara!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g0_s0",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Clumps?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g0_s1",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Ha!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g0_s2",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Womupa?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g0_s3",
+  "text": "Hup-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Sayhem!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g1_s0",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "I'm not going to be gay."
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g1_s1",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "Let's go to the water!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g1_s2",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "No!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hupha_g1_s3",
+  "text": "Hup-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Y'all up to me."
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g0_s0",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "What are you wanting, ma?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g0_s1",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "I love you."
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g0_s2",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Walk went."
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g0_s3",
+  "text": "Hah!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Fuck that."
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g1_s0",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Bon Appetit!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g1_s1",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "It's worth it!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g1_s2",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "KI-MA-DA-FA!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hah_g1_s3",
+  "text": "Hah!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Thank you for watching!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g0_s0",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Au revoir!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g0_s1",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Uh-huh."
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g0_s2",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Nor like other."
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g0_s3",
+  "text": "Huh-ha!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-W-"
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g1_s0",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "Oftabaya!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g1_s1",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "to Ilhan and them again."
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g1_s2",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Well, hold on!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "huh_g1_s3",
+  "text": "Huh-ha!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Game back!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g0_s0",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1000,
+  "asr": "Cuckoo!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g0_s1",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1001,
+  "asr": "Who asked?"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g0_s2",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1002,
+  "asr": "Woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop, woop"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g0_s3",
+  "text": "Hup!",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "seed": 1003,
+  "asr": "Thank you."
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g1_s0",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1000,
+  "asr": "FUCK YA!"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g1_s1",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1001,
+  "asr": "GoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoOoO"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g1_s2",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1002,
+  "asr": "Y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-y-"
+ },
+ {
+  "voice": "vill_f",
+  "name": "hup_g1_s3",
+  "text": "Hup!",
+  "exaggeration": 0.8,
+  "cfg_weight": 0.3,
+  "temperature": 0.9,
+  "seed": 1003,
+  "asr": "Thank you for your argument."
+ }
+]
