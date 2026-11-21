@@ -29,7 +29,7 @@
     mmMist: 0.5,        /* the minimap's mist over undiscovered land (alpha): the world shape stays readable on the map */
     spriteZoom: 0.55,   /* below this the ghost cities are footprints only (cheaper far-out style) */
     texMax: 240, texPerFrame: 2, texBudgetMs: 5,
-    fogN: 256, fogEvery: 0.25,
+    fogN: 256, fogEvery: 0.25, fogTauVis: 0.10, fogTauDisc: 0.35,   /* fogEvery: how often the buildings' sight is re-checked; the Tau: ease times (s) of the sight edge and of a newly discovered cell */
     mm: 128, mmRegion: 560
   };
   var E = root.PE_ENDLESS = { K: K, stats: { ghostMs: 0, chunks: 0, built: 0, buildMs: 0, missing: 0, fogMs: 0, fogRuns: 0, sprites: 0, cityMs: 0 } };
@@ -308,13 +308,16 @@
   var F = null;
   function fogFor(st) {
     if (F && F.st === st) return F;
-    var CW = Math.ceil(st.G / 2), CM = Math.ceil(st.G / 8), N = K.fogN, cv = doc.createElement('canvas'); cv.width = cv.height = N;
-    F = { st: st, CW: CW, CM: CM, disc: new Uint8Array(CW * CW), blur: new Uint8Array(CW * CW), coarse: new Uint8Array(CM * CM), N: N, vis: new Float32Array(N * N), ci0: 0, cj0: 0, cv: cv, cx: cv.getContext('2d'), img: null, next: 0, dirty: true, nDisc: 0, t: -1, ready: false };
+    var CW = Math.ceil(st.G / 2), CM = Math.ceil(st.G / 8), N = K.fogN, cv = doc.createElement('canvas'), n = CW * CW; cv.width = cv.height = N;
+    /* the shown state lives in WORLD cells (dd: discovered feather, vs: in sight), eased toward its targets every frame; the N x N texture is only a window onto it, so re-anchoring
+       the window is a pure repaint (pixel-identical in the overlap) */
+    F = { st: st, CW: CW, CM: CM, disc: new Uint8Array(n), blur: new Uint8Array(n), coarse: new Uint8Array(CM * CM), N: N, ci0: 0, cj0: 0, cv: cv, cx: cv.getContext('2d'), img: null, next: 0, dirty: true, nDisc: 0, t: -1, ready: false,
+      dd: new Float32Array(n), vs: new Float32Array(n), visU: new Float32Array(n), visB: new Float32Array(n), stamp: new Uint32Array(n), st0: 0, uRects: [], bRects: [], act: [], dbox: null, bSig: '', ver: 0, snap: true };
     F.img = F.cx.createImageData(N, N); return F;
   }
   function setDisc(f, ci, cj) {
     if (ci < 0 || cj < 0 || ci >= f.CW || cj >= f.CW) return;
-    var k = cj * f.CW + ci; if (f.disc[k]) return; f.disc[k] = 1; f.nDisc++; f.bbDirty = true; f.coarse[(cj >> 2) * f.CM + (ci >> 2)] = 1; f.dirty = true;
+    var k = cj * f.CW + ci; if (f.disc[k]) return; f.disc[k] = 1; f.nDisc++; f.bbDirty = true; f.coarse[(cj >> 2) * f.CM + (ci >> 2)] = 1; f.dirty = true; var db = f.dbox; if (!db) f.dbox = { i0: ci - 1, j0: cj - 1, i1: ci + 1, j1: cj + 1 }; else { if (ci - 1 < db.i0) db.i0 = ci - 1; if (cj - 1 < db.j0) db.j0 = cj - 1; if (ci + 1 > db.i1) db.i1 = ci + 1; if (cj + 1 > db.j1) db.j1 = cj + 1; }
     for (var b = cj - 1; b <= cj + 1; b++) for (var a = ci - 1; a <= ci + 1; a++) if (a >= 0 && b >= 0 && a < f.CW && b < f.CW) f.blur[b * f.CW + a] = blurAt(f, a, b);
   }
   /* the feathered discovered value of a cell (3 x 3 binomial blur of the 0/1 grid, edges clamped), cached so the fog texture is cheap to rebuild */
@@ -333,52 +336,119 @@
     for (var j = Math.floor(cy - rc - 1); j <= Math.ceil(cy + rc + 1); j++) for (var i = Math.floor(cx - rc - 1); i <= Math.ceil(cx + rc + 1); i++) if (Math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= rc) setDisc(f, i, j);
     f.next = 0;
   };
-  function light(f, gx, gy, r) {
-    var cx = gx / 2, cy = gy / 2, rc = r / 2, N = f.N, vis = f.vis, i, j;
-    for (j = Math.floor(cy - rc - 1); j <= Math.ceil(cy + rc + 1); j++) for (i = Math.floor(cx - rc - 1); i <= Math.ceil(cx + rc + 1); i++) {
+  /* light a disc into a world-cell target array (max of overlapping discs) and return the cell box it touched */
+  function light(f, arr, rects, gx, gy, r) {
+    var cx = gx / 2, cy = gy / 2, rc = r / 2, CW = f.CW, i, j, i0 = Math.max(0, Math.floor(cx - rc - 1)), i1 = Math.min(CW - 1, Math.ceil(cx + rc + 1)), j0 = Math.max(0, Math.floor(cy - rc - 1)), j1 = Math.min(CW - 1, Math.ceil(cy + rc + 1));
+    if (i1 < i0 || j1 < j0) return;
+    for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
       var d = Math.hypot(i + 0.5 - cx, j + 0.5 - cy); if (d > rc + 0.75) continue;
       var v = clampn((rc + 0.75 - d) / 1.5, 0, 1); if (v > 0.3) setDisc(f, i, j);
-      var li = i - f.ci0, lj = j - f.cj0; if (li >= 0 && lj >= 0 && li < N && lj < N) { var k = lj * N + li; if (v > vis[k]) vis[k] = v; }
+      var k = j * CW + i; if (v > arr[k]) arr[k] = v;
     }
+    rects.push({ i0: i0, j0: j0, i1: i1, j1: j1 });
   }
   function sightU(u) { try { return sightOf(u) * K.sightMul; } catch (_) { return 6 * K.sightMul; } }
-  function refresh() {
-    var st = PW.state(), f = fogFor(st), t0 = now(), N = f.N, ox = st.ox, oy = st.oy, i, j, ct = camTile(st);
-    f.ci0 = Math.floor(ct.x / 2) - N / 2; f.cj0 = Math.floor(ct.y / 2) - N / 2; f.vis.fill(0);
-    for (i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.garrisoned || u.team !== 0) continue; light(f, u.x + ox, u.y + oy, sightU(u)); }
-    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; light(f, b.cx + ox, b.cy + oy, ((BSIGHT[b.type] || 6) + b.size / 2) * K.sightMul); }
-    var d = f.img.data, mist = 1 - K.hint, dim = K.dim, vis = f.vis, ci0 = f.ci0, cj0 = f.cj0, CW = f.CW, blur = f.blur, M = [160, 176, 194], D = [18, 26, 38], k = 0;
-    for (j = 0; j < N; j++) {
-      var rowc = clampn(cj0 + j, 0, CW - 1) * CW, nrow = ((cj0 + j) & 63) << 6;
-      for (i = 0; i < N; i++, k++) {
-        var ci = ci0 + i, dd = blur[rowc + clampn(ci, 0, CW - 1)] / 255, q = k * 4, vv = vis[k];
-        if (dd > 0.996 && vv > 0.92) { d[q + 3] = 0; continue; }
-        var aM = mist * (1 - dd) * NOISE[nrow | (ci & 63)], aD = dim * dd * (1 - Math.min(1, vv * 1.1)), a = aM + aD * (1 - aM);
+  function clearRects(f, arr, rects) { var CW = f.CW; for (var n = 0; n < rects.length; n++) { var r = rects[n]; for (var j = r.j0; j <= r.j1; j++) arr.fill(0, j * CW + r.i0, j * CW + r.i1 + 1); } }
+  function relightUnits(f, ox, oy) {
+    var prev = f.uRects, i; clearRects(f, f.visU, prev); var now = [];
+    for (i = 0; i < units.length; i++) { var u = units[i]; if (u.dead || u.garrisoned || u.team !== 0) continue; light(f, f.visU, now, u.x + ox, u.y + oy, sightU(u)); }
+    f.uRects = now; return prev;
+  }
+  function bSigOf(ox, oy) {
+    var s = 0, n = 0; for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; n++; s = (s * 31 + Math.round((b.cx + ox) * 4) * 7 + Math.round((b.cy + oy) * 4) + b.size * 131) % 1000000007; }
+    return n + ':' + s;
+  }
+  function relightBuildings(f, ox, oy) {
+    var prev = f.bRects; clearRects(f, f.visB, prev); var now = [];
+    for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || !b.done || b.scenery) continue; light(f, f.visB, now, b.cx + ox, b.cy + oy, ((BSIGHT[b.type] || 6) + b.size / 2) * K.sightMul); }
+    f.bRects = now; return prev;
+  }
+  var NO = [160, 176, 194], ND = [18, 26, 38];
+  /* repaint the world cell box (inclusive) into the texture window: the pure function of dd / vs / noise, so any window position gives the same pixels */
+  function paintRange(f, ci0w, cj0w, ci1w, cj1w, flush) {
+    var N = f.N, CW = f.CW, i0 = ci0w - f.ci0, i1 = ci1w - f.ci0, j0 = cj0w - f.cj0, j1 = cj1w - f.cj0;
+    if (ci0w <= 0) i0 = 0; if (ci1w >= CW - 1) i1 = N - 1; if (cj0w <= 0) j0 = 0; if (cj1w >= CW - 1) j1 = N - 1;
+    if (i0 < 0) i0 = 0; if (j0 < 0) j0 = 0; if (i1 > N - 1) i1 = N - 1; if (j1 > N - 1) j1 = N - 1; if (i0 > i1 || j0 > j1) return false;
+    var d = f.img.data, mist = 1 - K.hint, dim = K.dim, dd = f.dd, vs = f.vs, M = NO, D = ND, i, j;
+    for (j = j0; j <= j1; j++) {
+      var rowc = clampn(f.cj0 + j, 0, CW - 1) * CW, nrow = ((f.cj0 + j) & 63) << 6, q = (j * N + i0) * 4;
+      for (i = i0; i <= i1; i++, q += 4) {
+        var ci = f.ci0 + i, c = rowc + clampn(ci, 0, CW - 1), dv = dd[c], vv = vs[c];
+        if (dv > 0.996 && vv > 0.92) { d[q + 3] = 0; continue; }
+        var aM = mist * (1 - dv) * NOISE[nrow | (ci & 63)], aD = dim * dv * (1 - Math.min(1, vv * 1.1)), a = aM + aD * (1 - aM);
         if (a < 0.004) { d[q + 3] = 0; continue; }
         var wm = aM / (aM + aD * (1 - aM) + 1e-6);
         d[q] = M[0] * wm + D[0] * (1 - wm); d[q + 1] = M[1] * wm + D[1] * (1 - wm); d[q + 2] = M[2] * wm + D[2] * (1 - wm); d[q + 3] = a * 255;
       }
     }
-    f.cx.putImageData(f.img, 0, 0); f.ready = true; E.stats.fogMs = now() - t0; E.stats.fogRuns++;
+    if (flush !== false) f.cx.putImageData(f.img, 0, 0, i0, j0, i1 - i0 + 1, j1 - j0 + 1);
+    return true;
   }
-  E.refresh = function () { if (E.on()) { refresh(); var f = fogFor(PW.state()); f.next = (typeof time !== 'undefined' ? time : 0) + K.fogEvery; } };
+  /* re-centre the texture window on the camera and repaint it whole (no state change: the picture of every cell stays exactly what it was) */
+  function reanchor(f, ct) {
+    var t0 = now(); ct = ct || camTile(PW.state());
+    f.ci0 = Math.floor(ct.x / 2) - f.N / 2; f.cj0 = Math.floor(ct.y / 2) - f.N / 2;
+    paintRange(f, f.ci0, f.cj0, f.ci0 + f.N - 1, f.cj0 + f.N - 1, false); f.cx.putImageData(f.img, 0, 0);
+    f.ready = true; E.stats.fogMs = now() - t0; E.stats.fogRuns++; f.ver++;
+  }
+  /* hard refresh: targets recomputed and shown at once (a start, a load, a tuning change), then repainted */
+  function refresh() {
+    var st = PW.state(), f = fogFor(st), ox = st.ox, oy = st.oy, n = f.CW * f.CW, k;
+    f.visU.fill(0); f.visB.fill(0); f.uRects = []; f.bRects = []; f.act = []; f.dbox = null;
+    relightUnits(f, ox, oy); relightBuildings(f, ox, oy); f.bSig = bSigOf(ox, oy); f.snap = false;
+    for (k = 0; k < n; k++) { f.dd[k] = f.blur[k] / 255; f.vs[k] = f.visU[k] > f.visB[k] ? f.visU[k] : f.visB[k]; }
+    f.dbox = null; reanchor(f);
+  }
+  /* debug / test hooks: repaint the texture window around the camera without touching any state; where the window is */
+  E.reanchor = function () { reanchor(fogFor(PW.state())); };
+  E.fogWindow = function () { var f = fogFor(PW.state()); return { ci0: f.ci0, cj0: f.cj0, N: f.N, ox: PW.state().ox, oy: PW.state().oy }; };
+  var tmNow = function () { return typeof time !== 'undefined' ? time : 0; };
+  E.refresh = function () { if (E.on()) { refresh(); var f = fogFor(PW.state()); f.next = tmNow() + K.fogEvery; f.t = tmNow(); } };
+  /* one frame of the fog: the sight of your units is recomputed from where they are NOW (smooth, no 4 Hz steps), the shown values ease toward their targets (a cell that is discovered
+     or lost fades over a fraction of a second instead of popping), and only the cells that moved are repainted */
   E.update = function () {
-    var st = PW.state(), f = fogFor(st), tm = typeof time !== 'undefined' ? time : 0; if (tm < f.t) f.next = 0; f.t = tm;
-    if (tm >= f.next) { f.next = tm + K.fogEvery; refresh(); }
+    var st = PW.state(), f = fogFor(st), tm = tmNow(), ox = st.ox, oy = st.oy, dt;
+    if (f.snap || !f.ready) { refresh(); f.next = tm + K.fogEvery; f.t = tm; mmCheck(); return; }
+    dt = tm - f.t; if (tm < f.t) { dt = 0; f.next = 0; } f.t = tm; dt = clampn(dt, 0, 0.1);
+    var work = relightUnits(f, ox, oy).concat(f.uRects), act = f.act;
+    if (tm >= f.next) {
+      f.next = tm + K.fogEvery; var sg = bSigOf(ox, oy);
+      if (sg !== f.bSig) { f.bSig = sg; var pb = relightBuildings(f, ox, oy); work = work.concat(pb, f.bRects); }
+    }
+    if (f.dbox) { work.push(f.dbox); f.dbox = null; }
+    work = work.concat(act); f.act = [];
+    if (work.length) stepFog(f, work, dt);
     mmCheck();
   };
+  function stepFog(f, rects, dt) {
+    var CW = f.CW, dd = f.dd, vs = f.vs, blur = f.blur, vu = f.visU, vb = f.visB, stamp = f.stamp, sv = ++f.st0, av = 1 - Math.exp(-dt / K.fogTauVis), ad = 1 - Math.exp(-dt / K.fogTauDisc), nAct = [], changedAny = false;
+    for (var n = 0; n < rects.length; n++) {
+      var r = rects[n], pend = false, ci0 = 1e9, cj0 = 1e9, ci1 = -1, cj1 = -1;
+      for (var j = r.j0; j <= r.j1; j++) for (var i = r.i0; i <= r.i1; i++) {
+        if (i < 0 || j < 0 || i >= CW || j >= CW) continue;
+        var k = j * CW + i; if (stamp[k] === sv) continue; stamp[k] = sv;
+        var tv = vu[k] > vb[k] ? vu[k] : vb[k], td = blur[k] / 255, v = vs[k], d = dd[k], ch = false;
+        if (v !== tv) { v += (tv - v) * av; if (Math.abs(tv - v) < 0.004) v = tv; else pend = true; if (v !== vs[k]) { vs[k] = v; ch = true; } }
+        if (d !== td) { d += (td - d) * ad; if (Math.abs(td - d) < 0.004) d = td; else pend = true; if (d !== dd[k]) { dd[k] = d; ch = true; } }
+        if (ch) { if (i < ci0) ci0 = i; if (i > ci1) ci1 = i; if (j < cj0) cj0 = j; if (j > cj1) cj1 = j; }
+      }
+      if (ci1 >= 0) { paintRange(f, ci0, cj0, ci1, cj1); changedAny = true; }
+      if (pend) nAct.push(r);
+    }
+    f.act = nAct; if (changedAny) f.ver++;
+  }
   E.drawFog = function (c) {
     if (K.off) return;
     var st = PW.state(), f = fogFor(st); if (!f.ready) refresh();
-    var ct = camTile(st); if (Math.abs(ct.x / 2 - (f.ci0 + f.N / 2)) > f.N * 0.2 || Math.abs(ct.y / 2 - (f.cj0 + f.N / 2)) > f.N * 0.2) { refresh(); f.next = (typeof time !== 'undefined' ? time : 0) + K.fogEvery; }
+    var ct = camTile(st); if (Math.abs(ct.x / 2 - (f.ci0 + f.N / 2)) > f.N * 0.2 || Math.abs(ct.y / 2 - (f.cj0 + f.N / 2)) > f.N * 0.2) reanchor(f, ct);
     var lx0 = 2 * f.ci0 - st.ox, ly0 = 2 * f.cj0 - st.oy;
     c.save(); c.imageSmoothingEnabled = true; c.transform(2 * TW2, 2 * TH2, -2 * TW2, 2 * TH2, (lx0 - ly0) * TW2, (lx0 + ly0) * TH2); c.drawImage(f.cv, 0, 0); c.restore();
   };
   /* in sight right now? (local tile coordinates) */
   E.sees = function (lx, ly) {
     var st = PW.state(), f = F; if (!f) return true;
-    var i = Math.floor((lx + st.ox) / 2) - f.ci0, j = Math.floor((ly + st.oy) / 2) - f.cj0;
-    return i >= 0 && j >= 0 && i < f.N && j < f.N && f.vis[j * f.N + i] > 0.5;
+    var i = clampn(Math.floor((lx + st.ox) / 2), 0, f.CW - 1), j = clampn(Math.floor((ly + st.oy) / 2), 0, f.CW - 1), k = j * f.CW + i;
+    return (f.visU[k] > f.visB[k] ? f.visU[k] : f.visB[k]) > 0.5;
   };
   /* hostile units and wild game are drawn and picked only in sight */
   E.hides = function (e) {
@@ -397,7 +467,7 @@
     f.disc.fill(0); f.coarse.fill(0); f.nDisc = 0; var k = 0, cur = 0;
     o.runs.forEach(function (n) { if (cur) for (var q = 0; q < n; q++) { f.disc[k + q] = 1; f.nDisc++; } k += n; cur ^= 1; });
     for (var j = 0; j < f.CW; j++) for (var i = 0; i < f.CW; i++) if (f.disc[j * f.CW + i]) f.coarse[(j >> 2) * f.CM + (i >> 2)] = 1;
-    blurAll(f); f.bbDirty = true; f.dirty = true; f.next = 0; return true;
+    blurAll(f); f.bbDirty = true; f.dirty = true; f.next = 0; f.snap = true; return true;
   };
   E.fogInfo = function () { var f = fogFor(PW.state()); return { cells: f.CW, discovered: f.nDisc, share: f.nDisc / (f.CW * f.CW) }; };
   E.begin = function (o) {
@@ -427,13 +497,24 @@
     mm.saved = { w: cv.width, h: cv.height };
     var css = doc.createElement('style');
     css.textContent = '#mmWrap.mmRound{border-radius:50%;padding:2px;border:2px solid #c9a253;background:rgba(10,14,9,.5);-webkit-backdrop-filter:none;backdrop-filter:none;line-height:0;box-shadow:0 2px 10px rgba(0,0,0,.55);cursor:pointer}#mmWrap.mmRound canvas{border-radius:50%;display:block}';
-    css.textContent += '#mmHome,#mmRec{position:absolute;width:22px;height:22px;border-radius:11px;font:700 13px/20px Palatino,Georgia,serif;color:#fff3d0;background:rgba(10,14,9,.86);border:1px solid #c9a253;text-align:center;padding:0;cursor:pointer;touch-action:manipulation;line-height:20px}#mmHome{left:7px;top:7px}#mmRec{left:7px;bottom:7px;display:none}';
+    css.textContent += '#mmHome,#mmRec{position:absolute;width:22px;height:22px;border-radius:11px;font:700 13px/20px Palatino,Georgia,serif;color:#fff3d0;background:rgba(10,14,9,.86);border:1px solid #c9a253;text-align:center;padding:0;cursor:pointer;touch-action:manipulation;line-height:20px}#mmHome{left:7px;top:7px}#roamHomeSend{left:31px;top:2px;width:18px;height:18px;border-radius:9px;font-size:12px;line-height:16px;display:none}#mmRec{left:7px;bottom:7px;display:none}';
     doc.head.appendChild(css);
-    var hb = doc.createElement('button'), rb = doc.createElement('button');
+    var hb = doc.createElement('button'), rb = doc.createElement('button'), sb = doc.createElement('button');
     hb.id = 'mmHome'; hb.type = 'button'; hb.innerHTML = '&#8962;'; hb.title = tt('Home'); hb.setAttribute('aria-label', tt('Home'));
+    sb.id = 'roamHomeSend'; sb.type = 'button'; sb.innerHTML = '&#187;'; sb.title = tt('Send group home'); sb.setAttribute('aria-label', tt('Send group home'));
     rb.id = 'mmRec'; rb.type = 'button'; rb.innerHTML = '&#9678;'; rb.title = tt('Recenter'); rb.setAttribute('aria-label', tt('Recenter'));
-    [hb, rb].forEach(function (b) { b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); }); wrap.appendChild(b); });
-    hb.addEventListener('click', function (ev) { ev.stopPropagation(); var R = root.PE_ROAM; if (R && R.homeView) R.homeView(); });
+    [hb, rb, sb].forEach(function (b) { b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); }); wrap.appendChild(b); });
+    /* Home: TAP = the camera jumps home; HOLD (about 450 ms) = send the group home on its long walk (the small » button beside it does the same) */
+    var hold = null, held = false; function holdClear() { if (hold) { clearTimeout(hold); hold = null; } }
+    function sendHome() { var R = root.PE_ROAM; if (R && R.sendHome) R.sendHome(); }
+    hb.addEventListener('pointerdown', function () { held = false; holdClear(); hold = setTimeout(function () { hold = null; var R = root.PE_ROAM; if (R && R.canSendHome) { held = true; sendHome(); } }, 450); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { hb.addEventListener(n, holdClear); });
+    hb.addEventListener('click', function (ev) {
+      ev.stopPropagation(); if (held) { held = false; return; }
+      var R = root.PE_ROAM; if (R && R.homeView) R.homeView();
+      try { if (R && R.canSendHome && !localStorage.getItem('pe_hint_homehold')) { localStorage.setItem('pe_hint_homehold', '1'); setTimeout(function () { if (typeof toast === 'function') toast(tt('Hold to send the group home')); }, 1500); } } catch (_) {}
+    });
+    sb.addEventListener('click', function (ev) { ev.stopPropagation(); sendHome(); });
     rb.addEventListener('click', function (ev) { ev.stopPropagation(); E.mmRecenter(); });
     mm.home = hb; mm.rec = rb;
     /* drag = pan the minimap view; a short tap = the full map */
@@ -469,18 +550,21 @@
   /* where the minimap looks: the camera plus the pan of the drag, at a fixed span */
   function mmTarget(st, f) { var ct = camTile(st); return { cx: ct.x + mm.px, cy: ct.y + mm.py, span: K.mmMin }; }
   function mmFog(st, f, v, S) {
-    var ct = camTile(st), sig = [Math.round(v.x0 * 2), Math.round(v.y0 * 2), Math.round(v.span * 4), f.nDisc, E.stats.fogRuns, S].join();
+    var k = v.span / S, sig = [Math.round(v.x0 / k * 4), Math.round(v.y0 / k * 4), Math.round(v.span * 4), f.nDisc, f.ver, S, K.mmHint, K.mmDim].join();
     if (mm.sig === sig && mm.fogCv) return;
     mm.sig = sig;
     if (!mm.fogCv || mm.fogCv.width !== S) { mm.fogCv = doc.createElement('canvas'); mm.fogCv.width = mm.fogCv.height = S; mm.fogImg = mm.fogCv.getContext('2d').createImageData(S, S); }
-    var d = mm.fogImg.data, CW = f.CW, blur = f.blur, vis = f.vis, N = f.N, mist = 1 - K.mmHint, dim = K.mmDim, k = v.span / S, M = [160, 176, 194], D = [16, 24, 36], R2 = S / 2, q = 0;
+    var d = mm.fogImg.data, CW = f.CW, dd = f.dd, vs = f.vs, mist = 1 - K.mmHint, dim = K.mmDim, M = [160, 176, 194], D = [16, 24, 36], R2 = S / 2, q = 0;
+    /* bilinear over the eased cell values (cell centres), so the mist feathers instead of stepping in 2-tile blocks as the map scrolls */
+    function at(arr, ci, cj) { return arr[(cj < 0 ? 0 : cj >= CW ? CW - 1 : cj) * CW + (ci < 0 ? 0 : ci >= CW ? CW - 1 : ci)]; }
     for (var py = 0; py < S; py++) {
-      var gy = v.y0 + (py + 0.5) * k, cj = Math.floor(gy / 2), vj = cj - f.cj0;
+      var gy = v.y0 + (py + 0.5) * k, fy = gy / 2 - 0.5, cj = Math.floor(fy), ty = fy - cj, inY = gy >= 0 && gy < CW * 2;
       for (var px = 0; px < S; px++, q += 4) {
-        var gx = v.x0 + (px + 0.5) * k, ci = Math.floor(gx / 2), dd = (ci >= 0 && cj >= 0 && ci < CW && cj < CW) ? blur[cj * CW + ci] / 255 : 0;
+        var gx = v.x0 + (px + 0.5) * k, fx = gx / 2 - 0.5, ci = Math.floor(fx), tx = fx - ci, w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+        var dv = (inY && gx >= 0 && gx < CW * 2) ? at(dd, ci, cj) * w00 + at(dd, ci + 1, cj) * w10 + at(dd, ci, cj + 1) * w01 + at(dd, ci + 1, cj + 1) * w11 : 0;
         var rr = Math.hypot(px + 0.5 - R2, py + 0.5 - R2) / R2, edge = smooth(rr, 0, 0.80, 1.0);            /* the mist closes in softly toward the rim */
-        var vi = ci - f.ci0, vv = (vi >= 0 && vj >= 0 && vi < N && vj < N) ? vis[vj * N + vi] : 0;
-        var aM = Math.min(1, mist * (1 - dd) + edge * 0.9 * (1 - (1 - dd) * mist)), aD = dim * dd * (1 - Math.min(1, vv * 1.1)) * (1 - edge), a = aM + aD * (1 - aM);
+        var vv = at(vs, ci, cj) * w00 + at(vs, ci + 1, cj) * w10 + at(vs, ci, cj + 1) * w01 + at(vs, ci + 1, cj + 1) * w11;
+        var aM = Math.min(1, mist * (1 - dv) + edge * 0.9 * (1 - (1 - dv) * mist)), aD = dim * dv * (1 - Math.min(1, vv * 1.1)) * (1 - edge), a = aM + aD * (1 - aM);
         if (a < 0.004) { d[q + 3] = 0; continue; }
         var wm = aM / (aM + aD * (1 - aM) + 1e-6);
         d[q] = M[0] * wm + D[0] * (1 - wm); d[q + 1] = M[1] * wm + D[1] * (1 - wm); d[q + 2] = M[2] * wm + D[2] * (1 - wm); d[q + 3] = a * 255;
@@ -505,7 +589,7 @@
     c.imageSmoothingEnabled = true; c.setTransform(k * OVS, 0, 0, k * OVS, -v.x0 * k, -v.y0 * k); c.drawImage(o.cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
     mmFog(st, f, v, S); c.drawImage(mm.fogCv, 0, 0);
     function X(gx) { return (gx - v.x0) * k; } function Y(gy) { return (gy - v.y0) * k; }
-    var vis = function (gx, gy) { var ci = Math.floor(gx / 2) - f.ci0, cj = Math.floor(gy / 2) - f.cj0; return ci >= 0 && cj >= 0 && ci < f.N && cj < f.N && f.vis[cj * f.N + ci] > 0.5; };
+    var vis = function (gx, gy) { var ci = Math.floor(gx / 2), cj = Math.floor(gy / 2); if (ci < 0 || cj < 0 || ci >= f.CW || cj >= f.CW) return false; var k = cj * f.CW + ci; return (f.visU[k] > f.visB[k] ? f.visU[k] : f.visB[k]) > 0.5; };
     /* cities you have found stay on the map for good: clear in sight, dimmed when remembered */
     st.sites.forEach(function (s) {
       if (!discAt(f, s.gx >> 1, s.gy >> 1)) return; var x = X(s.gx), y = Y(s.gy); if (x < -3 || y < -3 || x > S + 3 || y > S + 3) return;
