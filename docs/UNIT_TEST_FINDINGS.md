@@ -154,7 +154,3 @@ Tests: `save.test.cjs` "KNOWN BUG F8" x2.
   and has its own regrow clock, so it is not reachable today; the API itself does not guard it.
 * **N5, the economy's renderer is heavy in tests.** `overworld.js prepare()` renders two map levels even when only the economy is wanted
   (about 1.5 s of the unit run); a `prepare({ noRender: true })` would make the economy tests near-instant.
-
-
-## Owner decision 2026-11-21
-Q1 (resources on hills): resources MAY stand on hills. The KNOWN BUG Q1 test in `tests/unit/window.test.cjs` was removed; no game change.

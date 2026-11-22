@@ -6,6 +6,8 @@ Convention: dates are "good for this look", not hard limits. Anything marked (G)
 
 ## Quick rules for the art team (the 15 that matter most)
 
+0. Nothing after 1599 (owner, 2026-11-21): no flintlocks, bayonets, 17th-c. galleons or Cavaliers, no dragoons or Royal Company of Archers; see docs/CIV_HISTORY_CHECK.md 'Period cutoff'.
+
 1. Vikings have NO horned or winged helmets. Real helmets: Gjermundbu-type spectacle cap (c.970), spangenhelm, nasal helm (11th c.). Most raiders wore no helmet at all, just a wool or felt cap.
 2. Great helm (flat-topped barrel) is c.1200-1300. Knight at c.1100-1180 would have a conical nasal helm and a long kite shield. Do not mix the two.
 3. No steel plate on the c.1100-1300 knight except small knee cops late (1270s+). Mail hauberk + coif + cloth surcoat + painted shield.

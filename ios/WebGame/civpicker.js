@@ -18,7 +18,7 @@
   var doc = document, ov = null, open = false, saved = null, opts = {}, mode = 'pick', world = null, worldP = null, onKey = null;
   var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra' };
   /* one line of flavour per civ (its CIV bonus in words); a civ added later without one just shows its unique unit */
-  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.' };
+  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Knights strike archers 50% harder; Castilian voices.' };
   var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png' };
 
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }

@@ -24,9 +24,9 @@ Open the game, go into the roam world, and the units are standing in front of th
 - Sprites: each unit's `sprites/manifest_<key>.js` is written into the page at parse time for the listed units only. A set that is not baked or
   installed yet is skipped with a console warning and a toast `spawn: <unit> sprites not found yet`; reload once it lands, no code change.
 - Stats and types: `DEFS` entries are added only under the switch, as copies of the nearest unit (placeholders): condottiero and berserker = man-at-arms,
-  genoese_cb = archer (crossbowman), arquebusier = the hand cannoneer without the horse (ranged, `gun`, `gunLag: 0.20`), monk = the existing `DEFS.monk`.
+  genoese_cb = archer (crossbowman), arquebusier = the hand cannoneer without the horse (ranged, `gun`, `gunLag: 0.65`), monk = the existing `DEFS.monk`.
   If a real `DEFS.condottiero` (Imperial phase 0) exists, it is used as is.
-- Arquebusier fire: the hand cannon's ignite-then-fire path with the arquebus clips (`arquebus_ignite`, then `arquebus_shot` 0.20 s later), for that type only.
+- Arquebusier fire: the hand cannon's ignite-then-fire path with the arquebus clips (`arquebus_ignite`, then `arquebus_shot` 0.65 s later), for that type only.
 - `G` (with a spawned unit selected): cycles the animation preview, idle, walk, attack, death, heal (if the set has one), then back to live play.
 - Saves: spawned units are left out of the roam save and the dormant export, so a reload without the switch never meets an unknown unit type.
   Leaving the window (walking far away) is safe for the same reason, but the spawned units are then not in the save.
