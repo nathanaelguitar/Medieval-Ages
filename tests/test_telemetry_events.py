@@ -60,19 +60,20 @@ def main():
         # c. first_launch / session_return
         net = Net()
         p = new_page(br, net, ls=None, hash_="#menu", errors=errors)   # a brand new install (day 0)
-        n1 = names(p).count("first_launch")
-        p.reload(); p.wait_for_timeout(2500)
+        n1 = [e["e"] for e in wait_event(p, "first_launch")].count("first_launch")
+        p.reload(); settle(p)
         check(n1 == 1 and names(p).count("first_launch") == 0, f"new install: first_launch exactly once across a reload (first {n1})")
         check("session_return" not in names(p), "day 0: no session_return")
         p.context.close()
         p = new_page(br, Net(), ls=base_ls(pe_first=int(__import__("time").time() * 1000 - 10 * DAY)), errors=errors)
+        wait_event(p, "session_return")
         check("first_launch" not in names(p) and p.evaluate("localStorage.getItem('pe_ret_fl')") == "1", "upgrade (day 10, no flag): no false first_launch, flag set")
         check([e["p"] for e in beacons(p) if e["e"] == "session_return"] == [{"st": "8-30"}], "upgrade on day 10: session_return 8-30")
         p.context.close()
         for days, want in ((1, "1"), (3, "2-3"), (6, "4-7"), (20, "8-30"), (40, "31+")):
             p = new_page(br, Net(), ls=base_ls(pe_first=int(__import__("time").time() * 1000 - days * DAY), pe_ret_fl=1), errors=errors)
-            e1 = [e["p"].get("st") for e in beacons(p) if e["e"] == "session_return"]
-            p.reload(); p.wait_for_timeout(2300)
+            e1 = [e["p"].get("st") for e in wait_event(p, "session_return") if e["e"] == "session_return"]
+            p.reload(); settle(p)
             e2 = [e["p"].get("st") for e in beacons(p) if e["e"] == "session_return"]
             check(e1 == [want] and e2 == [], f"day {days}: session_return {want}, once per calendar day (first {e1}, after reload {e2})")
             p.context.close()

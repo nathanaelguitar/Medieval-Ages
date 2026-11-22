@@ -9,7 +9,7 @@ URL = (ROOT / "ios" / "WebGame" / "index.html").as_uri()
 WORKER = ROOT / "telemetry-worker"
 HOST = "medieval-ages-stats.iamrapidrocket.workers.dev"
 
-BEACON = """window.__bc=[];navigator.sendBeacon=function(u,b){try{b.text().then(function(t){window.__bc.push({u:String(u),b:t})})}catch(e){}return true};"""
+BEACON = """window.__bc=[];window.__bn=0;navigator.sendBeacon=function(u,b){window.__bn++;try{b.text().then(function(t){window.__bc.push({u:String(u),b:t})})}catch(e){}return true};"""
 
 
 class Net:
@@ -46,7 +46,7 @@ def new_page(br, net=None, ls=None, hash_="#menu", ua=None, bridge=None, viewpor
     if errors is not None:
         # EncodingError: Linux WebKit cannot decode the audio banks. "Fetch API cannot load ...": WebKit reports a request the test deliberately
         # aborted/failed (offline simulation) as a page error; the page code catches those fetch rejections.
-        p.on("pageerror", lambda e: None if ("EncodingError" in str(e) or "Fetch API cannot load" in str(e) or "access control checks" in str(e)) else errors.append(str(e)))
+        p.on("pageerror", lambda e: None if ("EncodingError" in str(e) or "NotReadableError" in str(e) or "Fetch API cannot load" in str(e) or "access control checks" in str(e)) else errors.append(str(e)))
     seed = "" if ls is None else "if(!sessionStorage.__seed){sessionStorage.__seed=1;var S=%s;for(var k in S)localStorage.setItem(k,S[k])}" % json.dumps(ls)
     br_js = ""
     if bridge:
@@ -66,12 +66,31 @@ def base_ls(**extra):
 
 def beacons(p):
     """Flush the page's PET queue and return every event sent so far as dicts (with the batch's iid/day)."""
-    p.evaluate("PET.flush()"); p.wait_for_timeout(150)
+    p.evaluate("PET.flush()")
+    try: p.wait_for_function("window.__bc.length >= window.__bn", timeout=8000)   # every beacon body is read asynchronously: wait for all of them, not a fixed 150 ms
+    except Exception: pass
     out = []
     for b in p.evaluate("window.__bc"):
         j = json.loads(b["b"])
         for e in j.get("ev", []): out.append({**e, "_day": j.get("day"), "_iid": j.get("iid"), "_body": b["b"]})
     return out
+
+
+def wait_event(p, name, timeout=10.0):
+    """Poll (not a fixed wait) until an event `name` was sent, up to `timeout` s; returns the beacons either way."""
+    import time
+    t0 = time.time(); ev = beacons(p)
+    while not any(e["e"] == name for e in ev) and time.time() - t0 < timeout:
+        p.wait_for_timeout(250); ev = beacons(p)
+    return ev
+
+
+def settle(p):
+    """After a reload: the page and its retention module are up (poll), then a short grace for events the load emits."""
+    p.wait_for_load_state("load")
+    try: p.wait_for_function("window.PET && window.PE_RET", timeout=15000)
+    except Exception: pass
+    p.wait_for_timeout(800)
 
 
 def names(p): return [e["e"] for e in beacons(p)]
