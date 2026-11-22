@@ -8,17 +8,17 @@
  *   PE_CIVPICK.civs()     the civs offered: every key of CIV (index.html) that has a home settlement, so a civ added to CIV appears by itself
  *   PE_CIVPICK.isOpen()
  *
- * One card per civ: the herald, the name, the home city, where it starts, its unique unit / bonus, the nearest other realm (from the baked world, filled in
- * when it has decoded; skipped if it cannot be) and a big "Start here". "Start here" stores the civ exactly as the skirmish civ picker does (pe_civ / pe_foe /
- * pe_side, setCivs for the in-memory colours, herald and voice keys) and calls PE_ROAM.begin({civ, fresh}), which starts at that civ's home site and loads
- * its voice bank. Phones scroll the cards sideways with snap; a desktop shows two columns. No HUD is touched. */
+ * One card per civ: the herald, the name, its flavour line and unique unit, and a big "Start here". The card names no city: the engine picks the start settlement per
+ * player (roam.js pickHome, homepick.js), so "Start here" calls PE_ROAM.begin({civ, fresh, randomHome}) (restart(civ, {randomHome}) after a defeat / resign). It stores the
+ * civ exactly as the skirmish civ picker does (pe_civ / pe_foe / pe_side, setCivs for the in-memory colours, herald and voice keys); roam.js loads the voice bank.
+ * Phones scroll the cards sideways with snap; a desktop shows two columns. No HUD is touched. */
 (function (root) {
   'use strict';
   if (typeof document === 'undefined') return;
-  var doc = document, ov = null, open = false, saved = null, opts = {}, mode = 'pick', world = null, worldP = null, onKey = null;
+  var doc = document, ov = null, open = false, saved = null, opts = {}, mode = 'pick', onKey = null;
   var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra' };
   /* one line of flavour per civ (its CIV bonus in words); a civ added later without one just shows its unique unit */
-  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Knights strike archers 50% harder; Castilian voices.' };
+  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.' };
   var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png' };
 
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
@@ -35,7 +35,6 @@
     return out;
   }
   function nameOf(c) { var n = g('CIV_NAME'); return (n && n[c]) || c; }
-  function cityOf(id) { return String(id || '').replace(/^[a-z]+-/, '').split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
   function armsOf(c) {
     var p = g('CIV_ARMS'); try { if (p && p[c] && p[c].src) return ARMS_FALLBACK[c] || p[c].getAttribute('src') || p[c].src; } catch (_) {}
     return ARMS_FALLBACK[c] || '';
@@ -53,33 +52,8 @@
   }
   function storedCiv() { try { return root.localStorage.getItem('pe_civ'); } catch (_) { return null; } }
 
-  /* ---- the baked world: home city / region / nearest realm (best effort, never blocks the picker) ---- */
-  function ls(src) { return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('load ' + src)); }; doc.head.appendChild(s); }); }
-  function loadWorld() {
-    if (world) return Promise.resolve(world);
-    if (!worldP) worldP = (async function () {
-      if (!root.MAWorld) await ls('world_decode.js');
-      if (!root.MA_WORLD) await ls('world_inline.js');
-      world = await root.MAWorld.fromInline(root.MA_WORLD); return world;
-    })().catch(function () { worldP = null; return null; });
-    return worldP;
-  }
-  function regionName(w, id) { var r = w.manifest.regions; for (var i = 0; i < r.length; i++) if (r[i].id === id) return r[i].name; return ''; }
-  function fillWorld(w) {
-    if (!w || !ov) return;
-    civs().forEach(function (c) {
-      var card = ov.querySelector('.cpCard[data-civ="' + c + '"]'), id = homeId(c); if (!card) return;
-      var n = w.nodes.filter(function (x) { return x.id === id; })[0]; if (!n) return;
-      try {
-        card.querySelector('.cpCity').textContent = T('Home city: {0}', n.n);
-        var rn = regionName(w, n.k); if (rn) { var r = card.querySelector('.cpReg'); r.textContent = T('Starts in {0}', rn); r.hidden = false; }
-        if (root.PE_REALM && PE_REALM.plan) {
-          var list = PE_REALM.plan(w.nodes, { x: n.x, y: n.y }, n.k, null, 4), near = list && list[0], nr = near && regionName(w, near.k);
-          if (near && nr) { var q = card.querySelector('.cpRival'); q.textContent = T('Nearest rival realm: {0}, {1} km', nr, Math.round(near.km)); q.hidden = false; }
-        }
-      } catch (_) {}
-    });
-  }
+  /* the start settlement is the engine's choice per player (roam.js pickHome / homepick.js), so a card names no city, region or neighbour; the decoded world is only warmed here */
+  function warm() { try { if (root.PE_ROAM && PE_ROAM.getWorld) PE_ROAM.getWorld().catch(function () {}); } catch (_) {} }
 
   /* ---- DOM ---- */
   function css() {
@@ -94,7 +68,7 @@
       '.cpCard{flex:0 0 min(86vw,340px);scroll-snap-align:center;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto;gap:6px 12px;padding:12px;border-radius:14px;border:1px solid rgba(227,194,122,.32);background:rgba(10,14,9,.78);box-shadow:0 6px 18px rgba(0,0,0,.45);max-height:100%;overflow-y:auto;outline:none}' +
       '.cpCard:focus-visible{box-shadow:0 0 0 3px #e3c27a}.cpCard.on{border-color:#e3c27a;background:linear-gradient(rgba(60,44,14,.86),rgba(18,16,8,.86));box-shadow:0 0 0 2px #c9a253,0 6px 18px rgba(0,0,0,.45)}' +
       '.cpArms{width:72px;height:96px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}.cpTx{min-width:0;text-align:left}' +
-      '.cpTx h3{margin:0 0 2px;font-size:19px;letter-spacing:.05em;color:#ecd29a}.cpTx p{margin:2px 0 0;font-size:13px;line-height:1.28;color:#d9d1bd}.cpTx p[hidden]{display:none}.cpTx .cpUni{color:#f1cf7a;font-weight:700}.cpTx .cpRival{font-style:italic;color:#e3b5a8}' +
+      '.cpTx h3{margin:0 0 2px;font-size:19px;letter-spacing:.05em;color:#ecd29a}.cpTx p{margin:2px 0 0;font-size:13px;line-height:1.28;color:#d9d1bd}.cpTx p[hidden]{display:none}.cpTx .cpUni{color:#f1cf7a;font-weight:700}' +
       '.cpFoot{grid-column:1/3;display:flex;align-items:center;gap:10px}.cpBn{display:flex;align-items:center;gap:6px;font-size:11px;color:#bdb59f;line-height:1.1}.cpBn canvas{width:26px;height:38px}.cpBn[hidden]{display:none}' +
       '.cpGo,.cpBtn{flex:1;min-height:46px;padding:0 16px;border-radius:11px;border:1px solid #c9a253;background:#6b5a34;color:#fff3d0;font:700 17px Palatino,Georgia,serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}' +
       '.cpGo:active,.cpBtn:active{transform:scale(.98)}.cpBtn.cpSec{background:rgba(255,255,255,.06);font-size:15px;font-weight:600}' +
@@ -112,10 +86,10 @@
   }
 
   function cardHtml(c) {
-    var id = homeId(c), uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '';
+    var uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '';
     return '<article class="cpCard" tabindex="0" data-civ="' + c + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
-      '<p class="cpCity">' + esc(T('Home city: {0}', cityOf(id))) + '</p><p class="cpReg" hidden></p>' + (fl ? '<p class="cpFlav">' + esc(fl) + '</p>' : '') +
-      (uni ? '<p class="cpUni">' + esc(T('Unique unit: {0}', uni)) + '</p>' : '') + '<p class="cpRival" hidden></p></div>' +
+      (fl ? '<p class="cpFlav">' + esc(fl) + '</p>' : '') +
+      (uni ? '<p class="cpUni">' + esc(T('Unique unit: {0}', uni)) + '</p>' : '') + '</div>' +
       '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div><button type="button" class="cpGo" data-civ="' + c + '">' + esc(T('Start here')) + '</button></div></article>';
   }
   function paintBanners() {
@@ -140,7 +114,7 @@
       if (go_) { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} start(c); }
     });
     if (list.indexOf(pre) >= 0) { select(pre, false); var pc = row.querySelector('.cpCard[data-civ="' + pre + '"]'); try { pc.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) {} }
-    paintBanners(); if (world) fillWorld(world); else loadWorld().then(fillWorld);
+    paintBanners(); warm();
     var f = row.querySelector('.cpCard.on') || row.querySelector('.cpCard'); if (f) f.focus({ preventScroll: true });
   }
   /* ---- actions ---- */
@@ -150,7 +124,7 @@
     try { root.localStorage.setItem('pe_civ', c); root.localStorage.setItem('pe_foe', foe); root.localStorage.setItem('pe_side', c === 'eng' ? '1' : '0'); } catch (_) {}
   }
   function launch(c, fresh) {
-    var rs = opts.restart; setCiv(c); close(); try { if (rs && root.PE_ROAM && PE_ROAM.restart) PE_ROAM.restart(c); else if (root.PE_ROAM && PE_ROAM.begin) PE_ROAM.begin({ civ: c, fresh: !!fresh }); } catch (_) {}
+    var rs = opts.restart; setCiv(c); close(); try { if (rs && root.PE_ROAM && PE_ROAM.restart) PE_ROAM.restart(c, { randomHome: true }); else if (root.PE_ROAM && PE_ROAM.begin) PE_ROAM.begin({ civ: c, fresh: !!fresh, randomHome: !!fresh }); } catch (_) {}
   }
   function start(c) { launch(c, true); }
   function back() { var f = opts.back; close(); if (typeof f === 'function') { try { f(); } catch (_) {} } }

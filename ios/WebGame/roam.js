@@ -51,6 +51,22 @@
     var orig = findPath;
     findPath = function (a, b, c, d, e) { var t0 = performance.now(), r = orig(a, b, c, d, e), ms = performance.now() - t0, p = R.pf; p.n++; p.ms += ms; if (ms > p.max) p.max = ms; if (r === null) p.nulls++; return r; };   // eslint-disable-line no-global-assign
   }
+  var worldP = null;
+  R.getWorld = function () {   // the baked world, decoded once (the picker, pickHome and begin share it)
+    if (!worldP) worldP = (async function () {
+      if (!root.MAWorld) await loadScript('world_decode.js');
+      if (!root.MA_WORLD) await loadScript('world_inline.js');
+      var w = await root.MAWorld.fromInline(root.MA_WORLD); R.lastWorld = w; return w;
+    })().catch(function (e) { worldP = null; throw e; });
+    return worldP;
+  };
+  function rand32() { try { var a = new Uint32Array(1); root.crypto.getRandomValues(a); return a[0] >>> 0; } catch (_) { return (Math.random() * 4294967296) >>> 0; } }
+  /* PE_ROAM.pickHome(civ, seed, avoid, world, opts): the start settlement the engine would choose (homepick.js; pure). World defaults to the decoded one (null before the first
+     getWorld()). avoid = [{x, y}] cells of other players; opts.near = {x, y, maxKm} keeps a clan mate close to a leader. */
+  R.pickHome = function (civ, seed, avoid, world, opts) {
+    world = world || R.lastWorld; if (!world || !root.PE_HOMEPICK) return null;
+    return root.PE_HOMEPICK.pick(world, civ, seed, avoid, opts);
+  };
   function readSide() { try { var o = JSON.parse(root.localStorage.getItem(SIDE)); return o && o.v === 1 ? o : null; } catch (_) { return null; } }
   function civNow() { var c = null; try { c = root.localStorage.getItem('pe_civ'); } catch (_) {} return HOME_ID[c] ? c : 'sco'; }
   function homeCell() { var st = PW.state(); return { x: st.c0x + (R.home.x + 0.5) / st.F, y: st.c0y + (R.home.y + 0.5) / st.F }; }
@@ -69,18 +85,19 @@
       if (devOk && /[?&#]cheat\b/.test(q) && !R.cheatT) R.cheatT = setInterval(function () { try { if (R.active && typeof res !== 'undefined') for (var c in { w: 1, f: 1, g: 1, s: 1 }) if (res[0][c] < 99999) res[0][c] = 99999; } catch (_) {} }, 400);
     } catch (_) {}
     try {
-      if (!root.MAWorld) await loadScript('world_decode.js');
-      if (!root.MA_WORLD) await loadScript('world_inline.js');
-      var world = await root.MAWorld.fromInline(root.MA_WORLD);
-      var civ = o.civ || civNow(), id = o.start || (DEMO ? PW.hp('start', 'en-leicester') : HOME_ID[civ]);
+      var world = await R.getWorld();
+      var civ = o.civ || civNow(), id = o.start || (DEMO ? PW.hp('start', 'en-leicester') : HOME_ID[civ]), homeSeed = null;
+      /* a world started from the kingdom picker (randomHome): the engine chooses the start settlement per player, deterministically from a random 32-bit seed that the sidecar keeps (homepick.js) */
+      if (o.randomHome && !o.start && !DEMO && root.PE_HOMEPICK) { homeSeed = o.homeSeed != null ? o.homeSeed >>> 0 : rand32(); var pk = root.PE_HOMEPICK.pick(world, civ, homeSeed, o.avoid, { near: o.near, exclude: o.tried }); if (pk) id = pk.id; else homeSeed = null; }
       var node = world.nodes.filter(function (n) { return n.id === id; })[0] || world.nodes[0];
       var F = o.F || (DEMO ? num('f', 4) : 4), G = o.G || (DEMO ? num('g', 1024) : worldG(world, F)), CH = MAP / 2, margin = DEMO ? num('margin', 8) : 12;   /* world: 12 (< CH/2 = 14), so the edge of the window is rarely on screen */
       var side = !DEMO && !o.fresh ? readSide() : null, snap = null;
       if (side && !(side.mode === 'world' && side.civ === civ && side.G === G && side.F === F && root.PE_SAVE && PE_SAVE.has(SLOT) && (snap = PE_SAVE.load(SLOT)))) { side = null; snap = null; }
+      if (side && side.hid && !o.start && !DEMO) { var sn = world.nodes.filter(function (n) { return n.id === side.hid; })[0]; if (sn) node = sn; }   // a saved world keeps its own start settlement (an old save has none: the civ's classic home)
       /* the encounters of the world: the economy's places (mercenary camps) need the overview data prepared for this civ, then PE_RENC places every
          camp, monastery, shrine, ruin, merchant and herd from the seed (state = what was looted, cleared and used, from the sidecar) */
       if (!DEMO && root.PE_RENC && root.PE_OW && root.PE_OW.econ) {
-        try { await PE_OW.whenReady(); PE_OW.econ.init(civ, !side); PE_OW.econ.roamWorld(true); } catch (_) {}
+        try { await PE_OW.whenReady(); PE_OW.econ.init(civ, !side, node.id); PE_OW.econ.roamWorld(true); } catch (_) {}
         PE_RENC.init({ world: world, civ: civ, home: { x: node.x, y: node.y }, state: side && side.enc });
         if (root.PE_REALM && PE_REALM.init) { try { PE_REALM.init({ world: world, civ: civ, home: { x: node.x, y: node.y }, state: side && side.rl }); } catch (_) {} }   // the garrisons of the other realms' towns (realm.js)
       }
@@ -117,7 +134,9 @@
         var city = PW.cityOf(st0, site), off = (city.r || 5) + 9;
         var pref = [site.gx - st0.ox + city.dir[0] * off, site.gy - st0.oy + city.dir[1] * off];
         pref = [clampTo(pref[0], 12, MAP - 12), clampTo(pref[1], 12, MAP - 12)];
-        var spot = findSpot(3, 3, pref); if (!spot) throw new Error('no ground for a Town Center');
+        var spot = findSpot(3, 3, pref);
+        if (!spot && homeSeed != null) { R.starting = false; return await begin({ civ: civ, fresh: true, randomHome: true, homeSeed: homeSeed, avoid: o.avoid, near: o.near, tried: (o.tried || []).concat(id) }); }   // no flat ground for a Town Center in that window: the next settlement of the pool (the classic home once the pool is spent)
+        if (!spot) throw new Error('no ground for a Town Center');
         var tc = mkBuilding(0, 'tc', spot[0], spot[1], true);
         for (var i = 0; i < 5; i++) { var s = freeTileAround(tc); mkUnit(0, 'vill', s[0] + 0.5, s[1] + 0.5); }
         var hs = findSpot(2, 2, [tc.cx + 5, tc.cy + 5]);                         // one House already standing (owner 2026-11-21): 5 villagers + the scout must not start housed
@@ -135,7 +154,7 @@
       R.defeated = null; R.strT = 0; R.strikes = 0; R.xw = [];
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
       var st = PW.state(); st.onShift = function () { R.need = true; if (root.PE_HOME) PE_HOME.onShift(); }; if (root.PE_HOME) st.beforeWake = PE_HOME.beforeWake;
-      R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
+      R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.homeSeed = side ? (side.hs == null ? null : side.hs) : homeSeed; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
       started = true; over = false;
       if (root.PE_ENDLESS) PE_ENDLESS.begin({ fog: side && side.fog, fresh: !restored, home: R.home });
       if (root.PE_BANNER) { try { PE_BANNER.restore(side && side.bn); } catch (_) {} }   // your banner: the profile's wins, the sidecar fills it in when the profile has none
@@ -163,7 +182,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, hid: R.node && R.node.id, hs: R.homeSeed, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, sx: root.PE_SARACEN ? PE_SARACEN.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
@@ -449,7 +468,7 @@
       civEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
       civEl.addEventListener('click', function (ev) {
         var id = ev.target.id, c = ev.target.getAttribute && ev.target.getAttribute('data-civ');
-        if (id === 'rdAgain') R.restart(R.civ); else if (id === 'rdPick') { if (root.PE_CIVPICK && !root.PE_SKIP_CIVPICK) { civEl.style.display = 'none'; root.PE_CIVPICK.open({ restart: true, back: function () { if (R.defeated) showDefeat(); } }); } else doc.getElementById('rdCivs').hidden = false; } else if (c) R.restart(c);
+        var rh = { randomHome: !!(root.PE_HOMEPICK && !root.PE_SKIP_CIVPICK) }; if (id === 'rdAgain') R.restart(R.civ, rh); else if (id === 'rdPick') { if (root.PE_CIVPICK && !root.PE_SKIP_CIVPICK) { civEl.style.display = 'none'; root.PE_CIVPICK.open({ restart: true, back: function () { if (R.defeated) showDefeat(); } }); } else doc.getElementById('rdCivs').hidden = false; } else if (c) R.restart(c, rh);
       });
     }
     var why = R.defeated, msg = why === 'resigned' ? 'You laid down your arms.' : why === 'destroyed' ? 'Every villager and every building of yours has fallen.' : why === 'stranded' ? 'Nothing is left to rebuild with.' : 'Your village has fallen.';
@@ -516,7 +535,7 @@
     root.setTimeout(function () { if (R.active && camX === k[0] && camY === k[1] && zoom === k[2]) R.ensureTcInView(); }, 700);
   }
 
-  R.restart = async function (civ) {
+  R.restart = async function (civ, o) {   // o.randomHome: the engine picks the start settlement (the kingdom picker, the defeat card); without it the civ's classic home
     civ = HOME_ID[civ] ? civ : R.civ || 'sco';
     if (civEl) civEl.style.display = 'none';
     try { root.localStorage.setItem('pe_civ', civ); root.localStorage.setItem('pe_foe', FOE_DEF[civ] || 'eng'); root.localStorage.setItem('pe_side', civ === 'eng' ? '1' : '0'); } catch (_) {}
@@ -525,7 +544,7 @@
     if (root.PE_REALM) PE_REALM.stop();
     if (root.PE_ATTACK) PE_ATTACK.close();
     try { setPaused(false); } catch (_) {}
-    return begin({ fresh: true, civ: civ });
+    return begin({ fresh: true, civ: civ, randomHome: !!(o && o.randomHome) });
   };
 
   /* --------------------------------------------------------- the optional overview map --------------------------------------------------------- */

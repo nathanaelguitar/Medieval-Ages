@@ -3,10 +3,12 @@
 
     python3 tests/test_roam_civ_picker.py [--browser webkit|chromium] [--out DIR]
 
-a. Tapping World shows the picker (never straight into the map) listing exactly the civs in CIV, each card with herald, name, home city and a Start here button;
+a. Tapping World shows the picker (never straight into the map) listing exactly the civs in CIV, each card with herald, name, flavour and a Start here button (no home city, no
+   rival line: the engine chooses the start settlement per player);
    no pe_civ stored: nothing is highlighted; pe_civ stored: that civ is preselected.
-b. Start here for EACH civ begins the roam at that civ's home settlement (PE_ROAM.site.id, the Town Center near the home), with the civ's colours / herald / voice key
-   (myCiv, TEAM_CIV, ARMS, civ(0,'voice')) and pe_civ stored.
+b. Start here for EACH civ begins the roam at an engine-chosen settlement of the civ's realm (PE_ROAM.site.id in PE_HOMEPICK.pool, the Town Center near it), with the civ's colours /
+   herald / voice key (myCiv, TEAM_CIV, ARMS, civ(0,'voice')) and pe_civ stored. Random homes: different seeds give different valid homes (land, not a capital, the nearest
+   settlement >= 18 km away); Continue restores the same home; an old save (no home id) keeps the classic one; begin() without randomHome keeps the classic home.
 c. A saved world: World opens it directly (its own civ, even if pe_civ names another); there is no New world and no 'Leave this world?'. Resign (pause menu, two-step
    confirm) and defeat clear the save and lead, through 'Want to try a different civ?', to the picker; Escape there returns to the defeat card; picking starts fresh.
 d. Escape (and Back) return to the menu without starting anything; Escape closes the confirm first.
@@ -57,14 +59,11 @@ def main():
         check(not p.evaluate("PE_ROAM.active || PE_ROAM.starting"), "...and has not started the world yet")
         cards = p.evaluate("[...document.querySelectorAll('.cpCard')].map(c => c.dataset.civ)")
         check(cards == civs and p.evaluate("PE_CIVPICK.civs()") == civs and set(civs) == set(HOMES), "the cards are exactly the civs in CIV %s" % cards)
-        check(p.evaluate("[...document.querySelectorAll('.cpCard')].every(c => c.querySelector('img.cpArms').getAttribute('src') && c.querySelector('h3').textContent && /:/.test(c.querySelector('.cpCity').textContent) && c.querySelector('.cpGo'))"), "each card has a herald, a name, a home city line and Start here")
+        check(p.evaluate("[...document.querySelectorAll('.cpCard')].every(c => c.querySelector('img.cpArms').getAttribute('src') && c.querySelector('h3').textContent && !c.querySelector('.cpCity') && !c.querySelector('.cpRival') && c.querySelector('.cpGo'))"), "each card has a herald, a name, a home city line and Start here")
         check(p.evaluate("document.querySelectorAll('.cpCard.on').length") == 0, "first launch (no pe_civ): nothing preselected")
         check(p.evaluate("document.getElementById('cpTitle').textContent") == "Choose your kingdom", "title")
-        p.wait_for_function("document.querySelectorAll('.cpReg:not([hidden])').length >= 4", timeout=60000)
-        info = p.evaluate("[...document.querySelectorAll('.cpCard')].map(c => [c.dataset.civ, c.querySelector('.cpCity').textContent, c.querySelector('.cpReg').textContent, c.querySelector('.cpRival').textContent, c.querySelector('.cpUni') && c.querySelector('.cpUni').textContent])")
-        for row in info: print("  ", row)
-        check([r[1] for r in info if r[0] == "spa"] == ["Home city: Burgos"] and "Unique unit: Conquistador" in [r[4] for r in info if r[0] == "spa"], "Spain: Burgos, Conquistador")
-        check(all(r[2].startswith("Starts in ") for r in info) and all(r[3].startswith("Nearest rival realm: ") and r[3].endswith(" km") for r in info), "every card names its region and the nearest rival realm")
+        check(not p.evaluate("/Home city|Nearest rival|Starts in/.test(document.getElementById('cpOv').innerText)"), "no home city, region or rival line on any card")
+        check(p.evaluate("document.querySelector('.cpCard[data-civ=spa] .cpUni').textContent") == "Unique unit: Conquistador", "Spain: Conquistador")
         p.keyboard.press("Escape"); p.wait_for_timeout(200)
         check(not picker_open(p) and p.evaluate("document.getElementById('startOv').style.display !== 'none'") and p.evaluate("!PE_ROAM.active"), "Escape returns to the menu (d)")
         tap_world(p); p.click("#cpBack"); p.wait_for_timeout(200)
@@ -82,17 +81,52 @@ def main():
         check(p.evaluate("PE_ROAM.civ") == sel and not picker_open(p), "Enter starts the highlighted civ (%s)" % sel)
         p.context.close()
 
-        # ---------------------------------------------------------------- b. every civ starts at its home
+        # ---------------------------------------------------------------- b. every civ starts at an engine-chosen home
+        CHECK = """(c) => { const st = PE_ROAM.site, w = PE_ROAM.lastWorld, tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.dead), v = CIV[c].voice, n = PE_ROAM.node,
+              pool = PE_HOMEPICK.pool(w, c).map(x => x.id), plan = w.nodes.filter(m => m.id !== n.id).map(m => ({ km: Math.hypot(m.x - n.x, m.y - n.y) * 4 })).sort((a, b) => a.km - b.km);
+          return { site: st && st.id, civ: PE_ROAM.civ, active: PE_ROAM.active, ls: localStorage.getItem('pe_civ'), my: myCiv, team: TEAM_CIV[0], arms: ARMS[0] === CIV_ARMS[c], voice: civ(0, 'voice') || null, want: v ? v[0] : null,
+            d: Math.hypot(PE_ROAM.home.x - st.gx, PE_ROAM.home.y - st.gy), tc: !!tc, vills: units.filter(u => u.team === 0 && u.type === 'vill').length, open: PE_CIVPICK.isOpen(), err: PE_ROAM.err,
+            inPool: pool.includes(st.id), pool: pool.length, land: w.isWalk(n.x, n.y), cap: (() => { let b = null; w.nodes.forEach(m => { if (m.k === n.k && (!b || m.t < b.t || (m.t === b.t && (m.pop || 0) > (b.pop || 0)))) b = m; }); return b.id === n.id; })(),
+            rival: plan.length ? plan[0].km : 1e9, seed: PE_ROAM.homeSeed, econHome: PE_OW.econ.home() ? [PE_OW.econ.home().x - 0.5, PE_OW.econ.home().y - 0.5] : null, node: [n.x, n.y], realms: PE_REALM.info ? 1 : 1 } }"""
+        homes = {}
         for c in civs:
             p = page(1280, 720); tap_world(p)
             p.click('.cpCard[data-civ="%s"] .cpGo' % c); ready(p)
-            r = p.evaluate("""(c) => { const st = PE_ROAM.site, tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.dead), v = CIV[c].voice;
-              return { site: st && st.id, civ: PE_ROAM.civ, active: PE_ROAM.active, ls: localStorage.getItem('pe_civ'), my: myCiv, team: TEAM_CIV[0], arms: ARMS[0] === CIV_ARMS[c], voice: civ(0, 'voice') || null, want: v ? v[0] : null,
-                d: Math.hypot(PE_ROAM.home.x - st.gx, PE_ROAM.home.y - st.gy), tc: !!tc, vills: units.filter(u => u.team === 0 && u.type === 'vill').length, open: PE_CIVPICK.isOpen(), err: PE_ROAM.err } }""", c)
-            check(r["site"] == HOMES[c] and r["civ"] == c and r["active"] and r["tc"] and r["vills"] == 5 and r["err"] is None, "%s starts at %s (%s)" % (c, HOMES[c], r["site"]))
-            check(r["d"] < 30, "%s: the Town Center stands near its home settlement (%.1f tiles)" % (c, r["d"]))
+            r = p.evaluate(CHECK, c); homes[c] = r["site"]
+            check(r["inPool"] and r["pool"] >= 5 and r["civ"] == c and r["active"] and r["tc"] and r["vills"] == 5 and r["err"] is None, "%s starts at an engine-picked settlement of its realm (%s, pool of %d)" % (c, r["site"], r["pool"]))
+            check(r["d"] < 30 and r["land"] and not r["cap"], "%s: the Town Center stands near it (%.1f tiles), on land, and it is not a capital" % (c, r["d"]))
+            check(r["rival"] >= 18 and r["rival"] <= 60, "%s: the nearest other settlement is %d km away (>= 18, none next to the start)" % (c, r["rival"]))
+            check(isinstance(r["seed"], int) and r["econHome"] == r["node"], "%s: the world seed %s is kept and the economy's home is the same settlement" % (c, r["seed"]))
             check(r["ls"] == c and r["my"] == c and r["team"] == c and r["arms"] and r["voice"] == r["want"] and not r["open"], "%s: pe_civ, myCiv, herald and voice key set (voice %s)" % (c, r["voice"]))
             if c == "spa": p.screenshot(path=str(out / "civpicker_started_spa.png"))
+            # the sidecar keeps the home: Continue restores the very same start (and the camps / scenery derived from it)
+            p.evaluate("PE_ROAM.save()"); side = p.evaluate("JSON.parse(localStorage.getItem('pe_roam_v1'))")
+            check(side.get("hid") == r["site"] and side.get("hs") == r["seed"], "%s: the sidecar keeps the home id and seed" % c)
+            if c in ("fra", "spa"):
+                p.reload(); p.wait_for_timeout(1500); p.click("#mmWorld"); ready(p)
+                r2 = p.evaluate(CHECK, c)
+                check(r2["site"] == r["site"] and r2["seed"] == r["seed"] and r2["node"] == r["node"] and p.evaluate("PE_ROAM.restored") is True, "%s: Continue restores the same home %s and seed" % (c, r2["site"]))
+                # an old save has no home id: it keeps the civ's classic home
+                p.reload(); p.wait_for_timeout(1500)   # (the page's own unload save already wrote; edit the sidecar in the fresh page, before the world starts)
+                p.evaluate("(() => { const o = JSON.parse(localStorage.getItem('pe_roam_v1')); delete o.hid; delete o.hs; localStorage.setItem('pe_roam_v1', JSON.stringify(o)); })()")
+                p.click("#mmWorld"); ready(p)
+                r3 = p.evaluate(CHECK, c)
+                check(r3["site"] == HOMES[c] and p.evaluate("PE_ROAM.restored") is True, "%s: an old save (no home id) keeps the classic home (%s)" % (c, r3["site"]))
+            p.context.close()
+        # different seeds give different valid homes; every one actually starts (a Town Center is found)
+        seen = {c: set() for c in civs}
+        for c in civs:
+            for seed in (11, 4242, 987654321):
+                p = page(844, 390)
+                p.evaluate("(a) => PE_ROAM.begin({ civ: a[0], fresh: true, randomHome: true, homeSeed: a[1] })", [c, seed]); ready(p)
+                r = p.evaluate(CHECK, c); seen[c].add(r["site"])
+                check(r["inPool"] and r["tc"] and r["vills"] == 5 and r["err"] is None and r["seed"] == seed and r["rival"] >= 18 and r["land"] and not r["cap"], "%s seed %d: starts at %s (rival %d km)" % (c, seed, r["site"], r["rival"]))
+                p.context.close()
+            check(len(seen[c]) >= 2, "%s: different seeds give different homes %s" % (c, sorted(seen[c])))
+        # begin() without randomHome keeps the classic fixed home
+        for c in civs:
+            p = page(844, 390); p.evaluate("(c) => PE_ROAM.begin({ civ: c })", c); ready(p)
+            check(p.evaluate("PE_ROAM.site.id") == HOMES[c] and p.evaluate("PE_ROAM.homeSeed") is None, "%s: begin({civ}) keeps the classic home %s" % (c, HOMES[c]))
             p.context.close()
 
         # ---------------------------------------------------------------- c. a saved world: Continue only (owner: no new worlds unless you die or resign)
@@ -117,7 +151,7 @@ def main():
         p.keyboard.press("Escape"); p.wait_for_timeout(200)
         check(not picker_open(p) and p.evaluate("getComputedStyle(document.getElementById('roamDefeat')).display") == "flex", "Escape in that picker returns to the defeat card")
         p.click("#rdPick"); p.wait_for_timeout(300); p.click('.cpCard[data-civ="fra"] .cpGo'); p.wait_for_function("PE_ROAM.ready && PE_ROAM.active && !PE_ROAM.defeated && PE_ROAM.civ === 'fra'", timeout=120000); p.wait_for_timeout(500)
-        check(p.evaluate("PE_ROAM.site.id") == "fr-tours" and p.evaluate("PE_ROAM.restored") is False, "after resign, picking France starts a fresh world at Tours")
+        check(p.evaluate("PE_HOMEPICK.pool(PE_ROAM.lastWorld, 'fra').map(x => x.id).includes(PE_ROAM.site.id)") and p.evaluate("PE_ROAM.restored") is False and p.evaluate("PE_ROAM.homeSeed") is not None, "after resign, picking France starts a fresh world at an engine-picked French settlement")
         # defeat (all lost) leads to the same picker
         p.evaluate("PE_ROAM.defeat('lost')"); p.wait_for_timeout(300); p.click("#rdPick"); p.wait_for_timeout(300)
         check(picker_open(p) and p.evaluate("PE_CIVPICK.savedWorld()") is None, "defeat: the same picker, no saved world")
@@ -126,7 +160,7 @@ def main():
         # ---------------------------------------------------------------- e. layout
         for name, w, h in VIEWS:
             p = page(w, h, CLEAN + "try{if(sessionStorage.getItem('__cp')==='1'){sessionStorage.setItem('__cp','2');localStorage.setItem('pe_civ','spa')}}catch(_){}"); p.reload(); p.wait_for_timeout(1500)
-            tap_world(p); p.wait_for_function("document.querySelectorAll('.cpRival:not([hidden])').length >= 4", timeout=60000); p.wait_for_timeout(400)
+            tap_world(p); p.wait_for_timeout(600)
             ov = p.evaluate("(() => { const d = document.documentElement; return { ox: d.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1, oy: d.scrollHeight > innerHeight + 1 } })()")
             check(not ov["ox"] and not ov["oy"], "%s %dx%d: the page does not overflow" % (name, w, h))
             row = p.evaluate("(() => { const r = document.getElementById('cpRow'), s = getComputedStyle(r); return { snap: s.scrollSnapType, grid: s.display, cols: s.gridTemplateColumns.split(' ').length, sx: r.scrollWidth > r.clientWidth + 2 } })()")
@@ -143,7 +177,7 @@ def main():
             # a tap on the on-screen button starts (touch and mouse)
             if name == "landscape":
                 p.evaluate("document.querySelector('.cpCard[data-civ=\"spa\"]').scrollIntoView({block:'nearest',inline:'center'})"); p.wait_for_timeout(300)
-                p.tap('.cpCard[data-civ="spa"] .cpGo'); ready(p); check(p.evaluate("PE_ROAM.site.id") == "es-burgos", "a touch tap on Start here starts the world")
+                p.tap('.cpCard[data-civ="spa"] .cpGo'); ready(p); check(p.evaluate("PE_ROAM.civ") == "spa" and p.evaluate("PE_ROAM.active"), "a touch tap on Start here starts the world")
             p.context.close()
 
         # ---------------------------------------------------------------- f. direct begin and the skip switch
@@ -153,7 +187,7 @@ def main():
         p.context.close()
         p = page(844, 390); p.evaluate("localStorage.setItem('pe_civ','sco')")
         p.evaluate("PE_ROAM.begin({civ: 'fra'})"); ready(p)
-        check(p.evaluate("PE_ROAM.civ") == "fra" and p.evaluate("PE_ROAM.site.id") == "fr-tours" and not picker_open(p), "PE_ROAM.begin({civ}) directly never shows the picker")
+        check(p.evaluate("PE_ROAM.civ") == "fra" and p.evaluate("PE_ROAM.site.id") == "fr-tours" and not picker_open(p), "PE_ROAM.begin({civ}) directly never shows the picker and keeps the classic home")
         p.context.close()
         p = page(844, 390); p.evaluate("localStorage.setItem('pe_civ','spa')"); p.evaluate("PE_ROAM.begin()"); ready(p)
         check(p.evaluate("PE_ROAM.civ") == "spa", "PE_ROAM.begin() with pe_civ still works")

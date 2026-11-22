@@ -1224,9 +1224,9 @@ window.ES=Object.assign(window.ES||{},{
 });
 /* the open world's kingdom picker (civpicker.js) */
 window.ES=Object.assign(window.ES||{},{
-"Choose your kingdom":"Elige tu reino","Start here":"Empieza aquí","Home city: {0}":"Ciudad natal: {0}","Starts in {0}":"Empiezas en {0}",
-"Nearest rival realm: {0}, {1} km":"Reino rival más cercano: {0}, a {1} km","Unique unit: {0}":"Unidad única: {0}",
-"Swift infantry; pikemen from the Castle Age.":"Infantería veloz; piqueros desde la Edad de los Castillos.",
+"Choose your kingdom":"Elige tu reino","Start here":"Empieza aquí",
+"Unique unit: {0}":"Unidad única: {0}",
+"Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.":"Infantería veloz; piqueros desde la Edad de los Castillos que mantienen la línea en schiltrons.",
 "Tougher archers with a longer reach: the Longbowman.":"Arqueros más duros y de mayor alcance: el arquero de arco largo.",
 "Knights strike archers 50% harder.":"Los caballeros golpean a los arqueros un 50% más fuerte.",
 "Knights strike archers 50% harder; Castilian voices.":"Los caballeros golpean a los arqueros un 50% más fuerte; voces castellanas."

@@ -497,7 +497,7 @@
     var restored = st && S.w.isWalk(Math.floor(st.x), Math.floor(st.y)) && !(S.forceCiv && (S.forceFresh || st.civ !== S.forceCiv));   // the roam world names the civ (and a fresh run forgets the old map state)
     if (S.forceCiv) civ = S.forceCiv;
     if (restored) civ = st.civ;
-    S.civ = civ; S.home = { x: S.ids[HOME[civ]].x + 0.5, y: S.ids[HOME[civ]].y + 0.5 };
+    S.civ = civ; S.hid = S.forceHome && S.ids[S.forceHome] ? S.forceHome : HOME[civ]; S.home = { x: S.ids[S.hid].x + 0.5, y: S.ids[S.hid].y + 0.5 };   // the roam world may name another start settlement (roam.js pickHome): S.forceHome
     S.eco = restored && st.e && isFinite(st.e.g) ? { g: Math.max(0, Math.floor(st.e.g)), r: cleanRoster(st.e.r), tk: st.e.tk && typeof st.e.tk === 'object' ? st.e.tk : {}, sn: {}, x: st.e.x && typeof st.e.x === 'object' && !Array.isArray(st.e.x) ? st.e.x : {} } : { g: ECON.startGold, r: cleanRoster(ECON.startRoster), tk: {}, sn: {}, x: {} };
     if (restored && st.e && Array.isArray(st.e.sn)) for (var q = 0; q < st.e.sn.length; q++) S.eco.sn[st.e.sn[q]] = 1;
     buildPlaces();
@@ -506,7 +506,7 @@
       for (var i = 0; i < st.disc.length; i++) if (S.ids[st.disc[i]]) S.disc[st.disc[i]] = 1;
       discoverNear(TUNE.sight, true);
     } else {
-      var h = S.ids[HOME[civ]]; S.army = { x: h.x + 0.5, y: h.y + 0.5 };
+      var h = S.ids[S.hid]; S.army = { x: h.x + 0.5, y: h.y + 0.5 };
       discoverNear(TUNE.startSight, true); S.disc[h.id] = 1; buildFogBase();
     }
     litAll(); econStep(true);
@@ -601,7 +601,7 @@
       var l = byReg[k].slice().sort(function (a, b) { return h32(strHash(a.id), 71, 0) - h32(strHash(b.id), 71, 0); });
       for (j = 0; j < ECON.campsPerRegion && j < l.length; j++) placeCamp(l[j], j);
     }
-    var hn = S.ids[HOME[S.civ]]; for (j = 0; j < ECON.homeCamp; j++) placeCamp(hn, 100 + j);   // a camp close to the start town, so the first hour has one to find
+    var hn = S.ids[S.hid || HOME[S.civ]]; for (j = 0; j < ECON.homeCamp; j++) placeCamp(hn, 100 + j);   // a camp close to the start town, so the first hour has one to find
   }
   function buildPlaces() {
     var w = S.w; S.pbw = Math.ceil(w.W / ECON.block); S.pbh = Math.ceil(w.H / ECON.block); S.places = []; S.pb = {};
@@ -1193,7 +1193,7 @@
     setGate: function (fn) { S.gate = fn || null; S.knownV = (S.knownV || 0) + 1; if (S.w && S.fogBase) { S.fogAt = null; buildFogBase(); if (S.army) buildFog(); dirty(); } },   // roam.js: show on the Map only the ground the player discovered
     roamMode: function (on) { ROAM = !!on; syncEnter(); }, roamWorld: function (on) { S.roamWorld = !!on; }, isRoam: function () { return ROAM || !!S.roamWorld; },
     /* the roam world (roam.js) builds the places for its own civ without opening the map: prepare() first, then init(civ, fresh) */
-    init: function (civ, fresh) { if (!S.ready || !HOME[civ]) return false; if (S.army && S.civ === civ && !fresh) return true; S.army = null; S.forceCiv = civ; S.forceFresh = !!fresh; try { initWorld(); } finally { S.forceCiv = null; S.forceFresh = false; } return true; },
+    init: function (civ, fresh, homeId) { if (!S.ready || !HOME[civ]) return false; if (S.army && S.civ === civ && !fresh && (!homeId || homeId === S.hid)) return true; S.army = null; S.forceCiv = civ; S.forceFresh = !!fresh; S.forceHome = homeId || null; try { initWorld(); } finally { S.forceCiv = null; S.forceFresh = false; S.forceHome = null; } return true; },
     /* ONE roster: in the roam world the chip is the live count of the group's units (roam.js binds it), nothing is bookkept here */
     bindRoster: function (get) { if (S.eco) Object.defineProperty(S.eco, 'r', { get: function () { return get() || {}; }, set: function () {}, configurable: true, enumerable: true }); S.chipKey = ''; dirty(); },
     offersFor: function (p) { return offersOf(p); }, squadOf: function (type) { return { type: type, n: ECON.squad, price: r5(unitCost(type) * ECON.squad) }; },

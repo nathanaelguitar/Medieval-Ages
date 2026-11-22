@@ -72,8 +72,23 @@
   to their conqueror (the conqueror may be you in an earlier run's world, another AI, or a human).
 
 ## Picking your kingdom, and no new worlds (owner, 2026-11-21)
-- The World card shows a kingdom picker (ios/WebGame/civpicker.js) before the map: one card per civ in CIV (herald, name, home city, region, flavour / unique unit,
-  nearest rival realm, "Start here"; phones scroll the cards sideways with snap, desktop shows two columns). `pe_civ` is only a preselection.
+- The World card shows a kingdom picker (ios/WebGame/civpicker.js) before the map: one card per civ in CIV (herald, name, flavour / unique unit, "Start here"; phones
+  scroll the cards sideways with snap, desktop shows two columns). `pe_civ` is only a preselection. A card names **no city**: the start settlement differs per player.
+- **The start site is per player** (owner, 2026-11-21: "Let the engine pick... Not all players need to be in the same city"). A world started from the picker (or from the
+  defeat / resign card) calls `PE_ROAM.begin({civ, fresh, randomHome})` / `restart(civ, {randomHome})`; `homepick.js` (pure, tests/unit/homepick.test.cjs) chooses the
+  settlement: players start IN THEIR CIV'S COUNTRY, spread over its home regions (sco Scotland; eng England; fra Normandy, Brittany, Aquitaine, Burgundy, Languedoc, France;
+  spa Castile and Aragon, one civ: owner 2026-11-21; Navarre, Portugal and the Moorish south stay out; the pick takes a region first, then a settlement in it). Only hamlets /
+  villages / towns (`roamHomePool`; never a capital, a city or a great city), on open flat land (not a river centre, not a small island, not within 6 cells of the map edge), and
+  with the NEAREST other settlement of the baked world (the player's own country's towns count: they are neutral AI settlements too) at least `roamHomeMinRivalKm` = 18 km away
+  (no AI town next to the start) and, where the map allows, within `roamHomeNearKm` = 35 km (foes and neutral settlements are quickly found; this replaces the old 60 km rule).
+  The baked towns of some countries are further apart than 35 km (Spain's closest pairs are about 43 km, Scotland's 34 km): a region with fewer than `roamHomeRegionMin` = 6
+  such settlements keeps its 6 with the closest neighbour (`widened`), so the pool is never empty. (realm.js still ungarrisons towns closer than `realmMinKm` = 60 km: a separate rule.)
+  The pick is deterministic from a random 32-bit seed generated when the world is created; the sidecar (`pe_roam_v1`) keeps the home id (`hid`) and the seed (`hs`), so
+  Continue restores the same start and the same camps / scenery (all derived from the home). An old save has no `hid`: it keeps the civ's classic home (Stirling / Winchester /
+  Tours / Burgos). `PE_ROAM.begin()` / `begin({civ})` without `randomHome` also keep the classic home (tests, `?fresh&cheat`). Everything downstream reads the chosen home
+  (`PE_ROAM.home` / `node`): first-contact camp, Viking eligibility and landing, enemy-realm distances and tiers, raids, the economy's places (`PE_OW.econ.init(civ, fresh, homeId)`).
+- **Clans (docs/CLANS_FRIENDS.md):** `PE_ROAM.pickHome(civ, seed, avoid, world, opts)` (needs the decoded world: `await PE_ROAM.getWorld()`) is the same pure rule; `avoid` is a list
+  of `{x, y}` cells of other players (kept `roamHomeSpreadKm` = 40 km away), `opts.near = {x, y, maxKm}` keeps a clan mate within reach of a leader.
 - Owner rule: **no starting new worlds unless you die or resign.** A saved world is opened directly by the World card (Continue only: no "New world", no confirm).
   The picker shows (a) on the very first World start (nothing saved) and (b) after the world ENDS: the defeat card (lost / stranded) or Resign (pause menu "Resign" with
   its two-step confirm; roam routes it to `PE_ROAM.defeat('resigned')`). Both clear the saved world; "Want to try a different civ?" -> "Choose a civ" opens the picker
@@ -334,27 +349,3 @@ normal commands), not as an abstract map you click around. Decision for the next
      the Condottiero can be unlocked. Until then the Condottiero sprite set (unit key 'condottiero', installed but not loaded) stays unwired.
 - The Italian hero (Giustiniani) is a later addition (see 'Hero units').
 - Voices: Italian banks already exist (voice_it_bank.js); wiring happens when the civ is added.
-
-## History decisions (owner, 2026-11-21, after docs/CIV_HISTORY_CHECK.md)
-- France keeps its knight bonus vs archers (game choice: knights become Gendarmes, France's signature); the French Gendarme has MORE HP than other civs' upgraded knights.
-- Condottieri keep their bonus vs gunpowder units as a game choice (Giustiniani at Constantinople 1453 and the Venetian garrisons at Scutari held against Janissary assaults; no documented pitched-battle wins: Gemini, 2026-11-21).
-- Spanish Conquistador: hand cannon in the Castle Age is a big Spanish power spike; in the Imperial Age Conquistadors can carry arquebuses (research); they dismount before shooting (as in the Americas); Spain can also train knights.
-- Vikings stay Feudal-age raiders (owner design); the historical mercenary forms are Varangians (Norse guard of the Byzantine emperors) and Normans.
-- Burgundy and Spain: the Spanish king (Charles V, born in Ghent, Duke of Burgundy) was Burgundian; the Cross of Burgundy (red saltire) was the Spanish flag during the conquest of the Americas; Spain's guns came from Burgundian/Flemish foundries (Mechelen/Malines). Design hooks: Spanish gunpowder is Burgundian-supplied (flavour only); Burgundy can be a later civ/realm in the Low Countries. Spain does NOT switch banners during play (owner: a banner that changes would be confusing): one Spanish banner per game.
-- Longbows outrange crossbows (real life): the Longbowman keeps +1 range over the Archer/Crossbowman line (England's archerRng), crossbows hit harder but shoot slower.
-- Formigny (15 April 1450), per Gemini and chronicles (attribution caveats): an English force of about 3,800-4,300 under Sir Thomas Kyriell stood behind stakes and ditches; Clermont's French (about 3,000) could not break it for about three hours; two French culverins (credited by chroniclers to the master of artillery Giraud Samain, popularly to Jean Bureau) shelled the English until a body of archers sallied out and captured them; the sortie broke the English line, and the Constable Richemont's Breton cavalry (about 1,200-2,000) arrived and struck the flank and rear. The English were destroyed (about 2,000-3,700 killed, 900-1,400 captured). Jean and Gaspard Bureau's artillery park is the decisive arm at Castillon (1453). So French artillery's signature = Formigny (guns provoke) + Castillon (guns decide).
-
-## Spain = Castile + Aragon (owner, 2026-11-21)
-SPAIN is ONE civ (and one realm) made of Castile AND Aragon, as they stood around 1500 (Isabella and Ferdinand, united crowns, one civ tree). Castile and Aragon are NOT separate civs or rival realms in the open world: for a Spanish player both regions are home territory (the start-site pool, no enemy towns, one diplomacy row 'Yours'); for other civs both regions are the Spanish realm. Navarre (annexed 1512), Portugal, Granada and the Moors stay separate. The planned RECONQUISTA CAMPAIGN (down the line) may field the Spanish kingdoms (Castile, Aragon, León, Navarre) as different factions with different BANNERS (herald_castile, herald_cid exist) but the SAME Spanish civ tree and the SAME Castilian voices/language (do not change the language per faction); the MUSLIM factions (taifas, Almoravids, Almohads, Granada) are a SEPARATE civ with their OWN tree (herald_almoravid exists). The banner is chosen per campaign mission and never switches within a game.
-
-## Scotland: a big INFANTRY civ (owner, 2026-11-21; reference art/source/concepts/scots/scottish_host_1500.jpeg)
-- Scotland is an infantry-heavy civ: a Lowland PIKE BLOCK (schiltron) of patchwork levies (jacks, quilted coats, sallets/kettle hats, mismatched armour) with DISMOUNTED men-at-arms in the plate-armoured front rank (Scottish doctrine since Bannockburn: nobles fight on foot); mounted roles go to the lightly armoured BORDER REIVERS (the Hobelar line: light cavalry/prickers); HIGHLANDERS/Islesmen (galloglass: orange/yellow quilted cotun, round shields, swords and axes) as an autonomous flank unit; an ox-drawn ARTILLERY TRAIN (siege bombards and light field pieces: slow to move over boggy ground, Mons Meg, the Great Michael at sea); standards: the Royal Lion Rampant, the St Andrew's saltire and noble guidons.
-- Design hooks (later, not built): no heavy cavalry line (no Knight/Gendarme; the Hobelar line instead), a Highlander/galloglass unit, men-at-arms that fight as the pike front, artillery slower to move (ox-drawn), wappenschaw-style mixed gear for levies (visual variety, not stats).
-- LIGHT CAVALRY upgrades through the ages: the Hobelar (and the light cavalry line) gains a little more HP in each age.
-
-## The open world at scale: warring city-states (owner, 2026-11-21)
-- Players START IN THEIR CIV'S COUNTRY (spread across the civ's home region(s); the engine picks the start per player; Spain = Castile + Aragon).
-- The world is a set of WARRING CITY-STATES, not fixed civ-vs-civ blocs: relations are between nearby settlements/players, not from hard-coded 'friendly lists per civ' (the D1 AI answer table in docs/DIPLOMACY.md is a placeholder for the early world and will be replaced).
-- SCALE: with about 1,500 players (and more, 100k+ later) the same city can hold SEVERAL players in different parts of the town, warring for control of it (districts/quarters: each player's village sits in its own part of a city; capturing the city's centre/keep gives control and tribute).
-- DIPLOMACY is LOCAL: you only deal (stances, alliances, trade, threats) with players, AI and city-states NEAR you (a radius around your village or the cities you contest); the diplomacy panel lists only those. Far players are not shown.
-- Implications to design later: sharding/instancing by region, nearby-player discovery, the diplomacy panel filtered by proximity, city-control mechanics, async attacks (CLANS_FRIENDS.md), ghost villages placed within the civ's country.
