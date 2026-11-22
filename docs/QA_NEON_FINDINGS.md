@@ -53,6 +53,7 @@
 ### Major Findings
 
 #### F01: Starting population is over cap (`6/5`) on frame 1, blocking villager training
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: tests/test_qa_f01_startpop.py, all 7 civs start at pop 5/10 and a villager queues.
 - **Severity:** Major
 - **Area:** Start / TC Queue / Population Cap
 - **Screenshots:** `docs/qa_shots/01_start_land_settled.png`, `docs/qa_shots/05_tc_queue_pop_limit.png`
@@ -73,6 +74,7 @@
 ```
 
 #### F02: Portrait command panel crushed to 168 px, clipping buttons, titles, and close button
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: tests/test_roam_ui_layout.py passes 94 assertions on the panel geometry, then stops on an unrelated Hobelar setup error; re-run quiet to complete.
 - **Severity:** Major
 - **Area:** Phone Portrait (`390×844`) Layout / HUD
 - **Screenshots:** `docs/qa_shots/02_port_settled.png`, `docs/qa_shots/02_port_tc_panel.png`, `docs/qa_shots/02_port_hob_panel.png`, `docs/qa_shots/21b_port_es_start.png`
@@ -99,6 +101,7 @@
 ```
 
 #### F03: Round minimap squished into a horizontal oval in phone portrait
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: same test, minimap stays 1:1 in the assertions that ran.
 - **Severity:** Major
 - **Area:** Phone Portrait (`390×844`) Minimap
 - **Screenshots:** `docs/qa_shots/02_port_settled.png`, `docs/qa_shots/21b_port_es_start.png`, `docs/qa_shots/22b_resized_portrait.png`
@@ -109,6 +112,7 @@
 - **Repro:** Run `qa/run_qa.sh actions.json port_mm --w 390 --h 844` with `[{"do":"begin"},{"do":"wait","ms":1500},{"do":"shot","name":"mm"}]`.
 
 #### F04: Send-group-home button (`#roamHomeSend`) is unstyled `position: static`, distorting the round minimap
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: same test, send-home button on the rim.
 - **Severity:** Major
 - **Area:** Roaming / Minimap Rim Controls
 - **Screenshots:** `docs/qa_shots/11_walk_mid.png`, `docs/qa_shots/11_walk_after_shifts.png`, `docs/qa_shots/12_home_view.png`, `docs/qa_shots/22b_resized_portrait.png`, `docs/qa_shots/28_merc_es.png`
@@ -129,6 +133,7 @@
 ```
 
 #### F05: Enemy bandit war banners, camp flags, and labels render brightly over undiscovered fog of war
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: tests/test_roam_fog_leaks.py F05 checks all pass.
 - **Severity:** Major
 - **Area:** Fog of War / Bandit Camps
 - **Screenshots:** `docs/qa_shots/15_unseen_bandit_fog.png`
@@ -148,6 +153,7 @@
 ```
 
 #### F06: Opening the Overview Map reveals undiscovered territory and lists 3 undiscovered bandit camps in Targets on frame 1
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED for camps** (map draws nothing on undiscovered ground, camp appears once discovered: pass); the frame-1 'Targets lists no camp' assertion now FAILS because Targets lists enemy towns (Perth) added by the realms slice: the test expectation is stale, update it.
 - **Severity:** Major
 - **Area:** Fog of War / Overview Map / Exploration
 - **Screenshots:** `docs/qa_shots/14_overview_map.png`, `docs/qa_shots/21a_map_es_land.png`
@@ -168,6 +174,7 @@
 ```
 
 #### F07: Merchant panel buttons omit what resource is bought and how much gold is earned on sale
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: tests/test_roam_content_fixes.py F07 passes (its F15 and F22 checks failed in the loaded run, see those entries).
 - **Severity:** Major
 - **Area:** Encounters / Merchant Command Panel
 - **Screenshots:** `docs/qa_shots/18_merchant_panel.png`
@@ -190,6 +197,7 @@
 ```
 
 #### F08: Tapping the minimap while paused opens the Overview Map over the Pause overlay, and closing it unpauses
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: tests/test_roam_fog_leaks.py F08 checks all pass.
 - **Severity:** Major
 - **Area:** Pause / Minimap / Modal State
 - **Screenshots:** `docs/qa_shots/14_minimap_while_paused.png`
@@ -209,6 +217,7 @@
 ```
 
 #### F09: Overview Map labels severely overlap and `Targets` panel covers zoom controls
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: tests/test_roam_ui_layout.py Targets-vs-zoom assertions passed before the script stopped.
 - **Severity:** Major
 - **Area:** Overview Map Layout (Phone Landscape & Portrait)
 - **Screenshots:** `docs/qa_shots/14_overview_map.png`, `docs/qa_shots/21a_map_es_land.png`, `docs/qa_shots/21b_map_es_port.png`
@@ -220,6 +229,7 @@
 - **Repro:** Open Overview Map via `PE_ROAM.openMap()` at `--w 844 --h 390` and `--w 390 --h 844`.
 
 #### F10: Viewport resize strands `#roamMm` away from the minimap, and Hotkeys card clips off-screen in portrait
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **UNVERIFIED**: tests/test_roam_ui_layout.py and test_roam_minimap_hud.py ('nothing in the top-left but the resource pills' fails): re-run quiet.
 - **Severity:** Major
 - **Area:** Responsive Layout / Viewport Resize
 - **Screenshots:** `docs/qa_shots/22b_resized_desktop.png`, `docs/qa_shots/22b_resized_portrait.png`
@@ -253,6 +263,7 @@
 ```
 
 #### F12: Undiscovered ghost city walls and rivers pop through fog of war during small camera pans
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: tests/test_roam_fog_leaks.py F12 checks pass, including the sanity check that the test can fail.
 - **Severity:** Major
 - **Area:** Fog of War / Panning Stability
 - **Screenshots:** `docs/qa_shots/15_fog_pan1.png`, `docs/qa_shots/15_fog_pan2.png`, `docs/qa_shots/15_fog_pan3.png`, `docs/qa_shots/08_paris_through_fog.png`
@@ -274,6 +285,7 @@
 ```
 
 #### F13: Rivers cut directly through walled cities without bridges and place city centres on water
+- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: docs/UNIT_TEST_FINDINGS.md F3; tests/unit/world_decode.test.cjs passes.
 - **Severity:** Major
 - **Area:** Cities / Map Generation
 - **Screenshots:** `docs/qa_shots/08_tours_river.png`, `docs/qa_shots/03_desk_settled.png`, `docs/qa_shots/24_paris_zoom10.png`

@@ -52,7 +52,7 @@ def main():
     a = ap.parse_args()
     only = [w for w in a.only.split(",") if w]; skip = [w for w in a.skip.split(",") if w]
     names = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(TESTS, "test_*.py")))
-    names += sorted(os.path.join("i18n", os.path.basename(p)[:-3]) for p in glob.glob(os.path.join(TESTS, "i18n", "*_test.py")))
+    # tests/i18n/es_test.py and es_narration_test.py need command-line arguments (a root and an engine): run by hand, not here
     names = [n for n in names if n not in SKIP and (not only or any(w in n for w in only)) and not any(w in n for w in skip)]
     serial = [n for n in names if n in SERIAL]; par = [n for n in names if n not in SERIAL]
     if a.list:

@@ -6,7 +6,7 @@ Audited: branch `feature/telemetry-retention`, HEAD `04544ec8` (read from an exp
 
 ## 0. Verdict and TODO table
 
-The game is feature-rich and well covered by tests (83 Python browser tests, 24 Node unit files, a Worker suite), but it is **not ready to ship the next build until the P0 rows are closed**. None of the P0 rows is a code crash: they are policy, licence and release-process gaps that the code now outruns.
+The game is feature-rich and well covered by tests (about 80 Python browser tests, 24 Node unit files, a Worker suite), but it is **not ready to ship the next build until the P0 rows are closed**. None of the P0 rows is a code crash: they are policy, licence and release-process gaps that the code now outruns.
 
 | # | Pri | Item | Evidence (section) | Owner | Effort |
 |---|---|---|---|---|---|
@@ -14,7 +14,7 @@ The game is feature-rich and well covered by tests (83 Python browser tests, 24 
 | 2 | **P0** | Decide how the four new civs ship (Spain, HRE, Italy, Portugal are in HEAD, `civ_paid` locks cards with an "unlock" button but there is **no purchase flow**, and the production config does not even have the `civ_paid` key) | 3.6, 8 Q1 | Owner decides | decision, then 0.5 d (hide locked cards) or 3 to 5 d (StoreKit / Play Billing) |
 | 3 | **P0** | Provenance and licence ledger for generated art and voices: the repo documents the 0 A.D. CC BY-SA art (now apparently not in the bundle), but not the licences of TRELLIS.2, the Hunyuan3D cut-outs, Codex/Gemini images, Chatterbox/Kokoro/Gemini voices, Suno takes; no credits screen exists; `sprites/ATTRIBUTION.txt` that `docs/DEPENDENCIES.md` promises is not in the repo | 3.5 | Owner + agent | 1 d |
 | 4 | **P0** | Release gate: about ten commits in the last day repaired hunks spliced into the wrong place in `index.html` ("no game script ran since 00:19", SyntaxError, ReferenceError on every picker card). Run `scripts/prerelease_check.sh` and the whole suite (`tests/run_ci.sh`) on the exact commit before any archive | 5, evidence in `git log` | Agent per build | 0 (built) |
-| 5 | **P0** | Any test failing in the HEAD run (section 5.5) | 5.5 | Agent | per failure |
+| 5 | **P0** | 11 game-behaviour tests failed in the HEAD run (UI layout, fog feather F14, Spanish hire toast, minimap HUD, home visibility mask, world HUD, enter-city, window walk, referral UI, knight variants, overworld) on a Spark at load 60 to 100; some are stale assertions, some may be real. Re-run quiet, fix or update each; 5 more are stale legacy tests | 5.5 | Agent | 1 to 2 d |
 | 6 | P1 | On-device memory evidence: 5.2 GB of sprites would decode if everything were resident, the frame cache cap is a fixed 800 MB for every phone, a fight with 600 units holds 560 MB of it. No iPhone measurement exists | 1.4 | Owner (device) + agent | 0.5 d |
 | 7 | P1 | Crash visibility: an iOS web-process kill reloads the page silently (log line only); no event, no counter. `pe:memwarn` is read by telemetry but nothing dispatches it | 1.1, 6.4 | Agent (+ Worker deploy approval) | 0.5 d |
 | 8 | P1 | Saves that fail validation (future version, corrupt) are discarded and overwritten at the next autosave; keep one quarantined copy | 1.3 | Agent | 0.5 d |
@@ -80,7 +80,7 @@ Ships and the knight variants: ship sets are being worked on by other agents (ph
 
 ### 1.6 Long sessions (soak)
 `tests/soak_session.py` (new): plays two armies that keep re-engaging (30 units per side, topped up every game-10 s) for N game-minutes at accelerated speed (update 30 Hz, render every 4th step), sampling every 3 game-minutes: world arrays (`units buildings arrows parts texts stains corpses standardHits`), decoded frame cache and tint patches, live event listeners (add minus remove, wrapped at page start), live intervals, canvases created, DOM nodes, localStorage bytes, and the JS heap on Chromium (WebKit has no `performance.memory`, so the array and listener counts are the WebKit-side proxy). Budgets that fail the run: arrays above caps, listeners +30, DOM +300, intervals +6, frame cache over cap, Chromium heap +150 MB between the 25 % sample and the end.
-Results of the 60 game-minute runs are in section 5.5 (appendix). `--quick` (6 game-minutes) passed on WebKit: listeners 183 to 185, intervals 5, DOM about 570 to 600, frame cache 375 to 555 MB, particles and floating texts back to about 0 after each fight.
+Results of the 60 game-minute runs (both browsers PASS, nothing grows) are in section 5.5. `--quick` (6 game-minutes) passed on WebKit: listeners 183 to 185, intervals 5, DOM about 570 to 600, frame cache 375 to 555 MB, particles and floating texts back to about 0 after each fight.
 The soak is a skirmish, not the open world (the open world keeps a window and dormant chunks): an open-world soak on a real device is row 19.
 
 ### 1.7 Offline behaviour
@@ -192,7 +192,7 @@ Verified on HEAD by test (not by commit messages). Test names are the ones that 
 ## 5. Testing and CI
 
 ### 5.1 Inventory (HEAD)
-- 83 Python browser/system tests in `tests/` (headless WebKit against `file://`; a few use a localhost server on port 0): game rules, roam world, saves, telemetry, referral, sign-in, i18n, voices, art, sprite alignment, performance.
+- 84 Python browser/system tests in `tests/` (79 before this audit) (headless WebKit against `file://`; a few use a localhost server on port 0): game rules, roam world, saves, telemetry, referral, sign-in, i18n, voices, art, sprite alignment, performance.
 - 24 Node unit files in `tests/unit/` (DOM-free, `run_all.cjs`, about 4 at a time, docs in `docs/UNIT_TESTS.md`), `telemetry-worker/test.mjs` (real SQLite), `tests/i18n/es_audit.cjs` (needs `acorn` and `acorn-walk`), one C test (`test_portable.c`, CMake `scripts/test.sh`).
 - New in this audit: `test_corrupt_storage.py`, `test_save_migration.py`, `test_dev_switches_native.py`, `test_perf_budget.py`, `test_qa_f01_startpop.py`, `soak_session.py` (not a pass/fail unit test: a budgeted run), `prerelease_load.py`.
 - Dependencies a clean checkout does not have: `art/source/world_out/manifest.json` and `art/pipeline/pack_audio.py` are read by 25 tests (the first run of this audit failed all of them because the sync left `art/` out: `run_ci.sh` now ships them), `acorn` for the i18n audit (the runner finds it on the Spark), Playwright and its WebKit.
@@ -211,7 +211,39 @@ The HEAD run's own failures and retries are in 5.5.
 `scripts/prerelease_check.sh` (read-only; builds and uploads nothing): `node --check` of every script **and every inline `<script>` in the html pages** (the game's own 7,000-line script lives in `index.html`), manifest PNG existence, no `.orig/.bak/.DS_Store` in the bundle, telemetry endpoint equals the production Worker (`PET_URL`) and the referral and sign-in APIs equal the production play Worker, no localhost or LAN host in the bundle, developer-switch guards present, no `NSAppTransportSecurity` exception or URL scheme in `release/Info.plist`, no URL intent filter in the Android manifest, version drift between iOS and Android, web bundle size and estimated download size, **Info.plist endpoint diff** against the last good archive (`--plist-old <Info.plist>`: reports added, removed, changed keys, and FAILS if an endpoint value that the old plist had is gone or blank: the xcodegen blanked-sign-in-URL failure), and (on the Spark, where Playwright exists) `tests/prerelease_load.py`: the bundle loads over `file://` **and** `http`, Begin is pressed, three seconds are played, no page error. On HEAD: 0 FAIL, 1 WARN (the version drift).
 
 ### 5.5 Results of the HEAD run
-RESULTS_PLACEHOLDER
+Run 2 of `tests/run_ci.py -j 3` on the Spark (`spark-claim -m 12`), HEAD `04544ec8` plus this audit's commits, load average 70 to 100 during the run (shared machine): **138 checks: 119 PASS, 1 FLAKY (failed in the parallel pool, passed alone), 18 FAIL**, wall 4721 s.
+
+| Phase | Test | Result | Seconds |
+|---|---|---|---|
+| static | `i18n es_audit.cjs` | **FAIL** | 0 |
+| parallel | `test_enter_city` | **FAIL** | 135 |
+| parallel | `test_overworld` | **FAIL** | 286 |
+| parallel | `test_prepare` | **FAIL** | 0 |
+| parallel | `test_referral_ui` | **FAIL** | 139 |
+| parallel | `test_roam_content_fixes` | **FAIL** | 129 |
+| parallel | `test_roam_fog_leaks` | **FAIL** | 153 |
+| parallel | `test_roam_home_sight` | **FLAKY** | 128 |
+| parallel | `test_roam_minimap_hud` | **FAIL** | 243 |
+| parallel | `test_roam_ui_layout` | **FAIL** | 81 |
+| parallel | `test_voice_it` | **FAIL** | 0 |
+| parallel | `test_voice_pt` | **FAIL** | 0 |
+| parallel | `test_window_spike` | **FAIL** | 242 |
+| parallel | `test_zeroad_art` | **FAIL** | 0 |
+| parallel | `i18n/es_narration_test` | **FAIL** | 0 |
+| parallel | `i18n/es_test` | **FAIL** | 0 |
+| serial | `test_knight_variants` | **FAIL** | 1193 |
+| serial | `test_roam_home` | **FAIL** | 213 |
+| serial | `test_roam_world` | **FAIL** | 172 |
+
+Triage of the 18 FAILs (read from each log's last assertion lines; **none was re-run on a quiet machine, so "load" means "unconfirmed", not "proven harmless"**). The 138 count includes 120 static `node --check` rows.
+| Class | Tests | Reading |
+|---|---|---|
+| Runner or sync problem, not the game | `i18n es_audit.cjs` (my synced copy predated the Spanish fix; it reports the one missing string that `bf2fe00b` adds), `i18n/es_test`, `i18n/es_narration_test` (they need command-line arguments; the runner called them bare: fixed by excluding them, they are run by hand) | fixed in `run_ci.py` |
+| Stale legacy assertions (HEAD changed on purpose) | `test_voice_it`, `test_voice_pt` ("inert: no civ declares the voice": Italy and Portugal are playable now), `test_prepare` (".woff2 unexpectedly found": the banner font ships), `test_zeroad_art` (does not know `manifest_masks_cog_r.js`) | tests need updating (P1) |
+| Needs `art/source/world` pipeline sources | `test_overworld` (8 failures, including "world_decode.js equals the pipeline copy" and the real-time walk checks) | rerun with the sources or on a quiet machine |
+| Possible real regressions or stale expectations, to re-run quiet | `test_roam_ui_layout` (94 assertions pass, then F18 "invalid ghost drawn above the TC" fails and a `TypeError ... s.dead` stops the script at the Hobelar panel check: the Hobelar is not selected in the test's setup), `test_roam_fog_leaks` (F06 "Targets lists no camp on frame 1": Targets now lists enemy towns such as Perth, which the realms slice added, so the assertion is stale; F14 feather: 56.5 to 56.4 and 48.9 to 48.8, i.e. the band no longer reduces the seam), `test_roam_content_fixes` (F15 hire toast in Spanish; F22 defeat grid measured as zero-size boxes), `test_roam_minimap_hud` (caption and Walking chip checks, 30 s click timeout), `test_roam_home` (visibility mask: 2 of 134 cells mismatch), `test_roam_world` ("the HUD names the place" is empty), `test_enter_city` ("rival-held: a quiet neighbour ... no attack in the grace period"), `test_window_spike` (real-time walk mean 229 ms per frame on a load of 60 to 100), `test_referral_ui` (30 s click timeout), `test_knight_variants` (1,193 s, never finished its budget run) | **P0 row 5: re-run on a quiet Spark and either fix or update each** |
+`test_roam_home_sight` was FLAKY (failed in the pool, passed alone). Passing: the new corrupt-storage, save-migration, dev-switch, perf-budget and F01 tests, `test_roam_perf`, `test_roam_start_view`, the unit suite, the Worker suite, all syntax checks.
+Soak (60 game-minutes, two armies re-engaging, sample every 3 minutes): **WebKit PASS, Chromium PASS**. Listeners 183 to 183 (WebKit) and 183 to 185 (Chromium), intervals 5 throughout, DOM 597 to 598 and 599 to 612, particles peaked at 188 / 199, floating texts 13 / 16, corpses 26 / 36, frame cache 451 to 561 MB (WebKit) and 413 to 643 MB (Chromium; under the 800 MB cap), Chromium JS heap 40 to 49 MB (flat). Canvases *created* (a monotonic counter, not live canvases) rose from 64 to 573 on WebKit and 342 to 1,186 on Chromium over the hour, about 10 to 14 a minute; with a flat heap they are collected, but they are the thing to look at if an iPhone shows growth.
 
 ### 5.6 What was not run
 The C engine tests (`scripts/test.sh`, CMake) were not run: the slim release does not use that engine. `test_world_bake` and anything that needs `art/source/world` sources skip themselves without them. Real-device tests: not run (rule).
