@@ -91,6 +91,7 @@ def main():
                 const key = (x, y, t) => t + ':' + x + ',' + y;
                 const want = new Set(c.parts.filter(q => inWin.includes(q)).map(q => key(q.x, q.y, q.type))), have = new Set(eng.map(b => key(b.tx + S.ox, b.ty + S.oy, b.type)));
                 const cnt = (t) => c.parts.filter(q => q.type === t).length;
+                if (PE_ROAM.hudNow) PE_ROAM.hudNow();   // the caption refreshes on a 0.25 s tick: force it (a loaded runner reads it stale)
                 const label = document.getElementById('roamPlace').textContent;
                 return { name: s.name, rank: c.rank, nParts: c.parts.length, nIn: inWin.filter(q => q.site === idx).length, nEng: eng.length, same: want.size === have.size && [...want].every(k => have.has(k)),
                   walls: cnt('stonewall'), gates: cnt('gate'), towers: cnt('tower'), keep: cnt('castle'), houses: cnt('house'), quay: c.parts.filter(q => q.role === 'quay').length, water: !!c.water,
