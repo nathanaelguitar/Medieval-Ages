@@ -67,6 +67,8 @@ def main():
                 const f = T[0]; return { n: T.length, first: { id: f.id, name: f.name, km: f.km, tier: f.tier, men: f.men, rank: f.rank, k: f.k }, home: home, inHome: T.filter(t => t.k === home).length,
                   near: T.filter(t => t.km < 60).length, sorted: T.every((t, i) => !i || T[i - 1].km <= t.km), tier1: T.filter(t => t.km < 210 && t.rank !== 'capital').every(t => t.tier === 1) } }""")
             firsts[civ] = info["first"]
+            sp = p.evaluate("({ fold: PE_DIPLO.realmOf(13), name: PE_DIPLO.realmName(12), k13: PE_REALM.towns().filter(t => t.k === 13).length, k12: PE_REALM.towns().filter(t => t.k === 12).length, tbl: PE_DIPLO.table.spa.concat(PE_DIPLO.table.fra) })")
+            check(sp["fold"] == 12 and sp["name"] == "Spain" and sp["k13"] == 0 and (sp["k12"] == 0) == (civ == "spa") and 13 not in sp["tbl"], "[%s] Spain is one realm: Aragon folds into 12, no town of region 13, Spanish home has no enemy Spain towns (%d)" % (civ, sp["k12"]))
             check(info["n"] > 500 and info["inHome"] == 0 and info["near"] == 0 and info["sorted"], "[%s] %d enemy towns, none in the home region (%d) or under 60 km, nearest first" % (civ, info["n"], info["home"]))
             f = info["first"]
             check(f["km"] >= 60 and f["tier"] == 1 and 4 <= f["men"] <= 6 and f["k"] != info["home"], "[%s] first enemy town %s: %.0f km, tier %d, %d men (%s)" % (civ, f["name"], f["km"], f["tier"], f["men"], f["rank"]))

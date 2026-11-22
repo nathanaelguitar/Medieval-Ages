@@ -92,6 +92,8 @@ test('plan over the baked world: deterministic, no town in the home region, none
     t.deep(p, p2); t.gt(p.length, 500); t.eq(p.filter(function (x) { return x.k === home.k; }).length, 0, 'no town of the home region');
     t.eq(p.filter(function (x) { return x.km < 60; }).length, 0);
     for (var i = 1; i < p.length; i++) t.ge(p[i].km, p[i - 1].km);
+    t.eq(p.filter(function (x) { return x.k === 13; }).length, 0, 'Aragon is folded into Spain (12)');
+    if (civ === 'spa') t.eq(p.filter(function (x) { return x.k === 12; }).length, 0, 'a Spanish player has no enemy towns in Castile or Aragon'); else t.gt(p.filter(function (x) { return x.k === 12; }).length, 50, 'Castile + Aragon are one realm of enemy towns for the others');
     var f = p[0]; t.eq(f.tier, 1, civ); t.ge(f.men, 4); t.le(f.men, 6); t.ge(f.km, 60);
     out[civ] = { name: f.name, km: Math.round(f.km), rank: f.rank, men: f.men };
     p.slice(0, 12).forEach(function (x) { if (x.rank === 'capital' || x.km >= 210) return; t.eq(x.tier, 1, 'early towns are tier 1'); t.le(x.men, 6); });

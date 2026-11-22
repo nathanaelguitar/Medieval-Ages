@@ -21,6 +21,8 @@
   /* the civ whose roster a region fields (encounters.js REGION_CIV for the playable realms; the rest by cultural kin) */
   var REALM_CIV = { 1: 'eng', 2: 'eng', 3: 'sco', 4: 'eng', 5: 'fra', 6: 'fra', 7: 'fra', 8: 'fra', 9: 'fra', 10: 'fra', 11: 'fra', 12: 'spa', 13: 'spa', 14: 'spa', 15: 'spa',
     16: 'fra', 17: 'fra', 19: 'fra', 20: 'sco', 21: 'fra', 22: 'spa', 23: 'fra', 24: 'sco', 25: 'spa', 26: 'eng' };
+  var MERGE = { 13: 12 };                                          /* Spain is ONE realm (Castile + Aragon, as in 1500): same fold as diplomacy.js */
+  function realmOf(k) { return MERGE[k] || k; }
   var CONSCRIPT = { sco: 'pike', eng: 'archer', fra: 'pike', spa: 'swords' };
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
@@ -89,10 +91,10 @@
   /* every attackable town of a world: nodes {id,n,k,t,pop,x,y} (cells; one cell is 4 km), your home node, your home region. Pure and sorted by distance. */
   X.plan = function (nodes, home, homeRegion, k, cellKm) {
     k = k || K; cellKm = cellKm || 4; var capOf = {}, out = [];
-    nodes.forEach(function (n) { if (n.k > 0) { var c = capOf[n.k]; if (!c || n.t < c.t || (n.t === c.t && (n.pop || 0) > (c.pop || 0))) capOf[n.k] = n; } });
+    nodes.forEach(function (n) { if (n.k > 0) { var rk = realmOf(n.k), c = capOf[rk]; if (!c || n.t < c.t || (n.t === c.t && (n.pop || 0) > (c.pop || 0))) capOf[rk] = n; } });
     nodes.forEach(function (n) {
-      if (!(n.k > 0) || n.k === homeRegion || n.k === 18 || !REALM_CIV[n.k]) return;
-      var km = Math.hypot(n.x - home.x, n.y - home.y) * cellKm, rank = X.rankOf(n.t, n.pop, capOf[n.k] === n), tier = X.tierFor(km, n.t <= 2 ? rank : 'town', k);   /* only a real city's capital is tier 2 at least: a small capital (Pamplona) near home stays a tier 1 first town */
+      var nk = realmOf(n.k); if (!(n.k > 0) || nk === homeRegion || nk === 18 || !REALM_CIV[nk]) return;
+      var km = Math.hypot(n.x - home.x, n.y - home.y) * cellKm, rank = X.rankOf(n.t, n.pop, capOf[nk] === n), tier = X.tierFor(km, n.t <= 2 ? rank : 'town', k);   /* only a real city's capital is tier 2 at least: a small capital (Pamplona) near home stays a tier 1 first town */
       if (!tier) return;
       out.push({ id: n.id, name: n.n, k: n.k, t: n.t, rank: rank, tier: tier, civ: REALM_CIV[n.k], km: km, men: X.garrisonSize(rank, tier, k), x: n.x, y: n.y });
     });
@@ -130,7 +132,7 @@
       if (st0.st) s.st = { cap: st0.st.cap | 0, destroyed: st0.st.destroyed | 0, paid: st0.st.paid | 0 };
     }
     ((w.manifest && w.manifest.regions) || []).forEach(function (r) { regs[r.id] = r.name; });
-    var hn = w.nodes.filter(function (n) { return Math.abs(n.x - o.home.x) < 0.5 && Math.abs(n.y - o.home.y) < 0.5; })[0], homeRegion = hn ? hn.k : 0;
+    var hn = w.nodes.filter(function (n) { return Math.abs(n.x - o.home.x) < 0.5 && Math.abs(n.y - o.home.y) < 0.5; })[0], homeRegion = hn ? realmOf(hn.k) : 0; regs[12] = 'Spain';
     var towns = k.realmEnabled ? X.plan(w.nodes, o.home, homeRegion, k) : [];
     S = Object.assign(s, { towns: towns, byId: {}, regions: regs, civ: o.civ, home: o.home, homeRegion: homeRegion, st$: null, site: null, bk: null, lastT: 0, tkT: 0, stT: 0, sig: '' });
     towns.forEach(function (t) { S.byId[t.id] = t; });

@@ -19,8 +19,10 @@ Otherwise it stays Neutral for real and the row shows a muted "refuses". Enemy n
 |---|---|
 | Scotland | 4 Ireland, 5 France, 7 Brittany |
 | England | 2 Wales, 4 Ireland, 8 Aquitaine, 9 Burgundy, 10 Burgundian Low Countries, 15 Portugal |
-| France | 3 Scotland, 6 Normandy, 7 Brittany, 8 Aquitaine, 11 Languedoc, 12 Castile, 13 Aragon, 14 Navarre |
-| Spain | 5 France, 13 Aragon, 14 Navarre, 15 Portugal |
+| France | 3 Scotland, 6 Normandy, 7 Brittany, 8 Aquitaine, 11 Languedoc, 12 Spain, 14 Navarre |
+| Spain | 5 France, 14 Navarre, 15 Portugal |
+
+**Spain is one realm** (owner, 2026-11-21: Castile and Aragon as in 1500). The baked Aragon region (13) folds into Castile's id (12): one diplomacy row "Spain", one stance, one home territory. A Spanish player sees Aragon as "Yours" (no toggle, no garrisons, no Attack-sheet targets); every other civ meets one realm, Spain. Navarre (14, annexed 1512) and Portugal (15) stay separate. The fold is `PE_DIPLO.realmOf` (and the same map in `realm.js`); the nearest-rival computation never counts Aragon for a Spanish home. Catalonia and Valencia are not separate baked regions.
 
 Every other region (Holy Roman Empire, Italian States, ...) refuses. Razing a realm building flagged with its region (`b.realm`, a future siege slice) calls `PE_DIPLO.noteRaze(regionId)` and that realm refuses from then on.
 

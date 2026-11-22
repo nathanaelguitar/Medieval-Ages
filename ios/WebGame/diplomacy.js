@@ -24,7 +24,10 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var FRIENDLY = { sco: [4, 5, 7], eng: [2, 4, 8, 9, 10, 15], fra: [3, 6, 7, 8, 11, 12, 13, 14], spa: [5, 13, 14, 15] };
+  var FRIENDLY = { sco: [4, 5, 7], eng: [2, 4, 8, 9, 10, 15], fra: [3, 6, 7, 8, 11, 12, 14], spa: [5, 14, 15] };
+  /* Spain is ONE realm (owner, 2026-11-21: Castile + Aragon as in 1500): the Aragon region id folds into Castile's id, so there is one row 'Spain', one stance, one home territory */
+  var MERGE = { 13: 12 }, NAMES = { 12: 'Spain' };
+  function realmOf(k) { return MERGE[k] || k; }
   var STANCES = ['enemy', 'neutral', 'ally'], REVEAL_R = 10;
   var D = { st: {}, rz: {} }, X = { table: FRIENDLY };
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
@@ -32,7 +35,7 @@
   function PW() { return root.PE_WINDOW; }
   function stateOk() { var P = PW(); try { return !!(P && P.state && P.state() && P.state().sites); } catch (_) { return false; } }
   function civ() { return (root.PE_ROAM && root.PE_ROAM.civ) || 'sco'; }
-  function homeRegion() { var R = root.PE_ROAM; return R && R.site ? R.site.k : 0; }
+  function homeRegion() { var R = root.PE_ROAM; return R && R.site ? realmOf(R.site.k) : 0; }
   function regionInfo(id) { var P = PW(); if (!stateOk()) return null; var m = P.state().world && P.state().world.manifest, rs = (m && m.regions) || []; for (var i = 0; i < rs.length; i++) if (rs[i].id === id) return rs[i]; return null; }
 
   /* ------------------------------------------------------------ the realms and their stances ------------------------------------------------------------ */
@@ -41,7 +44,7 @@
     var st = PW().state(), E = root.PE_ENDLESS, home = homeRegion(), seen = {}, out = [];
     st.sites.forEach(function (s) {
       if (!(s.k > 0) || (E && E.discovered && !E.discovered(s.gx, s.gy))) return;
-      var r = seen[s.k]; if (!r) { var ri = regionInfo(s.k); if (!ri) return; r = seen[s.k] = { id: s.k, name: ri.name, color: ri.color, towns: 0, yours: s.k === home }; out.push(r); }
+      var rk = realmOf(s.k), r = seen[rk]; if (!r) { var ri = regionInfo(rk); if (!ri) return; r = seen[rk] = { id: rk, name: NAMES[rk] || ri.name, color: ri.color, towns: 0, yours: rk === home }; out.push(r); }
       r.towns++;
     });
     if (root.PE_VIKING && PE_VIKING.realmRow) PE_VIKING.realmRow(out);   /* the Vikings, once a threat or a longboat has revealed them (viking.js) */
@@ -56,10 +59,11 @@
   X.effective = function (id) { var s = X.stance(id); return s === 'ally' && !X.mutual(id) ? 'neutral' : s; };   /* what counts */
   X.canTrade = function (id) { return id === homeRegion() || X.effective(id) === 'ally'; };
   X.atWar = function (id) { return id !== homeRegion() && X.stance(id) === 'enemy'; };
-  X.noteRaze = function (id) { if (id > 0) { D.rz[id] = (D.rz[id] || 0) + 1; save(); render(); } };
+  X.realmOf = realmOf; X.realmName = function (id) { return NAMES[id] || ''; };
+  X.noteRaze = function (id) { id = realmOf(id); if (id > 0) { D.rz[id] = (D.rz[id] || 0) + 1; save(); render(); } };
   X.reveal = function (id) {                                                                          /* shared sight: every settlement of the realm is discovered */
     var E = root.PE_ENDLESS, n = 0; if (!E || !stateOk()) return 0;
-    PW().state().sites.forEach(function (s) { if (s.k === id) { E.discoverDisc(s.gx, s.gy, REVEAL_R); n++; } });
+    PW().state().sites.forEach(function (s) { if (realmOf(s.k) === id) { E.discoverDisc(s.gx, s.gy, REVEAL_R); n++; } });
     return n;
   };
   function save() {                                                                                   /* into the roam sidecar: a full save when the roam can, else patch the saved one */
@@ -87,8 +91,8 @@
     var s = X.effective(k), want = X.stance(k); if (s === 'neutral' && want !== 'enemy') return;
     c.save(); c.lineWidth = want === 'enemy' ? 1.6 : 1.3; c.strokeStyle = want === 'enemy' ? '#e0453a' : '#5fcf7a'; c.beginPath(); c.arc(x, y, r + 2.4, 0, 6.2832); c.stroke(); c.restore();
   }
-  X.mmRing = function (c, x, y, r, s) { if (s && s.k > 0 && s.k !== homeRegion()) ring(c, x, y, r, s.k); };
-  X.mapRing = function (c, x, y, r, n) { if (n && n.k > 0 && n.k !== homeRegion()) ring(c, x, y, r + 1, n.k); };
+  X.mmRing = function (c, x, y, r, s) { if (s && s.k > 0 && realmOf(s.k) !== homeRegion()) ring(c, x, y, r, realmOf(s.k)); };
+  X.mapRing = function (c, x, y, r, n) { if (n && n.k > 0 && realmOf(n.k) !== homeRegion()) ring(c, x, y, r + 1, realmOf(n.k)); };
 
   /* ------------------------------------------------------------ the button on the minimap rim and the panel ------------------------------------------------------------ */
   var btn = null, panel = null, openNow = false, sig = '', css = false;

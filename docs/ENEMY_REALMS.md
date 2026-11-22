@@ -9,7 +9,7 @@ Code: `ios/WebGame/realm.js` (`PE_REALM`, new, everything below). Tests: `tests/
 
 ## The rules in one screen
 1. **Enemy towns.** Every settlement of a realm other than your own home region, at least `realmMinKm` (60 km) from your home town, holds a GARRISON. Your own region's towns and any town closer than 60 km
-   stay inert scenery (the home realm has nothing to attack). "Other Lands" (region 18) and ground with no region hold none.
+   stay inert scenery (the home realm has nothing to attack). "Other Lands" (region 18) and ground with no region hold none. **Spain is one realm** (Castile + Aragon, region 13 folds into 12, see docs/DIPLOMACY.md): a Spanish player has no enemy towns in either, and every other civ finds one realm "Spain" (one stance, one Subdued flag, its capital the most populous town of both).
 2. **Garrison = live team-1 soldiers**, spawned when the town's chunk wakes (the army came within the active window, about 56 tiles, the same approach rule as bandit camps), defensive stance, a leash
    (`realmLeash` 9 tiles) around the town centre, back to their posts after a fight. The town's own walls, gates and towers are the scenery that the city generator already builds (never targeted,
    they block the way in, the gates are open arches).

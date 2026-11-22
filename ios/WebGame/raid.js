@@ -88,7 +88,7 @@
     });
     var D = root.PE_DIPLO; if (D && D.realms) D.realms().forEach(function (rl) {
       if (rl.yours || !D.atWar(rl.id) || (root.PE_REALM && PE_REALM.subdued && PE_REALM.subdued(rl.id))) return; var best = null, bd = 1e9;
-      st.sites.forEach(function (s) { if (s.k !== rl.id || (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy))) return; var dd = Math.hypot(s.gx - hm.x, s.gy - hm.y); if (dd < bd) { bd = dd; best = s; } });
+      st.sites.forEach(function (s) { if ((D.realmOf ? D.realmOf(s.k) : s.k) !== rl.id || (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy))) return; var dd = Math.hypot(s.gx - hm.x, s.gy - hm.y); if (dd < bd) { bd = dd; best = s; } });
       if (best) out.push({ id: 'realm:' + rl.id, kind: 'realm', name: rl.name, tier: tierForCells(bd / st.F), d: bd / st.F, gx: best.gx, gy: best.gy, civ: null });
     });
     if (root.PE_VIKING) out = out.filter(function (s) { return s.id !== 'realm:26'; });   /* the Vikings come by longboat only (viking.js) */
