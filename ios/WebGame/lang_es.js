@@ -150,6 +150,7 @@ window.ES=Object.assign(window.ES||{},{
 "Spain":"España",
 "Castle and Lion":"Castillo y León",
 "Red · Castle and Lion":"Rojo · Castillo y León",
+"Blue · Castle and Lion":"Azul · Castillo y León",
 "Spain, Castle and Lion":"España, Castillo y León",
 "Conquistador":"Conquistador",
 "Crossbowman":"Ballestero",
