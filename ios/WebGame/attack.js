@@ -92,7 +92,7 @@
     });
     return X.sortRows(rows).slice(0, k.attackMaxRows);
   };
-  X.quick = function () { return X.quickPick(X.rows()); };
+  X.quick = function () { return X.deploy().length ? X.quickPick(X.rows()) : null; };   /* no army to send = no quick pick (X.go would only say 'No army yet') */
 
   /* ---------------------------------------------------------------- the march */
   function clearPace() { pace.forEach(function (u) { if (u._spd0 !== undefined) { if (u._spd0) u.spd = u._spd0; else delete u.spd; delete u._spd0; } }); pace = []; }
@@ -134,7 +134,7 @@
   }
   var DL = { easy: 'Easy', fair: 'Fair', hard: 'Hard', deadly: 'Deadly' };
   function html() {
-    var k = kk(), rows = X.rows(), q = X.quickPick(rows), hd = X.headerInfo(), h = '<h4><span>' + esc(T('Nearby targets')) + '</span><button type="button" data-x="1" aria-label="' + esc(T('Close')) + '">×</button></h4>';
+    var k = kk(), rows = X.rows(), q = X.quick(), hd = X.headerInfo(), h = '<h4><span>' + esc(T('Nearby targets')) + '</span><button type="button" data-x="1" aria-label="' + esc(T('Close')) + '">×</button></h4>';
     h += '<div class="atkDep">' + esc(T('Deploying: {0}', hd.total)) + '</div><div class="atkChips">' + hd.chips.map(function (c) { return '<button type="button" class="atkChip' + (c.off ? ' off' : '') + (c.support ? ' sup' : '') + '" data-t="' + esc(c.type) + '">' + esc(unitName(c.type)) + ' ' + c.n + '</button>'; }).join('') + '</div>';
     if (!rows.length) {
       h += '<div class="atkNone">' + esc(T('No targets discovered yet. Explore to find them.')) + '</div>';
