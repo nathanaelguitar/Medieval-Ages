@@ -1,0 +1,6 @@
+Use your image generation tool to create ONE photoreal image and save it in the current directory under the exact file name given at the end (PNG). Square 1024x1024.
+The attached image(s) show a medieval counterweight trebuchet: the first is the owner's reference (the design to copy), the others are clean reference renders of the same machine. Copy the machine exactly as designed (same squared oak timbers, A-frame, central post, iron straps, base frame, windlass, proportions, materials).
+
+The machine stands EMPTY and still: NO people, NO crew, NO hands, NO animals, NO flags, NO pennons, NO ground, NO cast shadow. Nothing on it or around it is blue or red or magenta: only weathered oak and ash timber, dark iron fittings, rope and leather.
+
+Camera: an orthographic-like view (no perspective tilt), camera level with the middle of the machine, the view direction given below. The whole machine in frame with a margin around it, centred, filling about 80% of the width. Background: perfectly flat uniform solid magenta #FF00FF everywhere, no floor, no horizon, no cast shadow, no gradient, no vignette. Even soft studio lighting, no rim light, no magenta reflections on the wood. Photoreal natural detail like a museum reconstruction photographed for reference, NOT cartoon, NOT stylised. NO text, NO numbers, NO watermark. After saving, confirm the file exists.
