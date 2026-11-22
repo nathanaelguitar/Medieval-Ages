@@ -1229,7 +1229,7 @@ window.ES=Object.assign(window.ES||{},{
 "Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.":"Infantería veloz; piqueros desde la Edad de los Castillos que mantienen la línea en schiltrons.",
 "Tougher archers with a longer reach: the Longbowman.":"Arqueros más duros y de mayor alcance: el arquero de arco largo.",
 "Knights strike archers 50% harder.":"Los caballeros golpean a los arqueros un 50% más fuerte.",
-"Knights strike archers 50% harder; Castilian voices.":"Los caballeros golpean a los arqueros un 50% más fuerte; voces castellanas."
+"Castilian voices and the Conquistador, the Castle's mounted gunner.":"Voces castellanas y el Conquistador, el tirador montado del Castillo."
 });
 /* plunder, subjugation, revolt, own-country towns (realm.js) */
 window.ES=Object.assign(window.ES||{},{
