@@ -41,4 +41,19 @@ test('the Friendly fire toast: once per fight (re-armed only after a quiet spell
 test('map clamp keeps a landing point on the map', function (t) {
   var A = load(); A.RNG.seed(1); for (var i = 0; i < 300; i++) { var p = A.land(0, 0, 0.2, 0.2, TREB, null, 56); t.ge(p[0], 0.5); t.ge(p[1], 0.5); t.le(p[0], 55.5); }
 });
+
+test('the trebuchet outranges the Bombard by 2: base 16 against 14, and a bonus on the Bombard (France +1, a range tech) is capped at treb - 2, for every civ and any tech', function (t) {
+  var ctx = H.makeContext({ random: 'allow' }); H.ev(ctx, H.fromIndex(['urng', 'trebReach']) + '\nvar TREB_OUTRANGE=2;'); H.load(ctx, 'gunacc.js');
+  t.eq(H.ev(ctx, 'DEFS.treb.rng'), 16); t.eq(H.ev(ctx, 'DEFS.cannon.rng'), 14); t.eq(H.ev(ctx, 'DEFS.treb.minRng'), 4);
+  var capped = [];
+  ['fra', 'spa', 'por', 'ita', 'hre', 'eng', 'sco'].forEach(function (c) {
+    [[0, 0], [1, 0], [0, 1], [2, 3], [0, -2]].forEach(function (e) {   /* e = [bombard range tech, treb range tech]: even a tech that lifts only the Bombard, or lowers the treb, keeps the gap */
+      ctx.TEAM_CIV = [c, 'fra']; ctx.PE_IMP = { dRng: function (u) { return u.type === 'cannon' ? e[0] : u.type === 'treb' ? e[1] : 0; } };
+      var rt = H.ev(ctx, "urng({type:'treb',team:0})"), rb = H.ev(ctx, "urng({type:'cannon',team:0})");
+      t.ge(rt - rb, 2 - 1e-9, c + ' ' + e); if (e[0] === 0 && e[1] === 0 && rb < 14 + (c === 'fra' ? 1 : 0)) capped.push(c);
+    });
+  });
+  t.deep(capped, ['fra']);   /* the cap bites France only (its +1 would make 15) */
+  ctx.TEAM_CIV = ['spa', 'fra']; ctx.PE_IMP = { dRng: function () { return 0; } }; t.eq(H.ev(ctx, "urng({type:'cannon',team:0})"), 14); ctx.TEAM_CIV = ['fra', 'spa']; t.eq(H.ev(ctx, "urng({type:'cannon',team:0})"), 14);
+});
 H.run();

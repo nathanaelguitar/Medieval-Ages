@@ -1040,7 +1040,7 @@ const DEFS={
     firing into a formed body hurts several men at once. It is slow to move and cannot defend itself at close
     quarters (minRng), which is what let the English storm the French guns at Formigny once they had closed
     the range. */
- cannon:{name:'Bombard',hp:90,atk:34,rng:11,minRng:2.5,cdr:7.5,spd:0.7,ranged:true,siege:true,splash:1.6,lane:0.8,bld:2.0,stoneSp:7.5,stoneH:14,release:0.35,cost:{w:180,g:160},t:26,minAge:3,at:'siege',engine:true},
+ cannon:{name:'Bombard',hp:90,atk:34,rng:14,minRng:2.5,cdr:7.5,spd:0.7,ranged:true,siege:true,splash:1.6,lane:0.8,bld:2.0,stoneSp:7.5,stoneH:14,release:0.35,cost:{w:180,g:160},t:26,minAge:3,at:'siege',engine:true},
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8,cost:{w:275,s:100},t:60,minAge:3}};   /* the starting one is free; from the Castle Age (III) a villager can build more, 275 wood + 100 stone (owner, 2026-11-19, docs/OVERWORLD_DESIGN.md) */
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
@@ -2221,7 +2221,11 @@ function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.tea
 /* Range. Every age adds +1 to every ranged unit (user, 2026-10-19), siege engines excepted; England's archers add their own
    civ bonus on top (+1). Castle Age: Crossbowman 6.5, Longbowman 7.5. Imperial will add another +1 for all, and England's
    Castle tech "Yeomen" (the crown) a further +1. */
-function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return(window.PE_IMP?PE_IMP.dRng(u):0)+r+(window.GUNACC&&GUNACC.artAdd?GUNACC.artAdd(u,'rng'):0);
+/* The trebuchet outranges the Bombard by at least TREB_OUTRANGE tiles (owner 2026-11-22: "trebs should outrange bombards by 2 tiles"): base 16 against 14, and whatever lifts a
+   Bombard (France's artillery bonus +1, a future PE_IMP range tech) is capped at the trebuchet's own effective range minus 2 for the same team (docs/IMPERIAL_AGE.md "Siege ranges"). */
+const TREB_OUTRANGE=2;
+function trebReach(team){return DEFS.treb.rng+(window.PE_IMP?PE_IMP.dRng({type:'treb',team}):0)}
+function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb'){const v=(window.PE_IMP?PE_IMP.dRng(u):0)+r+(window.GUNACC&&GUNACC.artAdd?GUNACC.artAdd(u,'rng'):0);return u.type==='cannon'?Math.min(v,trebReach(u.team)-TREB_OUTRANGE):v}
  const g=campGround(u);
  return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)+(g&&g.rng||0)+(window.PE_IMP?PE_IMP.dRng(u):0)}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
@@ -5680,7 +5684,7 @@ SIGHT.mxbow=7;SIGHT.mlong=7;SIGHT.jn=7;SIGHT.mhc=7;
    longbow's reach (5.5 base +1 England +1 age = 7.5, and +1.75 more on the Crecy ridge), so archers
    were loosing arrows at men standing in the dark. The +0.5 covers the fog's soft rim: fogSees()
    needs visibility > 0.5, which the falloff only reaches about a quarter-tile inside the radius.
-   Siege engines are included: the bombard's table entry is 7 but its range is 11, so it shelled
+   Siege engines are included: the bombard's table entry is 7 but its range is 14, so it shelled
    men it could not see (user, 2026-10-21: "if they can shoot it they should be able to see it").
    urng() still returns the bare range for them, so this is the gun's own reach, not an archer's. */
 function sightOf(u){const base=(SIGHT[u.type]||5)+(u.type==='hob'&&(CIV[TEAM_CIV[u.team]]||{}).scoutSight||0),D=DEFS[u.type];   /* Portugal: the Age of Discovery scout bonus (CIV.por.scoutSight) */

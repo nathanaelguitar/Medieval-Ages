@@ -131,12 +131,13 @@ def main():
           const S0 = Object.assign({}, GUNACC.stats), c0 = S0.cshots || 0, m0 = S0.cmiss || 0; let longer = 0, shots = 0;
           for (let i = 0; i < n; i++) { spawnCannon(u, x0 + 5.5, y0); const a = arrows[arrows.length - 1]; if (a.L > 5.6) longer++; shots++; }
           arrows = []; const out = {miss: (GUNACC.stats.cmiss || 0) - m0, shots: (GUNACC.stats.cshots || 0) - c0, longer, cdr: ucdr(u), rng: urng(u), base: DEFS.cannon.cdr, brng: DEFS.cannon.rng}; u.dead = true; TEAM_CIV[0] = 'spa'; return out; })"""
+        trebReachNow = run(page, "trebReach(0)")
         af = run(page, ART, ["fra", N]); asp = run(page, ART, ["spa", N]); ah = run(page, ART, ["hre", N])
         print("artillery miss rates: fra", af["miss"] / af["shots"], "hre", ah["miss"] / ah["shots"], "spa", asp["miss"] / asp["shots"])
         check(abs(1 - af["miss"] / af["shots"] - 0.85 * 0.85) <= 0.08 and abs(1 - asp["miss"] / asp["shots"] - 0.70 * 0.85) <= 0.08, "artillery hit rates follow the civ table (France 0.85, standard 0.70, at mid range)")
         check(af["miss"] < ah["miss"] < asp["miss"], "France < Empire < Spain in artillery misses")
         check(af["longer"] == af["miss"] and asp["longer"] == asp["miss"], "every missed cannonball flies on past the aim point")
-        check(abs(af["cdr"] - 0.9 * af["base"]) < 1e-9 and af["rng"] == af["brng"] + 1 and asp["cdr"] == asp["base"], "France's artillery bonus: reload x0.90, +1 range; others unchanged")
+        check(abs(af["cdr"] - 0.9 * af["base"]) < 1e-9 and af["rng"] == min(af["brng"] + 1, trebReachNow - 2) and af["rng"] == af["brng"] and asp["rng"] == asp["brng"] and asp["cdr"] == asp["base"], "France's artillery bonus: reload x0.90; its +1 range is capped at treb - 2 (the trebuchet outranges the Bombard by 2); others unchanged")
         # -- arrows, skirmish: unchanged (homing, every arrow lands)
         sk = run(page, """(() => { const [x0, y0] = ARENA_XY; GUN_RNG.seed(5); GUNACC.roam = null;
           const u = __mk(0, 'archer', x0, y0), t = __mk(1, 'swords', x0 + 3, y0); u._tt = t._tt = 1; t.moving = true; t._v = [0, 2.1]; let hits = 0; const a0 = GUNACC.stats.ashots;

@@ -130,6 +130,20 @@ def main():
         print("pipeline:", pp)
         check(pp["shots"] >= 2 and pp["bhp"] < 1e6, f"an ordered trebuchet fires and hurts the building ({pp['shots']} stones)")
 
+        # -- 7. "trebs should outrange bombards by 2 tiles": the gap holds for every civ, every age, with every range tech researched
+        gap = run(page, """(() => { const out = {min: 1e9, capped: [], rows: 0, base: [DEFS.treb.rng, DEFS.cannon.rng]}; const old = [TEAM_CIV[0], AGE[0]];
+          const civs = Object.keys(CIV).filter(k => k !== '_all'); const techs = (window.PE_IMP && PE_IMP.TECH) ? Object.keys(PE_IMP.TECH) : [];
+          for (const tech of [0, 1]) { if (tech) { try { PE_IMP.merge(techs.length ? techs : ['warwolf', 'onager', 'yeomen', 'ballistics', 'imperial_castle']); } catch (e) {} }
+            for (const c of civs) for (let age = 1; age <= 4; age++) { TEAM_CIV[0] = c; AGE[0] = age;
+              const t = {type: 'treb', team: 0, x: 0, y: 0}, b = {type: 'cannon', team: 0, x: 0, y: 0}; const rt = urng(t), rb = urng(b); out.rows++; out.min = Math.min(out.min, rt - rb);
+              const raw = DEFS.cannon.rng + (GUNACC.artAdd ? GUNACC.artAdd(b, 'rng') : 0) + PE_IMP.dRng(b); if (raw > rb + 1e-9 && !out.capped.includes(c)) out.capped.push(c); } }
+          try { PE_IMP.reset(); } catch (e) {} TEAM_CIV[0] = old[0]; AGE[0] = old[1]; return out; })()""")
+        print("range gap:", gap)
+        check(gap["base"] == [16, 14], f"base ranges: trebuchet 16, Bombard 14 ({gap['base']})")
+        check(gap["rows"] >= 8 and gap["min"] >= 2 - 1e-9, f"the trebuchet outranges the Bombard by at least 2 in every civ x age x tech case ({gap['rows']} cases, smallest gap {gap['min']})")
+        print("civs whose Bombard hits the cap:", gap["capped"])
+        check(gap["capped"] == ["fra"], "only France's Bombard (+1 artillery bonus) reaches the cap")
+
         br.close()
     check(not errors, f"no page errors {errors[:3]}")
     print(f"\n{'FAILED: ' + str(len(fails)) if fails else 'ALL PASS'}")
