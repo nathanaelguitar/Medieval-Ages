@@ -869,6 +869,7 @@ const PET=(()=>{
 <script src="roam.js"></script>
 <script src="scout.js"></script>
 <script src="raid.js"></script>
+<script src="monk.js"></script>
 <script src="realm.js"></script>
 <script src="attack.js"></script>
 <script src="referral.js"></script>
@@ -978,6 +979,7 @@ const DEFS={
  stable:{name:'Stable',hp:700,size:3,hh:34,t:22,cost:{w:175},minAge:3},   /* Castle Age (III): every horseman (user, 2026-10-18): the Hobelar and the Mounted Knight.
     Also the civ's mounted shooter (CIV mshoot): England's Mounted Longbowman, everyone else's Mounted Crossbowman (docs/CASTLE_AGE.md "Light cavalry"). */
  monastery:{name:'Monastery',hp:600,size:3,hh:40,t:40,cost:{w:175,g:100},minAge:3},   /* Castle Age (III), 3x3 (docs/MONASTERY_RELICS.md): villagers build it, it trains Monks (MONK build / train hotkeys: HK.monastery, HK.monk). The roam world's monasteries (b.use) are the same type as scenery */
+ monk:{name:'Monk',hp:30,atk:0,rng:1,cdr:1,spd:2.0,cost:{g:100},t:14,minAge:3,at:'monastery'},   /* monk.js: no attack, heals soldiers (PE_MONK.K), gives no bounty; its sprite is the villager's until the monk set lands (DIR_UNIT.monk) */
  siege:{name:'Siege Workshop',hp:900,size:3,hh:38,t:30,cost:{w:200},minAge:3},   /* Castle Age (III), the Barracks' size (docs/CASTLE_AGE.md "The Siege Workshop"): the Ram, the Mangonel and the Springald */
  woodyard:{name:'Wood Yard',hp:350,size:2,hh:24,t:10,cost:{w:50}},
  mill:{name:'Mill',hp:380,size:2,hh:26,t:11,cost:{w:60}},
@@ -1121,6 +1123,8 @@ const ICON={
  ram:'<svg viewBox="0 0 20 20"><path d="M2.5 9 7 4.5h6.5L17 9z" fill="#b08455" stroke="#e8e2d2" stroke-width="1" stroke-linejoin="round"/><path d="M3.5 9v5.5h12V9" fill="none" stroke="#e8e2d2" stroke-width="1.4"/><path d="M3 11.5h12" stroke="#c89b52" stroke-width="2.2" stroke-linecap="round"/><path d="M15 9.9 18.6 11.5 15 13.1z" fill="#aeb6bd"/><circle cx="6" cy="16" r="1.7" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/><circle cx="13" cy="16" r="1.7" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/></svg>',
  mangonel:'<svg viewBox="0 0 20 20"><path d="M2.5 13.5h15" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 13.5V6.5M12.8 6.5h3.4" stroke="#c89b52" stroke-width="1.6" stroke-linecap="round"/><path d="M8 12 13.3 4.2" stroke="#e8e2d2" stroke-width="1.7" stroke-linecap="round"/><circle cx="13.6" cy="3.6" r="1.7" fill="#aeb6bd"/><circle cx="5.5" cy="15.8" r="1.6" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/><circle cx="13" cy="15.8" r="1.6" fill="#5b4a33" stroke="#e8e2d2" stroke-width="1"/></svg>',
  springald:'<svg viewBox="0 0 20 20"><path d="M2.5 9.5h13" stroke="#c89b52" stroke-width="2" stroke-linecap="round"/><path d="M15 9.5h3.5m0 0-2-1.4m2 1.4-2 1.4" stroke="#e8e2d2" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 3.5v12M11 3.5v12" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 3.5 5 6M11 3.5 14.5 6M8.5 15.5 5 13M11 15.5l3.5-2.5" stroke="#aeb6bd" stroke-width="1"/><circle cx="5.5" cy="17" r="1.4" fill="#5b4a33" stroke="#e8e2d2" stroke-width=".9"/><circle cx="13.5" cy="17" r="1.4" fill="#5b4a33" stroke="#e8e2d2" stroke-width=".9"/></svg>',
+ monastery:'<svg viewBox="0 0 20 20"><path d="M3 17.5V9.5L10 6l7 3.5v8z" fill="none" stroke="#e8e2d2" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 1.5v6M7.8 3.8h4.4" stroke="#c89b52" stroke-width="1.7" stroke-linecap="round"/><path d="M8 17.5v-4a2 2 0 0 1 4 0v4" fill="none" stroke="#e8e2d2" stroke-width="1.3"/></svg>',
+ monk:'<svg viewBox="0 0 20 20"><path d="M10 2.8c-2.6 0-4 1.8-4 4 0 1.1.4 2 1 2.6-1.8 1.5-3 4.4-3.3 8.1h12.6c-.3-3.7-1.5-6.6-3.3-8.1.6-.6 1-1.5 1-2.6 0-2.2-1.4-4-4-4z" fill="#e8e2d2"/><circle cx="10" cy="7.2" r="2.1" fill="#5b4a33"/><path d="M10 11.5v4.5M8.2 13.3h3.6" stroke="#c89b52" stroke-width="1.3" stroke-linecap="round"/></svg>',
  barracks:'<svg viewBox="0 0 20 20"><path d="M6 17V3.5" stroke="#e8e2d2" stroke-width="1.8" stroke-linecap="round"/><path d="M6 4h8.5L12 7l2.5 3H6z" fill="#e8e2d2"/></svg>',
  woodyard:'<svg viewBox="0 0 20 20"><path d="M3 15.5h14M5 15.5V8h10v7.5M4 8l6-4 6 4" fill="none" stroke="#c89b52" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 11h6M7 13.5h6" stroke="#e8e2d2" stroke-width="1.4"/></svg>',
  mine:'<svg viewBox="0 0 20 20"><path d="M3 16.5 6 8l4 3 4-6 3 11.5z" fill="#aeb6bd" stroke="#e8e2d2" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 16.5h11" stroke="#d9b36a" stroke-width="1.6"/></svg>',
@@ -1242,6 +1246,7 @@ const GRID='QWERTASDFGZXCVB';
 const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',woodyard:'R',farm:'A',market:'D',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',explore:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
 HK.tc='Z';HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
+HK.monastery='T';HK.monk='Q';   /* the military build page: T the Monastery; the Monastery trains the Monk on Q */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market','tc'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
@@ -2002,7 +2007,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
     it -- arrows included. Without this, idle troops only noticed enemies within 4.2 tiles, so
     archers (range 5.5) could stand just outside and shoot them down unanswered. Villagers flee
     instead (below), and a unit already fighting another unit keeps its target. */
- if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='ram'&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit */
+ if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='monk'&&t.type!=='ram'&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit */
   const o=t.order;
   /* defensive stance: the player's units only answer a foe they can reach without leaving their
      post; the AI's troops answer from much further (a long leash) */
@@ -2593,11 +2598,13 @@ function updUnit(u,dt){
  else u.stuckIn=0;
  if(u.oq&&u.order.type==='idle')nextOrd(u);   /* Shift-queued orders (desktop) */
  else if(u.oq&&!u.oq.length&&u.order.type==='gather')u.oq=null;   /* gathering never ends: the queue is spent */
+ if(u.type==='monk'&&window.PE_MONK)PE_MONK.pre(u,dt);   /* monk.js: heal, run from foes, drop orders a monk cannot follow */
  const o=u.order;
  /* A routing unit runs for its own rear and will not fight until it rallies (campMorale). */
  if(u.rout>time&&o.type!=='move'){const r=CAMP&&CAMP.M.rear&&CAMP.M.rear[u.nat];if(r){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,r[0],r[1])}}
  switch(o.type){
-  case 'idle':if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||seek(u,u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
+  case 'idle':if(u.type==='monk'){if(window.PE_MONK)PE_MONK.idle(u,dt);break}if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||seek(u,u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
+  case 'heal':if(window.PE_MONK)PE_MONK.order(u,dt);else u.order={type:'idle'};break;   /* a monk walking to a wounded soldier (monk.js) */
   case 'drive':{const b=u.type==='vill'?nearbyBuild(u):null;if(b)assignBuild(u,b);break}
   case 'move':{
    const reached=followPath(u,dt);
@@ -2922,7 +2929,7 @@ function armGround(){if(!selUnits(0).some(canGround))return false;groundPick=!gr
 function attackGround(wx,wy){const f=selUnits(0).filter(canGround);if(!f.length)return;
  f.forEach(u=>{u.oq=null;u.order={type:'agnd',x:wx,y:wy,pt:{kind:'pt',x:wx,y:wy}};u.path=null;u.nT=0});ping(wx,wy,'#ff8a7a');sfx('atk')}
 function rallyBlds(){const b=selection[0];
- if(!b||b.kind!=='bld'||b.team!==0||!(SHOOTS[b.type]||b.type==='barracks'||b.type==='stable'||b.type==='siege'))return[];
+ if(!b||b.kind!=='bld'||b.team!==0||!(SHOOTS[b.type]||b.type==='barracks'||b.type==='stable'||b.type==='siege'||(b.type==='monastery'&&!b.use)))return[];
  return selection.every(q=>q.kind==='bld'&&q.team===0&&q.type===b.type)?selection.filter(q=>q.done):[]}
 function tap(px,py,mode){
  const[wx,wy]=scr2w(px,py);
@@ -2957,6 +2964,7 @@ function tap(px,py,mode){
   if(e.kind!=='unit'){leadSheep(wx,wy);return}
   sheepSel=[]}
  /* roam world: a monastery, mercenary camp, shrine, ruin or merchant is selected (its command panel does the rest), never attacked */
+ if(!sel&&e&&e.kind==='unit'&&window.PE_MONK&&PE_MONK.tapHeal(e)){lastTap.ty=null;refreshPanel(true);return}   /* monk.js: only monks selected and a wounded friendly soldier tapped = heal him */
  if(e&&e.kind==='bld'&&e.use){lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;selection=[e];sfx('sel');refreshPanel(true);return}
  /* With a Town Center or Barracks selected, tapping a resource (or one of your farms) plants the
     rally flag on it, so villagers trained there walk straight out to work instead of just being
@@ -3339,6 +3347,7 @@ function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cu
   SPD='<path d="M2.5 3.5 7 8l-4.5 4.5M8 3.5 12.5 8 8 12.5" fill="none" stroke="#e6c35c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
  /* No hit-point number: the bar beside these stats already shows it, and the name is gone too
     (owner, 2026-10-21: "we have eyes, we can see if it's a man at arms or crossbow"). */
+ if(u.type==='monk')return `<span class="pstat"><span class="pst" title="${tr('Heals wounded soldiers')}">+${PE_MONK.K.healRate} ${tr('Heal')}</span>${I(SPD,tr('Speed'),'pst-spd')}${pb(D.spd,uspd(u))}</span></span>`;   /* monk.js: no attack */
  const parts=[I(ATK,tr('Attack'))+`<span id="patk">${atkStat(u)}</span></span>`];
  if(D.ranged)parts.push(I(RNG,tr('Range'))+pb(D.rng,urng(u))+'</span>');
  parts.push(I(RLD,tr('Reload'))+r1(ucdr(u))+'s</span>',I(SPD,tr('Speed'),'pst-spd')+pb(D.spd,uspd(u))+'</span>');   /* reload (attack interval), then speed */
@@ -3427,6 +3436,7 @@ function refreshPanel(force){
   if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
   if(counts.castle&&sameBlds()&&first.done&&!CAMP&&civ(0,'unique')&&MS_ON[civ(0,'unique')])acts.push({l:DEFS[civ(0,'unique')].name,s:DEFS[civ(0,'unique')].name,c:'70w 90g',t:civ(0,'unique'),q:1});   /* a civ's unique unit, trained at the Castle */
+  if(counts.monastery&&sameBlds()&&first.done&&!first.use&&!first.scenery&&!CAMP)acts.push({l:'Monk',s:'Monk',c:'100g',t:'monk',q:1});   /* monk.js */
   if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
@@ -3854,6 +3864,7 @@ const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight'
 /* Hobelars stay out of the game until they have their own art (user, 2026-10-18): no Stable button, no AI scouts, none in
    the campaign. Pointing DIR_UNIT.hob at the hobelar's own sprite set turns them all back on. */
 const HOB_ON=DIR_UNIT.hob!=='knight';
+DIR_UNIT.monk=(window.POCKET_EMPIRES_SPRITES||{}).monk?'monk':'villager';   /* monk.js: PLACEHOLDER = the villager's set until the monk set (key 'monk', clips idle/walk/heal/death) loads */
 /* Baked set for a unit: villagers come as a man and a woman sharing every work clip. */
 /* Crossbowmen (every civ's archers in the Castle Age but England's, whose Longbowmen keep the bow) have
    their own set: the archer type with a crossbow, and the span folded into the 2.0 s attack clip. */
@@ -4639,7 +4650,7 @@ function setSide(c){setCivs(c?'eng':'sco',c?'sco':'eng')}
 try{const a=localStorage.getItem('pe_civ'),b=localStorage.getItem('pe_foe');
  if(CIV_NAME[a]&&CIV_NAME[b]&&a!==b)setCivs(a,b);else setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
 function companies(pool){
- const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'&&!isEngine(u)).sort((a,b)=>a.id-b.id),used=new Set();
+ const out=[],mil=(pool||units).filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.type!=='monk'&&!isEngine(u)).sort((a,b)=>a.id-b.id),used=new Set();
  for(const a of mil){if(used.has(a))continue;const g=[a];used.add(a);
   for(const b of mil)if(!used.has(b)&&b.team===a.team&&g.some(m=>dist2(m.x,m.y,b.x,b.y)<6.25)){g.push(b);used.add(b)}
   out.push(g)}
@@ -5397,6 +5408,7 @@ function render(){
   if(hid.length&&(d[1]===1||(d[1]===0&&d[2].kind==='tree'))){const bb=occBox(d[2]);
    if(bb)for(const h of hid)if(h.z<d[0]&&h.x1>bb[0]&&h.x0<bb[1]&&h.y1>bb[2]&&h.y0<bb[3]){try{silhouette(h,d[2])}catch(_){ctx=mainCtx}}}}
  PERF.silMax=Math.max(PERF.silMax,PERF.sil-silB);
+ if(window.PE_MONK)PE_MONK.draw(ctx,w2s,time);   /* the monks' healing light */
  // arrows: drawn at their arc height and pointed along the flight, with a faint trail
  for(const a of arrows){if(a.dead)continue;
   const p=a.trav!==undefined?clamp(a.trav/(a.trav+(a.rem||0)+1e-6),0,1):1;

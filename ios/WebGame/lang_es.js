@@ -1140,5 +1140,6 @@ window.ES=Object.assign(window.ES||{},{
 "Nearby targets":"Objetivos cercanos","Deploying: {0}":"Desplegando: {0}","Quick attack":"Ataque rápido","Attack":"Atacar","Attacking {0}":"Atacando {0}","Send scout":"Enviar explorador",
 "Easy":"Fácil","Fair":"Parejo","Hard":"Difícil","Deadly":"Mortal","(surprise attack)":"(ataque por sorpresa)","(breaks the alliance)":"(rompe la alianza)",
 "No good targets nearby: explore with your scout":"No hay buenos objetivos cerca: explora con tu explorador","No targets discovered yet. Explore to find them.":"Aún no hay objetivos descubiertos. Explora para encontrarlos.",
-"Spoils {0} · Tribute {1}":"Botín {0} · Tributo {1}","Loot {0}":"Botín {0}","Close":"Cerrar"
+"Spoils {0} · Tribute {1}":"Botín {0} · Tributo {1}","Loot {0}":"Botín {0}","Close":"Cerrar",
+"Heal":"Curar","Heals wounded soldiers":"Cura a los soldados heridos","btn::Monk":"Monje","btn::Monastery":"Monasterio"
 });

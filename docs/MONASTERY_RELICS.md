@@ -21,3 +21,9 @@ DEFS: `monastery`, `monk`; `relic` resource kind; monk heal loop in updUnit; car
 
 ## Open world tie-in
 Relic sites are real abbeys and shrines in the overworld data (Canterbury, Saint-Denis, Santiago, Iona, Cologne...), captured by taking the settlement. Sworn friends can garrison a relic in each other's monastery (a shared bonus).
+
+## Status (2026-11-21)
+Done (monk.js, small and tunable in `PE_MONK.K`): the **Monastery** is buildable (Castle Age, 3x3, 175 wood + 100 gold, 40 s; villager military page, key T) and trains the **Monk** (100 gold, 14 s, 30 hp, speed 2.0, pop 1, no attack, no bounty; key Q, Repeat toggle like the other trainers). The monk **heals** one wounded friendly soldier within 3 tiles at 6 hp/s (most wounded first; never buildings, siege engines, other monks, and villagers only when `K.healVillagers` is on), drawing a pale-gold light beam (no sound). An idle monk walks to within 2.5 tiles of the most wounded soldier within 8 tiles, never to a spot within 4 tiles of an enemy, and runs from an enemy within 4 tiles; the player orders a heal by right-click / tap on a wounded soldier while only monks are selected. Roam: monks are ordinary units of the group (roster chip, marching party, dormant chunks, save); the away catch-up never heals, so a wounded monk asleep keeps his hp. Spanish strings and the two SVG icons are in.
+Art: until the real sprites land the Monastery draws with the Barracks sprite and the Monk with the villager set plus a small gold cross (both marked PLACEHOLDER in index.html / monk.js); the switch is `BLDSPR.monastery` (already mapped to `med_monastery`) and `DIR_UNIT.monk` (picks the `monk` set as soon as `POCKET_EMPIRES_SPRITES.monk` exists).
+Not done: relics (carry, deposit, +gold), AI monks, the Monastery's 6-monk garrison and its relic slots, sounds (bell, chant, shimmer: need the owner's approval), a pure away-heal.
+
