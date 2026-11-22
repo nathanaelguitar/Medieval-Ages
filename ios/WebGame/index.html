@@ -1369,7 +1369,7 @@ const MUSIC_VOL=0.16;
 /* Player volume sliders (0-100, remembered). 70 is the mix as designed; Sound scales effects,
    voices and UI beeps together, Music scales the march. */
 let volSfx=70,volMusic=70;
-try{const a=localStorage.getItem('pe_vol_sfx'),b=localStorage.getItem('pe_vol_music');if(a!==null)volSfx=+a;if(b!==null)volMusic=+b}catch(_){}
+try{const a=localStorage.getItem('pe_vol_sfx'),b=localStorage.getItem('pe_vol_music');if(a!==null&&isFinite(+a))volSfx=Math.min(100,Math.max(0,+a));if(b!==null&&isFinite(+b))volMusic=Math.min(100,Math.max(0,+b))}catch(_){}   /* a corrupt value made the gain NaN and the audio setter throw (tests/test_corrupt_storage.py) */
 const musicLevel=()=>MUSIC_VOL*volMusic/70;
 let musicEnd=0;
 function applyVolumes(){
