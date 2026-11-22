@@ -69,13 +69,10 @@ body.outroOn #hud{visibility:hidden}
 #outroText p{margin:0 0 7px;font-size:clamp(14px,4.2vh,17px);line-height:1.42;font-style:italic;opacity:0;transform:translateY(6px);transition:opacity 1.2s,transform 1.2s;text-shadow:0 2px 8px rgba(0,0,0,.9)}
 #outroOv.on #outroText p{opacity:1;transform:none}
 #outroGo{margin-top:10px;opacity:0;transition:opacity .8s}#outroOv.on #outroGo{opacity:1}
-/* Feedback card: stars, quick reasons, one optional text box. */
+/* Feedback card: quick reasons, one optional text box (no star rating: see fbOpen). */
 #fbOv{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,10,5,.6)}
 #fbCard{width:min(420px,92vw);max-height:94vh;overflow:auto;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,11,.97);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.6);color:#efe8d6;text-align:center;font-family:inherit}
 #fbCard p{margin:4px 0 8px;font-size:13px;color:#d9d1bd;line-height:1.35}
-#fbStars{display:flex;justify-content:center;gap:4px;margin:2px 0 8px}
-#fbStars button{background:none;border:0;font-size:30px;line-height:1;color:#5b563f;padding:2px 5px;cursor:pointer;touch-action:manipulation}
-#fbStars button.on{color:#e3c27a}
 #fbTags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 8px}
 #fbTags button{padding:6px 11px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e6dcc4;font:600 13px inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
 #fbTags button.on{background:#7a5f24;border-color:#e3c27a;color:#fff}
@@ -87,7 +84,7 @@ body.outroOn #hud{visibility:hidden}
 #nfConsent{display:flex;gap:8px;align-items:center;margin:8px 0 2px;font-size:13px;text-align:left;color:#d9d1bd}
 #nfErr{color:#e9a08a!important}
 #fbRow{display:flex;gap:8px;margin-top:8px}#fbRow .pmBtn{margin:0;flex:1}
-@media (max-height:520px){#fbCard{padding:8px 12px}#fbCard p{margin:2px 0 4px;font-size:12px}#fbStars button{font-size:24px}#fbMsg{min-height:40px}#fbTags button{padding:4px 9px;font-size:12px}}
+@media (max-height:520px){#fbCard{padding:8px 12px}#fbCard p{margin:2px 0 4px;font-size:12px}#fbMsg{min-height:40px}#fbTags button{padding:4px 9px;font-size:12px}}
 /* Phones in landscape have ~390px of height: tighten the card so every row fits. */
 @media (max-height:520px){
  #pauseCard{padding:9px 14px 9px;min-width:250px}
@@ -694,10 +691,12 @@ const PET=(()=>{
   const body=JSON.stringify(Object.assign({iid,plat,day,v:window.OE_VERSION||''},o));
   try{fetch(PET_URL+path,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(_){return false}return true}
  /* Optional email signup: its own request, readable answer, never tied to the install id. */
- function notify(email,on){if(!PET_URL)return Promise.reject(0);
-  return fetch(PET_URL+'/notify',{method:'POST',body:JSON.stringify({email,on:on?1:0,plat,lang:(navigator.language||'').slice(0,5)})}).then(r=>{if(!r.ok)throw 0})}
- return{ev,err,flush,post,notify,enabled,has:!!PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
+ function notify(email,on,o){if(!PET_URL)return Promise.reject(0);   /* o: {consent,src} from the Settings Updates card (retention.js) */
+  return fetch(PET_URL+'/notify',{method:'POST',body:JSON.stringify(Object.assign({email,on:on?1:0,plat,lang:(navigator.language||'').slice(0,5)},o&&{consent:o.consent,src:o.src}))}).then(r=>{if(!r.ok)throw 0})}
+ return{ev,err,flush,post,notify,enabled,has:!!PET_URL,url:PET_URL,set(on){lss('pe_tel',on?'on':'off');if(!on)q=[]},day:()=>day}})();
 </script>
+<script src="remoteconfig.js"></script>
+<script src="retention.js"></script>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="vig"></div>
 <div id="hud">
@@ -725,10 +724,9 @@ const PET=(()=>{
 <div id="firstLine" hidden></div>
 <div id="outroOv"><div id="outroCol"><div id="outroKick"></div><div id="outroTitle"></div><div id="outroLbl"></div><div id="outroText"></div><button class="bigbtn" id="outroGo">Continue</button></div></div>
 <div id="fbOv"><div id="fbCard">
-  <div class="pmTitle">Tell us honestly</div>
+  <div class="pmTitle">Send feedback</div>
   <div id="fbAsk">
-   <p>What would make you play more? Even a harsh answer helps. Nothing but your words and rating is sent.</p>
-   <div id="fbStars" role="group" aria-label="Rating"></div>
+   <p>What would make you play more? Even a harsh answer helps. Nothing but your words is sent.</p>
    <div id="fbTags"></div>
    <textarea id="fbMsg" maxlength="500" placeholder="Anything else? (optional)"></textarea>
    <div id="fbRow"><button class="pmBtn" id="fbCancel">Not now</button><button class="pmBtn" id="fbSend">Send</button></div>
@@ -2123,11 +2121,9 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
     Victory card appears (the card shows at +900 ms), and only if the card is still up. Level 2 is the
     first moment the player has beaten the tutorial level and come back for more; "or later" keeps the
     prompt reachable for someone whose first win happens deeper in. Never tied to a button or mid-match. */
- if(win&&level>=2)setTimeout(()=>{if($('endOv').style.display==='flex'){
-  const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
-  if(h)try{h.postMessage(level)}catch(_){}}},1500);
+ const rvAsk=win&&level>=2&&!!window.PE_RET&&PE_RET.reviewAsk('skirmish',1500,level);   /* guarded in retention.js: spacing, history, no recent crash */
  setTimeout(()=>{$('endTitle').textContent=tr(win?'Victory':'Defeat');$('endSub').textContent=tr(win?'The enemy Town Center lies in ruins.':resigned?'You laid down your arms.':'Your Town Center has been destroyed.');$('nextBtn').style.display=hasNext?'':'none';$('againBtn').textContent=tr(win?'Play Again':'Try Again');$('campBackBtn').textContent=tr('Main Menu');$('campBackBtn').style.display='';if(MAC)setPointerRegion(false);$('endOv').style.display='flex';
-  if(!(win&&level>=2&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview))fbAuto()},900)}
+  if(!rvAsk)fbAuto()},900)}
 /* A trebuchet picks the unit with the most enemies in a splash around it (a clump), never one that would
    put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
 function trebTarget(u){
@@ -6589,9 +6585,8 @@ $('outroGo').addEventListener('click',()=>{const ov=$('outroOv');ov.classList.re
 /* The system rating prompt after a campaign win (the skirmish win path in end() does the same): from the player's second win on this
    install, ~1.2 s after the result card is up, never mid-battle, and never tied to a button or to the feedback card's answer. The host
    (iOS SKStoreReviewController, Android Play in-app review) shows it at most once per app version; the feedback card waits that turn. */
-function reviewAsk(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.requestReview;
- if(!h||!CAMP||!(CAMP.wins>=2))return false;
- setTimeout(()=>{if($('endOv').style.display==='flex')try{h.postMessage(CAMP.wins)}catch(_){}},1200);return true}
+function reviewAsk(){if(!CAMP||!(CAMP.wins>=2)||!window.PE_RET)return false;
+ return PE_RET.reviewAsk('campaign',1200,CAMP.wins)}   /* retention.js owns the guards and the one postMessage; true = a request is scheduled, so no feedback card */
 /* ---- narration ---- */
 let campVoice=true;try{campVoice=localStorage.getItem('pe_tut_voice')!=='off'}catch(_){}
 let campSrc=null;
@@ -7174,14 +7169,12 @@ setInterval(()=>{if(!PET_F.sel&&started&&!over&&selection.length){PET_F.sel=1;PE
 function fbAuto(){if(!PET.has||!window.fbOpen)return;let n=0;try{if(localStorage.getItem('pe_fb_sent')==='1')return;n=parseInt(localStorage.getItem('pe_fb_auto'),10)||0;
   if(n>=3)return;localStorage.setItem('pe_fb_auto',String(n+1))}catch(_){}
  setTimeout(()=>{if($('endOv').style.display==='flex'&&$('fbOv').style.display!=='flex')window.fbOpen('post')},2200)}
-/* Feedback: stars + quick reasons + optional note, posted to the stats Worker only when the player presses Send. */
+/* Feedback: quick reasons + optional note, posted to the stats Worker only when the player presses Send. */
 {const FB_TAGS=['Intro too long','Too slow to start','Confusing','Too hard','Too easy','Boring','Bugs or crashes','Looks off'];
- const ov=$('fbOv'),stars=$('fbStars'),tags=$('fbTags'),msg=$('fbMsg');let rating=0,src='',pausedBefore=false;
- for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='\u2605';b.setAttribute('aria-label',tr('{0} star',i));
-  b.addEventListener('click',()=>{rating=i;[...stars.children].forEach((c,j)=>c.classList.toggle('on',j<i));sfx('sel')});stars.appendChild(b)}
+ const ov=$('fbOv'),tags=$('fbTags'),msg=$('fbMsg');let rating=0,src='',pausedBefore=false;   /* no star control: private feedback stays apart from the store rating (plan 4.2; Apple 5.6.1, Play in-app review rules); rating stays 0 */
  FB_TAGS.forEach(t=>{const b=document.createElement('button');b.textContent=tr(t);b.dataset.t=t;   /* the English tag is what is sent */b.addEventListener('click',()=>{b.classList.toggle('on');sfx('sel')});tags.appendChild(b)});
  const close=()=>{ov.style.display='none';if(src==='pause'&&!pausedBefore)setPaused(false)};
- window.fbOpen=s=>{src=s;pausedBefore=paused;rating=0;msg.value='';[...stars.children,...tags.children].forEach(c=>c.classList.remove('on'));
+ window.fbOpen=s=>{src=s;pausedBefore=paused;rating=0;msg.value='';[...tags.children].forEach(c=>c.classList.remove('on'));
   $('fbAsk').hidden=false;$('fbThanks').hidden=true;ov.style.display='flex';PET.ev('fb_open',{s})};
  $('fbCancel').addEventListener('click',close);
  $('fbSend').addEventListener('click',()=>{const t=[...tags.children].filter(c=>c.classList.contains('on')).map(c=>c.dataset.t);

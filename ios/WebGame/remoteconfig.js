@@ -1,0 +1,55 @@
+/* Remote config (retention plan phase 1). window.PE_CFG: feature flags and a few numbers that the owner can change without a release.
+   - Flags are read synchronously from DEFAULTS, overridden by the last good answer cached in localStorage (pe_cfg). Nothing waits on the
+     network: the game never blocks on this file, and offline or on any error the cached/default values are used.
+   - The answer comes from GET <stats Worker>/v1/config (telemetry-worker/src/config.js; same defaults, tests/test_remote_config.py keeps them equal).
+     No install id and no body are sent. It is asked at most every 6 hours, never on the very first launch (that stays free of new network
+     calls), with a 2 second timeout, and never if the page has no stats URL (PET.has false).
+   - Every NEW feature defaults to OFF. Two flags are ON because they are existing behaviour and this is their kill switch: updates_ui and review_prompt.
+   Values of the wrong type or unknown keys in an answer are ignored. PE_CFG.get(k) / PE_CFG.flag(k) / PE_CFG.onChange(fn) / PE_CFG.refresh(). */
+(function (root) {
+  'use strict';
+  var DEFAULTS = {
+    updates_ui: true, review_prompt: true,
+    referral_ui: false, referral_promo_card: false, notify_prompt: false, push_ui: false, store_ui: false,
+    review_min_sessions: 3, review_min_days: 2, review_min_gap_days: 30, review_max_per_year: 3
+  };
+  var KEY = 'pe_cfg', TTL = 6 * 3600e3, TIMEOUT = 2000;
+  var cache = {}, subs = [], ready = null;
+  function ls(f) { try { return f(root.localStorage); } catch (_) { return null; } }
+  function sane(o) {   // keep only known keys whose type matches the default
+    var out = {}; if (!o || typeof o !== 'object') return out;
+    Object.keys(DEFAULTS).forEach(function (k) {
+      var v = o[k]; if (typeof v !== typeof DEFAULTS[k]) return;
+      if (typeof v === 'number' && !(isFinite(v) && v >= 0 && v <= 3650)) return;
+      out[k] = v;
+    });
+    return out;
+  }
+  var stored = ls(function (L) { return JSON.parse(L.getItem(KEY) || 'null'); });
+  var fetchedAt = stored && +stored.t || 0;
+  cache = sane(stored && stored.c);
+  function get(k) { return Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : DEFAULTS[k]; }
+  function url() { var b = root.PE_CFG_URL || (typeof PET !== 'undefined' && PET.has && PET.url); return b ? String(b).replace(/\/$/, '') + '/v1/config' : ''; }
+  function apply(o) {
+    cache = sane(o); fetchedAt = Date.now();
+    ls(function (L) { L.setItem(KEY, JSON.stringify({ t: fetchedAt, c: cache })); });
+    subs.slice().forEach(function (f) { try { f(); } catch (_) { } });
+  }
+  /* force: ignore the 6 hour spacing (tests, the Settings screen). Resolves true when a fresh answer was applied, false otherwise; never rejects. */
+  function refresh(force) {
+    var u = url();
+    if (!u || typeof fetch !== 'function') return Promise.resolve(false);
+    if (!force && (Date.now() - fetchedAt < TTL)) return Promise.resolve(false);
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl && setTimeout(function () { try { ctl.abort(); } catch (_) { } }, TIMEOUT);
+    return fetch(u, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { clearTimeout(tm); apply(j); return true; }, function () { clearTimeout(tm); return false; });
+  }
+  root.PE_CFG = {
+    DEFAULTS: DEFAULTS, get: get, flag: function (k) { return get(k) === true; },
+    onChange: function (f) { subs.push(f); }, refresh: refresh, ready: function () { return ready; },
+    clear: function () { cache = {}; fetchedAt = 0; ls(function (L) { L.removeItem(KEY); }); }
+  };
+  /* First launch makes no new request (PE_DIRECT.first, set by the page when nothing was ever stored); later launches ask once the page has settled. */
+  var first = !!(root.PE_DIRECT && root.PE_DIRECT.first);
+  ready = first ? Promise.resolve(false) : new Promise(function (res) { setTimeout(function () { refresh(false).then(res); }, 1500); });
+})(window);

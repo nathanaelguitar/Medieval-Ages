@@ -260,7 +260,10 @@ class MainActivity : ComponentActivity() {
     private fun openExternal(s: String) {
         val u = runCatching { Uri.parse(s) }.getOrNull()
         val host = u?.host?.lowercase()
-        if (u == null || u.scheme?.lowercase() != "https" || host !in OPEN_HOSTS) {
+        // the game's own site, or its own store page (Settings > Updates > "Rate Medieval Ages"; never the in-app review API)
+        val ownStore = (host == "play.google.com" && u?.path == "/store/apps/details" && u.getQueryParameter("id") == packageName) ||
+            (host == "apps.apple.com" && u?.path?.contains("id6821430069") == true)
+        if (u == null || u.scheme?.lowercase() != "https" || (host !in OPEN_HOSTS && !ownStore)) {
             Log.w(TAG, "refused to open $s"); return
         }
         try {

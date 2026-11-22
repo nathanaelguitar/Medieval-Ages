@@ -1156,3 +1156,22 @@ window.ES=Object.assign(window.ES||{},{
 "Longboats sail in from the {0}, about {1}":"Los drakkars llegan desde el {0}, en unos {1}",
 "Longboats sail in from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.":"Los drakkars llegan desde el {0}, en unos {1}. Tu ej\u00e9rcito est\u00e1 a {2} km de casa: toca \u00bb para enviarlo a casa."
 });
+/* Retention phase 1/4: Settings Updates card (retention.js) and the feedback card without the star rating */
+Object.assign(window.ES,{
+"Updates":"Novedades",
+"Game announcements":"Anuncios del juego",
+"Optional. We email you when something big arrives: a new civilization, a new campaign or multiplayer. No account needed.":"Opcional. Te escribimos por correo cuando llegue algo grande: una civilizaci\u00f3n nueva, una campa\u00f1a nueva o el multijugador. No hace falta cuenta.",
+"I am 13 or older and agree to get these emails. I can unsubscribe here at any time.":"Tengo 13 a\u00f1os o m\u00e1s y acepto recibir estos correos. Puedo darme de baja aqu\u00ed en cualquier momento.",
+"Subscribe":"Suscribirme",
+"Subscribed as {0}":"Suscrito con {0}",
+"Subscribed.":"Suscrito.",
+"Unsubscribe":"Darme de baja",
+"Unsubscribe an email address":"Dar de baja un correo",
+"To unsubscribe, type your email above and press Unsubscribe.":"Para darte de baja, escribe tu correo arriba y pulsa Darme de baja.",
+"Notifications":"Notificaciones",
+"Notifications: On":"Notificaciones: S\u00ed",
+"Notifications: Off":"Notificaciones: No",
+"Rate Medieval Ages":"Valorar Medieval Ages",
+"Done":"Listo",
+"What would make you play more? Even a harsh answer helps. Nothing but your words is sent.":"\u00bfQu\u00e9 te har\u00eda jugar m\u00e1s? Incluso una respuesta dura ayuda. Solo se env\u00edan tus palabras."
+});

@@ -33,9 +33,12 @@
 - (void)openExternalURL:(id)body {
     if (![body isKindOfClass:NSString.class]) return;
     NSURL *url=[NSURL URLWithString:(NSString *)body];
-    if (!url || ![url.scheme.lowercaseString isEqualToString:@"https"] ||
-        !([url.host.lowercaseString isEqualToString:@"medieval-ages.pages.dev"] ||
-          [url.host.lowercaseString isEqualToString:@"nathanaelguitar.github.io"])) {   /* the site moved to pages.dev; github.io now only redirects */
+    NSString *host=url.host.lowercaseString, *path=url.path.lowercaseString;
+    BOOL ownSite=[host isEqualToString:@"medieval-ages.pages.dev"] || [host isEqualToString:@"nathanaelguitar.github.io"];   /* github.io now only redirects */
+    /* Settings > Updates > "Rate Medieval Ages": this game's own store pages only (write-review link / listing), never the review API */
+    BOOL ownStore=([host isEqualToString:@"apps.apple.com"] && [path containsString:@"id6821430069"]) ||
+        ([host isEqualToString:@"play.google.com"] && [path isEqualToString:@"/store/apps/details"] && [url.query containsString:@"id=com.nathanaelguitar.medievalages"]);
+    if (!url || ![url.scheme.lowercaseString isEqualToString:@"https"] || !(ownSite || ownStore)) {
         NSLog(@"Medieval Ages: refused to open %@",body); return;
     }
     [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
