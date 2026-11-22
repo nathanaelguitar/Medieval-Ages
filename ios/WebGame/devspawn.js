@@ -24,6 +24,7 @@
   var KNOWN = {
     condottiero: { set: 'condottiero', base: 'swords', name: 'Condottiero' },
     berserker: { set: 'berserker', base: 'swords', name: 'Berserker' },
+    highlander: { set: 'highlander', base: 'swords', name: 'Highlander' },
     arquebusier: { set: 'arquebusier', base: 'mhc', name: 'Arquebusier', gun: true },   /* the hand cannoneer's gun code path, on foot */
     genoese_cb: { set: 'genoese_cb', base: 'archer', name: 'Genoese Crossbowman' },
     monk: { set: 'monk', base: 'monk', name: 'Monk' },                                   /* DEFS.monk already exists (monk.js); no attack */

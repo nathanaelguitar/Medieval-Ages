@@ -1,0 +1,7 @@
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536 (2:3).
+
+POSE AND FRAMING (match the A-pose reference exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the helmet to the soles of the shoes, centred, the same size and position in the frame as the A-pose reference, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the A-pose reference.
+
+BOTH HANDS ARE EMPTY: open bare hands, fingers relaxed. NO axe, no spear, no weapon in the hands, no shield. A clear gap between the arms and the body and between the legs.
+
+NO text, NO letters, NO labels, NO watermark, no heraldry, no blood, no scenery.
