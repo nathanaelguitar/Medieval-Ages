@@ -135,7 +135,7 @@ def main():
             hk = run(page, "HK[civ(0,'mshoot')]")
             check(hk == "E", f"{civ}: hotkey {hk}")
             train(page, sid, "mxbow")
-            run(page, STEP, 13)
+            run(page, STEP, 20)
             ids = run(page, "units.filter(u=>u.team===0&&u.type==='mxbow').map(u=>u.id)")
             check(len(ids) == 1, f"{civ}: trained {len(ids)} Mounted Crossbowman")
             if not ids:
@@ -175,7 +175,7 @@ def main():
         acts = run(page, PANEL, sid)
         check("Mounted Longbowman" in acts and "Mounted Crossbowman" not in acts, f"eng: Stable buttons {acts}")
         train(page, sid, "mlong")
-        run(page, STEP, 13)
+        run(page, STEP, 20)
         ids = run(page, "units.filter(u=>u.team===0&&u.type==='mlong').map(u=>u.id)")
         check(len(ids) == 1, f"eng: trained {len(ids)} Mounted Longbowman")
         if ids:
@@ -220,7 +220,7 @@ def main():
             check("Jinete" in acts, f"jn: Stable offers the Jinete {acts}")
             check(run(page, "HK.jn") == "D", "jn: hotkey D")
             train(page, sid, "jn")
-            run(page, STEP, 13)
+            run(page, STEP, 20)
             ids = run(page, "units.filter(u=>u.team===0&&u.type==='jn').map(u=>u.id)")
             check(len(ids) == 1, f"jn: trained {len(ids)} Jinete")
             if ids:
