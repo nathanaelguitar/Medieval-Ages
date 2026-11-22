@@ -4762,7 +4762,7 @@ function teamColour(c,foe,player=true){   /* the colour civ c wears: as the PLAY
 const TINT_ALT={gold:{fill:'#d9a521',c:{m:'#d9a521',d:'#9c740f',s:'#f0d27a'}},black:{fill:'#2b2b2e',c:{m:'#44444a',d:'#1c1c1f',s:'#8e8e96'}}};   /* tints beyond blue and red, a runtime mask tint (no bakes): DEF_COL may name one; the player then sits in the red slot and the foe is blue */
 function setCivs(a,b){myCiv=a;foeCiv=b;const col=teamColour(a,b),ca=col==='blue'?0:1;sideC=ca;
  for(let t=0;t<2;t++){const k=t?1-ca:ca;TEAM_CIV[t]=t?b:a;TEAMC[t]=SIDE_C[k];TEAMR[t]=SIDE_R[k];ARMS[t]=CIV_ARMS[TEAM_CIV[t]];TEAM_COL[t]=k?'red':'blue';TEAMSEL[t]=SIDE_SEL[k];TEAMFILL[t]=SIDE_FILL[k];TEAMPING[t]=SIDE_PING[k]}
- if(TINT_ALT[col]){TINT_FILL[col]=TINT_ALT[col].fill;TEAM_COL[0]=col;TEAMC[0]=TINT_ALT[col].c}}
+ if(TINT_ALT[col]){TINT_FILL[col]=TINT_ALT[col].fill;TEAM_COL[0]=col;TEAMC[0]=TINT_ALT[col].c;TEAMR[0]=TINT_ALT[col].c.s}}
 function setSide(c){setCivs(c?'eng':'sco',c?'sco':'eng')}
 try{const a=localStorage.getItem('pe_civ'),b=localStorage.getItem('pe_foe');
  if(CIV_NAME[a]&&CIV_NAME[b]&&a!==b)setCivs(a,b);else setSide(localStorage.getItem('pe_side')==='1'?1:0)}catch(_){setSide(0)}
