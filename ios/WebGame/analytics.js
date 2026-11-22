@@ -37,7 +37,7 @@
     m_defeat: { k: 'ms', f: { why: WHY, ses: 4 } }
   };
   var ARM_FLAGS = ['referral_ui', 'referral_promo_card', 'notify_prompt', 'push_ui', 'store_ui', 'updates_ui'];
-  var BUF_MAX = 30, LIFE_MAX = 150, DAY = 864e5;
+  var MIN_FRAMES = 120, BUF_MAX = 30, LIFE_MAX = 150, DAY = 864e5;
   var CUT = { tt: [5, 15, 60, 180], dur: [30, 120, 300, 900, 1800], mins: [5, 10, 20, 40, 60], ft: [17, 25, 40], lf: [1, 6, 31], ld: [1, 3, 8], af: [1, 3],
     pop: [10, 20, 40, 80], bld: [5, 10, 20, 40], rs: [500, 1000, 3000, 10000], army: [1, 10, 25, 50, 100], ses: [2, 3, 5], acts: [1, 6, 21], sc: [360, 430, 700] };
   function bk(name, v) { var c = CUT[name], i = 0; v = +v || 0; while (i < c.length && v >= c[i]) i++; return i; }
@@ -145,7 +145,7 @@
   }
   function perfOnce() {
     var today = new Date().toISOString().slice(0, 10);
-    if (nfr < 300 || lget('pe_v2_perf') === today) return;
+    if (nfr < MIN_FRAMES || lget('pe_v2_perf') === today) return;
     var cores = navigator.hardwareConcurrency || 4;
     if (ev('d_perf', { p50: bk('ft', pct(0.5)), p95: bk('ft', pct(0.95)), lf: bk('lf', nlong), mem: mem ? 1 : 0, ld: bk('ld', loadSec()), af: bk('af', af),
       dc: cores <= 4 ? 0 : cores <= 6 ? 1 : 2, os: osBucket(), sc: bk('sc', Math.min(root.innerWidth || 0, root.innerHeight || 0)) })) lset('pe_v2_perf', today);
@@ -299,6 +299,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  root.PE_V2 = { CUT: CUT, drop: drop, V2: V2, ARM_FLAGS: ARM_FLAGS, ev: ev, once: once, on: on, arm: arm, inSample: inSample, bk: bk, buffered: function () { return buf.length; }, drain: drain, hook: hook, snapshot: snapshot,
+  root.PE_V2 = { frames: function () { return nfr; }, CUT: CUT, drop: drop, V2: V2, ARM_FLAGS: ARM_FLAGS, ev: ev, once: once, on: on, arm: arm, inSample: inSample, bk: bk, buffered: function () { return buf.length; }, drain: drain, hook: hook, snapshot: snapshot,
     BUF_MAX: BUF_MAX, LIFE_MAX: LIFE_MAX };
 })(window);

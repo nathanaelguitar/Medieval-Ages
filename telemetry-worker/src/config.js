@@ -23,8 +23,8 @@ export const CONFIG_DEFAULTS = {
   telemetry_v2: true,          // kill switch: false = no v2 event is stored or sent
   telemetry_sample: 100,       // percent of installs (by install id) that send ANY telemetry (v1 and v2); the others send nothing. 0 = global kill switch. Lower it as the player count grows (D1 free tier: 100k rows written a day)
   telemetry_legacy_pct: 100,   // percent of installs whose high-volume v1 raw rows (open, bg, menu, start, end ...) are stored; errors, sign-in and retention events always are (for sampled installs)
-  telemetry_legacy_ms: true,   // v1 'order' and 'contact' recorded once per install (a milestone) instead of one raw row per session
-  telemetry_raw_days: 90,      // the cron deletes raw rows (events, ms) older than this many days; the daily counters (agg) stay 400 days
+  telemetry_legacy_ms: false,  // OFF = v1 behaviour (one raw row per session for 'order' and 'contact'). true: record them once per install (a milestone) instead
+  telemetry_raw_days: 365,     // the cron deletes raw rows (events, ms) older than this many days (365 = v1 behaviour); the daily counters (agg) stay 400 days
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).
 // Only keys in CONFIG_DEFAULTS count, and a value must have the default's type; anything else is ignored.

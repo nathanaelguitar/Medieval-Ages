@@ -1,6 +1,6 @@
 -- Telemetry V2 migration (docs/TELEMETRY_V2.md). Run ONCE on the live database, before or after deploying the Worker (the Worker ignores a missing table):
 --   wrangler d1 execute medieval-ages-stats --remote --file=migrations/0003_v2.sql
--- Every statement is idempotent (IF NOT EXISTS), except the DROP INDEX which is also IF EXISTS: running it twice changes nothing.
+-- Every statement is idempotent (IF NOT EXISTS). Nothing is dropped, deleted or altered: existing tables, indexes and rows are untouched.
 
 -- daily / cohort counters: WITHOUT ROWID so one upsert writes ONE row (no hidden rowid index)
 CREATE TABLE IF NOT EXISTS agg (
@@ -19,7 +19,3 @@ CREATE TABLE IF NOT EXISTS ms (
   day INTEGER, plat TEXT, ver TEXT, b TEXT, a TEXT,
   PRIMARY KEY (iid, e)
 ) WITHOUT ROWID;
-
--- Every row written to a table with N indexes costs 1+N rows written. The v1 index ev_e (e, st) tripled the cost of each event row; the dashboard
--- never needs it at this size (the queries scan a few tens of thousands of rows, well inside the 5M reads a day). ev_iid stays.
-DROP INDEX IF EXISTS ev_e;

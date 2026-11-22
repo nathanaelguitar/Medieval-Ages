@@ -113,7 +113,7 @@ export default {
     return new Response(null, { status: 204, headers: cors });
   },
   async scheduled(_e, env) {
-    const days = Math.max(1, (await getCfg(env)).telemetry_raw_days | 0) || 90;
+    const days = Math.max(1, (await getCfg(env)).telemetry_raw_days | 0) || 365;
     await env.DB.prepare('DELETE FROM events WHERE at < unixepoch() - ?').bind(days * 86400).run();
     await env.DB.prepare('DELETE FROM feedback WHERE at < unixepoch() - 31536000').run();
     try {   // v2 tables (absent until migrations/0003_v2.sql): raw milestones follow the raw window, the daily counters are kept 400 days

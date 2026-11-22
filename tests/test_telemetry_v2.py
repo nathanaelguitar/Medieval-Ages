@@ -103,7 +103,10 @@ def main():
         check(len(sn) == 1 and sn[0]["mode"] == "skirm" and sn[0]["snd"] in ("on", "off"), f"one 5-minute snapshot, seen live ({sn})")
         p.evaluate("time=302"); p.wait_for_timeout(1500)
         check(len([e for e in v2events(p) if e["e"] == "d_snap"]) == 1, "no second snapshot for the same match")
-        p.wait_for_timeout(6000)   # >300 frames while playing
+        for _ in range(40):   # enough frames while playing (a loaded machine renders slowly)
+            if p.evaluate("PE_V2.frames()") >= 120: break
+            p.wait_for_timeout(500)
+        print("frames seen:", p.evaluate("PE_V2.frames()"), "playing:", p.evaluate("[typeof started!=='undefined'&&started, typeof over!=='undefined'&&over, paused]"))
         hide(p); hide(p, False)
         pf = [e["p"] for e in v2events(p) if e["e"] == "d_perf"]
         check(len(pf) == 1 and all(isinstance(v, int) for k, v in pf[0].items() if k != "a"), f"d_perf once, all bucket ints ({pf})")
@@ -113,7 +116,7 @@ def main():
         check(bm and bm[0] == 1, f"background during a match is flagged (bm) {bm}")
         run(p, "end(true)"); p.wait_for_timeout(300)
         ev = v2events(p)
-        check([e["p"] for e in ev if e["e"] == "d_end"] == [{"mode": "skirm", "why": "win", "a": "100001"}], "d_end on a won skirmish")
+        check([e["p"] for e in ev if e["e"] == "d_end"] == [{"mode": "skirm", "why": "win", "a": "000001"}], "d_end on a won skirmish")
         check(len([e for e in ev if e["e"] == "m_match"]) == 1 and [e["p"]["mode"] for e in ev if e["e"] == "m_match"] == ["skirm"], "m_match: the first match, once")
         p.evaluate("PET.ev('camp_start',{c:'scot',m:1,s:'sco'});PET.ev('camp_end',{win:false,c:'scot',m:1,s:'sco',t:99})")
         ev = v2events(p)

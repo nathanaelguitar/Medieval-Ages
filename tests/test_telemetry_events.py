@@ -54,7 +54,7 @@ def main():
         # the Worker accepts every batch the client sent
         batch = json.loads(bodies[0])
         res = node_json("import {toRows} from './src/index.js'; const b=%s; console.log(JSON.stringify(toRows(b).map(r=>r[5])))" % json.dumps(batch))
-        check(res == [e["e"] for e in batch["ev"] if e["e"] in wt or True][:len(res)] and len(res) == len(batch["ev"]), f"Worker toRows accepts the client's batch ({len(res)}/{len(batch['ev'])})")
+        check(res == [e["e"] for e in batch["ev"] if not e["e"].startswith(("d_", "m_"))] and len(res) == len([e for e in batch["ev"] if not e["e"].startswith(("d_", "m_"))]), f"Worker toRows accepts the client's batch ({len(res)}/{len(batch['ev'])})")
         p.context.close()
 
         # c. first_launch / session_return

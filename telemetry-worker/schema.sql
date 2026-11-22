@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS events (
   w INTEGER, h INTEGER, dpr REAL
 );
 CREATE INDEX IF NOT EXISTS ev_iid ON events(iid);
--- (v2: the ev_e index was dropped: each index doubles the rows written per event; see migrations/0003_v2.sql)
+CREATE INDEX IF NOT EXISTS ev_e ON events(e, st);
 
 CREATE TABLE IF NOT EXISTS feedback (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -139,7 +139,7 @@ assert.equal(inSample('ffff000000000000', 100), true); assert.equal(inSample('00
 // real SQLite: the migration, the guard and the upserts (node:sqlite; the D1 engine is SQLite)
 let sqlite = null; try { sqlite = (await import('node:sqlite')).DatabaseSync; } catch { /* old node: the SQL part is skipped */ }
 const mkdb = () => {
-  const db = new sqlite(':memory:'); db.exec(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')); db.exec(fs.readFileSync(new URL('./migrations/0003_v2.sql', import.meta.url), 'utf8').replace('DROP INDEX IF EXISTS ev_e;', ''));
+  const db = new sqlite(':memory:'); db.exec(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')); db.exec(fs.readFileSync(new URL('./migrations/0003_v2.sql', import.meta.url), 'utf8')); assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE name='ev_e'").get(), 'the v1 index ev_e is kept');
   db.exec(fs.readFileSync(new URL('./migrations/0003_v2.sql', import.meta.url), 'utf8'));   // idempotent: a second run changes nothing and does not fail
   const mk = (q, a = []) => ({ q, a, run: async () => { db.prepare(q).run(...a); }, all: async () => ({ results: db.prepare(q).all(...a).map((r) => ({ ...r })) }), first: async () => { const r = db.prepare(q).all(...a)[0]; return r ? { ...r } : null; } });
   return { raw: db, prepare: (q) => ({ bind: (...a) => mk(q, a), ...mk(q) }), batch: async (ss) => { db.exec('BEGIN'); try { const o = []; for (const s of ss) { if (/^\s*SELECT/i.test(s.q)) o.push({ results: db.prepare(s.q).all(...s.a).map((r) => ({ ...r })) }); else { await s.run(); o.push({ results: [] }); } } db.exec('COMMIT'); return o; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
@@ -162,11 +162,14 @@ if (sqlite) {
   // v1 volume control: order/contact are milestones (once), the legacy sample and the always-kept error row
   const D2 = mkdb(); const ordB = (iid) => ({ iid, plat: 'ios', day: 0, ev: [{ e: 'order', t: 1, p: { t: 5 } }, { e: 'order', t: 9, p: { t: 9 } }, { e: 'open', t: 2, p: {} }, { e: 'err', t: 3, p: { m: 'boom', l: 2 } }] });
   await post(D2, ordB(IID)); await post(D2, ordB(IID));
-  assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='order'").get().n, 0, 'order is no longer a raw row'); assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM ms WHERE e='order'").get().n, 1);
-  assert.equal(D2.raw.prepare("SELECT n FROM agg WHERE k='ms.order'").get().n, 1); assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='open'").get().n, 2); assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='err'").get().n, 2);
+  assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='order'").get().n, 4, 'default: order stays a raw row per event, exactly as v1'); assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM ms").get().n, 0);
+  assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='open'").get().n, 2); assert.equal(D2.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='err'").get().n, 2);
+  const D2m = mkdb(); D2m.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_legacy_ms','1')").run(); await post(D2m, ordB(IID)); await post(D2m, ordB(IID));
+  assert.equal(D2m.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='order'").get().n, 0, 'telemetry_legacy_ms=1 (opt-in): order is a once-per-install milestone'); assert.equal(D2m.raw.prepare("SELECT COUNT(*) n FROM ms WHERE e='order'").get().n, 1);
+  assert.equal(D2m.raw.prepare("SELECT n FROM agg WHERE k='ms.order'").get().n, 1);
   const D4 = mkdb(); D4.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_legacy_pct','0'), ('telemetry_legacy_ms','0')").run();
   await post(D4, ordB('c1b2c3d4e5f60718')); assert.equal(D4.raw.prepare("SELECT COUNT(*) n FROM events WHERE e IN ('order','open')").get().n, 0, 'legacy_pct 0: raw v1 rows stop'); assert.equal(D4.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='err'").get().n, 1, 'errors always kept');
-  const D5 = mkdb(); D5.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_legacy_ms','0')").run(); await post(D5, ordB('d1b2c3d4e5f60718')); assert.equal(D5.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='order'").get().n, 2, 'legacy_ms off: v1 behaviour');
+  const D5 = mkdb(); await post(D5, ordB('d1b2c3d4e5f60718')); assert.equal(D5.raw.prepare("SELECT COUNT(*) n FROM events WHERE e='order'").get().n, 2, 'default: v1 behaviour');
   // remote kill switch and sampling from the config table
   const D6 = mkdb(); D6.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_v2','0')").run(); await post(D6, body); assert.equal(D6.raw.prepare('SELECT COUNT(*) n FROM agg').get().n, 0, 'telemetry_v2=0 stores nothing');
   const D7 = mkdb(); D7.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_sample','0')").run(); await post(D7, { ...body, ev: [...body.ev, { e: 'open', t: 1, p: {} }, { e: 'err', t: 1, p: { m: 'x' } }] }); assert.equal(D7.raw.prepare('SELECT COUNT(*) n FROM agg').get().n + D7.raw.prepare('SELECT COUNT(*) n FROM events').get().n, 0, 'telemetry_sample=0 stores nothing, v1 included');
@@ -175,13 +178,13 @@ if (sqlite) {
   const Do = { prepare: (q) => ({ bind: (...a) => ({ q, a, run: async () => { old.prepare(q).run(...a); } }) }), batch: async (ss) => { for (const s of ss) await s.run(); return []; } };
   assert.equal((await post(Do, { ...body, ev: [...body.ev, { e: 'open', t: 1, p: {} }] })).status, 204); assert.equal(old.prepare("SELECT COUNT(*) n FROM events WHERE e='open'").get().n, 1);
   // cron purge: raw rows older than telemetry_raw_days go (events, ms); counters (agg) older than 400 days; recent rows stay
-  const D8 = mkdb(); const old90 = Math.floor(Date.now() / 1000) - 100 * 86400;
-  D8.raw.prepare("INSERT INTO events (at,iid,e) VALUES (?,?,'open'), (unixepoch(),?, 'open')").run(old90, IID, IID);
+  const D8 = mkdb(); const old90 = Math.floor(Date.now() / 1000) - 400 * 86400, old100 = Math.floor(Date.now() / 1000) - 100 * 86400;
+  D8.raw.prepare("INSERT INTO events (at,iid,e) VALUES (?,?,'open'), (?,?,'open'), (unixepoch(),?, 'open')").run(old90, IID, old100, IID, IID);
   D8.raw.prepare("INSERT INTO ms (iid,e,at) VALUES (?,'m_act',?), (?,'m_wtap',unixepoch())").run(IID, old90, IID);
   D8.raw.prepare("INSERT INTO agg (d,k,b,g,n) VALUES (date('now','-401 day'),'sess','1.0','ios',5), (date('now','-30 day'),'sess','1.0','ios',5)").run();
   await w.scheduled({}, { DB: D8 }); const c = (t) => D8.raw.prepare('SELECT COUNT(*) n FROM ' + t).get().n;
-  assert.equal(c('events'), 1); assert.equal(c('ms'), 1); assert.equal(c('agg'), 1, 'purge: raw after N days, counters after 400');
-  const D9 = mkdb(); D9.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_raw_days','200')").run(); D9.raw.prepare("INSERT INTO events (at,iid,e) VALUES (?,?,'open')").run(old90, IID);
+  assert.equal(c('events'), 2, 'v1 retention kept: only rows older than 365 days go (a 100-day-old row stays)'); assert.equal(c('ms'), 1); assert.equal(c('agg'), 1, 'purge: raw after 365 days, counters after 400');
+  const D9 = mkdb(); D9.raw.prepare("INSERT INTO config (k,v) VALUES ('telemetry_raw_days','500')").run(); D9.raw.prepare("INSERT INTO events (at,iid,e) VALUES (?,?,'open')").run(old90, IID);
   await w.scheduled({}, { DB: D9 }); assert.equal(D9.raw.prepare('SELECT COUNT(*) n FROM events').get().n, 1, 'telemetry_raw_days from the config table');
   // dashboard: every v2 query is valid SQL against the real schema and returns what the cards read
   const D10 = mkdb(); for (let i = 0; i < 3; i++) await post(D10, { ...v2b(Object.entries(V2OK)), iid: ('e' + i).padEnd(16, '1'), day: 0 });
@@ -200,6 +203,7 @@ if (sqlite) {
   const fresh = wr(toV2(v2b([...day, ...Object.entries(V2OK).filter(([e]) => e.startsWith('m_'))], { day: 0 }), CFG, NOW));
   console.log('v2 cost: returning player-day ' + returning + ' rows, a new install that reaches every milestone ' + fresh + ' rows (v2 only)');
 } else console.log('node:sqlite not available: SQL tests skipped');
+assert.equal(CONFIG_DEFAULTS.telemetry_raw_days, 365); assert.equal(CONFIG_DEFAULTS.telemetry_legacy_ms, false); assert.equal(CONFIG_DEFAULTS.telemetry_legacy_pct, 100); assert.equal(CONFIG_DEFAULTS.telemetry_sample, 100);
 assert.equal(ARM_FLAGS.length, 6); assert.ok(Object.values(BUCKETS).every((a) => a.every((l) => !l.includes('.'))), 'no "." inside a bucket label (b is dot-packed)');
 assert.deepEqual(legacyMs(IID, 'order', { day: 0, plat: 'ios' }, NOW).map((x) => x[1][1] ?? x[1][1]), ['ms.order', 'order']);
 console.log('telemetry v2 ok');
