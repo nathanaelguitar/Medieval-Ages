@@ -69,7 +69,9 @@ All of these are opt-in per mission, so the Scottish campaign keeps its previous
   has the brook meadow at the English back, where Richemont's horse drove them.
 - **Stakes** (`M.stakes`). A limited number of palisade fields, planted in front of the selected
   archers with the **Stakes** button. They use the existing Archer Stakes: horsemen riding through
-  are hurt and lose their charge.
+  are hurt and lose their charge. A tap on the button plants toward the nearest enemy (stored as `b.face`);
+  pressing the button and dragging off it aims them: they are planted that way and given that
+  `b.face` (see Archer Stakes facing, below).
 - **Capture** (`M.capture`). A commander flagged `capture` is taken, not killed, when three enemy
   soldiers are within 3 tiles, he is below half strength, and his contingent has lost the will to
   fight — either his own guard is down to one man, or his army's morale has broken. The check runs
@@ -375,3 +377,27 @@ The panel marks a recovering commander with a green `+` beside his health.
   real variance, not a measurement error, but it means a single run proves little.
 - **Pre-existing test failure.** `ctest`'s `zeroad_art_sources` fails on `manifest_archer.js` because
   the manifest now starts with a comment; that predates this work and is unrelated to it.
+
+## Archer Stakes facing (2026-11-22)
+
+`DEFS.palisade` ("Archer Stakes", Estacas de arqueros) can be turned to face any direction. `b.face` is a
+world angle in radians (`atan2(dy, dx)`); it is saved (`save.js` building field list, so the dormant roam
+export keeps it too). Every row the player plants gets one; old saves, roam camps and other scenery have no
+`face` and keep the classic sprite and full damage from every side.
+
+- **Placing** (the row is drawn by dragging, as walls are, then planted with Enter / Build): the ghost row
+  shows a yellow arrow for the facing, which by default is toward the nearest enemy (`stakeAutoFace`).
+  `R` turns it 45 degrees (`Shift+R` 15), the mouse wheel turns it 45 degrees a notch (`Shift` 15; the wheel
+  does not zoom while Archer Stakes are being placed, Ctrl/Cmd+wheel still does; on a Mac the trackpad still
+  pans), the **Turn stakes** button in the placement bar (phone, "Girar estacas") turns 45 degrees a tap, and
+  pressing on the drawn row and dragging aims it freely (the world direction of the drag). A tap on the drawn
+  row plants it.
+- **Drawing**: a row with a `face` is drawn (`drawStakesFaced`): eight sharpened stakes leaning toward `face` on
+  a dirt patch (the baked sprite only leans two ways).
+- **Gameplay** (`stakeMul`): a horseman whose travel is toward the pointed side (within +-100 degrees,
+  `STAKE_FRONT`, so a crossing at 90 degrees counts) takes `STAKE_DMG`; one coming from behind takes
+  `STAKE_BACK_MUL` (0.5) of it. The charge stops either way (`u.runD = 0`).
+- **Campaign "Deploy Stakes"**: a tap plants toward the nearest enemy as before (and stores that as `b.face`);
+  pressing the button and dragging off it onto the map plants the stakes that way, facing from the selected
+  archers toward the pointer.
+- Tests: `tests/test_stakes_facing.py`.

@@ -1615,7 +1615,17 @@ function gridBlock(b,on){const v=on?(b.type==='farm'||b.type==='palisade'?2:0):1
  if(b.type==='palisade'){if(on)stakeAt.set(j*MAP+i,b);else stakeAt.delete(j*MAP+i)}}}
 /* Archer Stakes (DEFS.palisade): tile -> stakes building, for the horseman check in updUnit. 12 HP per stake field crossed
    (a knight has 180, a hobelar 75): enough to think twice, not a wall. */
-const stakeAt=new Map(),STAKE_DMG=12,STAKE_CD=1.0;
+const stakeAt=new Map(),STAKE_DMG=12,STAKE_CD=1.0,STAKE_BACK_MUL=0.5,STAKE_FRONT=100*Math.PI/180;
+/* Facing (owner 2026-11-22): b.face = world angle (radians, atan2(dy,dx)) the stakes point. Every row the player plants gets one: the way he turned
+   it while placing (R / wheel / Turn stakes button / dragging on the pending row), else toward the nearest enemy (stakeAutoFace); the campaign Stakes
+   button plants toward the foe, or the way it is dragged. No face (old saves, roam camps and other scenery) keeps the classic sprite and hurts a
+   horseman from every side at full STAKE_DMG. With a face, a rider coming from the pointed half (his travel within STAKE_FRONT = 100 degrees of
+   the way the points face, towards them) takes STAKE_DMG; one coming from behind takes STAKE_BACK_MUL of it. Either way his charge stops. */
+function stakeMul(sb,u){
+ if(sb.face===undefined||sb.face===null)return 1;
+ const mx=u.x-(u.lx===undefined?u.x:u.lx),my=u.y-(u.ly===undefined?u.y:u.ly),L=Math.hypot(mx,my);
+ if(L<1e-6)return 1;
+ return -(mx*Math.cos(sb.face)+my*Math.sin(sb.face))/L>=Math.cos(STAKE_FRONT)?1:STAKE_BACK_MUL}
 /* A gate owns its tiles in gateAt rather than the shared grid, so only the owner passes. */
 function gateBlock(b,on){for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){
  const k=j*MAP+i;if(on)gateAt.set(k,b.team);else gateAt.delete(k)}}
@@ -2709,7 +2719,7 @@ function updUnit(u,dt){
  /* an enemy's Archer Stakes: a horseman riding through is hurt and loses his charge (DEFS.palisade) */
  if(stakeAt.size&&u.moving&&(DEFS[u.type].mounted||u.mounted)&&!u.dism){const sb=stakeAt.get(Math.floor(u.y)*MAP+Math.floor(u.x));
   if(sb&&!sb.dead&&sb.done&&sb.team!==u.team){u.runD=0;
-   if(time-(u.stakeT||-9)>=STAKE_CD){u.stakeT=time;damage(u,STAKE_DMG,sb.team,null);
+   if(time-(u.stakeT||-9)>=STAKE_CD){u.stakeT=time;damage(u,STAKE_DMG*stakeMul(sb,u),sb.team,null);
     if(u.team===0||sb.team===0)texts.push({x:u.x,y:u.y,str:tr('Stakes!'),plain:true,t:0,col:'#ffb070'})}}}
  u.lx=u.x;u.ly=u.y;
  if(u.stuck>1.3){u.stuck=0;
@@ -2838,7 +2848,8 @@ function startPlace(type){
  /* a wall line still pending when Gate is tapped is kept only to aim the gate along it */
  const wl=placing&&placing.line&&WALL_LINE[placing.type]?wallLine(placing.line[0],placing.line[1]):null;
  placing={type,ghost:DESK&&mouse.in?scr2w(mouse.x,mouse.y):scr2w(cw/2,ch*0.42),wl};   /* on desktop the ghost starts under the cursor */
- $('wallRot').hidden=type!=='gate';$('wallRedo').hidden=type==='gate';
+ $('wallRot').hidden=type!=='gate'&&type!=='palisade';$('wallRedo').hidden=type==='gate';
+ if(type==='palisade'){$('wallRot').textContent=tr('\u21bb Turn stakes');$('wallRot').title=tr('R: turn the stakes')}else if(type==='gate'){$('wallRot').textContent=tr('\u21bb Rotate');$('wallRot').title=''}
  refreshPanel(true)}
 /* Gates are positioned, then confirmed: a tap or drag moves the ghost and shows Build / Rotate. The
    ghost faces along the wall beside its tile (standing, rising or in a drawn line), else in line
@@ -2856,6 +2867,39 @@ function gateAutoAxis(tx,ty){
  return dx>dy?'x':dy>dx?'y':best[2]?wallAxis(best[2]):'x'}
 const gateAxis=()=>{const t=wTile(placing.ghost);return placing.axis||gateAutoAxis(t[0],t[1])||'x'};
 function rotGate(){if(!placing||placing.type!=='gate')return;placing.axis=gateAxis()==='x'?'y':'x';sfx('sel')}
+/* Archer Stakes facing while placing (see STAKE_BACK_MUL). The first turn starts from the way the row would face by itself: the nearest enemy. */
+const angNorm=a=>{a%=6.283185307179586;return a>3.141592653589793?a-6.283185307179586:a<=-3.141592653589793?a+6.283185307179586:a};
+function stakeAutoFace(wx,wy){let best=null,bd=1e9;
+ for(const u of units){if(u.dead||u.garrisoned||u.team===0)continue;const d=dist2(u.x,u.y,wx,wy);if(d<bd){bd=d;best=[u.x,u.y]}}
+ for(const b of buildings){if(b.dead||b.scenery||b.team===0)continue;const d=dist2(b.cx,b.cy,wx,wy);if(d<bd){bd=d;best=[b.cx,b.cy]}}
+ return best?Math.atan2(best[1]-wy,best[0]-wx):Math.atan2(MAP/2-wy,MAP/2-wx)}
+let stakeGF=null;
+function stakeGhostFace(fresh){const c=stakeRowCentre();if(!placing||placing.type!=='palisade')return 0;if(placing.face!==undefined)return placing.face;if(!c)return 0;
+ const n=performance.now(),k=c[0]+','+c[1];if(!fresh&&stakeGF&&stakeGF.k===k&&n-stakeGF.t<150)return stakeGF.v;stakeGF={k,t:n,v:stakeAutoFace(c[0],c[1])};return stakeGF.v}
+function stakeRowTiles(){return placing&&placing.line?wallLine(placing.line[0],placing.line[1]):placing&&placing.ghost?[wTile(placing.ghost)]:[]}
+function stakeRowCentre(){const t=stakeRowTiles();if(!t.length)return null;const m=t[Math.floor(t.length/2)];return[m[0]+0.5,m[1]+0.5]}
+function rotStakes(step){if(!placing||placing.type!=='palisade')return;
+ const c=stakeRowCentre()||[MAP/2,MAP/2];
+ placing.face=angNorm(stakeGhostFace(true)+step);sfx('sel')}
+function nearStakeRow(w){return !!placing&&placing.type==='palisade'&&stakeRowTiles().some(t=>Math.hypot(t[0]+0.5-w[0],t[1]+0.5-w[1])<1.2)}
+/* the ghost row's aim arrow (and the campaign Stakes drag's, at each selected archer) */
+function drawStakeAim(){
+ const arrow=(wx,wy,f)=>{const L=1.9,a=w2s(wx,wy),b=w2s(wx+Math.cos(f)*L,wy+Math.sin(f)*L),dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,ux=dx/n,uy=dy/n;
+  ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(30,20,8,.55)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  ctx.strokeStyle='#ffe27a';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+  ctx.moveTo(b[0]-ux*9-uy*5,b[1]-uy*9+ux*5);ctx.lineTo(b[0],b[1]);ctx.lineTo(b[0]-ux*9+uy*5,b[1]-uy*9-ux*5);ctx.stroke();ctx.restore()};
+ if(placing&&placing.type==='palisade'){const c=stakeRowCentre();if(c)arrow(c[0],c[1],stakeGhostFace())}
+ if(stakeAim)for(const u of selUnits(0))if(u.type==='archer')arrow(u.x,u.y,stakeAim.face)}
+let stakeAim=null;
+/* campaign Stakes button: press and drag off it to choose the facing (from the selected archers toward the pointer), release to plant; a plain tap plants toward the enemy as before */
+function stakeBtnDrag(e){
+ if(e.button>0)return;const x0=e.clientX,y0=e.clientY;let drag=false,face=0;
+ const mv=ev=>{if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>14)drag=true;
+  if(drag){const ar=selUnits(0).filter(u=>u.type==='archer');if(ar.length){const gx=ar.reduce((s,u)=>s+u.x,0)/ar.length,gy=ar.reduce((s,u)=>s+u.y,0)/ar.length,b=scr2w(ev.clientX,ev.clientY);face=Math.atan2(b[1]-gy,b[0]-gx);stakeAim={face}}}};
+ const swallow=ev=>{ev.stopPropagation();ev.preventDefault()};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);stakeAim=null;
+  if(drag){addEventListener('click',swallow,true);setTimeout(()=>removeEventListener('click',swallow,true),400);campStakes(face)}};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 /* Walls are drawn, not stamped: drag across the tiles (or tap one), then Build or Redraw. The
    line steps tile to tile through shared edges so the sections join up. Approving lays every
    section that fits and that the stockpile pays for, and the selected villagers work along it. */
@@ -2869,10 +2913,11 @@ function wallLine(a,b){
 function approveWall(){
  if(!placing||!placing.line)return;
  const type=placing.type,d=DEFS[type],made=[];let short=0;
+ const fa=type==='palisade'?stakeGhostFace(true):undefined;   /* the way he turned it, else toward the nearest enemy */
  for(const[x,y]of wallLine(placing.line[0],placing.line[1])){
   if(!canPlace(x,y,1))continue;
   if(!canAfford(0,d.cost)){short++;continue}
-  pay(0,d.cost);made.push(mkBuilding(0,type,x,y,false,d.cost))}
+  pay(0,d.cost);const nb=mkBuilding(0,type,x,y,false,d.cost);if(fa!==undefined)nb.face=fa;made.push(nb)}
  if(!made.length){toast(tr(short?'Not enough resources':"Can't build there"));sfx('no');return}
  const vills=selUnits(0).filter(u=>u.type==='vill');
  /* spread the crew along the line rather than piling everyone on one end */
@@ -3195,6 +3240,7 @@ cv.addEventListener('pointerdown',e=>{
  if(!ms&&e.isPrimary){ptrs.clear();pinch=null}
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const p={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false,ms,add:ms&&e.shiftKey};
+ if(placing&&placing.type==='palisade'&&placing.pend&&placing.line&&nearStakeRow(scr2w(e.clientX,e.clientY)))p.aim=true;   /* press on the drawn row: dragging aims it, a tap plants it */
  /* A one-finger drag pans the map, like the stick with nothing selected. It rubber-bands a
     selection only while the Select button is armed; two fingers still pinch-zoom. A left mouse
     drag always boxes (the keys, edges and middle button pan instead). */
@@ -3220,6 +3266,7 @@ cv.addEventListener('pointermove',e=>{
  if(p.moved){
   /* touch queue mode (the hammer): a drag pans, so the map can move between sites; a tap places */
   if(placing&&queueBuild&&!p.ms){if(ptrs.size===1){camX-=(p.x-ox)/zoom;camY-=(p.y-oy)/zoom;clampCam();followMute=2.5}}
+  else if(placing&&p.aim){const a=scr2w(p.sx,p.sy),b=scr2w(p.x,p.y);placing.face=Math.atan2(b[1]-a[1],b[0]-a[0])}
   else if(placing){placing.ghost=scr2w(p.x,p.y);
    if(WALL_LINE[placing.type]){placing.line=[wTile(scr2w(p.sx,p.sy)),wTile(placing.ghost)];placing.pend=false}}
   else if(box){box.x1=p.x;box.y1=p.y;box.active=true}
@@ -3235,6 +3282,7 @@ const ptrUp=e=>{
   else if(placing&&queueBuild&&!p.ms){}   /* a pan in queue mode places nothing */
   else if(placing){const g=scr2w(p.x,p.y);tryPlace(g[0],g[1])}
   else if(box&&box.active){box.x1=p.x;box.y1=p.y;selAdd=p.add;doBox()}}
+ else if(p.aim&&placing&&placing.pend)approveWall();
  else if(p.ms){selAdd=p.add;tap(p.x,p.y,'sel')}
  else tap(p.x,p.y);
  box=null;selAdd=false};
@@ -3243,7 +3291,7 @@ cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))ptrUp(e)})
 const wallBarEl=document.getElementById('wallBar');
 document.getElementById('wallOk').addEventListener('click',e=>{e.stopPropagation();
  if(placing&&placing.type==='gate'){if(placing.pend)tryPlace(placing.ghost[0],placing.ghost[1])}else approveWall()});
-document.getElementById('wallRot').addEventListener('click',e=>{e.stopPropagation();rotGate()});
+document.getElementById('wallRot').addEventListener('click',e=>{e.stopPropagation();if(placing&&placing.type==='palisade')rotStakes(Math.PI/4);else rotGate()});
 document.getElementById('wallRedo').addEventListener('click',e=>{e.stopPropagation();redrawWall()});cv.addEventListener('pointercancel',ptrUp);
 /* Mouse-wheel zoom keeps the world point under the cursor fixed. A notched mouse wheel zooms,
    while the higher-frequency two-finger stream from a trackpad pans. */
@@ -3264,10 +3312,14 @@ function zoomAt(px,py,nz){
    so a wheel over a menu never moves the battlefield. */
 function oeWheelZoom(px,py,dy){
  if(!MAC||!started||paused||pinchGesture||document.elementFromPoint(px,py)!==cv)return false;
+ if(placing&&placing.type==='palisade'){const now=performance.now();if(now-stakeWheelT>90&&dy){stakeWheelT=now;rotStakes(dy>0?Math.PI/4:-Math.PI/4)}return true}   /* a notch turns the Archer Stakes being placed */
  return zoomAt(px,py,zoom*Math.pow(1.0015,-dy))}
+let stakeWheelT=0;
 cv.addEventListener('wheel',e=>{
  e.preventDefault();
  if(!started||pinchGesture)return;
+ /* placing Archer Stakes: the wheel turns them (45 degrees a notch, Shift 15) instead of zooming; Ctrl/Cmd+wheel still zooms */
+ if(!MAC&&placing&&placing.type==='palisade'&&!e.ctrlKey&&!e.metaKey){const now=performance.now();if(now-stakeWheelT>90&&(e.deltaY||e.deltaX)){stakeWheelT=now;rotStakes((e.deltaY||e.deltaX)>0?(e.shiftKey?Math.PI/12:Math.PI/4):-(e.shiftKey?Math.PI/12:Math.PI/4))}return}
  /* On native macOS a two-finger scroll pans the map; the AppKit host has already claimed physical
     wheel notches for oeWheelZoom. Command/Control+wheel zooms, including the control-key wheel
     WebKit sends for a trackpad pinch. Shift+scroll pans horizontally without reversing it twice. */
@@ -3433,7 +3485,7 @@ function refreshPanel(force){
  const showName=true;   /* every card names what is selected, so the red close button always sits at the right end of the row */
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
- if(placing)title=WALL_LINE[placing.type]?tr('Drawing {0}: drag across the map',DEFS[placing.type].name):tr('Placing {0}: {1} the map',DEFS[placing.type].name,tr(tp));
+ if(placing)title=WALL_LINE[placing.type]?(placing.type==='palisade'&&placing.pend?tr(DESK?'Stakes: R or the wheel turns them, drag on them to aim, Enter plants':'Stakes: Turn or drag on them to aim, then Build'):tr('Drawing {0}: drag across the map',DEFS[placing.type].name)):tr('Placing {0}: {1} the map',DEFS[placing.type].name,tr(tp));
  else if(garrisonPick)title=tr('Garrison: {0} {1}',tr(tp),tr(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?'a ram, the Town Center, a tower or a castle':'one of your rams'):'the Town Center, a tower or a castle'));
  let html='<div class="prow">';
  const MIXED=Object.keys(counts).length>1;   /* a mixed group counts every type, the singles too */
@@ -3516,6 +3568,7 @@ function refreshPanel(force){
  el.querySelectorAll('.abtn').forEach(btn=>{
   const a=acts[+btn.dataset.i];
   const rp=btn.querySelector('.rpt');if(rp)rp.onclick=e=>{e.stopPropagation();toggleRepeat(a.t)};
+  if(a.t==='stakes'){btn.style.touchAction='none';btn.addEventListener('pointerdown',stakeBtnDrag)}
   btn.onclick=()=>{
    if(a.fn){a.fn();return}
    if(DEFS[a.t]&&DEFS[a.t].size)startPlace(a.t);
@@ -3749,6 +3802,7 @@ addEventListener('keydown',e=>{
  if(K==='.'||K==='>'){e.preventDefault();cycleIdle();return}
  if(K===','||K==='<'){e.preventDefault();cycleIdleMil();return}
  if(K==='R'&&placing&&placing.type==='gate'){e.preventDefault();rotGate();return}
+ if(K==='R'&&placing&&placing.type==='palisade'){e.preventDefault();rotStakes(e.shiftKey?Math.PI/12:Math.PI/4);return}   /* Archer Stakes: 45 degrees, Shift 15 */
  if(K==='T'&&armGround()){e.preventDefault();return}   /* attack ground, as in AoE (Shift+T too); with no engine selected, T stays Garrison */
  if(e.shiftKey&&/^[A-Z]$/.test(K)){const ra=pActs.find(a=>a.hk===K&&a.q);if(ra&&repBlds().length){e.preventDefault();toggleRepeat(ra.t);return}}   /* Shift + a unit's key toggles its Repeat */
  if(/^[A-Z]$/.test(K)&&pressAct(K)){e.preventDefault();return}
@@ -3784,6 +3838,7 @@ const KEYMAP=()=>[
  ...(MAC?[['Keyboard orders','<kbd>K</kbd> whole army · <kbd>N</kbd> or <kbd>Fn</kbd>+<kbd>F2</kbd> attack the nearest discovered enemy · <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd> from the Game menu']]:[]),
  ['Queue','<kbd>Shift</kbd>+right-click: waypoints and orders in turn (dotted line)'],
  ['Place','Click · <kbd>Shift</kbd> keeps placing, the crew queues each (farms too) · walls: drag, <kbd>Enter</kbd> · <kbd>R</kbd> turns a gate · right-click or <kbd>Esc</kbd> cancels'],
+ ['Archer Stakes','<kbd>R</kbd> or the mouse wheel turns them while placing (<kbd>Shift</kbd> 15°, else 45°) · drag on the drawn row to aim it · the pointed side hits full, riders coming from behind take half'],
  ['Delete','<kbd>Delete</kbd> (Mac <kbd>delete</kbd>) one · <kbd>Shift</kbd>+<kbd>Delete</kbd> all selected · Town Centers and castles confirm first'],
  ['#','Command grid · AoE2 positions'],
  ['Villager','<kbd>Q</kbd> Economic ▸ <kbd>Q</kbd> House <kbd>W</kbd> Mill <kbd>E</kbd> Mining Camp <kbd>R</kbd> Wood Yard <kbd>A</kbd> Farm <kbd>D</kbd> Market <kbd>Z</kbd> Town Center (Castle Age)'],
@@ -5197,11 +5252,30 @@ function drawBanner(b,x,roofY){
  if(b.team===0&&window.PE_BANNER&&PE_BANNER.drawPennant(ctx,x,roofY-15,wv))return;   /* your own banner, once you have saved one (banner.js) */
  ctx.fillStyle=TEAMC[b.team].m;
  ctx.beginPath();ctx.moveTo(x,roofY-15);ctx.lineTo(x+9,roofY-12.5+wv);ctx.lineTo(x,roofY-10);ctx.closePath();ctx.fill()}
+/* Archer Stakes turned to b.face: a dirt patch and eight sharpened stakes whose tops lean towards the way they face (the baked sprite only
+   leans two ways). Drawn back to front, lit from the left like the other structures. */
+const STAKE_PTS=[[.18,.2],[.5,.14],[.82,.22],[.3,.46],[.68,.5],[.16,.78],[.5,.82],[.84,.76]];
+function drawStakesFaced(b,ghost,A,B,C,D,p){
+ ctx.save();ctx.globalAlpha=ghost?0.6:b.done?1:0.55+0.45*p;
+ ctx.fillStyle='rgba(96,70,44,.5)';poly4(A,B,C,D);ctx.fill();
+ ctx.fillStyle='rgba(40,26,12,.35)';for(let i=0;i<9;i++){const q=STAKE_PTS[i%8],s=w2s(b.tx+(q[0]*0.8+i*0.071)%1,b.ty+(q[1]*0.9+i*0.113)%1);ctx.fillRect(s[0]-1,s[1]-.5,2,1)}
+ const fx=Math.cos(b.face),fy=Math.sin(b.face),h=(b.done?1:Math.max(.2,p))*22,lean=0.4;
+ const ss=STAKE_PTS.map((q,i)=>{const bx=b.tx+q[0],by=b.ty+q[1],o=w2s(bx,by),t=w2s(bx+fx*lean,by+fy*lean);return{o,t:[t[0],t[1]-h*(0.9+0.1*((i*5)%3)/2)],d:bx+by}}).sort((m,n)=>m.d-n.d);
+ for(const s of ss){const dx=s.t[0]-s.o[0],dy=s.t[1]-s.o[1],n=Math.hypot(dx,dy)||1,nx=-dy/n*2.1,ny=dx/n*2.1;
+  const m=[s.o[0]+dx*.72,s.o[1]+dy*.72];   /* where the shaved point begins */
+  ctx.fillStyle='#8a5e34';ctx.beginPath();ctx.moveTo(s.o[0]-nx,s.o[1]-ny);ctx.lineTo(s.o[0]+nx,s.o[1]+ny);ctx.lineTo(m[0]+nx*.8,m[1]+ny*.8);ctx.lineTo(m[0]-nx*.8,m[1]-ny*.8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b98a52';ctx.beginPath();ctx.moveTo(s.o[0]-nx,s.o[1]-ny);ctx.lineTo(s.o[0],s.o[1]);ctx.lineTo(m[0],m[1]);ctx.lineTo(m[0]-nx*.8,m[1]-ny*.8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ecd9ae';ctx.beginPath();ctx.moveTo(m[0]-nx*.8,m[1]-ny*.8);ctx.lineTo(m[0]+nx*.8,m[1]+ny*.8);ctx.lineTo(s.t[0],s.t[1]);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#3b2614';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(s.o[0]-nx,s.o[1]-ny);ctx.lineTo(m[0]-nx*.8,m[1]-ny*.8);ctx.lineTo(s.t[0],s.t[1]);ctx.lineTo(m[0]+nx*.8,m[1]+ny*.8);ctx.lineTo(s.o[0]+nx,s.o[1]+ny);ctx.stroke()}
+ ctx.restore();
+ if(!ghost&&!b.done)drawBar((A[0]+C[0])/2,A[1]-24,24,p);
+ if(!ghost&&(selection.includes(b)||b.hp<b.maxhp))drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp)}
 function drawBuilding(b,ghost){
  const s=b.size;
  const A=w2s(b.tx,b.ty),B=w2s(b.tx+s,b.ty),C=w2s(b.tx+s,b.ty+s),D=w2s(b.tx,b.ty+s);
  const p=b.done?1:Math.max(0.15,b.progress),h=b.hh*p;
  const pal=BLD[b.type];
+ if(b.type==='palisade'&&b.face!==undefined&&b.face!==null){drawStakesFaced(b,ghost,A,B,C,D,p);return}   /* a turned row: drawn, not the baked sprite */
  /* Structure sprite. Skipped for the placement ghost, where the exact tile footprint is
     the information the player needs. Scaling the model's projected ground footprint onto this
     building's tile diamond keeps every structure on the grid and preserves scale between types. */
@@ -5502,7 +5576,7 @@ function render(){
    ctx.fillStyle='#e6c35c';ctx.beginPath();ctx.moveTo(sx+.7,sy-19);ctx.lineTo(sx+14,sy-14.5);ctx.lineTo(sx+.7,sy-10);ctx.closePath();ctx.fill();
    ctx.strokeStyle='rgba(60,40,10,.8)';ctx.lineWidth=.8;ctx.stroke();
    ctx.fillStyle='#2a1d08';ctx.fillText(String(f.n+1),sx+5.2,sy-11.6)}}
- if(wallBarEl.hidden===!!(placing&&placing.pend))wallBarEl.hidden=!(placing&&placing.pend);
+ if(wallBarEl.hidden===!!(placing&&placing.pend)){wallBarEl.hidden=!(placing&&placing.pend);if(placing&&placing.type==='palisade')refreshPanel(true)}   /* the panel's hint changes with the pending row */
  if(placing&&placing.line){
   const d=DEFS[placing.type];
   for(const[tx,ty]of wallLine(placing.line[0],placing.line[1])){
@@ -5510,7 +5584,7 @@ function render(){
    const A=w2s(tx,ty),B=w2s(tx+1,ty),C=w2s(tx+1,ty+1),D=w2s(tx,ty+1);
    ctx.fillStyle=ok?'rgba(120,220,120,.4)':'rgba(230,90,80,.4)';poly4(A,B,C,D);ctx.fill();
    ctx.strokeStyle=ok?'#9fe08a':'#ff8a7a';ctx.lineWidth=1.5;poly4(A,B,C,D);ctx.stroke();
-   if(ok)drawBuilding({tx,ty,size:1,hh:d.hh,type:placing.type,done:false,progress:1,id:0,flash:0,hp:1,maxhp:1,queue:[]},true)}}
+   if(ok)drawBuilding({tx,ty,size:1,hh:d.hh,type:placing.type,face:placing.type==='palisade'?stakeGhostFace():undefined,done:false,progress:1,id:0,flash:0,hp:1,maxhp:1,queue:[]},true)}}
  else if(placing&&placing.ghost){
   const d=DEFS[placing.type];
   const tx=clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),ty=clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size);
@@ -5518,7 +5592,8 @@ function render(){
   const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
   ctx.fillStyle=ok?'rgba(120,220,120,.4)':'rgba(230,90,80,.4)';poly4(A,B,C,D);ctx.fill();
   ctx.strokeStyle=ok?'#9fe08a':'#ff8a7a';ctx.lineWidth=1.5;poly4(A,B,C,D);ctx.stroke();
-  drawBuilding({tx,ty,cx:tx+d.size/2,cy:ty+d.size/2,size:d.size,hh:d.hh,type:placing.type,axis:placing.type==='gate'?gateAxis():undefined,done:false,progress:1,id:0,flash:0,hp:1,maxhp:1,queue:[]},true)}
+  drawBuilding({tx,ty,cx:tx+d.size/2,cy:ty+d.size/2,size:d.size,hh:d.hh,type:placing.type,axis:placing.type==='gate'?gateAxis():undefined,face:placing.type==='palisade'?stakeGhostFace():undefined,done:false,progress:1,id:0,flash:0,hp:1,maxhp:1,queue:[]},true)}
+ if(placing&&placing.type==='palisade'||stakeAim)drawStakeAim();
  // entities (depth-sorted)
  const dl=[];
  for(const r of resources){if(r.dead)continue;
@@ -6379,7 +6454,7 @@ function campBroken(nat){const s=CAMP.startN&&CAMP.startN[nat];if(!s)return fals
    the command post must not end a battle that has not been fought. */
 function campHostBroken(nat){return campPending(nat)===0&&(campBroken(nat)||heroDead(nat))}
 /* Agincourt's stakes: a limited number of palisade fields, planted in front of the selected archers. */
-function campStakes(){
+function campStakes(face){
  if(!CAMP||!CAMP.M.stakes||CAMP.stakes<=0)return;
  const archers=selUnits(0).filter(u=>u.type==='archer');
  if(!archers.length){toast(tr('Select an archer to plant stakes'));sfx('no');return}
@@ -6391,11 +6466,12 @@ function campStakes(){
      stakes behind him. */
   const foe=campNearestFoe(CAMP.side,[u.x,u.y]);
   let dx=1,dy=0;
-  if(foe){const L=Math.hypot(foe[0]-u.x,foe[1]-u.y)||1;dx=(foe[0]-u.x)/L;dy=(foe[1]-u.y)/L}
+  if(face!==undefined){dx=Math.cos(face);dy=Math.sin(face)}   /* aimed by dragging the Stakes button: planted that way and pointing that way */
+  else if(foe){const L=Math.hypot(foe[0]-u.x,foe[1]-u.y)||1;dx=(foe[0]-u.x)/L;dy=(foe[1]-u.y)/L}
   else if(u.face){dx=u.face*0.7071;dy=-u.face*0.7071}   /* no enemy in sight: use his facing */
   const tx=Math.floor(u.x+dx),ty=Math.floor(u.y+dy);
   if(!canPlace(tx,ty,1))continue;
-  const b=mkBuilding(0,'palisade',tx,ty,true);b.name=tr('Stakes');CAMP.stakes--;placed++}
+  const b=mkBuilding(0,'palisade',tx,ty,true);b.name=tr('Stakes');b.face=face!==undefined?face:Math.atan2(dy,dx);CAMP.stakes--;placed++}
  if(placed){toast(tr('{0} stakes planted · {1} left',placed,CAMP.stakes));sfx('ok')}else{toast(tr('No room for stakes here'));sfx('no')}}
 
 /* ---- the three missions ---- */

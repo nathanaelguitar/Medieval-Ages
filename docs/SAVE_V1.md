@@ -195,7 +195,7 @@ key is corrupt. Every localStorage access is inside try/catch, and nothing happe
 ## Phase 2: the city snapshot in Cloudflare R2
 
 A city snapshot is the same schema with `kind:"city"` and a filtered body: the player's **buildings** (finished, with `hp`, `queue` dropped),
-the **walls** among them (`palisade`, `stonewall`, `gate` with its `axis`), and the **standing garrison** (the units whose `garrisoned` points at a
+the **walls** among them (`palisade` with its optional `face`, `stonewall`, `gate` with its `axis`), and the **standing garrison** (the units whose `garrisoned` points at a
 saved building, plus any units on the `hold` list), each with its references rewritten by the same codec; `res`, `arrows`, `fog`, `ui` and the
 AI block are empty. `terrain` is either stored (about 10 KB, so the defender's AI instance and the attacker see the same ground) or replaced by
 a terrain id when the open world's siege instances are generated from a seed. A city is then roughly 10 to 15 KB gzip.
