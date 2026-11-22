@@ -162,10 +162,10 @@ def main():
         p.evaluate("(id) => { buildings.find(b => b.id === id).queue[0].t = 119.7; return 0 }", tc); p.evaluate(STEP, 1)
         check(p.evaluate("AGE[0]") == 4, "after 120 s the player is in the Imperial Age (AGE[0] = %s)" % p.evaluate("AGE[0]"))
         check(p.evaluate("AGE[1]") == 3, "the foe stays Castle")
+        bn = p.evaluate("[document.getElementById('ageBanner').innerHTML, document.getElementById('ageBanner').classList.contains('in')]")   # read at once: the banner fades after 3.8 s of real time
         p.wait_for_timeout(300)
         pill = p.evaluate("[document.getElementById('pla').textContent, document.getElementById('pla').title, document.getElementById('pla').classList.contains('iv')]")
         check("IV" in pill[0] and "Age" in pill[0] and pill[1] == "Imperial Age" and pill[2], "the age badge shows 'Age IV' / Imperial Age %s" % pill)
-        bn = p.evaluate("[document.getElementById('ageBanner').innerHTML, document.getElementById('ageBanner').classList.contains('in')]")
         check("Imperial Age" in bn[0] and bn[1], "the banner announces the Imperial Age")
         check(p.evaluate("window.__ev.length") == 1 and p.evaluate("window.__ev[0].age") == 4, "the 'pe:age' event fired once for age 4 %s" % p.evaluate("window.__ev"))
         check("age4" not in btns(p, tc), "the Imperial button is gone at age 4")
@@ -512,7 +512,7 @@ def main():
           for (const k of keys) if (!ES[k] && !(k.startsWith('btn::') && ES[k.slice(5)])) o.push(k); return o }""")
         check(not miss, "every Imperial string has a Spanish entry %s" % miss)
         p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable') || mkBuilding(0, 'stable', 6, 6, true); return 0 })()")
-        es_n = p.evaluate("(() => { PE_IMP.done(buildings[0], { type: 'r_cavalier' }); return [uname('knight', 0), DEFS.knight.name] })()")
+        es_n = p.evaluate("(() => { PE_IMP.done(buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery), { type: 'r_cavalier' }); return [uname('knight', 0), DEFS.knight.name] })()")
         check(es_n[0] == "Caballero pesado" and es_n[1] == "Caballero pesado", "Spanish: the Chevalier is 'Caballero pesado' everywhere %s" % es_n)
         sel(p, tc); bb = p.evaluate("document.querySelector('.abtn[data-a=\"age4\"]')"); check(True, "(no Imperial button once at IV)")
         # TC limit toast in Spanish
