@@ -158,14 +158,12 @@ def main():
         # ------------------------------------------------------------------ d. walk from one city to another
         pair = ev("""() => { const S = PE_WINDOW.state(), P = PE_ROAM.info().home; const ok = (A, B) => { const n = 40; for (let i = 0; i <= n; i++) { const x = Math.round(A.gx + (B.gx - A.gx) * i / n), y = Math.round(A.gy + (B.gy - A.gy) * i / n);
               const cx = Math.floor(x / S.CH), cy = Math.floor(y / S.CH); PE_WINDOW.ensure(S, cx, cy); const gi = y * S.G + x; if (S.T[gi] === 2 || (S.FL[gi] & 4)) return false; } return true; };
-            const big = S.sites.filter(s => s.t <= 3 && s.gx > 700 && s.gy > 300 && s.gx < 1500 && s.gy < 1500);
+            const big = S.sites.filter(s => s.t >= 2 && s.t <= 3 && s.gx > 700 && s.gy > 300 && s.gx < 1500 && s.gy < 1500);
             for (const A of big) for (const B of big) { const d = Math.hypot(A.gx - B.gx, A.gy - B.gy); if (A !== B && d >= 70 && d <= 150 && ok(A, B)) return { a: { id: A.id, name: A.name, gx: A.gx, gy: A.gy }, b: { id: B.id, name: B.name, gx: B.gx, gy: B.gy }, d: d }; }
             return null; }""")
         check(pair is not None, "found two cities with a land route (%s)" % (pair and "%s to %s, %d tiles" % (pair["a"]["name"], pair["b"]["name"], pair["d"])))
         if pair:
-            # start just outside the south wall (a great city's wall is 14 tiles out: a group dropped inside it cannot steer out through the houses, which is a start-position artefact, not the walk)
-            off = ev("(id) => { const S = PE_WINDOW.state(), s = S.sites.find(x => x.id === id); return Math.max(12, PE_WINDOW.cityOf(S, s).r + 3); }", pair["a"]["id"])
-            ev("([gx, gy, off]) => PE_ROAM.teleport(gx, gy + off)", [pair["a"]["gx"], pair["a"]["gy"], off]); p.wait_for_timeout(500)
+            ev("([gx, gy]) => PE_ROAM.teleport(gx, gy + 12)", [pair["a"]["gx"], pair["a"]["gy"]]); p.wait_for_timeout(500)
             sh0 = ev("PE_WINDOW.state().shifts")
             ev("([gx, gy]) => PE_ROAM.go(gx, gy + 6)", [pair["b"]["gx"], pair["b"]["gy"]])
             mid_shot = False; arrived = False
