@@ -11,8 +11,8 @@ if [ "$(uname)" = Linux ]; then
   if [ -x "$HOME/bin/spark-claim" ]; then exec "$HOME/bin/spark-claim" -n 'medieval ci' -d "$what" -m "$mem" -- python3 "$root/tests/run_ci.py" "$@"; fi
   exec python3 "$root/tests/run_ci.py" "$@"
 fi
-# Mac: never run tests here (owner rule); ship the tree (without art sources and screenshots) and run on the Spark
-rsync -a --delete --exclude .git --exclude art/ --exclude docs/qa_shots --exclude docs/qa_shots_r2 --exclude docs/test-logs --exclude ci-logs "$root/" "$host:$dir/" || exit 2
+# Mac: never run tests here (owner rule); ship the tree (art/source is left out except art/source/world_out, which the Open World tests read; art/pipeline and art/out go along) and run on the Spark
+rsync -a --delete --exclude .git --include "art/source/" --include "art/source/world_out/***" --exclude "art/source/*" --exclude docs/qa_shots --exclude docs/qa_shots_r2 --exclude docs/test-logs --exclude ci-logs "$root/" "$host:$dir/" || exit 2
 ssh "$host" "cd $dir && ~/bin/spark-claim -n 'medieval ci' -d '$what' -m $mem -- python3 tests/run_ci.py $*"
 rc=$?
 exit $rc
