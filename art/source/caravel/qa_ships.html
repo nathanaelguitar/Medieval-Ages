@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Imperial ships sprite QA</title>
+<!-- Standalone QA page for the caravel and carrack sets (no DEFS entry needed; index.html is not touched): loads the sets' manifests and the team masks
+     from ios/WebGame/sprites, draws every clip x 8 headings in blue and runtime-tinted red (the game's makePatch recipe), at the game's draw scale
+     (hullTiles * 64 * 0.7071 / fp_w). window.QA holds the result (loaded / failed images, missing mask entries) for qa_ships.py. -->
+<style>body{margin:0;background:#2e6082;font:12px sans-serif;color:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const SP = (new URLSearchParams(location.search).get('sp')) || '../../../ios/WebGame/sprites/';
+const KEY = (new URLSearchParams(location.search).get('key')) || 'caravel';
+function load(src) { return new Promise(r => { const s = document.createElement('script'); s.src = SP + src; s.onload = () => r(true); s.onerror = () => r(false); document.head.appendChild(s); }); }
+function img(file) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = SP + file; }); }
+function makePatch(im, bb, mi, rc) {
+  const [fx, fy, w, h] = bb, t = document.createElement('canvas'); t.width = w; t.height = h;
+  const o = t.getContext('2d');
+  for (let n = 0; n < 4; n++) o.drawImage(im, fx, fy, w, h, 0, 0, w, h);
+  o.globalCompositeOperation = 'color'; o.fillStyle = '#808080'; o.fillRect(0, 0, w, h);
+  if (rc.lift) { o.globalCompositeOperation = 'screen'; o.fillStyle = rc.lift; o.fillRect(0, 0, w, h); }
+  o.globalCompositeOperation = 'overlay'; o.fillStyle = rc.fill; o.fillRect(0, 0, w, h);
+  if (rc.dodge) { o.globalCompositeOperation = 'color-dodge'; o.fillStyle = rc.dodge; o.fillRect(0, 0, w, h); }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.drawImage(mi, bb[4], 0, w, h, 0, 0, w, h);
+  g.globalCompositeOperation = 'source-in'; g.drawImage(t, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(im, fx, fy, w, h, 0, 0, w, h);
+  return c;
+}
+(async () => {
+  const QA = window.QA = { manifest: false, masks: false, loaded: 0, failed: [], missingMask: [], frames: 0, done: false, clips: [] };
+  QA.manifest = await load('manifest_' + KEY + '.js');
+  QA.masks = await load('manifest_masks.js');
+  const S = window.POCKET_EMPIRES_SPRITES || {}, M = (window.PE_TEAM_MASKS || {})[KEY];
+  const head = S[KEY];
+  if (!head) { QA.failed.push('no ' + KEY + ' set in the manifest'); QA.done = true; return; }
+  const k = head.hull_tiles * 64 * 0.7071 / head.fp_w;
+  const clips = head.clips; QA.clips = clips;
+  const CW = Math.round(head.hull_tiles * 64 * 0.7071 * 1.25), CH = Math.round(CW * 0.8);
+  const rows = []; for (const c of clips) { rows.push([c, 'blue']); rows.push([c, 'red']); }
+  const cv = document.getElementById('c'); cv.width = CW * 8 + 60; cv.height = CH * rows.length + 30;
+  const x = cv.getContext('2d'); x.fillStyle = '#2e6082'; x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#fff'; x.font = '12px sans-serif';
+  for (let d = 0; d < 8; d++) x.fillText('d' + d, 60 + d * CW + 6, 16);
+  const rc = { fill: (M && M.tint && M.tint.red) || '#e04a4a', lift: M && M.lift && M.lift.red, dodge: M && M.dodge && M.dodge.red };
+  const maskImgs = {};
+  for (let r = 0; r < rows.length; r++) {
+    const [clip, team] = rows[r];
+    x.fillStyle = '#fff'; x.fillText(clip + ' ' + team.toUpperCase(), 4, 30 + r * CH + CH / 2);
+    for (let d = 0; d < 8; d++) {
+      const a = S[`${KEY}_blue_${clip}_d${d}`]; if (!a) { QA.failed.push(`${KEY}_blue_${clip}_d${d}`); continue; }
+      const f = 0, key = a.files[f].replace('.png', ''), e = S[key];
+      const im = await img(e.file); if (!im) { QA.failed.push(e.file); continue; }
+      QA.loaded++;
+      const ox = 60 + d * CW + CW / 2, oy = 30 + r * CH + CH * 0.62;
+      const dx = ox - e.fp_cx * k, dy = oy - e.fp_cy * k;
+      x.drawImage(im, dx, dy, im.width * k, im.height * k);
+      if (team === 'red') {
+        const mc = M && M.clips && M.clips[`${clip}_d${d}`];
+        if (!mc) { QA.missingMask.push(`${clip}_d${d}`); continue; }
+        const mi = maskImgs[mc.file] || (maskImgs[mc.file] = await img(mc.file));
+        if (!mi) { QA.failed.push(mc.file); continue; }
+        const bb = mc.bb[f];
+        if (bb && bb[2]) { const p = makePatch(im, bb, mi, rc); x.drawImage(p, dx + bb[0] * k, dy + bb[1] * k, bb[2] * k, bb[3] * k); }
+      }
+      QA.frames++;
+    }
+  }
+  QA.done = true; document.title = 'QA ' + JSON.stringify({ loaded: QA.loaded, failed: QA.failed.length, missingMask: QA.missingMask.length });
+})();
+</script>
