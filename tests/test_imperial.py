@@ -76,7 +76,7 @@ def main():
             return ctx, p
 
         def sel(p, bid):
-            r = p.evaluate("(id) => { try { const b = buildings.find(x => x.id === id); if (!b) return 'MISSING building ' + id + ' of ' + buildings.filter(x => x.team === 0).map(x => x.type + x.id).join(','); selection = [b]; sheepSel = []; placing = null; bPage = null; refreshPanel(true); return 0 } catch (e) { return String(e.stack).slice(0, 600) } }", bid)
+            r = p.evaluate("(id) => { try { const b = buildings.find(x => x.id === id); if (!b) { let dm = []; try { const st = PE_WINDOW.state(); st.dormant.forEach((r, k) => r.buildings.forEach(x => { if (x.id === id) dm.push('dormant chunk ' + k) })); dm.push('shifts ' + st.shifts) } catch (_) {} return 'MISSING building ' + id + ' (' + dm.join(', ') + ') of ' + buildings.filter(x => x.team === 0).map(x => x.type + x.id).join(','); } selection = [b]; sheepSel = []; placing = null; bPage = null; refreshPanel(true); return 0 } catch (e) { return String(e.stack).slice(0, 600) } }", bid)
             if r: print("SEL PROBLEM", r); raise SystemExit(2)
         def btns(p, bid):
             sel(p, bid); return p.evaluate(BTNS)
@@ -91,10 +91,10 @@ def main():
         def res(p): return p.evaluate("({ ...res[0] })")
         def tcid(p): return p.evaluate("buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery).id")
         def knights(p):
-            return p.evaluate("""() => { const mk = (t) => { const u = mkUnit(t, 'knight', 40 + t, 40); return { id: u.id, hp: u.maxhp, atk: uatk(u), nm: uname('knight', t) } };
-              const a = mkUnit(0, 'knight', 41, 41), f = mkUnit(1, 'knight', MAP - 6, MAP - 6); f.hold = true; window.__k = [a.id, f.id]; return { mine: [a.maxhp, uatk(a), uname('knight', 0)], foe: [f.maxhp, uatk(f), uname('knight', 1)] } }""")
+            return p.evaluate("""() => { const mk = (t) => { const u = mkUnit(t, 'knight', 20 + t, 20); return { id: u.id, hp: u.maxhp, atk: uatk(u), nm: uname('knight', t) } };
+              const a = mkUnit(0, 'knight', 21, 21), f = mkUnit(1, 'knight', MAP - 6, MAP - 6); f.hold = true; window.__k = [a.id, f.id]; return { mine: [a.maxhp, uatk(a), uname('knight', 0)], foe: [f.maxhp, uatk(f), uname('knight', 1)] } }""")
         def st(p, ty, team=0):
-            return p.evaluate("""([ty, team]) => { const u = mkUnit(team, ty, 44 + Math.random(), 44 + Math.random()); const r = [u.maxhp, uatk(u), urng(u), uname(ty, team)]; units.splice(units.indexOf(u), 1); return r }""", [ty, team])
+            return p.evaluate("""([ty, team]) => { const u = mkUnit(team, ty, 24 + Math.random(), 24 + Math.random()); const r = [u.maxhp, uatk(u), urng(u), uname(ty, team)]; units.splice(units.indexOf(u), 1); return r }""", [ty, team])
 
         # ================================================================ a-e: the Imperial Age in the roam world (Scotland)
         ctx, p = start("sco")
@@ -166,7 +166,6 @@ def main():
         # d. upgrades
         cs_id = p.evaluate(BUILD, "castle"); bk_id = p.evaluate(BUILD, "barracks")
         check(cs_id > 0 and bk_id > 0 and st_id > 0, "stable, castle, barracks are standing")
-        print("DEBUG ids", cs_id, bk_id, st_id, p.evaluate("buildings.filter(b => b.team === 0).map(b => b.type + ':' + b.id + ':' + b.done + ':' + b.dead)"))
         check("r_cavalier" in btns(p, st_id) and "r_gendarme" not in btns(p, st_id), "the Stable offers Cavalier, not the Gendarme yet")
         bk = btns(p, bk_id)
         check("r_halberdier" in bk and "r_plate" in bk and "r_arbalester" in bk, "the Barracks offers Halberdier, Plate Man-at-Arms, Arbalester %s" % [b for b in bk if b.startswith('r_')])
@@ -182,7 +181,7 @@ def main():
         check(not p.evaluate("PE_IMP.has(0, 'cavalier')"), "not yet: the research takes its time (60 s)")
         finish(p, st_id)
         check(p.evaluate("PE_IMP.has(0, 'cavalier')"), "the Cavalier research completes")
-        after = p.evaluate("""() => { const a = units.find(u => u.id === window.__k[0]), f = units.find(u => u.id === window.__k[1]), n = mkUnit(0, 'knight', 50, 50);
+        after = p.evaluate("""() => { const a = units.find(u => u.id === window.__k[0]), f = units.find(u => u.id === window.__k[1]), n = mkUnit(0, 'knight', 32, 32);
           return { exist: [a.maxhp, a.hp, uatk(a), uname('knight', 0)], foe: [f.maxhp, uatk(f), uname('knight', 1)], fresh: [n.maxhp, n.hp, uatk(n)], base: [DEFS.knight.hp, DEFS.knight.atk] } }""")
         check(after["exist"][0] == 220 and after["exist"][1] == 220 and after["exist"][2] == 16, "an EXISTING knight upgrades in place: 220 HP, 16 attack %s" % after["exist"])
         check(after["fresh"][0] == 220 and after["fresh"][2] == 16, "a NEW knight is made with the upgraded stats %s" % after["fresh"])
@@ -196,7 +195,7 @@ def main():
         pk = st(p, "pike"); sw = st(p, "swords"); ar = st(p, "archer")
         for act, ty, dh, da in (("r_halberdier", "pike", 15, 2), ("r_plate", "swords", 25, 2), ("r_arbalester", "archer", 5, 1)):
             # an existing unit of the type, made BEFORE the research (held in place so nothing wanders off or fights)
-            old = p.evaluate("""(ty) => { const u = mkUnit(0, ty, 60, 60); u.hold = true; window.__old = u.id; return [u.maxhp, uatk(u)] }""", ty)
+            old = p.evaluate("""(ty) => { const u = mkUnit(0, ty, 30, 30); u.hold = true; window.__old = u.id; return [u.maxhp, uatk(u)] }""", ty)
             p.evaluate(RICH); ok, t = click(p, bk_id, act); finish(p, bk_id)
             now = p.evaluate("""() => { const u = units.find(x => x.id === window.__old); return u ? [u.maxhp, u.hp, uatk(u)] : null }""")
             check(ok and now and now[0] == old[0] + dh and now[1] == old[0] + dh and now[2] == old[1] + da, "%s: existing %s +%d HP, +%d attack in place %s -> %s (%s)" % (act, ty, dh, da, old, now, t))
@@ -224,6 +223,14 @@ def main():
         check(k1[1] == k0[1] + 2 and h1[1] == h0[1] + 1, "Couched Lances: knights +2, hobelars +1 attack")
         check(len([k for k in p.evaluate("PE_IMP.up()[0]")]) == 9, "nine researched in all (5 upgrades minus Gendarme + 5 techs): %s" % sorted(p.evaluate("PE_IMP.up()[0]")))
 
+        # the Trebuchet is trainable at the Imperial Castle (the existing canvas-drawn engine)
+        check("treb" in btns(p, cs_id), "the Castle offers the Trebuchet at the Imperial Age")
+        n_t = p.evaluate("units.filter(u => u.team === 0 && u.type === 'treb').length"); p.evaluate(RICH); r0 = res(p); ok, t = click(p, cs_id, "treb"); r1 = res(p)
+        check(ok and r0["w"] - r1["w"] == 200 and r0["g"] - r1["g"] == 150, "the Trebuchet costs 200 wood + 150 gold")
+        finish(p, cs_id, 2)
+        check(p.evaluate("units.filter(u => u.team === 0 && u.type === 'treb').length") == n_t + 1, "the Trebuchet comes out of the Castle")
+        st_dmg = p.evaluate("(() => { const u = units.find(x => x.team === 0 && x.type === 'treb'); const n = arrows.length; spawnStone(u, u.x + 3, u.y); const s = arrows[arrows.length - 1]; return [arrows.length > n ? s.dmg : null, uatk(u)] })()")
+        check(st_dmg[0] == 40 and st_dmg[1] == 40, "its stone hits for the plain 40 (no Warwolf for Scotland) %s" % st_dmg)
         # f. Condottiero: not for Scotland
         check(p.evaluate("DEFS.condottiero.minAge === 4 && DEFS.condottiero.hp === 130 && BONUS.condottiero.mhc === 2 && BONUS.condottiero.cannon === 2"), "DEFS.condottiero (minAge 4) and its x2 bonus against gunpowder units are defined")
         check("condottiero" not in btns(p, cs_id), "no Condottiero button for Scotland")
@@ -300,7 +307,7 @@ def main():
                 check(ok and r0["f"] - r1["f"] == 1300 and r0["g"] - r1["g"] == 700, "fra: the Gendarme costs 1300 food + 700 gold")
                 finish(p, st_id); k1 = st(p, "knight")
                 check(k1[0] == k0[0] + 50 and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "fra: Gendarme +50 HP +3 attack on top of the Cavalier, named Gendarme %s -> %s" % (k0, k1))
-                check(p.evaluate("""() => { let n = 0; const o = ctx.arc; ctx.arc = function () { n++; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 70, 70); PE_IMP.badge(u, 100, 100); ctx.arc = o; return n }""") == 2, "fra: the Gendarme wears two pips")
+                check(p.evaluate("""() => { let n = 0; const o = ctx.arc; ctx.arc = function () { n++; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.arc = o; return n }""") == 2, "fra: the Gendarme wears two pips")
             if civ_ == "eng":
                 cs = p.evaluate(BUILD, "castle"); bk = p.evaluate(BUILD, "barracks")
                 cb = btns(p, cs)
@@ -311,6 +318,10 @@ def main():
                 a1 = st(p, "archer"); t1 = st(p, "treb")
                 check(a1[2] == a0[2] + 1, "eng: Yeomen +1 archer range (%s -> %s)" % (a0[2], a1[2]))
                 check(t1[1] == t0[1] + 12, "eng: Warwolf +12 trebuchet attack (%s -> %s)" % (t0[1], t1[1]))
+                sd = p.evaluate("(() => { const u = mkUnit(0, 'treb', 31, 31); const n = arrows.length; spawnStone(u, u.x + 3, u.y); return arrows.length > n ? arrows[arrows.length - 1].dmg : null })()")
+                check(sd == 52, "eng: the Warwolf bonus reaches the stone itself (%s)" % sd)
+                done_n = p.evaluate("(() => { const b = buildings.find(x => x.type === 'castle'); const k = Object.keys(PE_IMP.up()[0]).length; PE_IMP.done(b, { type: 'r_warwolf' }); PE_IMP.done(b, { type: 'r_yeomen' }); return [k, Object.keys(PE_IMP.up()[0]).length] })()")
+                check(done_n[0] == done_n[1] and p.evaluate("(() => { const a = mkUnit(0, 'archer', 31, 31); const h = a.maxhp; return h })()") == a1[0], "a research finishing twice changes nothing the second time %s" % done_n)
             ctx.close()
 
         # ================================================================ h. Spanish

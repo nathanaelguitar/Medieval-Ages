@@ -105,7 +105,7 @@ meta), `roam.js` (sidecar `imp`, merge on restore, reset on Start again) and `ho
 
 | Item | As built |
 |---|---|
-| Age 4 | Castle -> Imperial: queue entry `{type:'age', total:120, to:4}` at a finished Town Center or Castle (the Feudal -> Castle pattern: HUD progress, villagers wait). Cost **1000 food + 800 gold**. Needs a finished **Castle, or a Stable AND a Siege Workshop** (live and dormant chunks). Pill `IV` (class `iv`), title Imperial Age, banner + `victory` sting, window event `pe:age` (`PE_IMP.onAge(fn)`), ES "Edad IV". The T key (hotkey) advances too. |
+| Age 4 | Castle -> Imperial: queue entry `{type:'age', total:120, to:4}` at a finished Town Center or Castle (the Feudal -> Castle pattern: HUD progress, villagers wait). Cost **1000 food + 800 gold**. Needs a finished **Castle, or a Stable AND a Siege Workshop** (live and dormant chunks). Pill `IV` (class `iv`), title Imperial Age, banner + `victory` sting, window event `pe:age` (`PE_IMP.onAge(fn)`), ES "Edad IV". Hotkey T. |
 | Automatic at IV | The existing civ columns: Two-Handed Swordsman (`CIV._all.swords*` third value) and +1 range per age (`urng`). |
 | minAge 4 gating | Generic text by `minAge` ("Needs the Imperial Age"); the upgrades, techs and `DEFS.condottiero` carry `minAge:4`. |
 | TC cap | `PE_IMP.T.tcCap = {2:1, 3:3, 4:4}`; counts the starting Town Center, unfinished sites and the roam dormant chunks; toast `Town Center limit: N` in `startPlace` and `tryPlace`. Off with the flag (skirmish stays uncapped). |
@@ -115,13 +115,15 @@ meta), `roam.js` (sidecar `imp`, merge on restore, reset on Start again) and `ho
 | Badge | One gold pip beside the health bar for an upgraded unit, a second blue pip for the Gendarme (`PE_IMP.badge`, drawn after the sprite). |
 | Condottiero | `DEFS.condottiero` (HP 130, atk 14, 1.2 s, speed 2.2, 80 f + 60 g, 13 s, `minAge:4`, at the Castle), `BONUS.condottiero = x2 vs mhc / mhcf / cannon`, manifest tag `sprites/manifest_condottiero.js` added (86 KB; frames load lazily), `DIR_UNIT.condottiero`. It trains only for a civ listed in `PE_IMP.UNIQUE4` (`ita`, which does not exist yet): `unitOk` in `tryQueue` / `repQueue`, the Castle button the same. |
 | Save | SaveV1 meta `imp` (age 2..4 accepted by the validator) and roam sidecar `imp`; an old save has none and loads with nothing researched. A village / battle instance reads the sidecar and writes back what it researches. |
+| Trebuchet | Trainable at the Imperial Castle (`DEFS.treb.at='castle'`, `minAge 4`, `campOnly` dropped, 200 w + 150 g, 30 s): the existing canvas-drawn engine (`drawTreb`) and its siege code; no pack / unpack yet (Phase 3). `spawnStone` adds the Warwolf bonus. |
+| Hotkeys | `T` advances (TC and Castle), `W` Trebuchet, `Q` Condottiero; every research has its own key per building (A S D F Z X). |
 | AI | No change (levels 1-10 never reach IV). |
 | Spanish | `ES` entries are in `imperial.js` itself (merged into `window.ES` at load); names, tooltips, toasts, the pill. |
 
 Tuning keys: `PE_IMP.T.age` (cost, t), `PE_IMP.T.tcCap`, `PE_IMP.T.condottiero`, `PE_IMP.UPG.<id>` and `PE_IMP.TECH.<id>` (`cost`, `t`, `eff` by unit type with `hp / atk / rng`, `req`, `civ`).
 
 Not built yet (stays as planned): sprites for the Cavalier / Gendarme / Halberdier / Plate / Arbalester (Phase 1: placeholders are the knight / pike / two-hander / crossbow
-sets with the pips), stone buildings (Phase 2: `buildingSprite` swap), a baked or even trained trebuchet (Phase 3: `DEFS.treb` is still `campOnly`; Warwolf already has its stat),
+sets with the pips), stone buildings (Phase 2: `buildingSprite` swap), a baked trebuchet with pack / unpack (Phase 3; the canvas figure is trainable now),
 AI ageing for levels 8-10, the Italy civ itself (the Condottiero hook waits for it), the PELoad age-up prefetch of the knight / pike / crossbow sets, Imperial in skirmish and
 campaign (flag off), the 3 optional economy techs. Tests: `tests/test_imperial.py` (plus test_town_center, test_tc_place, test_repeat_production, test_roam_world, test_roam_age,
 test_continue, test_errors, `node tests/unit/run_all.cjs` rerun).

@@ -1873,7 +1873,7 @@ function spawnArrow(src,target,dmg,kind){
 const TREB={shots:0,hits:0,dmg:0,kills:0,own:0};
 function spawnStone(src,gx,gy){
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,D=DEFS[src.type];   /* the mangonel's stone is slower and leaves lower (stoneSp, stoneH) */
- arrows.push({kind:'stone',x:src.x,y:src.y,px:src.x,py:src.y,tx:gx,ty:gy,target:null,src,sp:D.stoneSp||6.5,dmg:D.atk,team:src.team,life:8,dead:false,
+ arrows.push({kind:'stone',x:src.x,y:src.y,px:src.x,py:src.y,tx:gx,ty:gy,target:null,src,sp:D.stoneSp||6.5,dmg:D.atk+(window.PE_IMP?PE_IMP.dAtk(src):0),team:src.team,life:8,dead:false,
   trav:0,h0:D.stoneH||84,h1:0,arc:Math.min(120,26+d0*6),trail:[],R:D.splash});TREB.shots++}
 /* Springald bolt (docs/CASTLE_AGE.md): it does not stop at its target but flies on to the engine's full range along the line of the
    shot, and every enemy unit it passes within `pierce` tiles of is hit once. An enemy building in the way stops it (x0.2 there, BONUS). */

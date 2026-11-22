@@ -107,7 +107,7 @@
   }
   function readSide() { try { var o = JSON.parse(root.localStorage.getItem(SIDE)); return o && o.v === 1 ? o : null; } catch (_) { return null; } }
   function toSet(list) { var o = {}; (Array.isArray(list) ? list : []).forEach(function (id) { if (ALL[id]) o[id] = 1; }); return o; }
-  function merge(list) { var s = toSet(list); Object.keys(s).forEach(function (k) { up[0][k] = 1; }); rebuild(); }
+  function merge(list) { var s = toSet(list), add = []; Object.keys(s).forEach(function (k) { if (!up[0][k]) { up[0][k] = 1; add.push(k); } }); rebuild(); try { add.forEach(function (k) { bumpHp(0, k); }); } catch (_) {} }
   /* a village / battle instance is its own page: it starts from the world's sidecar (what was researched in the world) */
   function ensure() {
     if (loaded) return;
@@ -122,7 +122,7 @@
   function reset() { up = [{}, {}]; eff = [{}, {}]; loaded = true; }
   function persist() {   /* what an instance researches goes back into the world's sidecar (never lowers it) */
     try {
-      if (!inWorld()) return false;
+      if (!inWorld() || (root.PE_ROAM && root.PE_ROAM.active)) return false;   /* the live world is saved by roam.js itself (with the snapshot); only an instance writes the sidecar */
       var o = readSide(); if (!o) return false;
       var m = toSet(o.imp); exportState().forEach(function (k) { m[k] = 1; });
       o.imp = Object.keys(m); root.localStorage.setItem(SIDE, JSON.stringify(o)); return true;
@@ -248,17 +248,19 @@
     toast(tt('Researching {0}').replace('{0}', tt(d.name))); sfx('ok'); refreshPanel(true);
     return true;
   }
-  function done(b, q) {   /* a research finished (index.html queue loop, home.js away loop) */
+  function bumpHp(team, id) {   /* existing units upgrade in place: hp now (atk / range follow the hooks), the sleeping ones in the roam chunks too */
+    var d = ALL[id]; if (!d || !d.eff) return;
+    var bump = function (u) {
+      var s = d.eff[u.type]; if (!s || !s.hp || u.team !== team || u.dead || u.hero || u.leader) return;
+      u.hp += s.hp; u.maxhp += s.hp;
+    };
+    units.forEach(bump);
+    try { var st = root.PE_WINDOW && PE_WINDOW.state && PE_WINDOW.state(); if (st && st.dormant) st.dormant.forEach(function (r) { r.units.forEach(bump); }); } catch (_) {}
+  }
+  function done(b, q) {   /* a research finished (index.html queue loop, home.js away loop); idempotent */
     var id = String(q.type).slice(2), d = ALL[id]; if (!d) return;
-    ensure(); up[b.team][id] = 1; rebuild();
-    if (d.eff) {   /* existing units upgrade in place: hp now (atk / range follow the hooks), the sleeping ones in the roam chunks too */
-      var bump = function (u) {
-        var s = d.eff[u.type]; if (!s || !s.hp || u.team !== b.team || u.dead || u.hero || u.leader) return;
-        u.hp += s.hp; u.maxhp += s.hp;
-      };
-      units.forEach(bump);
-      try { var st = root.PE_WINDOW && PE_WINDOW.state && PE_WINDOW.state(); if (st && st.dormant) st.dormant.forEach(function (r) { r.units.forEach(bump); }); } catch (_) {}
-    }
+    ensure(); if (up[b.team][id]) return;
+    up[b.team][id] = 1; rebuild(); bumpHp(b.team, id);
     if (b.team === 0) { toast(tt('{0} researched').replace('{0}', tt(d.name))); sfx('ok'); persist(); refreshPanel(true); }
     try { listeners.forEach(function (f) { try { f({ team: b.team, tech: id }); } catch (_) {} }); root.dispatchEvent(new CustomEvent('pe:tech', { detail: { team: b.team, id: id } })); } catch (_) {}
   }
@@ -281,6 +283,7 @@
         var d = ALL[id]; if (d.at !== first.type || !avail(0, id) || queued(0, id)) return;
         out.push({ l: d.name, s: d.name, c: costStr(d.cost), t: 'r_' + id, tip: function () { return tt(d.info); }, ic: ICON['r_' + id], fn: function () { research(first, id); } });
       });
+      if (first.type === 'castle') out.push({ l: 'Trebuchet', s: 'Trebuchet', c: costStr(DEFS.treb.cost), t: 'treb', q: 1 });
       var u4 = UNIQUE4[typeof TEAM_CIV !== 'undefined' ? TEAM_CIV[0] : ''];
       if (u4 && first.type === 'castle' && DEFS[u4] && DIR_UNIT[u4]) out.push({ l: DEFS[u4].name, s: DEFS[u4].name, c: costStr(DEFS[u4].cost), t: u4, q: 1 });
     }
@@ -293,11 +296,18 @@
     DEFS['r_' + id] = { name: tt(d.name), t: d.t, cost: d.cost, research: true, at: d.at, minAge: 4 };
     if (typeof ICON !== 'undefined') ICON['r_' + id] = ICON.age;
   });
+  DEFS.treb.at = 'castle'; DEFS.treb.minAge = 4; delete DEFS.treb.campOnly;   /* the existing canvas-drawn trebuchet (drawTreb) is trained at the Imperial Castle; no pack / unpack yet (Phase 3) */
   var C = T.condottiero;   /* the Italian unit: the stats and the bonus exist now, nothing trains it until a civ lists it in UNIQUE4 (Italy) and its set is loaded */
   DEFS.condottiero = { name: tt('Condottiero'), hp: C.hp, atk: C.atk, rng: C.rng, cdr: C.cdr, spd: C.spd, cost: C.cost, t: C.t, minAge: 4, at: 'castle' };
   BONUS.condottiero = { mhc: C.vsGun, mhcf: C.vsGun, cannon: C.vsGun };
   try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.condottiero) DIR_UNIT.condottiero = 'condottiero'; if (typeof ICON !== 'undefined') ICON.condottiero = ICON.swords; } catch (_) {}
   try { var css = document.createElement('style'); css.textContent = '#pla.iv{border-color:rgba(255,225,140,.9);background:rgba(76,52,8,.88);color:#fff0b0;box-shadow:0 0 8px rgba(255,215,110,.45)}'; document.head.appendChild(css); } catch (_) {}
+
+  if (typeof HK !== 'undefined') {   /* hotkeys (desktop command card): T advances, the rest unique per building */
+    HK.age4 = 'T'; HK.treb = 'W'; HK.condottiero = 'Q';
+    var KEYS = { halberdier: 'A', plate: 'S', arbalester: 'D', bodkin: 'F', tempered: 'X', cavalier: 'A', gendarme: 'S', barding: 'Z', lances: 'X', imperial_castle: 'A', yeomen: 'S', warwolf: 'D' };
+    Object.keys(KEYS).forEach(function (k) { HK['r_' + k] = KEYS[k]; });
+  }
 
   root.PE_IMP = {
     T: T, UPG: UPG, TECH: TECH, UNIQUE4: UNIQUE4, up: function () { return up; }, eff: function () { return eff; },
