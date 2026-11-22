@@ -75,3 +75,33 @@ assert.equal((await w.fetch(new Request('https://x/v1/config', { method: 'POST',
   const rd = await admin(new Request('https://x/admin/data', { method: 'POST', headers: { 'x-key': 'k' } }), { ADMIN_KEY: 'k', DB: dd }, '/admin/data');
   assert.equal(rd.status, 200); assert.ok(qs.some((q) => q.includes("first_match_completed") && q.includes('GROUP BY e, st, x'))); }
 console.log('phase 1 ok');
+// ---- no regressions: the v1.1 API contract (baseline 22215d8e^) is unchanged ----
+{ const OLD = ['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order'];
+  const pl = { open: {}, start: { lv: 1, tut: false, civ: 'spa', foe: 'fra' }, tut: { i: 3, d: 14 }, tut_end: { skip: 1, t: 90 }, end: { win: 1, lv: 2, t: 300, r: false },
+    camp_end: { win: 0, c: 'scot', m: 1, s: 'sco', t: 99 }, bg: { st: 'tut3', lv: 1, t: 61 }, err: { m: 'TypeError: x is undefined '.repeat(5), l: '1:2' }, intro: { st: 'skip' },
+    fb_open: { s: 'pause' }, first: { st: 'hit' }, camp_start: { c: 'scot', m: 1, s: 'sco' }, menu: { st: 'camp' }, contact: { st: 'x' }, order: { t: 12, m: 1, c: 'sk' } };
+  assert.deepEqual(Object.keys(pl).sort(), [...OLD].sort());
+  for (const e of OLD) { const r = ev(e, pl[e]); assert.equal(r.length, 1, 'legacy event still accepted: ' + e); assert.equal(r[0][5], e); }
+  // golden columns: [iid,sid,plat,ver,day,e,ms,st,x,lv,gt,dwell,w,h,dpr]
+  assert.deepEqual(ev('start', pl.start)[0].slice(5), ['start', 5, 'spa', 'fra', 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(ev('tut', pl.tut)[0].slice(5, 12), ['tut', 5, '3', '', 0, 0, 14]);
+  assert.deepEqual(ev('camp_end', pl.camp_end)[0].slice(5, 11), ['camp_end', 5, '0', 'scot', 0, 99]);
+  assert.deepEqual(ev('bg', pl.bg)[0].slice(5, 11), ['bg', 5, 'tut3', '', 1, 61]);
+  const er = ev('err', pl.err)[0]; assert.equal(er[7], pl.err.m.slice(0, 400)); assert.equal(er[8], '1:2');   // error telemetry keeps the whole message and line
+  assert.equal(ev('menu', pl.menu)[0][7], 'camp');
+  // /feedback: rating 0-5 is stored as before, unknown reasons dropped
+  const f = toFeedback({ iid: IID, plat: 'ios', ver: '1.1', day: 1, rating: 5, tags: ['Boring', 'x'], msg: 'm', src: 'end', lv: 2, started: true, tut: false });
+  assert.equal(f[4], 5); assert.equal(f[5], 'Boring');
+  assert.equal(toFeedback({ iid: IID, rating: 9 })[4], 5); assert.equal(toFeedback({ iid: IID, rating: 0, msg: 'w' })[4], 0);
+  // /notify: the v1.1 body {email,on,plat,lang} is accepted (204), an unsubscribe deletes, a bad email is 400
+  const calls = []; const d = { prepare: (q) => ({ bind: (...a) => ({ run: async () => { calls.push([q, a]); } }) }) };
+  const post = (u, b) => w.fetch(new Request('https://x' + u, { method: 'POST', body: JSON.stringify(b) }), { DB: d });
+  assert.equal((await post('/notify', { email: 'o@x.com', on: 1, plat: 'ios', lang: 'en' })).status, 204);
+  assert.match(calls[0][0], /INSERT OR IGNORE INTO subscribers/); assert.deepEqual(calls[0][1].slice(0, 3), ['o@x.com', 'ios', 'en']);
+  assert.equal((await post('/notify', { email: 'o@x.com', on: 0 })).status, 204); assert.match(calls[1][0], /DELETE FROM subscribers WHERE email/);
+  assert.equal((await post('/notify', { email: 'nope', on: 1 })).status, 400);
+  // GET / and the preflight still work; POST needs valid JSON, oversize is 413
+  assert.equal((await w.fetch(new Request('https://x/'), {})).status, 200);
+  const pre = await w.fetch(new Request('https://x/', { method: 'OPTIONS' }), {}); assert.equal(pre.status, 204); assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
+}
+console.log('v1.1 contract ok');

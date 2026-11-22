@@ -3,8 +3,8 @@
     python3 tests/test_review_prompt.py [--browser webkit|chromium]
 The native side (SKStoreReviewController / Play In-App Review) is stubbed by window.webkit.messageHandlers.requestReview, which counts calls.
 a. Natural moments only: a won skirmish at level 2+, a won campaign battle from the 2nd win; never a defeat, a resignation, a level-1 win.
-b. History guard (>= 3 launches OR >= 2 days), spacing (30 days), at most 3 per 365 days, stored timestamps, no request with the feedback card open,
-   within 7 days of a crash, with the kill switch, or once the result card is gone.
+b. Defaults keep the ORIGINAL v1.1 triggers (no history/spacing/crash condition); always: at most 3 per 365 days, stored timestamps, no request with
+   the feedback card open, the kill switch, no request once the result card is gone. Optional remote-config guards (history, spacing, crash) default off.
 c. review_prompt_shown is sent per request. The feedback card is not opened over a request; it still opens when no request is made.
 d. Static: only retention.js posts requestReview (no click handler, no other page code); no reward wording anywhere near it.
 """
@@ -65,21 +65,17 @@ def main():
             p.evaluate("document.getElementById('endOv').style.display='flex'")
             ok = p.evaluate("([k])=>PE_RET.reviewAsk(k,60,3)", [kind]); p.wait_for_timeout(300); return ok
 
+        # defaults: the ORIGINAL v1.1 triggers fire with no history, spacing or crash condition (those numbers are remote config, default 0 = off)
         p = page(br, pe_ret_sess=1, pe_first=now_ms() - 3600e3)
-        check(ask(p) is False and asks(p) == 0, "1 launch, same day: no request")
+        check(ask(p) is True and asks(p) == 1, "defaults: first launch, same day: still asks (original trigger)")
+        check(ask(p) is True, "defaults: no spacing between our requests (the native once-per-version guard applies)")
         p.context.close()
-        p = page(br, pe_ret_sess=1, pe_first=now_ms() - 3 * DAY)
-        check(ask(p) is True and asks(p) == 1, "1 launch but 3 days since first launch: ok")
+        p = page(br, pe_ret_err=now_ms() - 2 * DAY)
+        check(ask(p) is True, "defaults: a crash 2 days ago does not suppress the original trigger")
         p.context.close()
-        p = page(br, pe_ret_sess=3, pe_first=now_ms() - 3600e3)
-        check(ask(p) is True and asks(p) == 1, "3 launches the same day: ok")
-        check(ask(p) is False and asks(p) == 1, "a second request right away: suppressed (spacing)")
-        p.evaluate("localStorage.setItem('pe_review_ts',JSON.stringify([Date.now()-29*864e5]))")
-        check(ask(p) is False, "29 days after the last one: still suppressed")
-        p.evaluate("localStorage.setItem('pe_review_ts',JSON.stringify([Date.now()-31*864e5]))")
-        check(ask(p) is True and asks(p) == 2, "31 days after: allowed")
+        p = page(br)
         p.evaluate("localStorage.setItem('pe_review_ts',JSON.stringify([Date.now()-200*864e5,Date.now()-100*864e5,Date.now()-40*864e5]))")
-        check(ask(p) is False, "three requests within the year: a fourth is suppressed")
+        check(ask(p) is False, "three requests within the year: a fourth is suppressed (Apple's own limit)")
         p.evaluate("localStorage.setItem('pe_review_ts',JSON.stringify([Date.now()-400*864e5,Date.now()-100*864e5,Date.now()-40*864e5]))")
         check(ask(p) is True, "requests older than 365 days do not count")
         p.context.close()
@@ -87,14 +83,29 @@ def main():
         p.evaluate("document.getElementById('fbOv').style.display='flex'")
         check(ask(p) is False and asks(p) == 0, "feedback card open: no request")
         p.context.close()
-        p = page(br, pe_ret_err=now_ms() - 2 * DAY)
-        check(ask(p) is False, "a crash 2 days ago: no request")
+        # optional guards the owner can turn on remotely (all default off)
+        def cfgpage(c, **kw): return page(br, pe_cfg=json.dumps({"t": 9999999999999, "c": c}), **kw)
+        p = cfgpage({"review_min_sessions": 3, "review_min_days": 2}, pe_ret_sess=1, pe_first=now_ms() - 3600e3)
+        check(ask(p) is False and asks(p) == 0, "configured history guard: 1 launch, same day: no request")
         p.context.close()
-        p = page(br, pe_ret_err=now_ms() - 9 * DAY)
-        check(ask(p) is True, "a crash 9 days ago: ok")
+        p = cfgpage({"review_min_sessions": 3, "review_min_days": 2}, pe_ret_sess=1, pe_first=now_ms() - 3 * DAY)
+        check(ask(p) is True, "configured history guard: 3 days since first launch: ok")
         p.context.close()
-        p = page(br); p.evaluate("PET.ev('err',{m:'boom',l:1})")
-        check(ask(p) is False, "a crash in this session suppresses it (PET err hook)")
+        p = cfgpage({"review_min_gap_days": 30})
+        check(ask(p) is True and ask(p) is False, "configured spacing: a second request right away is suppressed")
+        p.evaluate("localStorage.setItem('pe_review_ts',JSON.stringify([Date.now()-29*864e5]))")
+        check(ask(p) is False, "configured spacing: 29 days after the last one: suppressed")
+        p.evaluate("localStorage.setItem('pe_review_ts',JSON.stringify([Date.now()-31*864e5]))")
+        check(ask(p) is True, "configured spacing: 31 days after: allowed")
+        p.context.close()
+        p = cfgpage({"review_crash_days": 7}, pe_ret_err=now_ms() - 2 * DAY)
+        check(ask(p) is False, "configured crash guard: a crash 2 days ago: no request")
+        p.context.close()
+        p = cfgpage({"review_crash_days": 7}, pe_ret_err=now_ms() - 9 * DAY)
+        check(ask(p) is True, "configured crash guard: a crash 9 days ago: ok")
+        p.context.close()
+        p = cfgpage({"review_crash_days": 7}); p.evaluate("PET.ev('err',{m:'boom',l:1})")
+        check(ask(p) is False, "configured crash guard: a crash in this session suppresses it (PET err hook)")
         p.context.close()
         p = page(br, pe_cfg=json.dumps({"t": 9999999999999, "c": {"review_prompt": False}}))
         check(ask(p) is False and asks(p) == 0, "review_prompt=false (kill switch): no request")

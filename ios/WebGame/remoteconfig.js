@@ -11,7 +11,7 @@
   var DEFAULTS = {
     updates_ui: true, review_prompt: true, web_signin_required: true,
     referral_ui: false, referral_promo_card: false, notify_prompt: false, push_ui: false, store_ui: false,
-    review_min_sessions: 3, review_min_days: 2, review_min_gap_days: 30, review_max_per_year: 3
+    review_min_sessions: 0, review_min_days: 0, review_min_gap_days: 0, review_crash_days: 0, review_max_per_year: 3
   };
   var KEY = 'pe_cfg', TTL = 6 * 3600e3, TIMEOUT = 2000;
   var cache = {}, subs = [], ready = null;

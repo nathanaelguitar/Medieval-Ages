@@ -12,9 +12,12 @@ export const CONFIG_DEFAULTS = {
   notify_prompt: false,        // proactive "get announcements" card (not built yet)
   push_ui: false,              // notifications toggle (phase 3; also needs the native push bridge)
   store_ui: false,             // store (phase 7)
-  review_min_sessions: 3,      // review request needs this many launches ...
-  review_min_days: 2,          // ... or this many days since the first launch
-  review_min_gap_days: 30,     // minimum days between two of our requests
+  // Review request spacing. Defaults 0 = off, so the ORIGINAL triggers (campaign win from the 2nd, skirmish win level 2+) fire exactly as in v1.1;
+  // the platforms' own limits still apply (Apple: 3 a year; native once-per-version guard). The owner can tighten any of these without a release.
+  review_min_sessions: 0,      // review request needs this many launches ...
+  review_min_days: 0,          // ... or this many days since the first launch
+  review_min_gap_days: 0,      // minimum days between two of our requests
+  review_crash_days: 0,        // no request within this many days of a logged error
   review_max_per_year: 3,      // Apple shows at most three a year
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).

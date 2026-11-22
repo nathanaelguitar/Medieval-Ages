@@ -103,7 +103,10 @@
   /* A "natural moment" is the result card after a won skirmish (level 2+) or a won campaign battle (2nd win on). On top of that:
      enough history (launches or days), not while the feedback card is up, not soon after a crash, and our own spacing (a stored list of the
      times we asked; Apple shows at most three a year, Play's quota is undisclosed). The native side still allows one request per app version.
-     No sentiment test, no reward, no button anywhere calls this: it only runs from the end-of-battle hooks in index.html. */
+     The spacing/history/crash numbers come from remote config and default to OFF (0), so the original v1.1 triggers fire unchanged; only the 3-a-year cap
+     (Apple's own limit), the feedback-card check and the native once-per-version guard always apply.
+     No sentiment test, no reward, no button anywhere calls this: it only runs from the end-of-battle hooks in index.html. The feedback card's PRIVATE star
+     rating is never read here: it does not gate, route or condition this request. */
   function stamps() { return (L(function (s) { return JSON.parse(s.getItem('pe_review_ts') || '[]'); }, []) || []).filter(function (t) { return +t > 0; }); }
   function reviewOk() {
     if (!bridge('requestReview') || !flag('review_prompt')) return false;
@@ -111,7 +114,7 @@
     var days = first ? Math.floor((now - first) / DAY) : 0;
     if (getn('pe_ret_sess') < num('review_min_sessions') && days < num('review_min_days')) return false;
     var fb = $('fbOv'); if (fb && fb.style.display === 'flex') return false;
-    if (now - getn('pe_ret_err') < 7 * DAY) return false;
+    if (num('review_crash_days') && now - getn('pe_ret_err') < num('review_crash_days') * DAY) return false;
     var s = stamps().filter(function (t) { return now - t < 365 * DAY; });
     if (s.length >= num('review_max_per_year')) return false;
     if (s.length && now - Math.max.apply(null, s) < num('review_min_gap_days') * DAY) return false;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Settings "Updates" card (ios/WebGame/retention.js) and the feedback card without stars. Headless WebKit, file://.
+"""Settings "Updates" card (ios/WebGame/retention.js) (the feedback card keeps its star rating: tests/test_feedback_card.py). Headless WebKit, file://.
     python3 tests/test_settings_updates.py [--browser webkit|chromium]
 a. First launch is unchanged: no Updates card, no /notify, no new network call; the entry points exist on the main menu and in the pause menu.
 b. The card: email + 13+ consent + Subscribe, Unsubscribe, privacy link; validation makes no request; the consent text/version are sent with /notify.
@@ -8,7 +8,7 @@ d. Unsubscribe -> POST on:0; typing no email gives guidance and no request.
 e. The notifications toggle is HIDDEN unless push_ui is on AND the native push bridge exists; the answer goes through PE_RET.pushResult.
 f. "Rate Medieval Ages" opens the store page (apps.apple.com / play.google.com) through openURL, never the review API; absent on web.
 g. updates_ui=false hides the entries. Spanish strings. Every string in retention.js is translated. No reward wording.
-h. The feedback card has no star control and sends rating 0.
+h. (feedback card: see tests/test_feedback_card.py)
 """
 import argparse, json, re, sys
 from pathlib import Path
@@ -146,12 +146,6 @@ def main():
         net = Net()
         pg = new_page(br, net, ls=base_ls(), errors=errors)
         run(pg, "window.fbOpen('title')"); pg.wait_for_timeout(200)
-        check(pg.evaluate("document.getElementById('fbStars')") is None and pg.evaluate("document.querySelectorAll('#fbCard button').length>0"), "feedback card: no star control")
-        check("★" not in pg.inner_text("#fbCard") and "rating" not in pg.inner_text("#fbCard").lower(), "feedback card: no star glyph, no 'rating' wording")
-        check(pg.inner_text("#fbCard .pmTitle").lower() == "send feedback", "feedback card title")
-        pg.click("#fbTags button >> nth=0"); pg.fill("#fbMsg", "too slow"); pg.click("#fbSend"); pg.wait_for_timeout(300)
-        fb = net.last("/feedback"); fb = json.loads(fb["body"]) if fb else {}
-        check(fb.get("rating") == 0 and fb.get("tags") == ["Intro too long"] and fb.get("msg") == "too slow", f"feedback still sent, rating 0 ({fb})")
         pg.context.close()
         br.close()
     check.done(errors)

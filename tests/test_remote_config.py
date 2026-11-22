@@ -76,7 +76,7 @@ def main():
         old = json.dumps({"t": 1, "c": {"referral_ui": True, "store_ui": "yes", "evil": True, "review_min_days": -5}})
         p = new_page(br, net, ls=base_ls(pe_cfg=old), errors=errors)
         check(p.evaluate("PE_CFG.flag('referral_ui')") is True, "offline: the cached copy applies even when stale")
-        check(p.evaluate("PE_CFG.flag('store_ui')") is False and p.evaluate("PE_CFG.get('review_min_days')") == 2 and p.evaluate("PE_CFG.get('evil')") is None, "cache: wrong types, out-of-range numbers and unknown keys ignored")
+        check(p.evaluate("PE_CFG.flag('store_ui')") is False and p.evaluate("PE_CFG.get('review_min_days')") == 0 and p.evaluate("PE_CFG.get('evil')") is None, "cache: wrong types, out-of-range numbers and unknown keys ignored")
         p.context.close()
         p = new_page(br, Net(), ls=base_ls(pe_cfg="{not json"), errors=errors)
         check(p.evaluate("PE_CFG.flag('updates_ui')") is True, "corrupt cache: defaults")
@@ -86,7 +86,7 @@ def main():
         net = Net(); net.cfg = {"referral_ui": "true", "push_ui": 1, "store_ui": None, "review_max_per_year": 99999, "review_min_days": "3", "x": 1, "notify_prompt": True}
         p = new_page(br, net, ls=base_ls(), errors=errors); p.wait_for_timeout(1200)
         check(p.evaluate("PE_CFG.flag('referral_ui')") is False and p.evaluate("PE_CFG.flag('push_ui')") is False and p.evaluate("PE_CFG.flag('store_ui')") is False, "string/number/null for a boolean flag ignored")
-        check(p.evaluate("PE_CFG.get('review_max_per_year')") == 3 and p.evaluate("PE_CFG.get('review_min_days')") == 2, "out-of-range / string numbers ignored")
+        check(p.evaluate("PE_CFG.get('review_max_per_year')") == 3 and p.evaluate("PE_CFG.get('review_min_days')") == 0, "out-of-range / string numbers ignored")
         check(p.evaluate("PE_CFG.flag('notify_prompt')") is True, "a valid key in the same answer still applies")
         p.context.close()
 
