@@ -193,18 +193,18 @@ def rgbhex(v):
 
 
 # ---------------------------------------------------------------- masks
-def cloth_dirs(pairs):
+def cloth_dirs(pairs, min_shift=30.0):
     """The set's cloth shift: unit vector of (median red - median blue) in a*b*, and the red
     cloth's own hue direction. pairs: [(blue, red)] RGBA frames (a sample is enough)."""
     ab_b, ab_r = [], []
     for fb, fr in pairs:
         A, B = lab_ab(fb[..., :3]), lab_ab(fr[..., :3])
-        ok = (np.linalg.norm(A - B, axis=-1) > 30) & (np.minimum(fb[..., 3], fr[..., 3]) > 0.9)
+        ok = (np.linalg.norm(A - B, axis=-1) > min_shift) & (np.minimum(fb[..., 3], fr[..., 3]) > 0.9)
         ab_b.append(A[ok])
         ab_r.append(B[ok])
     ab_b, ab_r = np.concatenate(ab_b), np.concatenate(ab_r)
     if len(ab_b) < 20:
-        sys.exit("too few differing pixels: are the two sets really different team colours?")
+        sys.exit("too few differing pixels (try --min-shift 8 for a dark, low-chroma cloth such as a tartan): are the two sets really different team colours?")
     mb, mr = np.median(ab_b, 0), np.median(ab_r, 0)
     u = (mr - mb) / np.linalg.norm(mr - mb)
     return u, mr / max(np.linalg.norm(mr), 1e-6), mb / max(np.linalg.norm(mb), 1e-6)
@@ -494,7 +494,7 @@ def do_unit(set_, a):
         sys.exit(f"{set_}: {a.ref} frames are missing; bake and install blue + {a.ref} first")
     # the cloth's colour shift, from a sample of frames (frame 0 of every group)
     dirs = cloth_dirs([(rgba(SPRITES / v["files"][0]), rgba(SPRITES / rfile(v["files"][0])))
-                       for _, _, _, v in groups])
+                       for _, _, _, v in groups], a.min_shift)
     entry = {"base": a.base, "clips": {}}
     rng = np.random.default_rng(1)
     # pass 1: the fill, fitted on unmistakable cloth (a strong shift the cloth's way)
@@ -561,7 +561,7 @@ def do_building(key, a):
             return None
         sys.exit(f"{key}: no {ref.name} (and no manifest_{key}.js: not a unit set either)")
     fb, fr = rgba(base), rgba(ref)
-    dirs = cloth_dirs([(fb, fr)])
+    dirs = cloth_dirs([(fb, fr)], a.min_shift)
     b_, r_ = strong_samples(fb, fr, dirs, np.random.default_rng(1), 40000)
     prev = read_manifest_js(SPRITES / MANIFEST).get(key)
     prc = old_recipe(prev, a.ref)
@@ -645,6 +645,7 @@ def main():
     ap.add_argument("--ref", default="red")
     ap.add_argument("--lo", type=float, default=4.0, help="a*b* shift where the mask starts")
     ap.add_argument("--hi", type=float, default=10.0, help="a*b* shift where the mask is full")
+    ap.add_argument("--min-shift", type=float, default=30.0, help="a*b* shift that counts a pixel as cloth when estimating the cloth direction (lower for dark, low-chroma cloth)")
     ap.add_argument("--prune", action="store_true", help="delete the baked ref set once masked")
     ap.add_argument("--preview", help="directory for blue | red | tinted | mask sheets")
     ap.add_argument("--sprites", help="sprites directory (default ios/WebGame/sprites)")

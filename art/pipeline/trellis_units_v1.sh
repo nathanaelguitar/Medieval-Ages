@@ -12,12 +12,12 @@ set -e
 # VIEWS: the A-pose views to texture from (default all four; VIEWS=front when only the front exists: TRELLIS.2 fills in the rest)
 VIEWS=${VIEWS:-front back left right}
 declare -A ANG=([front]=0 [back]=180 [left]=90 [right]=270)
-T=~/trellis2; M=~/medieval; HY=~/hunyuan3d/.venv/bin/python
+T=~/trellis2; M=${M:-~/medieval}; HY=~/hunyuan3d/.venv/bin/python
 SRC_OF() { case $1 in archer) echo $M/art/source/archer/gen;; pike) echo $M/art/source/pikeman/gen;; crossbow) echo $M/art/source/crossbow/gen;; rider) echo $M/art/source/knight/gen;; hobrider) echo $M/art/source/hobelar/gen;; xbrider|lbrider) echo $M/art/source/mounted/gen;; jnrider) echo $M/art/source/jinete/gen;; hcrider) echo $M/art/source/hand_cannoneer/gen;; villager_*) echo $M/art/source/villager/gen;; esac; }
 PFX_OF() { case $1 in archer|pike|crossbow|hcrider) echo "";; rider|hobrider) echo "rider_";; xbrider) echo "xb_";; lbrider) echo "lb_";; jnrider) echo "jn_";; villager_m) echo "male_";; villager_f) echo "female_";; esac; }
 # Castle Age infantry (run_longbow_v1.sh, run_maa_v5.sh, run_two_hander_v1.sh): the Longbowman, the 12th-century man-at-arms
 # (Feudal) and the Two-Handed Swordsman; no prefix
-INF_SRC() { case $1 in longbow) echo $M/art/source/longbow/gen;; maa5) echo $M/art/source/man_at_arms_v5/gen;; twohand) echo $M/art/source/two_hander/gen;; longsword) echo $M/art/source/longsword/gen;; esac; }
+INF_SRC() { case $1 in longbow) echo $M/art/source/longbow/gen;; maa5) echo $M/art/source/man_at_arms_v5/gen;; twohand) echo $M/art/source/two_hander/gen;; longsword) echo $M/art/source/longsword/gen;; berserker) echo $M/art/source/berserker/gen;; monk) echo $M/art/source/monk/gen;; halberdier) echo $M/art/source/halberdier/gen;; highlander) echo $M/art/source/highlander/gen;; esac; }
 for U in "$@"; do
     SRC=$(INF_SRC $U); [ -n "$SRC" ] || SRC=$(SRC_OF $U); PFX=$(PFX_OF $U); W=/trellis2/work/$U; P=$W/prep
     mkdir -p $T/work/$U/prep $M/art/models/${U}_v1
