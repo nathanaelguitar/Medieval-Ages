@@ -217,7 +217,7 @@ def main():
         check(r2 == r1 and ev("PE_REALM.pending()") is None and ev("PE_REALM.stats().plundered") == 1, "no double reward while you stay (resources unchanged, no second card)")
         check(not ev("PE_REALM.choose('plunder', '%s')" % town["id"]), "choosing again for the same fall is refused")
         again = ev("PE_REALM.plunderOf('%s')" % town["id"])
-        check(again["g"] == 105 and again["f"] == 87, "a plundered town holds a reduced stockpile (a repeat within the regrow time yields 25%) (%s)" % json.dumps(again))
+        check(again["g"] == 105 and again["f"] == 87, "a plundered town holds a reduced stockpile (a repeat within the regrow time yields 25%%) (%s)" % json.dumps(again))
         p.wait_for_timeout(300); shot("realm_captured.png")
 
         # ---- the second town (Perth): SUBJUGATE: smaller purse, tribute, its fields work for you
