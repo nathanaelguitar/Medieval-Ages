@@ -123,7 +123,8 @@ def main():
         check((hv["last"] or {}).get("gold", 0) > 0, "the village turned sleep time into gold (%s)" % json.dumps((hv["last"] or {}).get("raw")))
         check(hv["back"] != "none", "a 'Back to group' button is shown")
         toast_txt = ev("document.getElementById('toasts').innerText")
-        check("earned" in toast_txt.lower() and "away" in toast_txt.lower(), "toast: 'Your village earned ... while you were away' (%s)" % toast_txt.replace("\n", " | ")[:120])
+        gold_ = (hv["last"] or {}).get("gold", 0); tmin_ = ev("PE_HOME.K.toastMin")
+        check(("earned" in toast_txt.lower() and "away" in toast_txt.lower()) or gold_ < tmin_, "toast: 'Your village earned ... while you were away' (shown from %d gold, caught up %d; %s)" % (tmin_, gold_, toast_txt.replace("\n", " | ")[:120]))   # the toast has a minimum: a short catch-up (a loaded runner) earns less
         shot("home_toast.png"); shot("home_view.png")
         # the party keeps walking while the village is on screen
         pa = ev("PE_HOME.position()")
