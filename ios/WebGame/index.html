@@ -4044,6 +4044,9 @@ function teamAnim(set,team,clip,d){
  const own=`${set}_${col}_${clip}_d${d}`,base=`${set}_blue_${clip}_d${d}`,m=TMASK[set];
  const mc=col!=='blue'&&TINT_ON&&m&&m.clips&&m.clips[`${clip}_d${d}`];
  r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:ANIM[own]?{k:own,a:ANIM[own],mc:null}:null;
+ /* No mask table for this set (manifest_masks.js failed to load or lacks it) and no baked red frames: the blue frames, untinted, rather than the
+    vector figure (a red unit used to turn into the cartoon puppet when the masks file was broken, 2026-11-21). Counted: window.__teamFallback. */
+ if(!r&&col!=='blue'&&ANIM[base]){r={k:base,a:ANIM[base],mc:null,blueFb:true};window.__teamFallback=(window.__teamFallback|0)+1}
  if(r)TANIM.set(ck,r);return r}
 function maskImg(file){let i=TMASKI[file];if(!i){i=artImg('sprites/'+file);TMASKI[file]=i}
  if(i._err){const n=healImg(i);if(n!==i)TMASKI[file]=i=n}   /* a mask that failed once is fetched again: red units wait for it, never draw the wrong art */
@@ -4074,9 +4077,6 @@ function keepPatch(pk,v,bytes){
   TPATCH.delete(k);TSTAT.bytes-=o.bytes;TSTAT.evicted++}}   /* not zeroed: a unit may still hold it as its last frame; GC frees it */
 function tintBudget(){const n=performance.now();if(n-tbT>12){tbT=n;tbMs=0}return tbMs<TINT_BUDGET}
 /* A tinted frame: the base frame plus its patch (p, at box pb). A frame with no cloth is the base. */
- /* No mask table for this set (manifest_masks.js failed to load or lacks it) and no baked red frames: the blue frames, untinted, rather than the
-    vector figure (a red unit used to turn into the cartoon puppet when the masks file was broken, 2026-11-21). Counted: window.__teamFallback. */
- if(!r&&col!=='blue'&&ANIM[base]){r={k:base,a:ANIM[base],mc:null,blueFb:true};window.__teamFallback=(window.__teamFallback|0)+1}
 function tintedFrame(f,t){
  const bb=t.mc.bb[f.i];if(!bb||!bb[2])return f;
  const pk=f.key+'|'+t.rc.id;let v=TPATCH.get(pk);
