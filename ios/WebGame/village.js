@@ -207,7 +207,7 @@
       recalcPop();
       res[0] = Object.assign({}, rk.res); level = 1; LV = LEVELS[0];
       res[1] = { w: Math.round(350 * LV.res), f: Math.round(350 * LV.res), g: Math.round(220 * LV.res), s: Math.round(220 * LV.res) };
-      AGE[0] = 2; AGE[1] = 2; ai.t = 0; ai.wave = LV.wave;
+      AGE[0] = ageFloor(V && V.keep); AGE[1] = 2; ai.t = 0; ai.wave = LV.wave;   // the roam world's age is the player's: an instance never lowers it (the foe starts Feudal as ever)
       var grace = ((root.PE_OW && root.PE_OW.tune && root.PE_OW.tune.graceMin) || 45) * 60;   // peaceful start: nothing attacks in the grace period
       ai.next = time + grace; delete ai.siegeOn;
       return true;
@@ -229,6 +229,10 @@
     b.textContent = '‹ ' + tt('Back to world'); b.classList.add('on'); return b;
   }
   function fail(reason) { return { ok: false, reason: reason }; }
+  /* The player's AGE belongs to the roam world (roam.js, sidecar key 'ag'), not to the instance: an instance starts at max(Feudal, the player's age) and never lowers it. */
+  function ageFloor(keep) { keep = keep | 0; return keep > 2 ? keep : 2; }
+  function carriedAge() { try { return root.PE_ROAM && root.PE_ROAM.carriedAge ? root.PE_ROAM.carriedAge() | 0 : 0; } catch (e) { return 0; } }
+  function carryBack() { try { if (root.PE_ROAM && root.PE_ROAM.carryAge) root.PE_ROAM.carryAge(); } catch (e) {} }   // the age reached in the instance goes back to the roam world
   function enter(spec) {
     try {
       if (!spec || !spec.id) return fail('bad spec');
@@ -236,11 +240,12 @@
       if (started && !V) return fail('busy');
       if (V && V.id !== spec.id) return fail('busy');
       var slot = 's' + spec.id, myc = spec.civ || 'sco', foe = spec.foe || FOE_DEF[myc] || 'eng';
-      V = { id: spec.id, slot: slot, name: spec.name || spec.id, t: spec.t, enemy: !!spec.foe, civ: myc, foe: foe, restored: false, army: Object.assign({}, spec.army || {}) };   /* the world's roster, which an encounter will use later */
+      var keep = V ? V.keep : carriedAge();   // the roam world's age, read before the instance touches AGE
+      V = { id: spec.id, slot: slot, name: spec.name || spec.id, t: spec.t, enemy: !!spec.foe, civ: myc, foe: foe, restored: false, keep: keep, army: Object.assign({}, spec.army || {}) };   /* the world's roster, which an encounter will use later */
       var snap = root.PE_SAVE && PE_SAVE.has(slot) ? PE_SAVE.load(slot) : null;
       if (snap) {
         var hr = PE_SAVE.hydrate(snap, { paused: true, gate: false, audio: false });
-        if (hr && hr.ok) V.restored = true; else PE_SAVE.clear(slot);
+        if (hr && hr.ok) { V.restored = true; AGE[0] = Math.max(AGE[0] | 0, ageFloor(keep)); } else PE_SAVE.clear(slot);   // a saved village keeps the age it was left in, but never below the player's
       }
       if (!V.restored) { setCivs(myc, foe); generate(spec); }
       started = true; over = false;
@@ -294,13 +299,14 @@
       ptc = null; etc = null;
       var sa = findSite(3, 2, [10, 44], null), sb = findSite(3, 2, [44, 12], sa && [sa[0] + 1.5, sa[1] + 1.5]);
       if (!sa || !sb) throw new Error('no ground for a battle');
+      AGE[0] = ageFloor(V && V.keep);   // before the soldiers exist: Castle Age archers / men-at-arms have their Castle Age stats from the first frame
       var mine = expand(spec.army).filter(isSoldier).sort(byRank), foes = expand(spec.enemy).filter(function (t) { return typeof DEFS !== 'undefined' && DEFS[t]; }).sort(byRank);
       var mu = spawnGroup(0, mine, sa[0] + 1.5, sa[1] + 1.5), fu = spawnGroup(1, foes, sb[0] + 1.5, sb[1] + 1.5), hurt = Math.max(0, Math.floor(spec.wounded || 0));
       for (i = 0; i < mu.length && i < hurt; i++) mu[mu.length - 1 - i].hp = Math.max(1, Math.round(mu[mu.length - 1 - i].maxhp * 0.5));   // the wounded fight at half strength (the back rank)
       fu.forEach(function (u) { u.hold = true; u.leash = u.type === 'pike' ? 1.8 : 3; u.acq = DEFS[u.type].ranged ? 5.8 : 3.6; });   // on hold: they answer what comes near and never chase (campHold)
       recalcPop();
       res[0] = { w: 0, f: 0, g: 0, s: 0 }; res[1] = { w: 0, f: 0, g: 0, s: 0 }; level = 1; LV = LEVELS[0];
-      AGE[0] = 2; AGE[1] = 2; ai.t = 0; ai.wave = LV.wave; ai.next = time + 1e9; delete ai.siegeOn;
+      AGE[0] = ageFloor(V && V.keep); AGE[1] = 2; ai.t = 0; ai.wave = LV.wave; ai.next = time + 1e9; delete ai.siegeOn;
       selection = mu.slice();
       return { mine: mu.length, foes: fu.length, start: [sa[0] + 1.5, sa[1] + 1.5], foe: [sb[0] + 1.5, sb[1] + 1.5] };
     } finally { Math.random = realRandom; }
@@ -332,6 +338,7 @@
     box.appendChild(h); box.appendChild(l); box.appendChild(b); card.appendChild(box); card.className = 'on';
   }
   function leave() {
+    carryBack();
     try { localStorage.setItem('pe_ow_return', '1'); } catch (e) {}
     try { if (!location.hash) location.hash = 'menu'; } catch (e) {}
     location.reload();
@@ -344,7 +351,7 @@
       if (started && !V) return fail('busy');
       if (V) return fail('busy');
       var myc = spec.civ || 'sco', foe = spec.foe && spec.foe !== myc ? spec.foe : (FOE_DEF[myc] || 'eng');
-      V = { id: 'b' + spec.id, pid: spec.id, slot: 'b' + spec.id, name: spec.name || spec.id, battle: true, civ: myc, foe: foe, restored: false, army: Object.assign({}, spec.army || {}), done: false };
+      V = { id: 'b' + spec.id, pid: spec.id, slot: 'b' + spec.id, name: spec.name || spec.id, battle: true, civ: myc, foe: foe, restored: false, keep: carriedAge(), army: Object.assign({}, spec.army || {}), done: false };
       setCivs(myc, foe);
       var g = generateBattle(spec);
       V.info = g;
@@ -370,6 +377,7 @@
     if (!V) return { ok: false, reason: 'not in a village' };
     var r = { ok: false };
     try { r = PE_SAVE.autosave(V.slot); } catch (e) {}
+    carryBack();
     try { localStorage.setItem('pe_ow_return', '1'); } catch (e) {}
     try { if (!location.hash) location.hash = 'menu'; } catch (e) {}
     location.reload();
@@ -378,6 +386,6 @@
   root.PE_VILLAGE = {
     enter: enter, back: back, battle: battle, noSave: function () { return !!(V && V.battle); }, battleInfo: function () { return V && V.battle ? { id: V.pid, done: V.done, result: V.result || null, mine: btCount()[0], foes: btCount()[1] } : null; }, generate: generate, active: function () { return !!V; }, slot: function () { return V ? V.slot : undefined; },
     info: function () { return V ? { id: V.id, name: V.name, t: V.t, enemy: V.enemy, restored: V.restored, slot: V.slot, army: Object.assign({}, V.army) } : null; },
-    ranks: RANKS
+    ranks: RANKS, ageFloor: ageFloor
   };
 })(typeof self !== 'undefined' ? self : this);

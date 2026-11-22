@@ -76,4 +76,13 @@ test('layout rules: Town Center on dry flat ground; no resource on water or unde
   });
 });
 
+test('the player\'s age is the roam world\'s: ageFloor never goes below Feudal, generate() keeps the carried age, the foe starts Feudal', function (t) {
+  var c = setup(), f = function (k) { c.__k = k; return H.ev(c, 'PE_VILLAGE.ageFloor(__k)'); };
+  t.eq(f(undefined), 2); t.eq(f(0), 2); t.eq(f(2), 2); t.eq(f(3), 3); t.eq(f(4), 4);
+  gen(c, SPECS[0]); t.deep(H.ev(c, 'AGE'), [2, 2], 'no world: the instance starts Feudal');
+  c.__spec = SPECS[0]; var r = H.ev(c, 'PE_ROAM = { carriedAge: function () { return 3; } }; AGE[0] = 1; started = false; var setCivs = function () {}, setPaused = function () {}, refreshPanel = function () {}; PE_VILLAGE.enter(__spec)');
+  t.ok(r && r.ok, 'enter() opened ' + JSON.stringify(r));
+  t.deep(H.ev(c, 'AGE'), [3, 2], 'a village entered from a Castle Age world keeps it; the foe is Feudal');
+});
+
 H.run();

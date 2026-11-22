@@ -101,6 +101,7 @@
           PW.importDormant(side.dormant); PW.state().shifts = side.shifts || 0;
           PW.spawnScenery(); PW.rebuildIndex(); recalcPop();
           R.home = side.home; restored = true;
+          AGE[0] = Math.max(AGE[0] | 0, side.ag | 0, 2);   // the player's age is the world's (sidecar 'ag'; an old save has none: the age the slot snapshot holds, at least Feudal); a village / battle instance may have taken it further
           if (root.PE_SCOUT) { try { PE_SCOUT.restore(side.sc); } catch (_) {} }   // the Hobelar's mission (exploring, returning, walking) is on the unit; the sidecar repeats it. An old save without a Hobelar gets none.
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
           if (root.PE_REALM) { try { PE_REALM.restoreAway(side.savedAt); } catch (_) {} }   // the tribute of the captured towns while the app was closed
@@ -151,14 +152,24 @@
   /* ------------------------------------------------------------- save / restore ------------------------------------------------------------- */
   R.save = function () {
     if (!R.active || R.demo || !R.ready || !started || over || R.mapOpen || R.defeated || !root.PE_SAVE) return { ok: false, reason: 'idle' };
+    if (root.PE_VILLAGE && PE_VILLAGE.active()) { R.carryAge(); return { ok: false, reason: 'instance' }; }   // a village / battle instance is not the world: never saved over the world's slot; only the age it reached goes back
     var keep = buildings, r;
     buildings = buildings.filter(function (b) { return !b.scenery; });       // city scenery is never saved: the generator re-creates it from the world
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
+  };
+
+  /* The player's age is persistent state of the world. carriedAge(): what an instance (village.js) starts at (0 = no world). carryAge(): the age reached in an instance goes back into the sidecar (never lowers it). */
+  R.carriedAge = function () {
+    if (R.active && !R.demo && !(root.PE_VILLAGE && PE_VILLAGE.active())) return Math.max(2, AGE[0] | 0);
+    var o = readSide(); return o ? Math.max(2, o.ag | 0) : 0;
+  };
+  R.carryAge = function () {
+    try { var o = readSide(); if (!o) return false; var a = Math.max(o.ag | 0, AGE[0] | 0); if (a === (o.ag | 0)) return false; o.ag = a; root.localStorage.setItem(SIDE, JSON.stringify(o)); return true; } catch (_) { return false; }
   };
 
   /* ------------------------------------------------- walking: the group has a GLOBAL goal -------------------------------------------------- */
