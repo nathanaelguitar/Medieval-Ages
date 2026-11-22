@@ -101,6 +101,7 @@ def main():
                               "fp_w = hull length in sprite px: draw with targetW = hullTiles * TW * 0.7071; anchor fp_cx/fp_cy = hull "
                               "centre on the water line; clips: sail (sail set, oars shipped, bob/roll/flutter loop), row (sail furled, "
                               "24 oars sweeping, loop), beached (sail furled, oars shipped, still, bow up, props under the hull)"}
+    manifest[name].update(meta.get("extra", {}))      # e.g. the longboat's runtime-sail anchors (sail_js)
     with open(os.path.join(a.out, "sprites", "manifest_snippet.json"), "w") as fh:
         json.dump(manifest, fh, indent=1, sort_keys=True)
         fh.write("\n")

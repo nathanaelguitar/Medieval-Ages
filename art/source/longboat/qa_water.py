@@ -24,6 +24,7 @@ def main():
     ap.add_argument("--out", default="/tmp/ow_preview")
     ap.add_argument("--browser", default="webkit")
     ap.add_argument("--zoom", type=float, default=1.0)
+    ap.add_argument("--js-sail", action="store_true", help="draw the boats through PE_LONGBOAT (runtime sail): a ring of 8 headings and a turning boat; writes longboat_js_sea.png / _sea2.png")
     a = ap.parse_args()
     repo = Path(a.repo).expanduser()
     out = Path(a.out)
@@ -56,7 +57,8 @@ def main():
             render = function () { R0(); if (!QAB.list.length) return;
               ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); ctx.translate(cw / 2 - camX * zoom, ch / 2 - camY * zoom); ctx.scale(zoom, zoom);
               const m = POCKET_EMPIRES_SPRITES.longboat;
-              for (const b of QAB.list) { const [sx, sy] = w2s(b.x, b.y); const a = POCKET_EMPIRES_SPRITES[b.key]; if (!a) { QAB.failed.push(b.key); continue }
+              for (const b of QAB.list) { if (b.js) { const an = b.turn ? time * 0.6 : b.an; if (!PE_LONGBOAT.drawAt(ctx, w2s, b.x, b.y, Math.cos(an), Math.sin(an), 1, time, b.k || 0, b.opt || {})) QAB.failed.push('js ' + b.an); continue }
+                const [sx, sy] = w2s(b.x, b.y); const a = POCKET_EMPIRES_SPRITES[b.key]; if (!a) { QAB.failed.push(b.key); continue }
                 const f = Math.floor(time * a.fps) % a.frames, key = a.files[f].replace('.png', ''), e = POCKET_EMPIRES_SPRITES[key];
                 const c = (QAB.img = QAB.img || {}); if (!c[key]) { c[key] = new Image(); c[key].src = 'sprites/' + e.file }
                 const im = c[key]; if (!(im.complete && im.naturalWidth)) { QAB.failed.push(key); continue }
@@ -73,7 +75,23 @@ def main():
         for k in range(8):
             ang = 2 * math.pi * k / 8
             boats.append({"key": f"longboat_blue_sail_d{k}", "x": cx + 9 * math.cos(ang) * 1.0, "y": cy + 9 * math.sin(ang) * 1.0})
-        boats.append({"key": "longboat_blue_row_d0", "x": cx, "y": cy})   # the red set is pruned (tinted at runtime from the masks)
+        boats.append({"key": "longboat_blue_row_d0", "x": cx, "y": cy})
+        if a.js_sail:
+            boats = [{"js": 1, "an": -k * math.pi / 4, "k": k, "x": cx + 9 * math.cos(2 * math.pi * k / 8), "y": cy + 9 * math.sin(2 * math.pi * k / 8),
+                      "opt": {"team": "#1f4fa8"} if k % 2 else {}} for k in range(8)]
+            boats.append({"js": 1, "turn": 1, "an": 0, "x": cx, "y": cy})
+            p.evaluate("(l) => { QAB.list = l }", boats)
+            p.wait_for_timeout(9000)
+            p.evaluate("QAB.failed = []")
+            p.wait_for_timeout(600)
+            p.screenshot(path=str(out / "longboat_js_sea.png"))
+            failed = p.evaluate("QAB.failed")
+            p.wait_for_timeout(1700)
+            p.screenshot(path=str(out / "longboat_js_sea2.png"))
+            br.close()
+            print("failed draws:", failed[:10], "page errors:", errors[:5])
+            print("PASS" if not failed and not errors else "FAIL")
+            sys.exit(0 if not failed and not errors else 1)   # the red set is pruned (tinted at runtime from the masks)
         p.evaluate("(l) => { QAB.list = l }", boats)
         p.evaluate("""(l) => { QAB.img = QAB.img || {}; for (const b of l) { const a = POCKET_EMPIRES_SPRITES[b.key]; if (!a) continue;
             for (const f of a.files) { const k = f.replace('.png', ''); if (!QAB.img[k]) { QAB.img[k] = new Image(); QAB.img[k].src = 'sprites/' + f } } } }""", boats)

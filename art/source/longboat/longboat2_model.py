@@ -8,7 +8,8 @@ What is new against longboat_model.py (v1, kept in v1/):
     gunwale rail, wood with grain, riveted laps, scarf joints and tar that darkens toward the water (shader, from UVs)
   * prow and stern: a carved dragon head (open jaws, teeth, tongue, brows, crest, cheek spirals) on a swan neck and a spiral stern,
     built from overlapping primitives; the posts are dense meshes that carry a painted interlace as real relief
-  * sail: braced round and twisted (yard 22 deg, foot 36 deg), deep belly, bolt rope, brails, seams, reef points, lattice, stripes
+  * sail: hung across the ship, braced round only a little (yard 8 deg, foot 10 deg), deep belly, bolt rope, brails, seams, reef
+    points, lattice, stripes
   * rigging: shrouds with toggles, forestay, halyard/backstay, braces, sheet, tack, bowline, tacking spar (beitass)
   * crew: 24 oarsmen who pull the oars (row), a helmsman on the steering oar, a lookout, resting crew (sail); sea chests as benches
   * shields: painted board shields (red, yellow, black, natural, quartered), rawhide rim, iron boss
@@ -33,7 +34,7 @@ MAST_Y = -3.0
 MAST_TOP = 25.0
 YARD_Z = 22.3
 SAIL_W, SAIL_H = 24.0, 15.4
-YARD_YAW, FOOT_YAW = math.radians(22.0), math.radians(36.0)
+YARD_YAW, FOOT_YAW = math.radians(8.0), math.radians(10.0)    # the sail hangs across the ship, braced round only a little
 FURL_Z, FURL_YAW = 11.2, math.radians(10.0)
 STRAKES = 9
 WALE = 3             # the thick strake at the water line (meginhufr)
@@ -1520,7 +1521,7 @@ def pennant(B, t, state):
     """The team streamer under the masthead vane: down wind under sail, aft when rowing, drooping on the beach."""
     ph = 2 * math.pi * t
     if state == "sail":
-        d, droop, amp = Vector((-0.96, 0.28, 0)), 0.9, 0.9
+        d, droop, amp = Vector((-0.34, -0.94, 0)), 0.9, 0.9      # wind well aft: the streamer flies ahead and a little to leeward
     elif state == "row":
         d, droop, amp = Vector((0.1, 1.0, 0)), 1.2, 0.8
     else:
@@ -1562,8 +1563,24 @@ def build_static(M, state):
     return S
 
 
+NO_CLOTH = False     # bake_longboat2.py --no-cloth: the `sail` clip carries a bare yard; the engine draws the sail and the streamer (longboat_sail.js)
+
+
+def sail_anchors():
+    """Ship-space points the runtime sail is hung from: yard centre, windward yardarm, foot centre, one unit down wind, the
+    masthead, the mast at sail-foot height, one unit along the streamer."""
+    n, e = sail_frame(YARD_YAW)
+    c = Vector((0, MAST_Y, YARD_Z - 0.32)) + n * 0.62
+    top = Vector((0, MAST_Y, MAST_TOP + 0.9))
+    return [c, c + e * (SAIL_W / 2), c - Vector((0, 0, SAIL_H)), c + n, top, Vector((0, MAST_Y, YARD_Z - 0.32 - SAIL_H - 1.5)),
+            top + Vector((-0.34, -0.94, 0)).normalized()]
+
+
 def build_dynamic(M, state, t):
     D = Builder("ship_dyn", M)
+    if state == "sail" and NO_CLOTH:
+        D.tube((0, MAST_Y, MAST_TOP + 0.2), (0, MAST_Y, MAST_TOP + 0.5), 0.05, 0.05, "gold", C["gold"], seg=5)   # never empty
+        return D
     pennant(D, t, state)
     if state == "sail":
         sail_surface(D, t)

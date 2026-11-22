@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Longboat runtime sail QA</title>
+<!-- Before / after sheet for the runtime sail (ios/WebGame/longboat_sail.js): row 1 = the earlier bake with the cloth baked in
+     (?before= sprites folder), row 2 = the sail-less set (?sp=) with the sail drawn by PE_LONGBOAT in the team blue, row 3 = the same
+     in the Viking red half a second later (ripple), row 4 = sail lowered (docked). 8 headings, 1.4x the game's draw scale.
+     window.QA holds the result for qa_js_sail.py. -->
+<style>body{margin:0;background:#2e6082;font:12px sans-serif;color:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const Q = new URLSearchParams(location.search), SP = Q.get('sp') || '../../../ios/WebGame/sprites/', BEFORE = Q.get('before') || '', WG = Q.get('wg') || '../../../ios/WebGame/';
+function load(src) { return new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = () => r(true); s.onerror = () => r(false); document.head.appendChild(s); }); }
+function img(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+(async () => {
+  const QA = window.QA = { manifest: false, module: false, sailjs: false, drawn: 0, failed: [], done: false };
+  let OLD = null;
+  if (BEFORE) { await load(BEFORE + 'manifest_longboat.js'); OLD = window.POCKET_EMPIRES_SPRITES; window.POCKET_EMPIRES_SPRITES = undefined; }
+  QA.manifest = await load(SP + 'manifest_longboat.js');
+  await load(WG + 'ship_sails.js');
+  QA.module = await load(WG + 'longboat_sail.js');
+  const S = window.POCKET_EMPIRES_SPRITES || {}, H = S.longboat;
+  QA.sailjs = !!(H && H.sail_js && H.sail_js.dirs.length === 8);
+  if (!QA.module || !QA.sailjs) { QA.failed.push('no module or no sail_js header'); QA.done = true; return; }
+  const Z = 1.4, CW = 470, CH = 350, rows = OLD ? 4 : 3, cv = document.getElementById('c'); cv.width = CW * 8; cv.height = CH * rows + 20;
+  const x = cv.getContext('2d'); x.fillStyle = '#2e6082'; x.fillRect(0, 0, cv.width, cv.height); x.font = '12px sans-serif';
+  // the module loads its frames itself from 'sprites/': point it at SP by preloading through the same Image cache path
+  const base = document.createElement('base'); base.href = SP.replace(/sprites\/$/, ''); document.head.appendChild(base);
+  let r0 = 0;
+  if (OLD) {
+    for (let d = 0; d < 8; d++) {
+      const a = OLD['longboat_blue_sail_d' + d], e = OLD[a.files[0].replace('.png', '')], im = await img(BEFORE + e.file);
+      if (!im) { QA.failed.push('before ' + e.file); continue; }
+      const k = OLD.longboat.hull_tiles * 64 * 0.7071 / e.fp_w * Z, ox = d * CW + CW / 2, oy = 20 + CH * 0.62;
+      x.drawImage(im, ox - e.fp_cx * k, oy - e.fp_cy * k, im.width * k, im.height * k);
+      x.fillStyle = '#fff'; x.fillText('before (cloth baked, braced 22-36 deg) d' + d, d * CW + 6, 14);
+    }
+    r0 = 1;
+  }
+  const spec = [['after: sail drawn at runtime, blue', { team: '#1f4fa8' }, 0.0], ['after: Viking red, 0.5 s later', {}, 0.5], ['sail lowered (docked)', { sail: false, still: true }, 0]];
+  for (let r = 0; r < spec.length; r++) for (let d = 0; d < 8; d++) {
+    const ox = d * CW + CW / 2, oy = 20 + (r0 + r) * CH + CH * 0.62, o = Object.assign({ scale: Z }, spec[r][1]);
+    let ok = false;
+    for (let t = 0; t < 200 && !ok; t++) { ok = PE_LONGBOAT.draw(x, ox, oy, d, spec[r][2], o); if (!ok) await new Promise(q => setTimeout(q, 50)); }
+    if (ok) QA.drawn++; else QA.failed.push('draw r' + r + ' d' + d);
+    x.fillStyle = '#fff'; x.fillText(spec[r][0] + ' d' + d, d * CW + 6, 20 + (r0 + r) * CH + 14);
+  }
+  QA.dirs = [[1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1]].map(h => PE_LONGBOAT.dirFor(null, (a, b) => [(a - b) * 32, (a + b) * 16], 5, 5, h[0], h[1]));
+  QA.done = true;
+})();
+</script>

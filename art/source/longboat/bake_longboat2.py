@@ -16,6 +16,7 @@ camera) and composited by post_ship.py.
 """
 import argparse
 import json
+import shutil
 import math
 import os
 import sys
@@ -46,6 +47,7 @@ def parse_args():
     ap.add_argument("--only", help="debug: state,dir,frame[;state,dir,frame...] renders only these tiles")
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-cloth", action="store_true", help="sail clip without the sail and streamer (drawn by the engine: longboat_sail.js); red tiles are copies of blue; writes the sail anchors")
     ap.add_argument("--blend", help="debug: save the scene of the last rendered tile here")
     ap.add_argument("--sun-elev", type=float, default=52.0)
     ap.add_argument("--sun-azim", type=float, default=200.0)
@@ -163,7 +165,7 @@ def ship_motion(state, t):
     bob = 0.34 * math.sin(ph)
     pitch = math.radians(1.1) * math.sin(ph * 2 + 0.3) * 0.7 + math.radians(0.8) * math.sin(ph)
     if state == "sail":
-        roll = math.radians(-3.6) + math.radians(1.5) * math.sin(ph + 0.8)
+        roll = math.radians(-1.5) + math.radians(1.5) * math.sin(ph + 0.8)
     else:
         roll = math.radians(1.3) * math.sin(ph + 0.8)
     return bob, roll, pitch
@@ -182,6 +184,7 @@ def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     M = LM.make_materials()
+    LM.NO_CLOTH = a.no_cloth
     states = []
     for spec in a.states.split(","):
         nm, n = spec.split("=")
@@ -292,7 +295,9 @@ def main():
                     LM.set_team(M, team)
                     fn = base.format(team=team) + ".png"
                     fp = os.path.join(tiles_dir, fn)
-                    if a.no_resume or not os.path.exists(fp):
+                    if a.no_cloth and state == "sail" and team != teams[0]:      # no team colour in this clip: same picture
+                        shutil.copyfile(os.path.join(tiles_dir, base.format(team=teams[0]) + ".png"), fp)
+                    elif a.no_resume or not os.path.exists(fp):
                         ground.hide_render = True
                         sea.hide_render = state == "beached"
                         scene.render.filepath = fp
@@ -314,6 +319,34 @@ def main():
     if only:
         print(f"== {n_done} tiles in {time.time() - t_start:.0f}s (debug: tiles.json not written)")
         return
+    if a.no_cloth and "sail" in meta["states"]:
+        # where the engine hangs the sail: per heading and frame, sprite pixels relative to the anchor (x right, y down)
+        nf = meta["states"]["sail"]
+        A = [np.array(p) for p in LM.sail_anchors()]
+        view = -np.array(back)
+        n_w, _ = LM.sail_frame(LM.YARD_YAW)
+        dirs = []
+        for k in range(a.dirs):
+            frames = []
+            for i in range(nf):
+                mm = np.array(ship_matrix("sail", i / nf, k, a.dirs))
+                P = [(mm[:3, :3] @ p + mm[:3, 3]) @ R.T * ppu for p in A]
+                c, arm, foot, nn, top, mastlo, wind = [np.array([q[0], -q[1]]) for q in P]
+                row = np.concatenate([c, arm - c, foot - c, nn - c, top, mastlo, wind - top])
+                frames.append([round(float(v), 1) for v in row])
+            yawm = np.array(Matrix.Rotation(math.radians(360.0 / a.dirs * k), 3, "Z"))
+            nw = yawm @ np.array(n_w)
+            f0 = np.array(frames)
+            dirs.append({"mast_top": [round(float(f0[:, 0].mean()), 1), round(float(f0[:, 1].mean()), 1)],
+                         "yard_len": round(float(2 * np.hypot(f0[:, 2], f0[:, 3]).mean()), 1),
+                         "sail_drop": round(float(np.hypot(f0[:, 4], f0[:, 5]).mean()), 1),
+                         "face": round(float(-nw @ view), 3), "lit": round(float(nw @ np.array(sun_from)), 3), "frames": frames})
+        meta["extra"] = {"sail_js": {"note": "runtime sail (longboat_sail.js). Per heading: mast_top = yard centre, yard_len and sail_drop in sprite px "
+                                             "(means over the clip); face > 0: the fore (down wind, bellied) side of the cloth faces the camera; lit > 0: the "
+                                             "sun is on the fore side; frames[f] = [cx, cy, half yard x, y (to the windward arm), drop x, y (yard to foot), "
+                                             "one unit down wind x, y, masthead x, y, mast at foot height x, y, one unit along the streamer x, y], px from the anchor",
+                                     "brace_deg": round(math.degrees(LM.YARD_YAW), 1), "w_units": LM.SAIL_W, "h_units": LM.SAIL_H, "belly_units": 3.5,
+                                     "stripes": LM.NSTRIPE, "dirs": dirs}}
     with open(os.path.join(tiles_dir, "tiles.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
     print(f"== {n_done} tiles rendered in {time.time() - t_start:.0f}s -> {tiles_dir}")

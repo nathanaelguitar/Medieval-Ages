@@ -64,6 +64,9 @@ Version 2 replaced the first model under the same keys and anchors (nothing to c
 stern, raked clinker hull with riveted laps and tar, a sail braced round and twisted so it reads from every heading, full rigging,
 24 oarsmen who pull the oars, a helmsman and lookout, painted shields, sea chests. The crew is drawn into the hull (no passengers baked).
 Version 1 sources are in art/source/longboat/v1/; the rollback command is in the README.
+Sail at runtime (2026-11-22, owner): the `sail` clip is baked WITHOUT cloth and `ios/WebGame/longboat_sail.js` draws a square sail hung across
+the ship (8 degree brace) and the streamer from anchors in the manifest header (`longboat.sail_js`), coloured through `PE_SHIPS.sailFor`: the
+per-civ sail mechanism for this hull. Hooks tagged LONGBOAT-SAIL (index.html, viking.js drawBoat; the vector boat is the fallback).
 
 ## Naval guns per civ (owner, 2026-11-21; placeholder numbers, no ship code yet)
 England and Scotland have no hand guns, but both have artillery and ship guns (flags `handGuns` / `artillery` / `shipGuns`), but they are NOT the best. The best naval guns are the Atlantic and Mediterranean powers and world superpowers. Tuning table `GUNACC.T.SHIP_GUN_ACC` (base accuracy at range vs a stationary target; x0.75 vs a moving ship or target):
@@ -87,19 +90,3 @@ The cog is baked (procedural Blender model after the Bremen cog of 1380 and the 
 team colour in the sail bands, castle banners and pennants (tinted from masks). Hull 6.6 tiles (the whole ship with the raked posts is about 7.6), baked EMPTY: the manifest header
 `cog.platforms` gives the sprite-px offsets of 20 open-deck slots, 6 forecastle, 6 sterncastle and 2 top-castle slots per heading for the live passengers. Details, keys and anchors:
 art/source/cog/README.md.
-
-## Imperial ships art: caravel and carrack (2026-11-21)
-Both Imperial Age ships are baked (procedural Blender models, 8 headings, blue baked and red tinted from masks): set keys `caravel` and `carrack`
-(art/source/caravel/README.md and art/source/carrack/README.md hold keys, anchors, draw scale, clip names, deck slots and gun ports; index.html is not edited).
-| Ship | Hull | Beam | Clips | Capacity (deck platform slots) |
-|---|---|---|---|---|
-| Caravel | 6.0 tiles (38.2 units; 20-25 m) | 1.5 tiles | `sail` 8 frames (2.4 s loop), `moored` 1 | 24 (deck 14, fore 4, stern 6) |
-| Carrack | 8.5 tiles (54 units; about 30 m, 1.41x the caravel) | 2.6 tiles | `sail` 8 (2.6 s loop), `moored` 1, `fire` 4 (0.8 s, once) | 60 (deck 36, fore 6, half-deck 10, poop 8) |
-Each manifest header carries `capacity` and `platforms` (per heading `dK`, sprite-px `[dx, dy]` offsets from the anchor `(fp_cx, fp_cy)`, multiply by
-`targetW / fp_w`), the same format as the cog. The caravel is the narrow shallow lateen-rigged scout (three raked pole masts with big triangular lateens, low
-forecastle, small stern castle, swivel guns on the rails, no gun ports). The carrack is the wide, deep, tumblehome hull with a towering forecastle on a
-beakhead and a stepped stern castle, fore and main square-rigged with course and topsail, a lateen mizzen, a bowsprit with a spritsail, round tops, and
-5 + 1 gun ports a side with wrought-iron bombards. `fire` is a hull recoil roll with every gun run out through open lids; the smoke and flash are an engine
-effect (nothing is baked for them). Sails are cream with a small cross of the Order of Christ (Portuguese) and a team-colour stripe; Spain and the other civs
-need their own arms (see the sail-cloth mask follow-up below). Team colour: sail stripes, pennants, banners, the checky friezes and pavises on the carrack.
-Follow-ups: the realism rebake (weathering, patched sail cloth, rope detail, crew), and a sail-cloth mask strip so ship_sails.js can overlay per-civ arms at runtime.

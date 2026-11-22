@@ -305,6 +305,8 @@
     var f = 1 - clampn((a.arriveAt - now()) / Math.max(1, a.total), 0, 1), p = routeAt(vk, f); return p ? { gx: p.x, gy: p.y, hx: p.hx, hy: p.hy, st: vk.foot ? 'march' : 'sail' } : null;
   }
   function drawBoat(c, w2s, x, y, hx, hy, alpha, tm, key) {
+    /* LONGBOAT-SAIL: the baked longboat with its sail drawn at runtime (longboat_sail.js); the vector boat below stays the fallback until the set has loaded */
+    try { var dk = key === 0 && (X.boatNow() || {}).st === 'dock'; if (window.PE_LONGBOAT && PE_LONGBOAT.drawAt(c, w2s, x, y, hx, hy, alpha, tm, key, { sail: !dk, still: dk })) return; } catch (_) {}
     var L = 2.5, B = 0.66, bob = Math.sin(tm * 1.7 + key) * 1.6;
     function P(u, v, z) { var p = w2s(x + hx * u - hy * v, y + hy * u + hx * v); return [p[0], p[1] - (z || 0) + bob]; }
     function poly(pts, fill, stroke, lw) { c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw || 1.2; c.strokeStyle = stroke; c.stroke(); } }

@@ -31,6 +31,7 @@ def main():
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--labels", default="v1,v2")
     ap.add_argument("--dirs", default="", help="only these headings, e.g. 0,1,3")
+    ap.add_argument("--clips", default="", help="only these clips, e.g. sail")
     a = ap.parse_args()
     labels = a.labels.split(",")
     sets = []
@@ -44,7 +45,7 @@ def main():
     for si, (sp, m) in enumerate(sets):
         h = m[a.key]
         k = h["hull_tiles"] * 64 * 0.7071 / h["fp_w"] * a.scale
-        for c in head["clips"]:
+        for c in (a.clips.split(",") if a.clips else head["clips"]):
             for d in dirs:
                 e = m[f"{a.key}_blue_{c}_d{d}"]
                 fr = m[e["files"][min(a.frame, e["frames"] - 1)].replace(".png", "")]
@@ -53,7 +54,7 @@ def main():
                 cells[(si, c, d)] = (im, fr["fp_cx"] * k, fr["fp_cy"] * k)
                 cw, ch = max(cw, im.width), max(ch, im.height)
     cw, ch = cw + 12, ch + 12
-    clips = head["clips"]
+    clips = a.clips.split(",") if a.clips else head["clips"]
     sheet = Image.new("RGB", (cw * len(dirs), ch * len(clips) * 2), (46, 96, 130))
     dr = ImageDraw.Draw(sheet)
     for r, c in enumerate(clips):
