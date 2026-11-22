@@ -1076,7 +1076,7 @@ function uatk(u){return(u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archer
 function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0);
  return u.cdrMul?c*u.cdrMul:c}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
-function uname(type,team){return(window.PE_IMP&&PE_IMP.uname(type,team))||(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||DEFS[type].name}
+function uname(type,team){return(window.PE_IMP&&PE_IMP.uname(type,team))||(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||(window.PE_IMP?PE_IMP.baseName(type):DEFS[type].name)}
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
    archers beat infantry (England's Longbowmen are archers; villagers are not infantry), men-at-arms beat pikes
    (x1.5), pikes beat knights (x3, and braced pikes take x0.35 from horsemen), and knights beat archers on speed
@@ -3433,11 +3433,11 @@ function refreshPanel(force){
    acts.push({l:tr((verify?'Confirm ':'')+verb+' {0}',DEFS[first.type].name),s:tr((verify?'Confirm ':'')+verb),c:'',t:'bldRemove',
     ic:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10m-8.5 0 .6 10h5.8l.6-10M7.5 6V3.8h5V6M8.7 8.5v5M11.3 8.5v5" fill="none" stroke="#e8e2d2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'})}
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
-  if(counts.barracks&&AGE[0]>=3)acts.push({l:'Pikeman',s:'Pikeman',c:'45f 25w',t:'pike',q:1});
+  if(counts.barracks&&AGE[0]>=3)acts.push({l:DEFS.pike.name,s:DEFS.pike.name,c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
   if(counts.castle&&sameBlds()&&first.done&&!CAMP&&civ(0,'unique')&&MS_ON[civ(0,'unique')])acts.push({l:DEFS[civ(0,'unique')].name,s:DEFS[civ(0,'unique')].name,c:'70w 90g',t:civ(0,'unique'),q:1});   /* a civ's unique unit, trained at the Castle */
   if(counts.monastery&&sameBlds()&&first.done&&!first.use&&!first.scenery&&!CAMP)acts.push({l:'Monk',s:'Monk',c:'100g',t:'monk',q:1});   /* monk.js */
-  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:'Mounted Knight',s:'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
+  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:DEFS.knight.name,s:window.PE_IMP&&PE_IMP.uname('knight',0)||'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -3873,6 +3873,7 @@ const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
    do the Castle Age's Two-Handed Swordsmen (the men-at-arms' upgrade: a Zweihander, sallet, brigandine, team sleeves). */
 const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander,LSW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longsword;
 function dirSet(u){const s=DIR_UNIT[u.type];
+ if(s==='knight'&&window.PE_IMP){const k=PE_IMP.knightSet(u);if(k)return k}   /* baked Cavalier / Gendarme sets, once they exist */
  if(s==='archer'){const n=civ(u.team,'archerName');if(XBOW_SET&&n===tr('Crossbowman'))return 'crossbow';if(LBOW_SET&&n===tr('Longbowman'))return 'longbow'}
  if(s==='man_at_arms'){const n=swLine(u.team,'swordsName');if(TWOH_SET&&n===tr('Two-Handed Swordsman'))return 'two_hander';if(LSW_SET&&n===tr('Long Swordsman'))return 'longsword'}
  return s==='villager'?'villager_'+(u.sex||'m'):s}

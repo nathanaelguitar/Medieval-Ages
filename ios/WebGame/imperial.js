@@ -147,21 +147,37 @@
     if (type === 'archer') return u.arbalester && civ(team, 'archerName') === tt('Crossbowman') ? tt('Arbalester') : null;
     return null;
   }
-  /* the placeholder badge (Phase 1 replaces it with real art): a small gold pip beside the health bar, a second blue one for the Gendarme */
+  /* the placeholder marker (Phase 1 replaces it with baked sprites): a team-coloured PLUME on the helmet of a Gendarme (full steel harness), a smaller CREST on a Cavalier
+     (plate limbs), a gold pip beside the bar for the other upgraded lines. The plume is a cached little canvas per team colour and tier, drawn at the rider's head. */
+  var plumeCache = {};
+  function plumeImg(tier, col) {
+    var k = tier + col; if (plumeCache[k]) return plumeCache[k];
+    var c = document.createElement('canvas'), x, w = tier > 1 ? 14 : 9, h = tier > 1 ? 18 : 10; c.width = w; c.height = h; x = c.getContext('2d');
+    x.fillStyle = col; x.strokeStyle = '#1b140d'; x.lineWidth = 1; x.beginPath();
+    if (tier > 1) { x.moveTo(2, h - 1); x.bezierCurveTo(0, 8, 4, 1, 11, 1); x.bezierCurveTo(10, 7, 9, 11, 6, h - 1); }   /* a swept feather */
+    else { x.moveTo(1, h - 1); x.lineTo(2, 2); x.lineTo(w / 2, 5); x.lineTo(w - 2, 2); x.lineTo(w - 1, h - 1); }            /* a short crest */
+    x.closePath(); x.fill(); x.stroke();
+    return plumeCache[k] = c;
+  }
+  function knightTier(team) { var k = up[team]; return k.gendarme ? 2 : k.cavalier ? 1 : 0; }
+  function knightSet(u) {   /* the baked set for an upgraded knight, chosen by upgrade state; none until art/pipeline lands 'cavalier' / 'gendarme' (then the plume overlay stops) */
+    if (!on() || u.type !== 'knight') return null;
+    ensure(); var t = knightTier(u.team), S = root.POCKET_EMPIRES_SPRITES || {}, k = t > 1 ? 'gendarme' : t ? 'cavalier' : null;
+    if (k && S[k]) return k; if (t > 1 && S.cavalier) return 'cavalier'; return null;
+  }
   function badge(u, sx, sy) {
     if (!u || u.dead || !on()) return;
     ensure();
-    var tier = 0, k = up[u.team];
-    if (u.type === 'knight') tier = k.gendarme ? 2 : k.cavalier ? 1 : 0;
-    else if (u.type === 'pike') tier = k.halberdier ? 1 : 0;
-    else if (u.type === 'swords') tier = k.plate ? 1 : 0;
-    else if (u.type === 'archer') tier = k.arbalester ? 1 : 0;
+    var k = up[u.team];
+    if (u.type === 'knight') {
+      var t = knightTier(u.team); if (!t || knightSet(u)) return;
+      var im = plumeImg(t, (TEAMC[u.team] && TEAMC[u.team].m) || '#d33'), hy = sy - HP_KNIGHT + 6;
+      ctx.drawImage(im, sx - 2, hy - im.height + (t > 1 ? 4 : 2)); return;
+    }
+    var tier = u.type === 'pike' ? (k.halberdier ? 1 : 0) : u.type === 'swords' ? (k.plate ? 1 : 0) : u.type === 'archer' ? (k.arbalester ? 1 : 0) : 0;
     if (!tier) return;
-    var m = u.type === 'knight' || u.type === 'hob', y = sy - (m ? HP_KNIGHT : 33) * (u.big || 1), x = sx + (m ? 10 : 8) + 4;
-    ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = '#1b140d';
-    ctx.fillStyle = '#f0c45a'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.stroke();
-    if (tier > 1) { ctx.fillStyle = '#6b8fe6'; ctx.beginPath(); ctx.arc(x + 6, y, 2.6, 0, 7); ctx.fill(); ctx.stroke(); }
-    ctx.restore();
+    var y = sy - 33 * (u.big || 1), x = sx + 8 + 4;
+    ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = '#1b140d'; ctx.fillStyle = '#f0c45a'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
   }
 
   /* ------------------------------------------------------------------ the age ------------------------------------------------------------------ */
@@ -297,6 +313,11 @@
     if (typeof ICON !== 'undefined') ICON['r_' + id] = ICON.age;
   });
   DEFS.treb.at = 'castle'; DEFS.treb.minAge = 4; delete DEFS.treb.campOnly;   /* the existing canvas-drawn trebuchet (drawTreb) is trained at the Imperial Castle; no pack / unpack yet (Phase 3) */
+  var BASE = {};
+  ['knight', 'pike', 'swords', 'archer'].forEach(function (ty) {   /* UI strings that read DEFS[type].name (roster chips, the Attack sheet's Deploying header, tooltips) show the player's upgraded name */
+    var base = DEFS[ty].name; BASE[ty] = base;
+    Object.defineProperty(DEFS[ty], 'name', { configurable: true, enumerable: true, get: function () { return uname(ty, 0) || base; }, set: function (v) { base = v; BASE[ty] = v; } });
+  });
   var C = T.condottiero;   /* the Italian unit: the stats and the bonus exist now, nothing trains it until a civ lists it in UNIQUE4 (Italy) and its set is loaded */
   DEFS.condottiero = { name: tt('Condottiero'), hp: C.hp, atk: C.atk, rng: C.rng, cdr: C.cdr, spd: C.spd, cost: C.cost, t: C.t, minAge: 4, at: 'castle' };
   BONUS.condottiero = { mhc: C.vsGun, mhcf: C.vsGun, cannon: C.vsGun };
@@ -313,7 +334,7 @@
     T: T, UPG: UPG, TECH: TECH, UNIQUE4: UNIQUE4, up: function () { return up; }, eff: function () { return eff; },
     on: on, has: has, avail: avail, research: research, done: done, isRes: isRes, unitOk: unitOk, status: status, tryAge: tryAge, banner: banner, aged: aged,
     maxAge: maxAge, roman: roman, nm: nm, adv: adv, nextAge: nextAge, needTxt: needTxt, busyTxt: busyTxt,
-    tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, dAtk: dAtk, dHp: dHp, dRng: dRng, dRange2: dRange2,
-    exportState: exportState, load: load, merge: merge, reset: reset, persist: persist, onAge: function (f) { if (typeof f === 'function') listeners.push(f); }
+    tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, plumeImg: plumeImg, dAtk: dAtk, dHp: dHp, dRng: dRng, dRange2: dRange2,
+    baseName: function (ty) { return BASE[ty] || DEFS[ty].name; }, exportState: exportState, load: load, merge: merge, reset: reset, persist: persist, onAge: function (f) { if (typeof f === 'function') listeners.push(f); }
   };
 })(window);

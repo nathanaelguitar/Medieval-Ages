@@ -190,7 +190,16 @@ def main():
         check(after["base"] == [180, 14], "DEFS.knight itself is not mutated (the layer is per team)")
         check("r_gendarme" not in btns(p, st_id), "still no Gendarme for Scotland after the Cavalier")
         # badge: a gold pip is drawn for the upgraded knight (the unit's sprite set needs to be loaded: check the call path directly)
-        check(p.evaluate("""() => { let n = 0; const o = ctx.arc; ctx.arc = function () { n++; return o.apply(this, arguments) }; const u = units.find(x => x.id === window.__k[0]); PE_IMP.badge(u, 100, 100); ctx.arc = o; return n }""") == 1, "the Cavalier wears one gold pip")
+        PLUME = """() => { let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = units.find(x => x.id === window.__k[0]); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; return [n, w] }"""
+        pl = p.evaluate(PLUME); check(pl[0] == 1 and pl[1] == 9, "the Cavalier wears a small team-coloured crest (one cached sprite drawn, 9 px) %s" % pl)
+        check(p.evaluate("PE_IMP.plumeImg(1, '#123456') === PE_IMP.plumeImg(1, '#123456')"), "the crest sprite is cached")
+        # names follow the upgrade everywhere (owner 2026-11-21)
+        btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k ? [k.dataset.t, k.getAttribute('aria-label'), k.querySelector('.albl').textContent] : null })()")
+        check(btn and btn[0] == "Cavalier" and "Cavalier" in btn[2], "the Stable's train button says Cavalier %s" % (btn,))
+        ttl = p.evaluate("(() => { const u = units.find(x => x.id === window.__k[0]); selection = [u]; refreshPanel(true); return document.querySelector('#panel .pname').textContent })()")
+        check(ttl == "Cavalier", "the selection panel header says Cavalier (an existing unit renamed in place): %s" % ttl)
+        check(p.evaluate("DEFS.knight.name") == "Cavalier" and p.evaluate("(window.PE_OW && PE_OW.econ && PE_OW.econ.unitName ? PE_OW.econ.unitName('knight') : DEFS.knight.name)") in ("Cavalier", "Knight") , "roster / Attack-sheet names read DEFS.knight.name = Cavalier")
+        check(p.evaluate("uname('knight', 1)") == "Mounted Knight", "the foe's knight keeps its name")
         # barracks: halberdier / plate / arbalester
         pk = st(p, "pike"); sw = st(p, "swords"); ar = st(p, "archer")
         for act, ty, dh, da in (("r_halberdier", "pike", 15, 2), ("r_plate", "swords", 25, 2), ("r_arbalester", "archer", 5, 1)):
@@ -307,7 +316,11 @@ def main():
                 check(ok and r0["f"] - r1["f"] == 1300 and r0["g"] - r1["g"] == 700, "fra: the Gendarme costs 1300 food + 700 gold")
                 finish(p, st_id); k1 = st(p, "knight")
                 check(k1[0] == k0[0] + 50 and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "fra: Gendarme +50 HP +3 attack on top of the Cavalier, named Gendarme %s -> %s" % (k0, k1))
-                check(p.evaluate("""() => { let n = 0; const o = ctx.arc; ctx.arc = function () { n++; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.arc = o; return n }""") == 2, "fra: the Gendarme wears two pips")
+                gp = p.evaluate("""() => { let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; return [n, w, uname('knight', 0), DEFS.knight.name] }""")
+                check(gp[0] == 1 and gp[1] == 14 and gp[2] == "Gendarme" and gp[3] == "Gendarme", "fra: the Gendarme wears the bigger plume and is named Gendarme everywhere %s" % gp)
+                btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0 && !x.scenery); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k && k.querySelector('.albl').textContent })()")
+                check(btn == "Gendarme", "fra: the Stable's button says Gendarme (%s)" % btn)
+                check(p.evaluate("(() => { const o = POCKET_EMPIRES_SPRITES; POCKET_EMPIRES_SPRITES.gendarme = {}; const r = PE_IMP.knightSet(mkUnit(0, 'knight', 31, 31)); delete POCKET_EMPIRES_SPRITES.gendarme; return r })()") == "gendarme", "fra: a baked 'gendarme' set, once present, is chosen by upgrade state")
             if civ_ == "eng":
                 cs = p.evaluate(BUILD, "castle"); bk = p.evaluate(BUILD, "barracks")
                 cb = btns(p, cs)
@@ -335,6 +348,9 @@ def main():
           for (const t of [PE_IMP.UPG, PE_IMP.TECH]) for (const id in t) { keys.push(t[id].name, t[id].info, 'btn::' + t[id].name) }
           for (const k of keys) if (!ES[k] && !(k.startsWith('btn::') && ES[k.slice(5)])) o.push(k); return o }""")
         check(not miss, "every Imperial string has a Spanish entry %s" % miss)
+        p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable') || mkBuilding(0, 'stable', 6, 6, true); return 0 })()")
+        es_n = p.evaluate("(() => { PE_IMP.done(buildings[0], { type: 'r_cavalier' }); return [uname('knight', 0), DEFS.knight.name] })()")
+        check(es_n[0] == "Caballero pesado" and es_n[1] == "Caballero pesado", "Spanish: the Cavalier is 'Caballero pesado' everywhere %s" % es_n)
         sel(p, tc); bb = p.evaluate("document.querySelector('.abtn[data-a=\"age4\"]')"); check(True, "(no Imperial button once at IV)")
         # TC limit toast in Spanish
         p.evaluate("PE_IMP.tcBlock(); 0")  # count 1 < cap 4: no toast
