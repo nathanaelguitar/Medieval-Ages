@@ -1079,7 +1079,7 @@ function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
    everyone else's Crossbowmen and Mounted Crossbowmen) */
 const ARCH={archer:1,mxbow:1,mlong:1,jn:1};
 function uatk(u){return(u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0))+(window.PE_IMP?PE_IMP.dAtk(u):0)}
-function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0);
+function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0)+(window.PE_IMP?PE_IMP.dCdr(u):0);
  return u.cdrMul?c*u.cdrMul:c}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(window.PE_IMP&&PE_IMP.uname(type,team))||(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||(window.PE_IMP?PE_IMP.baseName(type):DEFS[type].name)}
@@ -1935,7 +1935,7 @@ function spawnCannon(src,gx,gy){
  playAt('cannon_shot',src.x,src.y,1)}
 function updBolt(a,dt){
  a.px=a.x;a.py=a.y;
- const st=Math.min(a.sp*dt,a.L-a.trav),nx=a.x+a.ux*st,ny=a.y+a.uy*st,R=DEFS.springald.pierce;
+ const st=Math.min(a.sp*dt,a.L-a.trav),nx=a.x+a.ux*st,ny=a.y+a.uy*st,R=DEFS.springald.pierce+(window.PE_IMP?PE_IMP.dPierce(a.src):0);
  for(const t of units){if(t.dead||t.garrisoned||t.animal||t.team===a.team||a.hit.has(t))continue;
   /* distance from the unit to this step's segment */
   const wx=t.x-a.x,wy=t.y-a.y,k=clamp(wx*a.ux+wy*a.uy,0,st),ex=wx-a.ux*k,ey=wy-a.uy*k;
@@ -2055,7 +2055,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
  /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
     x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
  if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
- if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2;
+ if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2*(window.PE_IMP?PE_IMP.arrowMul(t):1);
  /* the AI's soldiers step out of a ram that men are hacking at, and fight them */
  if(t.type==='ram'&&t.team===1&&t.garrison&&t.garrison.length&&src&&src.kind==='unit'&&!DEFS[src.type].ranged)releaseGarrison(t);   /* the attacker's civ row (France's knights x1.5 vs archers) over the base table */
  /* Knight charge: the first blow after riding 2 or more tiles (u.runD, kept in the unit update) adds the knight's attack once
@@ -2178,6 +2178,7 @@ function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /
    lightly burdened foot: its men-at-arms move 10% faster. */
 function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.team,'swordsSpd',0):0),m=civ(u.team,'infSpd',1);
  let v=u.type==='ram'?s*(1+0.08*(u.garrison?u.garrison.length:0)):(m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s);   /* each soldier in a ram pushes: +8% */
+ if(window.PE_IMP)v*=PE_IMP.spdMul(u);
  const g=campGround(u);if(g&&g.spd)v*=g.spd;
  v*=1-elevSlow(u);   /* climbing costs a little: 6% a step, unless the mission already pays for that height */
  if(u.fat)v*=1-0.15*u.fat;   /* fatigue: up to -15% speed */
@@ -2186,7 +2187,7 @@ function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.tea
 /* Range. Every age adds +1 to every ranged unit (user, 2026-10-19), siege engines excepted; England's archers add their own
    civ bonus on top (+1). Castle Age: Crossbowman 6.5, Longbowman 7.5. Imperial will add another +1 for all, and England's
    Castle tech "Yeomen" (the crown) a further +1. */
-function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return r;
+function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return(window.PE_IMP?PE_IMP.dRng(u):0)+r;
  const g=campGround(u);
  return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)+(g&&g.rng||0)+(window.PE_IMP?PE_IMP.dRng(u):0)}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
@@ -2239,7 +2240,7 @@ function combat(u,t,dt){
     if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:tr('Out of arrows'),plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){gunIgnite(u,c);u.gl={t,c:[c[0],c[1]],at:time+(def.gunLag||GUN_LAG)};u.fire=time+(def.gunLag||GUN_LAG)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){gunIgnite(u,c);u.gl={t,c:[c[0],c[1]],at:time+((window.PE_IMP&&PE_IMP.gunLag(u))||def.gunLag||GUN_LAG)};u.fire=time+(def.gunLag||GUN_LAG)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
@@ -2590,7 +2591,7 @@ function updUnit(u,dt){
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
  if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
  if(u.gl&&time>=u.gl.at)gunFire(u);   /* the hand cannon's charge goes off, one beat after the priming caught */
- if(u.tp&&time>=u.tp.t){if(!u.dead)(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
+ if(u.tp&&time>=u.tp.t){if(!u.dead&&!(window.PE_IMP&&PE_IMP.volley(u,u.tp.x,u.tp.y)))(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
   if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y),cand=[];
@@ -3440,7 +3441,7 @@ function refreshPanel(force){
     ic:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10m-8.5 0 .6 10h5.8l.6-10M7.5 6V3.8h5V6M8.7 8.5v5M11.3 8.5v5" fill="none" stroke="#e8e2d2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'})}
   if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
   if(counts.barracks&&AGE[0]>=3)acts.push({l:DEFS.pike.name,s:DEFS.pike.name,c:'45f 25w',t:'pike',q:1});
-  if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:'Ram',s:'Ram',c:'160w 75g',t:'ram',q:1},{l:'Mangonel',s:'Mangonel',c:'160w 135g',t:'mangonel',q:1},{l:'Springald',s:'Springald',c:'75w 75g',t:'springald',q:1});
+  if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:DEFS.ram.name,s:DEFS.ram.name,c:'160w 75g',t:'ram',q:1},{l:DEFS.mangonel.name,s:DEFS.mangonel.name,c:'160w 135g',t:'mangonel',q:1},{l:DEFS.springald.name,s:DEFS.springald.name,c:'75w 75g',t:'springald',q:1});
   if(counts.castle&&sameBlds()&&first.done&&!CAMP&&civ(0,'unique')&&MS_ON[civ(0,'unique')])acts.push({l:DEFS[civ(0,'unique')].name,s:DEFS[civ(0,'unique')].name,c:'70w 90g',t:civ(0,'unique'),q:1});   /* a civ's unique unit, trained at the Castle */
   if(counts.monastery&&sameBlds()&&first.done&&!first.use&&!first.scenery&&!CAMP)acts.push({l:'Monk',s:'Monk',c:'100g',t:'monk',q:1});   /* monk.js */
   if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:DEFS.knight.name,s:window.PE_IMP&&PE_IMP.uname('knight',0)||'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
@@ -4947,9 +4948,9 @@ function drawUnit(u){
  /* Directional units (dirSprite) carry their own facing, team colours and swing. Until a clip's
     frames have decoded the procedural figure below stands in. */
  if(u.type==='treb'){drawTreb(u,sx,sy);return}
- if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
+ if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
  if(isEngine(u)){const de=dirSprite(u);   /* a baked engine with its crew; its bar sits above the roof / the posts */
-  if(de){drawDirFrame(de,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
+  if(de){drawDirFrame(de,sx,sy,window.PE_IMP?PE_IMP.engineScale(u):1);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
    if(showHP(u))drawBar(sx,sy-HP_ENGINE,22,u.hp/u.maxhp);return}
   if(u._hold){if(started)PELoad.stat.hidden++}else drawEngine(u,sx,sy);return}
  if(u.dism&&!u.garrisoned)drawPony(u,sx,sy);

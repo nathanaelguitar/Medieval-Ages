@@ -216,6 +216,9 @@ normal commands), not as an abstract map you click around. Decision for the next
   neutral scenery cities are not razable and pay nothing). Combined with the caps on camp loot this makes raiding worthwhile without farming.
 - Everything the village earns while you are away goes into the gold stockpile (food, wood and stone valued at market sell price).
 
+## Scotland: the Border Reivers (owner, 2026-11-21)
+- The Hobelar line is Scotland's cavalry. Scotland's light cavalry gets +1 attack in the Feudal Age and +1 more per later age (+1 / +2 / +3 at ages 2 / 3 / 4, `CIV.sco.lightCavAtk`, imperial.js), on top of the +10 HP per age every civ's light cavalry gets (docs/IMPERIAL_AGE.md). Roam world only for now (the Imperial flag).
+
 ## Italians (owner, 2026-11-20)
 - The Italian civ gets two signature units: the Condottiero (a mercenary captain: the hired-sword tradition; think heavy cavalry or armoured
   swordsman leading hired troops, discount or bonus when hiring mercenaries is a natural civ flavour) and the Genoese Crossbowman with a Pavise shield

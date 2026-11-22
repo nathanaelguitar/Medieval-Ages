@@ -7,8 +7,8 @@ Roam world (IMPERIAL_ON is on there):
     the 'pe:age' event; the Two-Handed Swordsman column and the age's +1 range arrive on their own.
  b. Gating by minAge 4: no research / Condottiero below the Imperial Age; Needs-the-Imperial-Age toast.
  c. Town Center rule (owner 2026-11-21): Feudal none buildable (Needs the Castle Age); from the Castle Age on NO limit (275 wood + 100 stone each; the 200 population limit is the practical cap).
- d. The five upgrades (Cavalier 300f 200g, Gendarme 1300f 700g for France only, Halberdier, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
-    stats of EXISTING units in place and of new ones, the foe's units stay as they were, names and the badge follow; Gendarme only after Cavalier and only for fra (not spa / sco / eng).
+ d. The five upgrades (Chevalier 300f 200g, Gendarme 1300f 700g for France only, Halberdier, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
+    stats of EXISTING units in place and of new ones, the foe's units stay as they were, names and the badge follow; Gendarme only after Chevalier and only for fra (not spa / sco / eng).
  e. The seven techs change their stats (Imperial Castle range, Yeomen and Warwolf England-only, Bodkin, Tempered Steel, Plate Barding, Couched Lances).
  f. Condottiero: DEFS / BONUS exist, trains at the Castle only for a civ that lists it (Italy hook), at the Imperial Age.
  g. Save + reload keeps age 4 and every upgrade (sidecar imp, SaveV1 imp); a village and a battle instance keep them; an old save without 'imp' loads; Start again resets.
@@ -101,6 +101,12 @@ def main():
         check(p.evaluate("PE_IMP.on() && PE_IMP.maxAge() === 4 && AGE[0] === 2"), "the roam world is Imperial-capable (flag on) and starts Feudal")
         tc = tcid(p)
         check("age4" not in btns(p, tc), "no Imperial button at the Feudal Age")
+        # light cavalry scales by age (owner 2026-11-21): Hobelar +10 HP at the Castle Age, +20 in all at the Imperial, existing (the scout) and new units
+        scout = p.evaluate("(() => { const u = units.find(x => x.team === 0 && x.type === 'hob'); return u ? [u.id, u.maxhp] : null })()")
+        hb = lambda: p.evaluate("(() => { const u = mkUnit(0, 'hob', 20, 20); const m = [u.maxhp, mkUnit(0, 'mxbow', 20, 20).maxhp, mkUnit(0, 'jn', 20, 20).maxhp]; return m })()")
+        ha = lambda: p.evaluate("(() => { const u = mkUnit(0, 'hob', 20, 20); return [uatk(u), uatk(units.find(x => x.team === 0 && x.sc) || u)] })()")
+        a2 = ha(); check(a2[0] == 5 + 1, "Scotland: the Hobelar has 5 + 1 attack in the Feudal Age %s (the starting scout too)" % a2)
+        h2 = hb(); check(h2[0] == 75 and h2[1] == 70 and h2[2] == 70, "Feudal: hobelar 75, mounted crossbowman 70, jinete 70 %s" % h2)
         # b. gating below the Imperial Age
         sel(p, tc); p.evaluate(PREP)
         check(not p.evaluate("PE_IMP.avail(0, 'cavalier')"), "no upgrade or tech is available before the Imperial Age (minAge 4)")
@@ -110,6 +116,10 @@ def main():
         p.evaluate("advanceAge(0); advanceAge(1); 0")
         check(p.evaluate("AGE[0]") == 3 and p.evaluate("AGE[1]") == 3, "the Castle Age is reached (advanceAge): [%s]" % p.evaluate("AGE[0]"))
         check("age4" in btns(p, tc), "the Town Center offers 'Advance to Imperial Age' at the Castle Age")
+        h3 = hb(); sc3 = p.evaluate("(id) => { const u = units.find(x => x.id === id); return u ? [u.maxhp, u.hp] : null }", scout[0]) if scout else None
+        a3 = ha(); check(a3[0] == 5 + 2 and a3[1] == 7, "Scotland: +2 attack at the Castle Age %s" % a3)
+        check(h3 == [85, 80, 80], "Castle Age: +10 HP for the new hobelar, mounted crossbowman, jinete %s" % h3)
+        check(scout is None or (sc3 and sc3[0] == scout[1] + 10), "the starting scout gained +10 in place %s -> %s" % (scout, sc3))
         ev = p.evaluate("(() => { window.__ev = []; window.addEventListener('pe:age', e => window.__ev.push(e.detail)); return 0 })()")
 
         # c. the cap at the Castle Age: 3
@@ -161,13 +171,17 @@ def main():
 
         # c. the cap at the Imperial age: 4
         check(p.evaluate("PE_IMP.tcCap(0) > 1000"), "no limit at the Imperial Age either")
+        a4 = ha(); check(a4[0] == 5 + 3, "Scotland: +3 attack at the Imperial Age %s" % a4)
+        h4 = hb(); sc4 = p.evaluate("(id) => { const u = units.find(x => x.id === id); return u ? u.maxhp : null }", scout[0]) if scout else None
+        check(h4 == [95, 90, 90] and (scout is None or sc4 == scout[1] + 20), "Imperial Age: +20 in all (hobelar 95); the scout %s" % sc4)
+        check(p.evaluate("(() => { const u = mkUnit(1, 'hob', 20, 20); return u.maxhp })()") == 75 + 10, "the foe (Castle Age team) has its own age: 85")
         n0, n1, t = place(p, True); check(n1 == n0 + 1, "a fourth Town Center is allowed at the Imperial Age %d -> %d" % (n0, n1))
         n0, n1, t = place(p, True); check(n1 == n0 + 1 and "limit" not in t, "another Town Center at the Imperial Age: %s" % t)
 
         # d. upgrades
         cs_id = p.evaluate(BUILD, "castle"); bk_id = p.evaluate(BUILD, "barracks")
         check(cs_id > 0 and bk_id > 0 and st_id > 0, "stable, castle, barracks are standing")
-        check("r_cavalier" in btns(p, st_id) and "r_gendarme" not in btns(p, st_id), "the Stable offers Cavalier, not the Gendarme yet")
+        check("r_cavalier" in btns(p, st_id) and "r_gendarme" not in btns(p, st_id), "the Stable offers Chevalier, not the Gendarme yet")
         bk = btns(p, bk_id)
         check("r_halberdier" in bk and "r_plate" in bk and "r_arbalester" in bk, "the Barracks offers Halberdier, Plate Man-at-Arms, Arbalester %s" % [b for b in bk if b.startswith('r_')])
         check(not p.evaluate("PE_IMP.avail(0, 'gendarme')"), "the Gendarme is not for Scotland")
@@ -175,31 +189,31 @@ def main():
         check(before["mine"][2] == "Mounted Knight" and before["mine"][0] == 180 and before["mine"][1] == 14, "base knight: 180 HP, 14 attack, 'Mounted Knight' %s" % before["mine"])
         p.evaluate(RICH); r0 = res(p)
         ok, t = click(p, st_id, "r_cavalier"); r1 = res(p)
-        check(ok and r0["f"] - r1["f"] == 300 and r0["g"] - r1["g"] == 200, "Cavalier costs 300 food + 200 gold (%s -> %s)" % (r0, r1))
+        check(ok and r0["f"] - r1["f"] == 300 and r0["g"] - r1["g"] == 200, "Chevalier costs 300 food + 200 gold (%s -> %s)" % (r0, r1))
         ok2, t2 = click(p, st_id, "r_cavalier")
-        check(not ok2, "the Cavalier button disappears while it is queued")
+        check(not ok2, "the Chevalier button disappears while it is queued")
         p.evaluate(STEP, 1)
         check(not p.evaluate("PE_IMP.has(0, 'cavalier')"), "not yet: the research takes its time (60 s)")
         finish(p, st_id)
-        check(p.evaluate("PE_IMP.has(0, 'cavalier')"), "the Cavalier research completes")
+        check(p.evaluate("PE_IMP.has(0, 'cavalier')"), "the Chevalier research completes")
         after = p.evaluate("""() => { const a = units.find(u => u.id === window.__k[0]), f = units.find(u => u.id === window.__k[1]), n = mkUnit(0, 'knight', 32, 32);
           return { exist: [a.maxhp, a.hp, uatk(a), uname('knight', 0)], foe: [f.maxhp, uatk(f), uname('knight', 1)], fresh: [n.maxhp, n.hp, uatk(n)], base: [DEFS.knight.hp, DEFS.knight.atk] } }""")
         check(after["exist"][0] == 220 and after["exist"][1] == 220 and after["exist"][2] == 16, "an EXISTING knight upgrades in place: 220 HP, 16 attack %s" % after["exist"])
         check(after["fresh"][0] == 220 and after["fresh"][2] == 16, "a NEW knight is made with the upgraded stats %s" % after["fresh"])
         check(after["foe"] == [180, 14, "Mounted Knight"], "the foe's knights keep their stats %s" % after["foe"])
-        check(after["exist"][3] == "Cavalier", "the name is Cavalier")
+        check(after["exist"][3] == "Chevalier", "the name is Chevalier")
         check(after["base"] == [180, 14], "DEFS.knight itself is not mutated (the layer is per team)")
-        check("r_gendarme" not in btns(p, st_id), "still no Gendarme for Scotland after the Cavalier")
+        check("r_gendarme" not in btns(p, st_id), "still no Gendarme for Scotland after the Chevalier")
         # badge: a gold pip is drawn for the upgraded knight (the unit's sprite set needs to be loaded: check the call path directly)
         PLUME = """() => { let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = units.find(x => x.id === window.__k[0]); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; return [n, w] }"""
-        pl = p.evaluate(PLUME); check(pl[0] == 1 and pl[1] == 9, "the Cavalier wears a small team-coloured crest (one cached sprite drawn, 9 px) %s" % pl)
+        pl = p.evaluate(PLUME); check(pl[0] == 1 and pl[1] == 9, "the Chevalier wears a small team-coloured crest (one cached sprite drawn, 9 px) %s" % pl)
         check(p.evaluate("PE_IMP.plumeImg(1, '#123456') === PE_IMP.plumeImg(1, '#123456')"), "the crest sprite is cached")
         # names follow the upgrade everywhere (owner 2026-11-21)
         btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k ? [k.dataset.t, k.getAttribute('aria-label'), k.querySelector('.albl').textContent] : null })()")
-        check(btn and btn[0] == "Cavalier" and "Cavalier" in btn[2], "the Stable's train button says Cavalier %s" % (btn,))
+        check(btn and btn[0] == "Chevalier" and "Chevalier" in btn[2], "the Stable's train button says Chevalier %s" % (btn,))
         ttl = p.evaluate("(() => { const u = units.find(x => x.id === window.__k[0]); selection = [u]; refreshPanel(true); return document.querySelector('#panel .pname').textContent })()")
-        check(ttl == "Cavalier", "the selection panel header says Cavalier (an existing unit renamed in place): %s" % ttl)
-        check(p.evaluate("DEFS.knight.name") == "Cavalier" and p.evaluate("(window.PE_OW && PE_OW.econ && PE_OW.econ.unitName ? PE_OW.econ.unitName('knight') : DEFS.knight.name)") in ("Cavalier", "Knight") , "roster / Attack-sheet names read DEFS.knight.name = Cavalier")
+        check(ttl == "Chevalier", "the selection panel header says Chevalier (an existing unit renamed in place): %s" % ttl)
+        check(p.evaluate("DEFS.knight.name") == "Chevalier" and p.evaluate("(window.PE_OW && PE_OW.econ && PE_OW.econ.unitName ? PE_OW.econ.unitName('knight') : DEFS.knight.name)") in ("Chevalier", "Knight") , "roster / Attack-sheet names read DEFS.knight.name = Chevalier")
         check(p.evaluate("uname('knight', 1)") == "Mounted Knight", "the foe's knight keeps its name")
         # barracks: halberdier / plate / arbalester
         pk = st(p, "pike"); sw = st(p, "swords"); ar = st(p, "archer")
@@ -231,8 +245,41 @@ def main():
         check(s1[1] == s0[1] + 2 and pk1[1] == pk0[1] + 1, "Tempered Steel: men-at-arms +2, pikemen +1 (%s, %s)" % (s1[1], pk1[1]))
         check(k1[0] == k0[0] + 25 and h1[0] == h0[0] + 20, "Plate Barding: knights +25 HP, hobelars +20 HP (%s, %s)" % (k1[0], h1[0]))
         check(k1[1] == k0[1] + 2 and h1[1] == h0[1] + 1, "Couched Lances: knights +2, hobelars +1 attack")
-        check(len([k for k in p.evaluate("PE_IMP.up()[0]")]) == 9, "nine researched in all (5 upgrades minus Gendarme + 5 techs): %s" % sorted(p.evaluate("PE_IMP.up()[0]")))
+        check(len([k for k in p.evaluate("PE_IMP.up()[0]")]) == 9, "researched in all (upgrades + techs): %s" % sorted(p.evaluate("PE_IMP.up()[0]")))
 
+        # siege upgrades at the Siege Workshop (owner 2026-11-21): Onager, Elite Springald, Armoured Ram
+        sw_ids = p.evaluate("buildings.filter(b => b.team === 0 && b.type === 'siege' && !b.scenery).map(b => b.id)"); swid = sw_ids[0]
+        sb = btns(p, swid)
+        check("r_onager" in sb and "r_elite_springald" in sb and "r_armoured_ram" in sb, "the Siege Workshop offers Onager, Elite Springald, Armoured Ram %s" % [b for b in sb if b.startswith("r_")])
+        SG = """() => { const u = (t, team) => { const x = mkUnit(team || 0, t, 33, 33); const r = [x.maxhp, uatk(x), urng(x), uname(t, team || 0), uspd(x)]; units.splice(units.indexOf(x), 1); return r }; return { m: u('mangonel'), s: u('springald'), r: u('ram'), fm: u('mangonel', 1), fr: u('ram', 1) } }"""
+        g0 = p.evaluate(SG); mg = p.evaluate("DEFS.springald.pierce")
+        for act, cost in (("r_onager", (700, 500, 60)), ("r_elite_springald", (500, 400, 50)), ("r_armoured_ram", (1000, 0, 60))):
+            p.evaluate(RICH); r0 = res(p); ok, t = click(p, swid, act); r1 = res(p)
+            check(ok and r0["f"] - r1["f"] == cost[0] and r0["g"] - r1["g"] == cost[1] and r0["w"] == r1["w"] and p.evaluate("buildings.find(b => b.id === %d).queue.slice(-1)[0].total" % swid) == cost[2], "%s costs %d food + %d gold, %d s" % (act, cost[0], cost[1], cost[2]))
+            p.evaluate("(id) => { const b = buildings.find(x => x.id === id); b.queue.forEach(q => q.t = q.total - 0.1); return 0 }", swid); p.evaluate(STEP, 2)
+        g1 = p.evaluate(SG)
+        check(g1["m"][0] == g0["m"][0] + 15 and g1["m"][2] == g0["m"][2] + 1 and g1["m"][3] == "Onager", "Onager: +15 HP, +1 range, named Onager %s -> %s" % (g0["m"], g1["m"]))
+        check(g1["s"][0] == g0["s"][0] + 15 and g1["s"][1] == g0["s"][1] + 4 and g1["s"][2] == g0["s"][2] + 1 and g1["s"][3] == "Elite Springald", "Elite Springald: +15 HP, +4 attack, +1 range %s -> %s" % (g0["s"], g1["s"]))
+        check(g1["r"][0] == g0["r"][0] + 160 and abs(g1["r"][4] - g0["r"][4] * 0.9) < 1e-6 and g1["r"][3] == "Armoured Ram", "Armoured Ram: +160 HP (%s), 10%% slower, named Armoured Ram" % g1["r"][0])
+        check(g1["fm"] == g0["fm"] and g1["fr"] == g0["fr"], "the foe's engines are untouched")
+        check(p.evaluate("DEFS.mangonel.name") == "Onager" and p.evaluate("DEFS.ram.name") == "Armoured Ram", "labels (DEFS names) follow")
+        sb2 = p.evaluate("(() => { selection = [buildings.find(b => b.id === %d)]; refreshPanel(true); return [...document.querySelectorAll('.abtn')].map(b => b.dataset.t) })()" % swid)
+        check("Onager" in sb2 and "Armoured Ram" in sb2 and "Mangonel" not in sb2, "the Siege Workshop buttons are renamed %s" % [x for x in sb2 if x])
+        check(p.evaluate("PE_IMP.dPierce({ team: 0, type: 'springald' })") == 0.1 and p.evaluate("PE_IMP.dPierce({ team: 1, type: 'springald' })") == 0, "springald pierce 0.4 -> 0.5 for the player only")
+        vol = p.evaluate("""() => { const u = mkUnit(0, 'mangonel', 30, 30); const n = arrows.length, ok = PE_IMP.volley(u, 40, 40), st = arrows.slice(n).filter(a => a.kind === 'stone');
+          const o = { ok, n: st.length, dmg: st.map(a => a.dmg), d: st.map(a => Math.hypot(a.tx - 40, a.ty - 40)), spread: Math.max(...st.map(a => Math.max(...st.map(b => Math.hypot(a.tx - b.tx, a.ty - b.ty))))), R: st.map(a => a.R), base: DEFS.mangonel.atk, splash: DEFS.mangonel.splash };
+          const f = mkUnit(1, 'mangonel', 30, 30), n2 = arrows.length, ok2 = PE_IMP.volley(f, 40, 40); o.foe = [ok2, arrows.length - n2]; return o }""")
+        check(vol["ok"] and vol["n"] == 6 and all(abs(d - 0.45 * vol["base"]) < 1e-6 for d in vol["dmg"]) and abs(sum(vol["dmg"]) / vol["base"] - 2.7) < 1e-6, "the Onager's volley: 6 stones at 45%% of the mangonel's damage, 2.7x in all %s" % vol["dmg"])
+        check(all(d <= 1.61 for d in vol["d"]) and vol["spread"] > 0.8 and all(r == vol["splash"] for r in vol["R"]), "within 1.6 tiles of the aim, spread %.2f, each with the mangonel's splash %s" % (vol["spread"], vol["R"]))
+        check(p.evaluate("PE_IMP.engineScale(mkUnit(0, 'mangonel', 35, 35))") == 1.2 and p.evaluate("PE_IMP.engineScale(mkUnit(1, 'mangonel', 35, 35))") == 1, "the Onager is drawn 1.2x (the foe's mangonel 1x)")
+        check(vol["foe"] == [False, 0], "an enemy mangonel throws no volley (the plain stone path)")
+        arm = p.evaluate("""() => { const loss = (team) => { const r = mkUnit(team, 'ram', 34, 34), a = mkUnit(team ? 0 : 1, 'archer', 33, 34); const h = r.hp; damage(r, 100, a.team, a); const l = h - r.hp; units.splice(units.indexOf(r), 1); units.splice(units.indexOf(a), 1); return l }; return [loss(0), loss(1)] }""")
+        check(arm[1] > 0 and abs(arm[0] / arm[1] - 0.4) < 0.02, "the Armoured Ram takes 60%% less from arrows (%s vs %s)" % (arm[0], arm[1]))
+        mel = p.evaluate("""() => { const loss = (team) => { const r = mkUnit(team, 'ram', 34, 34), a = mkUnit(team ? 0 : 1, 'swords', 33, 34); const h = r.hp; damage(r, 100, a.team, a); const l = h - r.hp; units.splice(units.indexOf(r), 1); units.splice(units.indexOf(a), 1); return l }; return [loss(0), loss(1)] }""")
+        check(abs(mel[0] - mel[1]) < 1e-6, "melee stays at full damage against the armoured ram (%s vs %s)" % tuple(mel))
+        # the placeholder marks
+        mk = p.evaluate("""() => { let n = 0; const o = ctx.rect; ctx.rect = function () { n++; return o.apply(this, arguments) }; PE_IMP.engineMark(mkUnit(0, 'ram', 35, 35), 100, 100); ctx.rect = o; return n }""")
+        check(mk == 1, "the armoured ram wears a steel plate marker")
         # the Trebuchet is trainable at the Imperial Castle (the existing canvas-drawn engine)
         check("treb" in btns(p, cs_id), "the Castle offers the Trebuchet at the Imperial Age")
         n_t = p.evaluate("units.filter(u => u.team === 0 && u.type === 'treb').length"); p.evaluate(RICH); r0 = res(p); ok, t = click(p, cs_id, "treb"); r1 = res(p)
@@ -267,12 +314,17 @@ def main():
         p.reload(); err = world(p)
         check(not err and p.evaluate("PE_ROAM.restored") and p.evaluate("AGE[0]") == 4, "reload: the world restores at age 4")
         check(sorted(p.evaluate("PE_IMP.up()[0]")) == ids, "reload: every upgrade and tech is back %s" % sorted(p.evaluate("PE_IMP.up()[0]")))
-        k = st(p, "knight"); check(k[0] == 180 + 40 + 25 and k[1] == 14 + 2 + 2 and k[3] == "Cavalier", "reload: a new knight has the Cavalier + barding + lances stats %s" % k)
+        sc5 = p.evaluate("(() => { const u = units.find(x => x.team === 0 && x.type === 'hob'); return u ? u.maxhp : null })()")
+        check(scout is None or sc5 == scout[1] + 20, "reload: the scout keeps its Imperial HP (%s)" % sc5)
+        check(p.evaluate("(() => mkUnit(0, 'hob', 20, 20).maxhp)()") == 95, "reload: a new hobelar has 95")
+        k = st(p, "knight"); check(k[0] == 180 + 40 + 25 and k[1] == 14 + 2 + 2 and k[3] == "Chevalier", "reload: a new knight has the Chevalier + barding + lances stats %s" % k)
         pill = p.evaluate("document.getElementById('pla').textContent"); check("IV" in pill, "reload: the pill reads IV (%s)" % pill)
+        check(p.evaluate("PE_IMP.has(0, 'onager') && PE_IMP.has(0, 'armoured_ram') && PE_IMP.has(0, 'elite_springald')"), "reload: the siege upgrades are back")
+        sr = p.evaluate("(() => { const x = mkUnit(0, 'ram', 35, 35); return [x.maxhp, uname('ram', 0)] })()"); check(sr[0] == 380 and sr[1] == "Armoured Ram", "reload: a new ram is armoured %s" % sr)
         p.evaluate("PE_ROAM.save()"); p.reload(); p.wait_for_timeout(2500)
         r = p.evaluate(VILLAGE); p.wait_for_timeout(1500)
         check(r and r.get("ok") and p.evaluate("AGE[0]") == 4 and p.evaluate("PE_IMP.on() && PE_IMP.has(0, 'cavalier') && PE_IMP.has(0, 'imperial_castle')"), "a village instance keeps age 4 and the upgrades %s" % r)
-        k = st(p, "knight"); check(k[0] == 245 and k[3] == "Cavalier", "inside the village new knights carry the world's upgrades %s" % k)
+        k = st(p, "knight"); check(k[0] == 245 and k[3] == "Chevalier", "inside the village new knights carry the world's upgrades %s" % k)
         p.evaluate("(() => { advanceAge(0); return 0 })()")
         p.evaluate("PE_VILLAGE.back()"); p.wait_for_load_state("load", timeout=60000); p.wait_for_timeout(2500)
         err = world(p); check(not err and p.evaluate("AGE[0]") == 4 and sorted(p.evaluate("PE_IMP.up()[0]")) == ids, "back from the village: age 4 and the upgrades")
@@ -280,7 +332,7 @@ def main():
         r = p.evaluate(BATTLE); p.wait_for_timeout(1500)
         check(r and r.get("ok") and p.evaluate("AGE[0]") == 4, "a battle instance keeps age 4 %s" % r)
         kh = p.evaluate("units.filter(u => u.team === 0 && u.type === 'knight').map(u => u.maxhp)")
-        check(kh and all(h == 245 for h in kh), "the army's knights in the battle are Cavaliers with the barding (245 HP) %s" % kh[:3])
+        check(kh and all(h == 245 for h in kh), "the army's knights in the battle are Chevaliers with the barding (245 HP) %s" % kh[:3])
         fh = p.evaluate("units.filter(u => u.team === 1 && u.type === 'swords').map(u => u.maxhp)")
         check(fh and all(h < 120 for h in fh), "the foe's men-at-arms keep their Castle stats %s" % fh[:2])
         p.evaluate("PE_VILLAGE.back()"); p.wait_for_load_state("load", timeout=60000); p.wait_for_timeout(2500)
@@ -304,19 +356,21 @@ def main():
             ctx, p = start(civ_)
             p.evaluate("advanceAge(0); advanceAge(0); 0"); st_id = p.evaluate(BUILD, "stable"); p.evaluate(RICH)
             check(p.evaluate("AGE[0]") == 4, "%s: Imperial Age reached" % civ_)
+            check(p.evaluate("(() => uatk(mkUnit(0, 'hob', 20, 20)))()") == 5, "%s: the Hobelar has the plain 5 attack (no Scottish bonus)" % civ_)
             if civ_ == "fra":
-                check("r_gendarme" not in btns(p, st_id), "fra: no Gendarme before the Cavalier")
+                check("r_gendarme" not in btns(p, st_id), "fra: no Gendarme before the Chevalier")
                 ok, t = click(p, st_id, "r_cavalier"); finish(p, st_id)
             else:
                 ok, t = click(p, st_id, "r_cavalier"); finish(p, st_id)
             b = btns(p, st_id)
-            check(("r_gendarme" in b) == want and p.evaluate("PE_IMP.avail(0, 'gendarme')") == want, "%s: the Gendarme is %s after the Cavalier" % (civ_, "offered" if want else "not offered"))
+            check(("r_gendarme" in b) == want and p.evaluate("PE_IMP.avail(0, 'gendarme')") == want, "%s: the Gendarme is %s after the Chevalier" % (civ_, "offered" if want else "not offered"))
             if want:
                 k0 = st(p, "knight"); p.evaluate(RICH); r0 = res(p)
+                check(k0[3] == "Chevalier", "fra: after the first research the label reads Chevalier (%s)" % k0[3])
                 ok, t = click(p, st_id, "r_gendarme"); r1 = res(p)
                 check(ok and r0["f"] - r1["f"] == 1300 and r0["g"] - r1["g"] == 700, "fra: the Gendarme costs 1300 food + 700 gold")
                 finish(p, st_id); k1 = st(p, "knight")
-                check(k1[0] == k0[0] + 50 and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "fra: Gendarme +50 HP +3 attack on top of the Cavalier, named Gendarme %s -> %s" % (k0, k1))
+                check(k1[0] == k0[0] + 80 and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "fra: French Gendarme +80 HP +3 attack on top of the Chevalier, named Gendarme %s -> %s" % (k0, k1))
                 gp = p.evaluate("""() => { let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; return [n, w, uname('knight', 0), DEFS.knight.name] }""")
                 check(gp[0] == 1 and gp[1] == 14 and gp[2] == "Gendarme" and gp[3] == "Gendarme", "fra: the Gendarme wears the bigger plume and is named Gendarme everywhere %s" % gp)
                 btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0 && !x.scenery); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k && k.querySelector('.albl').textContent })()")
@@ -338,6 +392,49 @@ def main():
                 check(done_n[0] == done_n[1] and p.evaluate("(() => { const a = mkUnit(0, 'archer', 31, 31); const h = a.maxhp; return h })()") == a1[0], "a research finishing twice changes nothing the second time %s" % done_n)
             ctx.close()
 
+        # ================================================================ the Arquebusier: Spain only (today), Imperial, Barracks
+        for civ_, want, lang in (("spa", True, "es"), ("fra", False, "en"), ("eng", False, "en"), ("sco", False, "en")):
+            ctx, p = start(civ_, lang)
+            p.evaluate("advanceAge(0); 0"); bk = p.evaluate(BUILD, "barracks"); p.evaluate(RICH)
+            check("arquebusier" not in btns(p, bk) and not p.evaluate("PE_IMP.unitOk(0, 'arquebusier')"), "%s: no Arquebusier before the Imperial Age" % civ_)
+            n_q = p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk); p.evaluate("tryQueue(buildings.find(b => b.id === %d), 'arquebusier'); 0" % bk)
+            check(p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk) == n_q, "%s: tryQueue refuses him at the Castle Age" % civ_)
+            p.evaluate("advanceAge(0); 0")
+            got = False
+            for _ in range(10):
+                p.wait_for_timeout(400)
+                if ("arquebusier" in btns(p, bk)) == want and (not want or p.evaluate("!!DIR_UNIT.arquebusier")): got = True; break
+            check(got, "%s: the Barracks %s the Arquebusier button at the Imperial Age" % (civ_, "offers" if want else "does not offer"))
+            d = p.evaluate("({ hp: DEFS.arquebusier.hp, atk: DEFS.arquebusier.atk, cdr: DEFS.arquebusier.cdr, lag: DEFS.arquebusier.gunLag, gun: DEFS.arquebusier.gun, minAge: DEFS.arquebusier.minAge, at: DEFS.arquebusier.at, cost: DEFS.arquebusier.cost, mhc: [DEFS.mhc.hp, DEFS.mhc.atk], name: DEFS.arquebusier.name, ok: PE_IMP.unitOk(0, 'arquebusier') })")
+            check(d["hp"] == d["mhc"][0] and d["atk"] == d["mhc"][1] and d["cdr"] == 3.0 and d["lag"] == 0.2 and d["gun"] and d["minAge"] == 4 and d["at"] == "barracks" and d["cost"] == {"w": 60, "g": 85}, "%s: stats from the hand cannoneer, cdr 3.0, gunLag 0.20, 60 wood + 85 gold %s" % (civ_, d))
+            check(d["ok"] == want, "%s: unitOk = %s" % (civ_, want))
+            if want:
+                check(d["name"] == ("Arcabucero" if lang == "es" else "Arquebusier"), "spa: the label is %s" % d["name"])
+                check(p.evaluate("!!ICON.arquebusier") and p.evaluate("DEFS.arquebusier.name") == d["name"], "spa: the icon and label exist")
+                r0 = res(p); ok, t = click(p, bk, "arquebusier"); r1 = res(p)
+                check(ok and r0["w"] - r1["w"] == 60 and r0["g"] - r1["g"] == 85, "spa: trains for 60 wood + 85 gold")
+                for _ in range(6):
+                    p.evaluate(STEP, 8); p.wait_for_timeout(500)
+                    if p.evaluate("units.some(u => u.team === 0 && u.type === 'arquebusier' && !u.dead)"): break
+                check(p.evaluate("units.some(u => u.team === 0 && u.type === 'arquebusier' && !u.dead)"), "spa: the Arquebusier steps out of the Barracks")
+                # the Spanish Arquebus research at the Castle: the Conquistador carries arquebuses
+                cs = p.evaluate(BUILD, "castle"); p.evaluate(RICH)
+                m0 = p.evaluate("(() => { const u = mkUnit(0, 'mhc', 30, 30); const r = [ucdr(u), (PE_IMP.gunLag(u) || 0), PE_IMP.has(0, 'arq')]; units.splice(units.indexOf(u), 1); return r })()")
+                check("r_arq" in btns(p, cs), "spa: the Castle offers the Arquebus research")
+                r0 = res(p); ok, t = click(p, cs, "r_arq"); r1 = res(p)
+                check(ok and r0["f"] - r1["f"] == 450 and r0["g"] - r1["g"] == 300 and p.evaluate("buildings.find(b => b.id === %d).queue[0].total" % cs) == 50, "spa: Arquebus costs 450 food + 300 gold, 50 s")
+                finish(p, cs)
+                m1 = p.evaluate("(() => { const u = mkUnit(0, 'mhc', 30, 30); const r = [ucdr(u), (PE_IMP.gunLag(u) || 0), PE_IMP.has(0, 'arq')]; units.splice(units.indexOf(u), 1); return r })()")
+                check(abs(m0[0] - 3.4) < 1e-6 and m0[1] == 0 and m0[2] is False, "spa: before it the Conquistador is as before (cdr 3.4, no flag) %s" % m0)
+                check(abs(m1[0] - 3.0) < 1e-6 and m1[1] == 0.2 and m1[2] is True, "spa: after it cdr 3.0, gunLag 0.20 s, PE_IMP.has(0, 'arq') for the accuracy code %s" % m1)
+                check(p.evaluate("(() => { const u = mkUnit(1, 'mhc', 30, 30); const r = ucdr(u); units.splice(units.indexOf(u), 1); return r })()") == 3.4, "the foe's Conquistadors keep 3.4")
+                check("r_arq" not in btns(p, cs), "the research button is gone afterwards")
+            else:
+                cs = p.evaluate(BUILD, "castle"); check("r_arq" not in btns(p, cs) and not p.evaluate("PE_IMP.avail(0, 'arq')"), "%s: no Arquebus research (Spain only)" % civ_)
+                n_q = p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk); p.evaluate("tryQueue(buildings.find(b => b.id === %d), 'arquebusier'); 0" % bk)
+                check(p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk) == n_q, "%s: cannot be queued even by script" % civ_)
+            ctx.close()
+
         # ================================================================ h. Spanish
         ctx, p = start("sco", "es")
         p.evaluate("advanceAge(0); advanceAge(0); 0"); p.evaluate(RICH); tc = tcid(p)
@@ -351,7 +448,7 @@ def main():
         check(not miss, "every Imperial string has a Spanish entry %s" % miss)
         p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable') || mkBuilding(0, 'stable', 6, 6, true); return 0 })()")
         es_n = p.evaluate("(() => { PE_IMP.done(buildings[0], { type: 'r_cavalier' }); return [uname('knight', 0), DEFS.knight.name] })()")
-        check(es_n[0] == "Caballero pesado" and es_n[1] == "Caballero pesado", "Spanish: the Cavalier is 'Caballero pesado' everywhere %s" % es_n)
+        check(es_n[0] == "Caballero pesado" and es_n[1] == "Caballero pesado", "Spanish: the Chevalier is 'Caballero pesado' everywhere %s" % es_n)
         sel(p, tc); bb = p.evaluate("document.querySelector('.abtn[data-a=\"age4\"]')"); check(True, "(no Imperial button once at IV)")
         # TC limit toast in Spanish
         sel(p, tc); p.evaluate(CLEAR)
