@@ -1,0 +1,13 @@
+SUBJECT: a French man-at-arms (gendarme) of about 1450-1500 standing on foot WITHOUT his horse, in a COMPLETE FULL WHITE HARNESS, FULL POLISHED STEEL from head to foot like the attached plate man-at-arms reference: a CLOSED ARMET / visored sallet-and-bevor HELM with a horizontal visor slit and breath holes (face NOT visible, visor DOWN), fluted globose BREASTPLATE with a fauld and tassets of lames, large fluted PAULDRONS with lames, full plate REREBRACES, couters, VAMBRACES, steel GAUNTLETS, plate cuisses, fluted poleyns, greaves, steel sabatons, a short MAIL SKIRT showing between the tassets and cuisses. NO surcoat, NO tabard, NO cloth anywhere on the body except a TALL FEATHER PLUME on the crown of the helm: a big curved bunch of ostrich feathers rising about 25 cm above the helm and curving back, in PLAIN SOLID FLAT ROYAL BLUE. The plume is the ONLY coloured thing (plain solid flat royal blue); all steel is bright polished white-silver, mail dark, leather brown, none of it blue or red. Clean bright steel with light wear. Look: the attached PLATE MAN-AT-ARMS reference (fluted full harness, closed helm, mail skirt).
+
+The lance and the shield are NOT in this image: BOTH HANDS ARE EMPTY, open, fingers relaxed (gauntlets where the harness has them). No lance, no spear, no shield, no weapon in hand, no cloak, no horse. NO sword and NO scabbard (nothing on the hips but a plain brown belt).
+
+POSE AND FRAMING (match the attached A-POSE reference image exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms straight and held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the helm (and plume) to the soles of the boots, centred, the same size and position in the frame as the reference (leave headroom for the plume), plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the reference. Slim, tall, adult proportions (about 7.5 heads tall).
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery, no heraldry, no pattern on any cloth.
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536.
+
+VIEW: FRONT: the knight faces the camera directly.
+Attached images: the FIRST is the A-POSE reference (pose, framing, background, render style only; ignore its clothing and colours), the SECOND is the ARMOUR LOOK reference (armour style only).
+Save as exactly: rider_blue_apose_front.png
+When done, print the file path.
