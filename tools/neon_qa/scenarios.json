@@ -1626,7 +1626,7 @@
     },
     {
      "op": "ff",
-     "secs": 25
+     "secs": 40
     },
     {
      "op": "shot",
@@ -1634,11 +1634,18 @@
     },
     {
      "op": "ff",
-     "secs": 30
+     "secs": 62
     },
     {
-     "op": "shot",
-     "name": "landing"
+     "op": "frames",
+     "name": "raid",
+     "every": 1.5,
+     "secs": 12,
+     "optional": true
+    },
+    {
+     "op": "ff",
+     "secs": 25
     },
     {
      "op": "frames",
@@ -1711,13 +1718,22 @@
    "tags": [
     "experimental"
    ],
-   "desc": "Open the Diplomacy panel and cycle a stance.",
+   "desc": "Discover three foreign realms, open the Diplomacy panel, ask the first one for an alliance.",
    "expect": "Panel lists realms with stance buttons, text fits, stance change shows feedback.",
    "steps": [
     {
      "op": "start",
      "civ": "fra",
      "dev": false
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { const st = PE_WINDOW.state(), h = PE_ROAM.site.k, hs = PE_ROAM.home; const c = st.sites.filter(s => s.k !== h && s.k > 0).sort((a, b) => Math.hypot(a.gx - hs.x, a.gy - hs.y) - Math.hypot(b.gx - hs.x, b.gy - hs.y)); const seen = []; c.forEach(s => { if (seen.length < 3 && seen.indexOf(s.k) < 0) { seen.push(s.k); PE_ENDLESS.discoverDisc(s.gx, s.gy, 4); } }); return seen } catch (e) { return String(e) } })()",
+     "note": "discover the nearest three foreign realms"
+    },
+    {
+     "op": "wait",
+     "ms": 900
     },
     {
      "op": "js",
@@ -1731,6 +1747,19 @@
     {
      "op": "shot",
      "name": "panel"
+    },
+    {
+     "op": "click",
+     "selector": "#dipPanel .dipSeg button[data-s=\"ally\"] >> nth=0",
+     "optional": true
+    },
+    {
+     "op": "wait",
+     "ms": 600
+    },
+    {
+     "op": "shot",
+     "name": "after_ally"
     },
     {
      "op": "ui_audit",
