@@ -66,9 +66,10 @@
     /* Decoder patch (docs/OPEN_WORLD_DATA.md "Mountain passes", docs/UNIT_TEST_FINDINGS.md F1): the bake left the pass bit set on 14 edge cells of the corridors
        with the walk bit cleared: Brenner (478,370..372), St Gotthard (424,381..382; 423,383; 427..429,391..393), Roncesvalles (224,492), Perthus (316,499..500).
        A carved pass cell is walkable by definition, so set the walk bit wherever the pass bit is set (the bake data itself stays as it is). */
-    for (var pi = 0; pi < L.nav.length; pi++) if ((L.nav[pi] & nav.pass) !== 0 && (L.nav[pi] & nav.sail) === 0) L.nav[pi] |= nav.walk;
+    var navBake = null;                                  // the layer as baked: the places (encounters.js) are seeded from it so their ids and positions do not move
+    for (var pi = 0; pi < L.nav.length; pi++) if ((L.nav[pi] & nav.pass) !== 0 && (L.nav[pi] & nav.sail) === 0 && (L.nav[pi] & nav.walk) === 0) { if (!navBake) navBake = L.nav.slice(); L.nav[pi] |= nav.walk; }
     return {
-      manifest: man, W: W, H: H, terrain: L.terrain, elev: L.elev, river: L.river, nav: L.nav, region: L.region,
+      manifest: man, W: W, H: H, terrain: L.terrain, elev: L.elev, river: L.river, nav: L.nav, navBake: navBake || L.nav, region: L.region,
       nodes: nodesObj.nodes, admin1: nodesObj.admin1, rivers: geo.rivers, lakes: geo.lakes,
       lanes: { vx: vx, vy: vy, ea: ea, eb: eb },
       project: P.project, unproject: P.unproject,

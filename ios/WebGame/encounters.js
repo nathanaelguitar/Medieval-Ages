@@ -165,13 +165,16 @@
   }
 
   /* ---- terrain, home, roads, and chokepoint helpers ---- */
+  /* the BAKED nav layer: world_decode.js patches the walk bit of 14 pass cells for the map and the armies (docs/OPEN_WORLD_DATA.md), but the places are seeded from
+     the layer as baked so their ids and positions (and every saved cleared / visited flag) do not move */
+  function navOf(world) { return world.navBake || world.nav; }
   function isWalkableLand(world, x, y) {
     var W = world.W, H = world.H;
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
     var idx = y * W + x;
     var t = world.terrain[idx];
     if (t < 3 || t > 6) return false;   // only plains(3), forest(4), hills(5), mountains(6); never sea/coast/lake/snow/void
-    if (world.nav && (world.nav[idx] & 1) === 0) return false;
+    var nv = navOf(world); if (nv && (nv[idx] & 1) === 0) return false;
     return true;
   }
 
@@ -265,7 +268,7 @@
     else if (roadMask[idx] === 1) score += 1.8;
 
     // Carved mountain pass bit (nav & 4)
-    if (world.nav && (world.nav[idx] & 4)) score += 4.5;
+    if (navOf(world) && (navOf(world)[idx] & 4)) score += 4.5;
 
     // River crossing (ford/bridge)
     if (world.river && (world.river[idx] & 1)) score += 1.6;
@@ -490,7 +493,7 @@
         stance: 'defensive', defensiveStance: true, chases: false, canDisengage: true,
         civ: civAtCell(world, fcPlace.y * W + fcPlace.x, mulberry32((hashSeed(seed) ^ 0x3B7D5F22) >>> 0)),
         mapSeed: ((mulberry32((hashSeed(seed) ^ 0x4C8E6033) >>> 0)() * 0xFFFFFFFF) >>> 0) || 1,
-        onRoad: roadMask[fcPlace.y * W + fcPlace.x] > 0 || !!(world.nav && (world.nav[fcPlace.y * W + fcPlace.x] & 4)),
+        onRoad: roadMask[fcPlace.y * W + fcPlace.x] > 0 || !!(navOf(world) && (navOf(world)[fcPlace.y * W + fcPlace.x] & 4)),
         loot: banditLoot(1, cfg), firstContact: true, gentle: true
       };
       var fcp = { id: 'bandits-fc', kind: 'bandits', x: fcPlace.x, y: fcPlace.y, tier: 1, data: fcData };
@@ -571,7 +574,7 @@
         if (kind === 'bandits') {
           var bCiv = civAtCell(world, bestIdx, rng);
           var mapSeed = ((rng() * 0xFFFFFFFF) >>> 0) || 1;
-          var onRoad = roadMask[bestIdx] > 0 || !!(world.nav && (world.nav[bestIdx] & 4));
+          var onRoad = roadMask[bestIdx] > 0 || !!(navOf(world) && (navOf(world)[bestIdx] & 4));
           data = {
             name: pick(rng, BANDIT_NAMES[tier - 1]),
             stance: 'defensive',
