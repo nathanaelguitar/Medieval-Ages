@@ -91,7 +91,7 @@ fi
 
 if has rig; then
 echo "== 2. rig"; T0=$(date +%s)
-HAL=${HAL:-size=5.5;head=${HEAD:-1.1};radius=${HRAD:-0.09}}
+HAL=${HAL:-size=5.5;head=${HEAD:-1.0};radius=${HRAD:-0.085}}
 EDGE=${EDGE:-0.78,-0.62,0}; AEDGE=${AEDGE:-0.15,-0.99,0}
 $B --python art/source/halberdier/rig_halberdier.py -- \
     --body ${BODY}_blue.glb --alt red=${BODY}_red.glb --sword none --height $HEIGHT \

@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Shared procedural polearm heads for the Halberdier (`halberd`) and the Highlander (`lochaber`), used by rig_halberdier.py and
+rig_highlander.py (both exec rig_body.py as a module and pass its namespace `g`). v2 (owner: "the axe head looks bad": a pale flat oval
+disc floating off the haft): a real crescent blade with a convex bevelled cutting edge, a concave back and two horns (not a disc), a bright
+edge highlight line, a tang that joins it to the haft, a socket collar with riveted langets down the haft, a top spike and a hook / fluke,
+mid-dark brushed steel (the pale steel blew out to white at game scale) and a brown ash haft.
+
+    build(g, kind, name, size, opts)   kind: 'halberd' | 'lochaber'; origin at the hand, long axis local +Y, blade edge toward local +X.
+Options (all in rig units, 2.4 units = 1 m): size= overall length, butt= length below the hand, head= blade scale, radius= haft radius.
+"""
+
+
+def install_materials(g):
+    pm = g["PROP_MATS"]
+    pm["ash_ax"] = ((0.20, 0.115, 0.05, 1), 0.0, 0.75)          # brown ash
+    pm["steel_ax"] = ((0.20, 0.20, 0.205, 1), 0.2, 0.55)       # mid-dark brushed steel
+    pm["edge_ax"] = ((0.72, 0.72, 0.72, 1), 0.5, 0.35)        # the bright honed edge line
+    pm["iron_ax"] = ((0.11, 0.11, 0.12, 1), 0.5, 0.6)          # dark socket, langets, shoe
+
+
+MATS = ["ash_ax", "steel_ax", "edge_ax", "iron_ax"]            # material indices 0..3
+
+
+def _plate(g, bm, pts, t_back, t_edge, edge_idx, y_off, scale_x, scale_y):
+    """A flat blade plate in the local X-Y plane from outline pts, half thickness t_back at the back, t_edge on the points in edge_idx
+    (a bevelled edge); returns the edge points (3D) for the highlight line."""
+    from mathutils import Vector
+    top, bot, edge = [], [], []
+    for i, (x, y) in enumerate(pts):
+        t = t_edge if i in edge_idx else t_back
+        P = (x * scale_x, y_off + y * scale_y)
+        top.append(bm.verts.new((P[0], P[1], t)))
+        bot.append(bm.verts.new((P[0], P[1], -t)))
+        if i in edge_idx:
+            edge.append(Vector((P[0], P[1], 0.0)))
+    n = len(pts)
+    fs = [bm.faces.new(top), bm.faces.new(bot[::-1])]
+    for i in range(n):
+        j = (i + 1) % n
+        fs.append(bm.faces.new((top[i], bot[i], bot[j], top[j])))
+    for f in fs:
+        f.material_index = 1
+    return edge
+
+
+def build(g, kind, name, size=None, opts=None):
+    import bmesh
+    from mathutils import Vector
+    _tube, _box, _prop_object = g["_tube"], g["_box"], g["_prop_object"]
+    o = opts or {}
+    hl = kind == "lochaber"
+    L = size or (4.0 if hl else 5.5)
+    butt = float(o.get("butt", 0.85 if hl else 1.6))
+    hk = float(o.get("head", 0.75 if hl else 0.7))
+    r = float(o.get("radius", 0.06 if hl else 0.085))
+    bm = bmesh.new()
+    y0 = -butt
+    y1 = y0 + L - (0.45 if hl else 0.5) * hk * 1.4           # top of the haft (the socket); everything above is the head
+    _tube(bm, [Vector((0, y0 + 0.14, 0)), Vector((0, (y0 + y1) / 2, 0)), Vector((0, y1, 0))], [r * 1.05, r, r * 0.92], 0, sides=6)  # haft
+    _tube(bm, [Vector((0, y0, 0)), Vector((0, y0 + 0.2, 0))], [r * 1.25, r * 1.25], 3, sides=6)                                      # iron shoe
+    # socket collar (flared top) and the langets: four riveted iron straps down the haft, long enough to read at game scale
+    _tube(bm, [Vector((0, y1 - 0.42, 0)), Vector((0, y1 - 0.1, 0)), Vector((0, y1 + 0.06, 0))], [r * 1.5, r * 1.6, r * 2.0], 3, sides=6)
+    for sx in (-1, 1):
+        _box(bm, sx * (r * 1.1 + 0.012), y1 - 0.75, 0, 0.034, 1.5, 0.075, 3)
+        _box(bm, 0, y1 - 0.75, sx * (r * 1.1 + 0.012), 0.075, 1.5, 0.034, 3)
+        for k in range(4):
+            _box(bm, sx * (r * 1.1 + 0.03), y1 - 0.25 - k * 0.32, 0, 0.03, 0.045, 0.045, 2)   # rivet heads
+    if hl:
+        # Lochaber axe: a broad CRESCENT blade on the edge side (+X): convex cutting edge, concave back, a horn at each end, joined to the
+        # haft by a tang; a hook curling up and back from the socket.
+        outline = [(0.55, 0.60), (0.80, 0.42), (0.97, 0.10), (1.00, -0.25), (0.92, -0.62), (0.72, -0.95),     # 0-5 the outer (cutting) arc
+                   (0.66, -0.66), (0.56, -0.40), (0.52, -0.10), (0.54, 0.25), (0.58, 0.50)]                   # 6-10 the concave back
+        edge = _plate(g, bm, outline, 0.055 * hk / 0.75, 0.014, {0, 1, 2, 3, 4, 5}, y1 + 0.05, hk / 0.75 * 0.85, hk / 0.75 * 0.85)
+        s = hk / 0.75
+        _box(bm, 0.21 * s, y1 + 0.05 - 0.12 * s, 0, 0.34 * s, 0.38 * s, 0.075, 1)                              # the tang joining blade and haft
+        _tube(bm, [Vector((0, y1, 0)), Vector((0, y1 + 0.40 * s, 0)), Vector((-0.08 * s, y1 + 0.68 * s, 0)),
+                   Vector((-0.30 * s, y1 + 0.74 * s, 0)), Vector((-0.40 * s, y1 + 0.54 * s, 0))],
+              [0.07, 0.055, 0.045, 0.035, 0.008], 1, sides=4)                                                  # the top hook / beak
+    else:
+        # Halberd: spike + axe blade (horns, convex edge, concave back) + a downturned rear fluke.
+        s = hk / 0.7
+        _tube(bm, [Vector((0, y1 + 0.02, 0)), Vector((0, y1 + 0.5 * s, 0)), Vector((0, y1 + 1.05 * s, 0))], [0.08, 0.06, 0.008], 1, sides=4)  # spike
+        outline = [(0.05, 0.20), (0.40, 0.34), (0.62, 0.40), (0.78, 0.20), (0.86, -0.12), (0.80, -0.46), (0.66, -0.90),      # 0-6 edge side (a long lower horn)
+                   (0.50, -0.70), (0.44, -0.42), (0.30, -0.28), (0.05, -0.20)]                                                                # 7-9 back
+        edge = _plate(g, bm, outline, 0.05 * s, 0.014, {2, 3, 4, 5, 6}, y1 - 0.05, 0.95 * s, 0.95 * s)
+        _tube(bm, [Vector((-0.02, y1 - 0.30 * s, 0)), Vector((-0.30 * s, y1 - 0.28 * s, 0)), Vector((-0.55 * s, y1 - 0.40 * s, 0)),
+                   Vector((-0.62 * s, y1 - 0.70 * s, 0))], [0.075, 0.065, 0.04, 0.008], 1, sides=4)                    # rear fluke
+    if len(edge) >= 2:                                                                                          # the bright edge highlight
+        _tube(bm, edge, [0.02] * len(edge), 2, sides=4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return _prop_object(name, bm, MATS)

@@ -33,46 +33,15 @@ g["PROP_MATS"]["steel_dk"] = ((0.15, 0.15, 0.16, 1), 0.0, 0.85)
 g["PROP_MATS"]["ash_dk"] = ((0.17, 0.105, 0.055, 1), 0.0, 0.75)
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "halberdier"))
+import polearm_heads
+polearm_heads.install_materials(g)
+
+
 def build_prop(kind, name, size=None, opts=None):
     if kind != "lochaber":
         return _orig_build_prop(kind, name, size, opts)
-    import bmesh
-    from mathutils import Vector
-    _box, _tube, _prop_object = g["_box"], g["_tube"], g["_prop_object"]
-    bm = bmesh.new()
-    L = size or 4.0
-    butt = float(opts.get("butt", 0.85)) if opts else 0.85
-    hk = float(opts.get("head", 1.0)) if opts else 1.0
-    y0 = -butt
-    y_t = y0 + L                                                             # top of the shaft (socket)
-    # ash shaft, a touch fatter than real so it reads at ~30 px; swelled slightly toward the butt
-    _tube(bm, [Vector((0, y0 + 0.05, 0)), Vector((0, (y0 + y_t) / 2, 0)), Vector((0, y_t - 0.1, 0))],
-          [0.062, 0.052, 0.05], 0, sides=6)
-    _tube(bm, [Vector((0, y0, 0)), Vector((0, y0 + 0.12, 0))], [0.075, 0.075], 2, sides=6)       # butt cap, iron
-    _tube(bm, [Vector((0, y_t - 0.34, 0)), Vector((0, y_t + 0.24, 0))], [0.088, 0.088], 2, sides=6)  # socket collar
-    for sx in (-1, 1):                                                       # langets (iron straps down the haft)
-        _box(bm, 0, y_t - 0.9, sx * 0.05, 0.025, 0.9, 0.012, 2)
-    _box(bm, -0.11, y_t - 0.05, 0, 0.1, 0.16, 0.08, 2)                       # poll lug behind the eye
-    # the Lochaber blade: a broad curved plate on the edge side with a belly and a long lower point (x = toward the edge,
-    # y = along the haft relative to y_t), per-point half-thickness
-    pts = [(0.0, 0.46, 0.05), (0.3, 0.6, 0.045), (0.66, 0.5, 0.03), (0.92, 0.14, 0.014), (1.0, -0.3, 0.012),
-           (0.9, -0.78, 0.012), (0.64, -1.06, 0.016), (0.38, -0.9, 0.03), (0.2, -0.56, 0.045), (0.0, -0.42, 0.05)]
-    top, bot = [], []
-    for x, y, t in pts:
-        top.append(bm.verts.new(Vector((x * hk, y_t + y * hk, t))))
-        bot.append(bm.verts.new(Vector((x * hk, y_t + y * hk, -t))))
-    bm.faces.new(top).material_index = 1
-    bm.faces.new(bot[::-1]).material_index = 1
-    n = len(pts)
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((top[i], bot[i], bot[j], top[j])).material_index = 1
-    # the upswept hook above the blade: rises from the socket and curls back over the haft (toward -X)
-    _tube(bm, [Vector((0, y_t, 0)), Vector((0, y_t + 0.5 * hk, 0)), Vector((-0.12 * hk, y_t + 0.8 * hk, 0)),
-               Vector((-0.4 * hk, y_t + 0.86 * hk, 0)), Vector((-0.55 * hk, y_t + 0.62 * hk, 0))],
-          [0.06, 0.05, 0.045, 0.04, 0.008], 1, sides=4)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return _prop_object(name, bm, ["ash_dk", "steel_dk", "iron"])
+    return polearm_heads.build(g, "lochaber", name, size, opts)
 
 
 g["build_prop"] = build_prop

@@ -23,7 +23,7 @@ LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --w
 STAGES=${STAGES:-extract,skin,rig,bake,previews}
 DRY=${DRY:-}
 HEIGHT=${HEIGHT:-4.2}
-AX=${AX:-size=4.0;head=0.85}
+AX=${AX:-size=4.0;head=0.75}
 BODY=${BODY:-$V/highlander}
 has() { [[ ",$STAGES," == *",$1,"* ]]; }
 mkdir -p $V/_cache $V/alt $OUT/previews $OUT/motion
