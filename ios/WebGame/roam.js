@@ -592,6 +592,8 @@
       var t = ev.target.closest ? ev.target.closest('[data-d]') : null, d = t && t.getAttribute('data-d'); if (!d) return; ev.stopPropagation();
       if (d === 'stop') { if (!(root.PE_HOME && PE_HOME.stop())) R.cancelGoal('Walk stopped'); else try { toast(T('Walk stopped')); } catch (_) {} }
       else if (d === 'back') R.backToGroup();
+      else if (d === 'scout') { if (root.PE_SCOUT) PE_SCOUT.locate(); }
+      else if (d === 'scoutx') { if (root.PE_SCOUT) PE_SCOUT.recall(); }
     });
     hudEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
     R.placeMm = function () {                                                // sit under the minimap circle, as wide as it (at most 140 px)
@@ -623,8 +625,6 @@
       var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5;                  // any city in view, past the window too; only the ones you have discovered are named
       var p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * zoom, sy = ch / 2 + (p[1] - camY) * zoom;
       if (sx < -60 || sy < -60 || sx > W + 60 || sy > Hh + 60) return;
-      else if (d === 'scout') { if (root.PE_SCOUT) PE_SCOUT.locate(); }
-      else if (d === 'scoutx') { if (root.PE_SCOUT) PE_SCOUT.recall(); }
       if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
   R.placeText = placeText;   // test hook: the caption's two lines for a global tile {gx, gy}
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
