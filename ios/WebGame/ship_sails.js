@@ -62,7 +62,7 @@
     type = String(type || '').replace(/_r$/, '');      /* realistic sets (longboat_r, cog_r) wear the same cloth as the original hull */
     var s = SHIP[type] || { layout: 'arms' }, c = CIV[civ] || DEFAULT, o = { civ: civ, ship: type, layout: s.layout, mask: 'sail', teamStripes: !!s.teamStripes };
     if (s.layout === 'stripes') { o.field = C.cream; o.emblem = 'stripes'; o.emblemCol = 'team'; }
-    else if (s.layout === 'band') { o.field = C.cream; o.band = true; o.bandCol = civ === 'hre' ? C.red : 'team'; o.emblem = c.emblem === 'none' ? 'none' : (type === 'cog' ? c.emblem : 'none'); o.emblemCol = c.emblemCol; }
+    else if (s.layout === 'band') { o.field = C.cream; o.band = true; o.bandCol = civ === 'hre' ? C.red : 'team'; o.emblem = 'none';      /* the cog: plain cloth with a band (no arms cloth yet) */ o.emblemCol = c.emblemCol; }
     else { o.field = c.field; o.emblem = c.emblem; o.emblemCol = c.emblemCol; }
     o.note = c.note;
     return o;
