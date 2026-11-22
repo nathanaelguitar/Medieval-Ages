@@ -167,7 +167,7 @@ def main():
           delete S.gendarme; delete S.gendarme_gothic; out.none = PE_IMP.knightSet(u); S.gendarme = {}; out.gend = PE_IMP.knightSet(u); S.gendarme_gothic = {}; out.goth = PE_IMP.knightSet(u);
           delete S.gendarme; delete S.gendarme_gothic; if (keep[0]) S.gendarme = keep[0]; if (keep[1]) S.gendarme_gothic = keep[1];
           let n = 0; const o = ctx.drawImage; ctx.drawImage = function () { n++; return o.apply(this, arguments) }; delete S.gendarme; PE_IMP.badge(u, 100, 100); ctx.drawImage = o; out.marker = n; return out })()""")
-        check(fb["goth"] == "gendarme_gothic" and fb["gend"] == "gendarme" and fb["marker"] == 1, "gothic set once baked; fallback gendarme / knight with the grey plume marker %s" % fb)
+        check(fb["goth"] == "gendarme_gothic" and fb["gend"] == "gendarme" and fb["marker"] == 0, "gothic set once baked; fallback gendarme (62a6e624: with knight_variants.js loaded the grey stand-in plume no longer draws, marker 0) %s" % fb)
         pg.close(); pg2.close()
 
         # ---- 5. the AI as the Empire
