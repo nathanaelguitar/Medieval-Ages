@@ -76,8 +76,8 @@
         if (!b) { delete have[k]; return; }
         var d = Object.assign({}, b);
         d.name = tr(K.name); d.dev = true;
-        if (K.gun) {   /* foot gunner: the hand cannoneer without the horse, the arquebus's slow ignite-then-fire (about 0.65 s) */
-          delete d.mounted; delete d.dismount; delete d.remount; delete d.minAge; delete d.at; d.gunLag = 0.65; d.ranged = true; d.gun = true;
+        if (K.gun) {   /* foot gunner: the hand cannoneer without the horse, the arquebus's ignite-then-fire (0.20 s: owner 2026-11-21, 'the arquebus is newer, so better than the hand cannon's 0.26 s') */
+          delete d.mounted; delete d.dismount; delete d.remount; delete d.minAge; delete d.at; d.gunLag = 0.20; d.ranged = true; d.gun = true;
         }
         DEFS[type] = d;
       }
