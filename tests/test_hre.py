@@ -3,7 +3,7 @@
 
     python3 tests/test_hre.py [--out /tmp/ow_preview] [--browser webkit|chromium]
 
-1. The civ exists in CIV (voice de, unique Doppelsoldner, gendarme + gothic + arquebus flags); the World picker lists FIVE cards (sco, eng, fra, spa, hre) in CIV order,
+1. The civ exists in CIV (voice de, unique Doppelsoldner, gendarme + gothic + arquebus flags); the World picker lists SEVEN cards (sco, eng, fra, spa, hre, ita, por) in CIV order,
    the Empire's with its herald (img/herald_hre.png loads), name, flavour (English and Spanish) and 'Unique unit: Doppelsoldner'. Screenshot hre_picker.png.
 2. Start here as the Empire: the world begins at an engine-picked settlement of region 16 (German / Austrian / Swiss ground, in PE_HOMEPICK's pool), with the civ's herald,
    myCiv / TEAM_CIV 'hre' and the German voice key 'de'; the Town Center stands near it. Unit tint: deep gold (DEF_COL.hre), the foe blue (red if the foe is a red-default civ's player rule).
@@ -47,7 +47,7 @@ def main():
         p.click("#mmWorld"); p.wait_for_timeout(500)
         cards = p.evaluate("[...document.querySelectorAll('.cpCard')].map(c => c.dataset.civ)")
         civs = p.evaluate("Object.keys(CIV).filter(k => k !== '_all')")
-        check(cards == civs and sorted(cards) == ["eng", "fra", "hre", "sco", "spa"], "the picker lists five cards in CIV order %s" % cards)
+        check(cards == civs and sorted(cards) == sorted(["sco", "eng", "fra", "spa", "hre", "ita", "por"]), "the picker lists seven cards in CIV order %s" % cards)
         c = p.evaluate("(() => { const k = document.querySelector('.cpCard[data-civ=hre]'), im = k.querySelector('img.cpArms'); return { h: k.querySelector('h3').textContent, f: k.querySelector('.cpFlav').textContent, u: k.querySelector('.cpUni').textContent, src: im.getAttribute('src'), w: im.naturalWidth, hh: im.naturalHeight } })()")
         check(c["h"] == "Holy Roman Empire" and c["u"] == "Unique unit: Doppelsoldner" and "Doppelsoldner" in c["f"] and c["src"] == "img/herald_hre.png" and c["w"] == 163 and c["hh"] == 256, "the Empire's card %s" % c)
         p.screenshot(path=os.path.join(a.out, "hre_picker.png"))
@@ -55,7 +55,7 @@ def main():
         ctx = br.new_context(viewport={"width": 1280, "height": 720}); p = ctx.new_page()
         p.on("pageerror", lambda e: None if "EncodingError" in str(e) else errors.append(str(e)))
         p.add_init_script("try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_lang','es')}catch(_){};window.PE_SKIP_INTRO=true;")
-        p.goto(URL + "#world"); p.wait_for_timeout(1500); p.click("#mmWorld"); p.wait_for_timeout(500)
+        p.goto(URL + "#world"); p.wait_for_timeout(1500); p.click("#mmWorld"); p.wait_for_selector(".cpCard[data-civ=hre]", timeout=15000)
         es = p.evaluate("(() => { const k = document.querySelector('.cpCard[data-civ=hre]'); return [k.querySelector('h3').textContent, k.querySelector('.cpFlav').textContent, k.querySelector('.cpUni').textContent] })()")
         check(es[0] == "Sacro Imperio Romano" and "Doppelsöldner" in es[1] and "Doppelsöldner" in es[2], "Spanish card %s" % es)
         p.context.close()
