@@ -120,7 +120,9 @@ def main():
                 check((saved.get("dip") or {}).get("st", {}).get(str(k)) == "enemy", "%s: the stance is saved in the roam sidecar %s" % (name, saved.get("dip")))
                 p.keyboard.press("Escape")
                 ev("window.__rings = []; (() => { const c = document.getElementById('mm').getContext('2d'), o = c.arc; c.arc = function () { if (this.strokeStyle === '#e0453a') window.__rings.push(1); return o.apply(this, arguments); }; })()")
-                ev("PE_ENDLESS.lookAt(%d, %d)" % (fr["gx"], fr["gy"])); p.wait_for_timeout(1200)
+                ev("PE_ENDLESS.lookAt(%d, %d)" % (fr["gx"], fr["gy"]))
+                try: p.wait_for_function("window.__rings.length > 0", timeout=10000)   # poll: the minimap redraw is slow on a loaded machine
+                except Exception: pass
                 check(ev("window.__rings.length") > 0, "%s: an Enemy realm's settlement gets a red ring on the minimap (%d)" % (name, ev("window.__rings.length")))
                 p.screenshot(path=str(OUT / ("diplo_%s_enemy_ring.png" % tag)))
                 p.click("#mmDip"); p.click("#dipPanel [data-realm=\"%d\"] button[data-s=neutral]" % k); ev("window.__rings = []"); p.wait_for_timeout(900)
