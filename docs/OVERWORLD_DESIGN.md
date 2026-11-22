@@ -331,3 +331,6 @@ normal commands), not as an abstract map you click around. Decision for the next
      the Condottiero can be unlocked. Until then the Condottiero sprite set (unit key 'condottiero', installed but not loaded) stays unwired.
 - The Italian hero (Giustiniani) is a later addition (see 'Hero units').
 - Voices: Italian banks already exist (voice_it_bank.js); wiring happens when the civ is added.
+
+## Period cutoff (owner, 2026-11-21)
+The game's cutoff is BEFORE 1600: everything (units, ships, weapons, armour, techs, buildings, civs, events) must exist in c.1100-1599. No muskets, flintlocks, matchlock volleys of the 17th-century type, galleons beyond the 1550s Spanish/Portuguese ones, or any later content. Imperial Age ends about 1500-1599 (arquebusiers, cannon, full plate, carracks and early galleons are fine; pike-and-shot tercios are late 16th century: acceptable only as flavour).
