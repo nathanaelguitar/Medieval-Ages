@@ -155,12 +155,18 @@
     if (!first && srcs.length > 1) { var w = srcs.map(function (s) { return 1 / (1 + s.d / 25); }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = rnd(2, S.n, i) * tot, j = 0; while (j < w.length - 1 && x >= w[j]) { x -= w[j]; j++; } src = srcs[j]; }
     launch(src);
   }
+  /* how far (km = tiles) the army is from the village: the marching party, else the group the window follows; 0 when it is at home or there is none */
+  function armyKm() {
+    var r = R(), hm = r && r.home; if (!hm) return 0;
+    try { var pa = H.position && H.position(), g = pa ? { gx: pa.x, gy: pa.y, n: pa.n } : r.info().group; if (!g || !g.n) return 0; var d = Math.hypot(g.gx - hm.x, g.gy - hm.y); return d > 12 ? Math.round(d) : 0; } catch (_) { return 0; }
+  }
   /* start a raid now from a source (tests and the roll): the warning begins, the raiders arrive raidWarnSec (+ up to 30 s) later */
   function launch(src, warn) {
     var k = K(), a = plan(src, S.n + 1), tn = now(), w = warn !== undefined && warn !== null ? warn : k.warnSec + Math.floor(rnd(4, S.n, S.rolls) * 31);
     S.n++; a.warnAt = tn; a.arriveAt = tn + w; a.total = w; S.act = a;
     var eta = Math.max(1, Math.round(w / 60)), etaT = eta === 1 ? T('1 minute') : T('{0} minutes', eta), dw = T(dirWord(a.dir));
-    try { toast(src.kind === 'realm' ? T('Raiders from {0} approach from the {1}, about {2}', src.name, dw, etaT) : T('Bandits approach from the {0}, about {1}', dw, etaT)); } catch (_) {}
+    var km = armyKm();   /* owner 2026-11-21: warned while the army was 90 km out and did not know what to do: say how far it is and that » sends it home */
+    try { toast(km ? (src.kind === 'realm' ? T('Raiders from {0} approach from the {1}, about {2}. Your army is {3} km from home: tap \u00bb to send it home.', src.name, dw, etaT, km) : T('Bandits approach from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.', dw, etaT, km)) : src.kind === 'realm' ? T('Raiders from {0} approach from the {1}, about {2}', src.name, dw, etaT) : T('Bandits approach from the {0}, about {1}', dw, etaT)); } catch (_) {}
     try { sfx('horn'); } catch (_) {}
     X.lastWarn = { n: a.n, sec: w, at: tn, dir: dirWord(a.dir) };
     return a;

@@ -419,7 +419,7 @@
       var gh = u.garrisoned && typeof u.garrisoned === 'object' ? u.garrisoned : null, inside;
       if (gh && gh.kind === 'bld') inside = liveB.has(gh); else inside = inSet(newSet, u.x + oxO, u.y + oyO, CH);   /* a garrisoned man follows his building */
       if (inside) { trUnit(u, oxO - nox, oyO - noy); keepU.push(u); liveU.add(u); }
-      else { trUnit(u, oxO, oyO); parkRec(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; }
+      else { trUnit(u, oxO, oyO); parkRec(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; if (u.team === 0 && !u.garrisoned) (parked.own || (parked.own = [])).push(u); }   /* home.js onShift: your soldiers left behind by this shift are never lost (parked.own) */
     }
     var keepR = [], liveR = new Set(), leave = new Map();
     for (i = 0; i < resources.length; i++) {

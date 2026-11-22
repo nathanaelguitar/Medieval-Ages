@@ -310,9 +310,16 @@
       if (p && p.length) { u.order = { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; }
     });
   }
+  /* one quiet toast when your army (3 or more soldiers, live) that was far out (40+ km) is home again (the walk, the party's wake, a Back to group: all the same), never more than once per trip */
+  function armyHome() {
+    var hm = R.home; if (!hm || R.demo) return; var st = PW.state(), sx = 0, sy = 0, n = 0;
+    units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned && u.type !== 'vill' && !u.sc) { sx += u.x; sy += u.y; n++; } });
+    if (n < 3) return; var d = Math.hypot(sx / n + st.ox - hm.x, sy / n + st.oy - hm.y);
+    if (d > 40) R.armyOut = true; else if (d < 14 && R.armyOut) { R.armyOut = false; try { toast(T('Your army is home')); } catch (_) {} }
+  }
   var regT = 0;
   R.tick = function () {
-    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if (root.PE_RAID) PE_RAID.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
+    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if (root.PE_RAID) PE_RAID.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); armyHome(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
     if (root.PE_REALM) PE_REALM.tick();
     if (root.PE_ATTACK) PE_ATTACK.tick();
@@ -362,7 +369,7 @@
     var hadAway = !!(root.PE_HOME && PE_HOME.away);
     R.goal = null; R.gw = null; R.walkers = null;
     if (st.ox !== o[0] || st.oy !== o[1]) {
-      PW.shiftTo(o[0], o[1]);
+      if (root.PE_HOME) PE_HOME.homing = true; try { PW.shiftTo(o[0], o[1]); } finally { if (root.PE_HOME) PE_HOME.homing = false; }
       if (g.length && root.PE_HOME && !hadAway) PE_HOME.leave(g, goal);
       else if (goal && !hadAway) { R.go(goal.x, goal.y, true); }           // the group was not parked: its walk simply goes on
     } else if (goal) { R.goal = goal; R.walkers = g; R.need = true; }

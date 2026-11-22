@@ -690,7 +690,7 @@
     function dot(gx, gy, sz, col) { var x = X(gx), y = Y(gy); if (x < 0 || y < 0 || x > S || y > S) return; c.fillStyle = col; c.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
     st.dormant.forEach(function (rec) {
       rec.buildings.forEach(function (b) { if (!b.dead && b.team === 0 && !b.scenery) dot(b.cx !== undefined ? b.cx : b.tx + 1, b.cy !== undefined ? b.cy : b.ty + 1, b.type === 'tc' ? 5 : 3.2, '#4d84dd'); });
-      rec.units.forEach(function (u) { if (!u.dead && u.team === 0) dot(u.x, u.y, 2.6, '#9dbcf0'); });
+      rec.units.forEach(function (u) { if (!u.dead && u.team === 0) { if (u.type === 'vill') dot(u.x, u.y, 2.6, '#9dbcf0'); else dot(u.x, u.y, 3.4, '#ffffff'); } });   /* sleeping soldiers: bright, you can always find your army */
     });
     for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || b.team !== 0 || b.scenery) continue; dot(b.cx + ox, b.cy + oy, b.type === 'tc' ? 5 : 3.2, '#4d84dd'); }
     var gu = [];

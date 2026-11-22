@@ -266,7 +266,9 @@
   function worker(u) { var o = u.order; return !!(u.job || (o && (o.type === 'gather' || o.type === 'build'))); }
   function resident(u, hm, goal) { return !!hm && Math.hypot(u.x - hm.x, u.y - hm.y) < K.homeR && (worker(u) || (!goal && u.type === 'vill')); }
   H.leave = function (list, goal) {
-    var st = PW.state(), R0 = root.PE_ROAM, hm = R0 && R0.home, sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && !resident(u, hm, goal) && !(u.sc && u.sc.m); });   /* a scout on his own mission has his own driver (scout.js) */ if (!sleepers.length) { H.away = null; return null; }
+    var st = PW.state(), R0 = root.PE_ROAM, hm = R0 && R0.home, sleepers = list.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && !resident(u, hm, goal) && !(u.sc && u.sc.m); });   /* a scout on his own mission has his own driver (scout.js) */ if (!sleepers.length) { if (H.away && H.away.auto) return H.away; H.away = null; return null; }   /* (a party onShift made for the soldiers a shift left behind stays) */
+    var prev = H.away;   /* a party that onShift already made for the soldiers a shift left behind: this one joins it (nobody is dropped) */
+    if (prev) { prev.units.forEach(function (u) { if (!u.dead && units.indexOf(u) < 0 && sleepers.indexOf(u) < 0) sleepers.push(u); }); if (!goal && prev.goal) goal = prev.goal; }
     var c = centre(sleepers);
     sleepers.forEach(function (u) { u.order = { type: 'idle' }; u.path = null; u.job = null; u.lastTask = null; u.nT = 0; });
     H.away = { units: sleepers, x: c.x, y: c.y, goal: goal ? { x: goal.x, y: goal.y } : null, arrived: false, stall: 0, t0: typeof time === 'number' ? time : 0, acc: 0, lastD: 1e9 };
@@ -312,9 +314,21 @@
   H.stop = function () { if (H.away && H.away.goal) { H.away.goal = null; return true; } return false; };
   H.sendTo = function (gx, gy) { if (!H.away) return false; H.away.goal = { x: gx, y: gy }; H.away.arrived = false; H.away.stall = 0; H.away.lastD = 1e9; return true; };
 
+  /* Owner bug 2026-11-21: 'my knights disappeared' when I built a second castle. Any shift (the window follows the SELECTED group: the villagers building the castle, a tapped
+     ghost, the Idle button) parked the soldiers that were not in that group as plain sleepers: no party, no 'Back to group', a few pale dots. Now every soldier a shift leaves
+     behind (window.js parked.own) becomes the marching party with no goal, when no soldier of yours is left in view: it stands where it is, the chip and the minimap find it, and it wakes when the window comes back. */
+  function autoParty(po) {
+    var R0 = root.PE_ROAM, list = po.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && u.type !== 'vill' && !u.sc && !worker(u); }); if (!list.length) return;
+    if (units.some(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u.type !== 'vill' && !u.sc; })) return;   /* soldiers still in view (an army out, a garrison left at home): you can see where your army is, nothing to find */
+    var goal = null; if (R0 && R0.goal && R0.walkers && R0.walkers.some(function (u) { return list.indexOf(u) >= 0; })) { goal = { x: R0.goal.x, y: R0.goal.y }; R0.goal = null; R0.gw = null; R0.walkers = null; }   /* its long walk goes on */
+    if (!H.leave(list, goal)) return; H.away.auto = true;
+    if (!H.homing) try { toast(T('Your army stayed behind. Tap Back to group.')); } catch (_) {}
+  }
   H.onShift = function () {
     idleT = -9;   /* the idle tally of the sleepers is recounted */
-    var a = H.away; if (a) { var st = PW.state(); if (a.units.some(function (u) { return units.indexOf(u) >= 0; })) H.wake(); }
+    var st = PW.state(), lr = st && st.log && st.log[st.log.length - 1], po = lr && lr.parked && lr.parked.own; if (lr && lr.parked) delete lr.parked.own;
+    var a = H.away; if (a) { if (a.units.some(function (u) { return units.indexOf(u) >= 0; })) H.wake(); }
+    else if (po && po.length && KN().autoParty !== false && on()) autoParty(po);
     reissue();
   };
 
@@ -417,7 +431,7 @@
   function shiftKeeping(st, o) {
     var R0 = root.PE_ROAM, g = PW.group().slice(), goal = R0 && R0.goal ? { x: R0.goal.x, y: R0.goal.y } : null, had = !!H.away;
     if (R0) { R0.goal = null; R0.gw = null; R0.walkers = null; }
-    PW.shiftTo(o[0], o[1]);
+    H.homing = true; try { PW.shiftTo(o[0], o[1]); } finally { H.homing = false; }   /* Home / tap flows: onShift stays quiet, the leave below speaks */
     if (!had && g.length) {
       var live = g.filter(function (u) { return units.indexOf(u) >= 0; });
       if (live.length < g.length) H.leave(g, goal);
