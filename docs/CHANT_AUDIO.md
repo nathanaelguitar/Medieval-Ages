@@ -122,28 +122,30 @@ synthesised clips have no such question.
 
 ### What the Logic MCP can and cannot do (probed 2026-11-22)
 
-Can: launch/open/save/save_as/close, `bounce` (only OPENS the bounce dialog), create instrument/audio tracks (default
-instrument only), set tempo, cycle range, markers, send MIDI notes/CCs in real time over CoreMIDI, insert a plug-in by
-name, set volume/pan/sends.
-Cannot: choose a library patch or sampler instrument (no patch-loading command), import a .mid file into a project,
-write notes into a region, press OK in the bounce dialog, load a Space Designer/ChromaVerb preset.
-Blocker found: launching Logic re-opened the owner's `Podcast_Jeff` (Logic restores the last project), and `File > New`
-through the MCP would act on that window. The rules forbid touching it, so nothing was created in Logic.
-Loopback exists (`BlackHole 2ch` shows in ffmpeg avfoundation) but routing Logic's output to it needs a system/Logic
-audio-device change, so that was not attempted.
+Can: launch/open/save/close projects, set tempo, add default instrument tracks, send live MIDI, insert a plug-in by name,
+mixer levels; `bounce` only opens the dialog. Cannot: load a library patch, import a .mid, write regions, press OK in the
+bounce dialog. Launching Logic re-opened the owner's `Podcast_Jeff`, so nothing was created in Logic.
 
-Installed content worth using: `/Library/Application Support/Logic/Sampler Instruments/09 Orchestral/08 Choir`,
-`Alchemy Samples/Vocals/Choir`, Quick Sampler/Vocals, Vintage Mellotron "Boys/Mixed Choir" (choose the male ones).
+### Route actually used: offline render of Logic's male choir samples
 
-### Owner steps (about 5 minutes per clip, or hand me a closed Logic)
+Logic's "Choir Male" multisamples are plain WAV files with loop points and the root note in the file name
+(`/Library/Application Support/Logic/Alchemy Samples/Vocals/Choir/Choir Male {Ah,Eh,Ee,Oh,Oo,Mm} {ff,pp}N/`, roots F1..F3
+every minor third, Logic octave naming so F1 = MIDI 41). No EXS parsing was needed. `art/pipeline/chant_render_logic.py`
+plays the melodies from `chant_synth.py` through them: per note it picks the vowel of the syllable, the nearest root,
+resamples to pitch, holds the sustain on the file's own loop with a crossfade, raised-cosine attack/release, three unison
+layers (different takes) plus one an octave lower, humanised timing/pitch/level, the D drone on the Kyrie, then the same
+procedural church reverb, folded onto the loop start. `chant_make.sh` (with `SKIP_SYNTH=1`) does loudness/loops/OGG/MP3.
+Output: `art/source/chant/<clip>_logic_{loop,fade}.ogg` and `<clip>_logic_loop.mp3`. Loops: a 44 s, b 77 s, c 49 s,
+d 53 s, e 64 s (b is longer than the synthesised one because the full Kyrie now fits). Measured only (no listening):
+-23.0 LUFS, true peak -7 to -10 dBFS, no NaN, seam jump under 0.01, tail decays to silence before the loop end.
 
-1. Quit Logic (it is open on Podcast_Jeff because the MCP launched it; nothing in that project was changed), then
-   File > New, save as `MedievalChant` somewhere new.
-2. Drag `art/source/chant/midi/<clip>.mid` onto the empty area: Logic makes 4 tracks (3 unison + octave below + drone on
-   b). Give them a male-choir patch (Orchestral > Choir > men/bass, or Alchemy Vocals > Choir), add ChromaVerb "Large
-   Cathedral" / Space Designer "Churches" at about 50% wet, cycle over the loop length (a 44 s, b 48 s, c 40 s, d 52 s,
-   e 64 s) and File > Bounce > Project or Section as 44.1 kHz WAV with the reverb tail included.
-3. Drop the WAV as `<name>_raw.wav` next to `chant_make.sh` on the Spark and run it; it handles -23 LUFS, fades, OGG, MP3.
+Licence handling: the samples are used in place or as a temporary private copy on the Spark (deleted afterwards); no
+sample, converted instrument or SFZ is in the repo or in any artifact, only the finished performances (clause 2.C above).
+Caveat: single-voice-type ensemble samples resampled by up to a few semitones, so formants shift slightly; the first
+render is a starting point for the owner's ears.
+
+Render on the Spark only (`spark-claim -m 16 -- python3 chant_render_logic.py out` with `CHOIR_DIR` pointing at a private
+copy of the Choir Male folders): 13 s wall, peak RSS 0.97 GB. Never run it on the Mac.
 
 MIDI: `art/source/chant/midi/*.mid` (from `art/pipeline/chant_midi.py`, same notes and tempos as `chant_synth.py`, lightly
 humanised, files named `<clip>_logic.mid`).

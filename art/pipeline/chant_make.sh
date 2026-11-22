@@ -5,7 +5,7 @@
 set -euo pipefail
 OUT=${1:?outdir}
 HERE=$(cd "$(dirname "$0")" && pwd)
-[ -f "$OUT/e_te_deum_raw.wav" ] || python3 "$HERE/chant_synth.py" "$OUT"
+[ -n "${SKIP_SYNTH:-}" ] || [ -f "$OUT/e_te_deum_raw.wav" ] || python3 "$HERE/chant_synth.py" "$OUT"
 cd "$OUT"
 for raw in *_raw.wav; do
   n=${raw%_raw.wav}
