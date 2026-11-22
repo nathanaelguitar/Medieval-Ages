@@ -48,6 +48,7 @@
       var rk = realmOf(s.k), r = seen[rk]; if (!r) { var ri = regionInfo(rk); if (!ri) return; r = seen[rk] = { id: rk, name: NAMES[rk] || ri.name, color: ri.color, towns: 0, yours: rk === home }; out.push(r); }
       r.towns++;
     });
+    if (root.PE_SARACEN && PE_SARACEN.realmRow) PE_SARACEN.realmRow(out);   /* the Saracens (a region-less realm with the Almoravid herald) after their first raid (saracen.js) */
     if (root.PE_VIKING && PE_VIKING.realmRow) PE_VIKING.realmRow(out);   /* the Vikings, once a threat or a longboat has revealed them (viking.js) */
     out.sort(function (a, b) { return (b.yours - a.yours) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
     return out;
@@ -133,8 +134,8 @@
   function html() {
     var rs = X.realms(), others = 0, h = '<h4>' + esc(T('Diplomacy')) + '</h4>';
     rs.forEach(function (r) {
-      var cnt = r.viking && !r.towns ? T('Longboats') : r.towns === 1 ? T('1 town') : T('{0} towns', r.towns);
-      h += '<div class="dipRow" data-realm="' + r.id + '"><div class="dipHd">' + (r.yours && root.PE_BANNER && PE_BANNER.isCustom() ? '<img class="dipBn" alt="" width="14" height="20" src="' + PE_BANNER.dataUrl(14, 20) + '">' : '<span class="dipSw" style="background:' + esc(r.color) + '"></span>') + '<span class="dipNm">' + esc(r.name) + '</span>' +
+      var cnt = r.saracen && !r.towns ? T('Riders') : r.viking && !r.towns ? T('Longboats') : r.towns === 1 ? T('1 town') : T('{0} towns', r.towns);
+      h += '<div class="dipRow" data-realm="' + r.id + '"><div class="dipHd">' + (r.arms ? '<img class="dipBn" alt="" width="14" height="22" src="' + esc(r.arms) + '">' : r.yours && root.PE_BANNER && PE_BANNER.isCustom() ? '<img class="dipBn" alt="" width="14" height="20" src="' + PE_BANNER.dataUrl(14, 20) + '">' : '<span class="dipSw" style="background:' + esc(r.color) + '"></span>') + '<span class="dipNm">' + esc(r.name) + '</span>' +
         (r.yours ? '<span class="dipYours">' + esc(T('Yours')) + '</span>' : '<span class="dipCt">' + esc(cnt) + '</span>') + '</div>';
       if (r.yours) h += '<div class="dipNote no" style="color:#bdb59f">' + esc(cnt) + '</div>';
       else {

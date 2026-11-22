@@ -1281,3 +1281,13 @@ window.ES=Object.assign(window.ES||{},{
 "Arcabuzeiro":"Arcabuzeiro",
 "Portuguese voices and the Arcabuzeiro, an arquebusier trained at the Castle a whole age early, with the best aim in the game.":"Voces portuguesas y el Arcabuzeiro, un arcabucero que se entrena en el Castillo una edad antes que nadie, con la mejor puntería del juego."
 });
+
+/* Saracen riders (ios/WebGame/saracen.js, docs/RAIDS.md "Spain: Saracen raiders") */
+window.ES=Object.assign(window.ES||{},{
+"Saracens":"Sarracenos","Saracens in {0}":"Sarracenos en {0}","Riders":"Jinetes",
+"Saracen riders come from the {0}, about {1}":"Jinetes sarracenos cabalgan desde el {0}, en unos {1}",
+"Saracen riders come from the {0}, about {1}. Archers and towers keep them off.":"Jinetes sarracenos cabalgan desde el {0}, en unos {1}. Arqueros y torres los mantienen a raya.",
+"Saracen riders come from the {0}, about {1}. Your army is {2} km from home: tap » to send it home.":"Jinetes sarracenos cabalgan desde el {0}, en unos {1}. Tu ejército está a {2} km de casa: toca » para enviarlo a casa.",
+"The Saracens ride away":"Los sarracenos se alejan a caballo","Saracen riders raid your village":"Jinetes sarracenos asaltan tu aldea",
+"Repelled by towers and archers":"Rechazados por torres y arqueros","Repelled by towers":"Rechazados por torres","Repelled by archers":"Rechazados por arqueros"
+});

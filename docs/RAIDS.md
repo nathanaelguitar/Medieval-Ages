@@ -94,6 +94,12 @@ A key of the wrong type is ignored. There is no raid toggle in the pause card (n
 `roam.js`: `PE_RAID.tick()` in `R.tick`, `rd` in the sidecar and its restore after hydrate, `PE_RAID.reset()` on a fresh start, the chip span. `endless.js`: `PE_RAID.mmDraw` at the end of the minimap draw.
 `index.html`: `raid.js` script tag, `acquire` skips villagers for the first raids' raiders, `damage` cuts a blow to a building at its floor. `lang_es.js`: the Spanish lines.
 
+## Spain: Saracen raiders (`saracen.js`, `PE_SARACEN`)
+Iberian villages (Spain, Portugal; regions 12-15) also meet SARACEN RIDERS from the south: late Feudal (`saracenLateFeudalMin` 12 min or the Castle Age) to the Castle Age, the first raid always (the first raid of an Iberian village waits for it), later `saracenShare` 0.6 of the rolls, the rest the camps.
+The hooks in `raid.js` (one line each, like the Vikings'): `PE_SARACEN.tick()`, the roll (`PE_SARACEN.mode(i)`: hold / sx / camp), `launchSx` (the same `plan()`, arrival, fight and resolver), a shorter live window (`a.sx.live`, 90 s) and a ride away before the withdrawal (`PE_SARACEN.flee`), the raiders leave villagers alone no more (`spare`), `PE_SARACEN.liveTick` (keep out of a tower's reach) and `covered` in `target()`, the chip ('Saracens in'), the minimap marker, the report card (herald, 'Repelled by towers / archers'), `sx` in the raid export. `index.html`: the script tag, `damage` (the first raid wounds villagers, never kills: `PE_SARACEN.floorU`), `drawStandards` (the Almoravid herald for the live raiders). `roam.js`: sidecar `sx`, the chip class. `diplomacy.js`: the pseudo-realm row.
+Tuning `PE_OW.econ.tune.saracen<Key>`: `Enabled` true, `Share` 0.6 (or `raidSaracenShare`), `LateFeudalMin` 12, `MaxAge` 3, `FirstRaidLethal` false, `WarnSec` 75, `WarnJitterSec` 15, `LiveSec` 90, `FleeSec` 6, `FirstMinMen` 3, `StartKm` 60, `EnemyFirstMin` 3, `EnemyIntervalMin` 8.
+Counterplay: archers (range 5.5 against 4), towers (the riders keep out of their reach), stakes, garrisons and walls; melee alone cannot catch the riders and the raid ends by the withdraw timeout. Full rules in `docs/OVERWORLD_DESIGN.md` "Spain: Saracen raiders".
+
 ## Deferred (not in this slice)
 - AI armies marching across the world map to YOUR village: raiders appear from the edge of the window for the time being (their travel is the telegraph's ETA).
 - Realm towns that you can raid back (the realm source has no town of its own to destroy; Enemy realms only send raids), tribute and soldiers from conquered towns, human players raiding asynchronously.

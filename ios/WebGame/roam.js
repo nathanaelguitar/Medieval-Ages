@@ -124,6 +124,7 @@
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
           if (root.PE_REALM) { try { PE_REALM.restoreAway(side.savedAt); } catch (_) {} }   // the tribute of the captured towns while the app was closed
           if (root.PE_VIKING) { try { PE_VIKING.restore(side.vk); } catch (_) {} }   // the Vikings' threat clock, truce and the active demand (an old save has none)
+          if (root.PE_SARACEN) { try { PE_SARACEN.restore(side.sx); } catch (_) {} }   // the Saracen raids' count, hint and Enemy clock (an old save has none)
           if (root.PE_RAID) { try { PE_RAID.restore(side.rd); } catch (_) {} }    // the raid state (next roll, a raid on its way, the last five): an old save has none
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
@@ -150,6 +151,7 @@
       }
       if (root.PE_RAID && !restored) { try { PE_RAID.reset(); } catch (_) {} }
       if (root.PE_VIKING && !restored) { try { PE_VIKING.reset(); } catch (_) {} }
+      if (root.PE_SARACEN && !restored) { try { PE_SARACEN.reset(); } catch (_) {} }
       ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
       R.defeated = null; R.strT = 0; R.strikes = 0; R.xw = [];
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
@@ -670,7 +672,7 @@
         var be = doc.getElementById('roamBack'), se = doc.getElementById('roamHomeSend');
         /* ONE chip at a time: away from the group -> 'Back to group' (with a small x while that group is on a long walk); else a long walk -> 'Walking: N km' + x */
         if (chip && ge && gs && be) {
-          var rds = doc.getElementById('roamRaid'), rdt = root.PE_RAID ? PE_RAID.chipText() : ''; if (rds) { rds.style.display = rdt ? '' : 'none'; if (rds.textContent !== rdt) rds.textContent = rdt; }   // a raid on its way: its countdown shares the chip
+          var rds = doc.getElementById('roamRaid'), rdt = root.PE_RAID ? PE_RAID.chipText() : ''; if (rds) { rds.style.display = rdt ? '' : 'none'; if (rds.textContent !== rdt) rds.textContent = rdt; rds.classList.toggle('sx', !!(rdt && root.PE_SARACEN && PE_SARACEN.chipOn())); }   // a raid on its way: its countdown shares the chip
           be.style.display = pa ? '' : 'none'; ge.style.display = !pa && on ? '' : 'none'; gs.style.display = on ? '' : 'none'; chip.style.display = pa || on || rdt ? 'flex' : 'none';
           if (!pa && on) ge.textContent = T('Walking: {0} km', Math.round(Math.hypot(gx0.x - gp.gx, gx0.y - gp.gy)));
         }

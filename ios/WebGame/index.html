@@ -881,6 +881,7 @@ const PET=(()=>{
 <script src="scout.js"></script>
 <script src="raid.js"></script>
 <script src="viking.js"></script>
+<script src="saracen.js"></script>
 <script src="longboat_sail.js"></script><!-- LONGBOAT-SAIL: the Viking longboat's baked hull with the sail drawn at runtime -->
 <script src="monk.js"></script>
 <script src="homepick.js"></script>
@@ -2090,6 +2091,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
  /* A capturable commander is taken, not killed, when the net is already closed: this runs before
     the lethal blow so a capture can never lose a race with the death that same frame. */
  if(t.kind==='unit'&&t.capture&&!t.captured&&t.hp-amt<=0&&campCapture(t)){campDoCapture(t);return}
+ if(t.kind==='unit'&&t.team===0&&fromTeam===1&&window.PE_SARACEN)amt=PE_SARACEN.floorU(t,amt);   /* the first Saracen raid wounds villagers, never kills (saracen.js) */
  if(t.kind==='bld'&&fromTeam===1&&window.PE_RAID)amt=PE_RAID.floor(t,amt);   /* a raid never destroys the Town Center, and in the first raids nothing (raid.js) */
  t.hp-=amt;t.flash=0.15;if(fromTeam===0)t.myHitT=time;
  /* the last notification Space/Home jumps to; on desktop an attack out of view also says so */
@@ -4761,7 +4763,7 @@ function drawStandards(){
   ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=1.1*k;ctx.stroke();
   if(g[0].team!==0&&window.PE_ENDLESS&&g.every(m=>PE_ENDLESS.hides(m)))continue;   /* roam fog: a company out of sight flies no banner */
   /* the side's arms */
-  const im=ARMS[u.team];
+  const im=(window.PE_SARACEN&&PE_SARACEN.armsFor(g))||ARMS[u.team];   /* live Saracen raiders carry the Almoravid herald (saracen.js) */
   if(im===CIV_ARMS.fra){if(im.complete&&im.naturalWidth){   /* three gold lis, two over one (the user's banner), on the team-colour cloth */
     const lh=8.5*k,lw=lh*im.naturalWidth/im.naturalHeight,cx=bx+sway*0.25;
     [[-0.47,8.5],[0.47,8.5],[0,18]].forEach(([c,y])=>ctx.drawImage(im,cx+c*w-lw/2+(y/28)*sway*0.6,top+y*k-lh/2,lw,lh))}}
