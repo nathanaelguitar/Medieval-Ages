@@ -111,11 +111,14 @@
   function ageNow() { try { return AGE[0] || 2; } catch (_) { return 2; } }
   /* build the raid of number n from a source: tier by the source's distance, capped by your Age; the strength by Age and town size, never above raidMaxStrength x your defence */
   function plan(src, n, o) {   /* o (Viking raids, viking.js): { force, tier, minMen, first } */
-    o = o || {}; var k = K(), age = ageNow(), tier = o.tier || (n <= 1 ? 1 : clampn(Math.min(src.tier, age, n === 2 ? 2 : 4), 1, 4)), force = o.force ? Object.assign({}, o.force) : ENC.banditForce(tier, src.civ);
-    var full = H.raidRosterPower(force) * (1 + k.ageMul * (age - 2)) * (1 + k.popMul * popNow()), D = H.raidDefenceValue(X.defence().def, k), cap = k.maxStrength * Math.max(D, k.minDef);
+    o = o || {}; var EA = root.PE_ENEMY, k = K(), age = ageNow(), tier = o.tier || (n <= 1 ? 1 : clampn(Math.min(src.tier, age, n === 2 ? 2 : 4), 1, 4)), force;
+    if (EA && !o.force && !o.tier) tier = EA.raidTier(tier, age, n);   /* enemyage.js: from the 3rd raid on, at least tier 2 in the Castle Age and tier 3 in the Imperial one */
+    force = o.force ? Object.assign({}, o.force) : (EA ? EA.forRaid(tier, src.civ) : ENC.banditForce(tier, src.civ));   /* a raid on you is of the full enemy age, whatever the distance of its camp */
+    var full = H.raidRosterPower(force) * (1 + k.ageMul * (age - 2)) * (1 + k.popMul * popNow()), D = H.raidDefenceValue(X.defence().def, k), cap = (EA && !o.force ? EA.raidMaxStrength(age, k.maxStrength) : k.maxStrength) * Math.max(D, k.minDef);
     var roster = fitRoster(force, Math.min(full, cap), Math.max(k.minMen, o.minMen || 0), (o.force ? o.first : n <= 1) ? k.firstMaxMen : k.maxMen), men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; });
+    if (EA && !o.force) { roster = EA.addSiege(roster, src, tier, age); men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; }); }   /* enemyage.js: a ram / mangonel in a big realm raid from the Castle Age */
     var ang = Math.atan2(src.gy - R().home.y, src.gx - R().home.x);
-    return { n: n, src: { id: src.id, kind: src.kind, name: src.name }, tier: tier, roster: roster, men: men, power: Math.round(H.raidRosterPower(roster)), dir: ang, mode: 'warn', ids: [] };
+    return { n: n, src: { id: src.id, kind: src.kind, name: src.name }, tier: tier, roster: roster, men: men, power: Math.round(H.raidRosterPower(roster)), pm: EA ? EA.powerMul(age) : 1, dir: ang, mode: 'warn', ids: [] };
   }
 
   /* ---------------------------------------------------------------- the clock ---------------------------------------------------------------- */
@@ -282,7 +285,7 @@
   }
   function withdraw(a, tc, rs) {   /* the raiders did not break through in time: they take a capped share of the gold and leave; the damage they did is already on the buildings */
     if (a.sx && root.PE_SARACEN) { var fl = false; try { fl = PE_SARACEN.flee(a, tc, rs); } catch (_) {} if (fl) return; }   /* hit and run: they ride away first (saracen.js) */
-    var left = purge(a), d = X.defence(), o = H.raidResolve(d.def, { n: a.n, roster: left }, K());
+    var left = purge(a), d = X.defence(), o = H.raidResolve(d.def, { n: a.n, roster: left, pm: a.pm }, K());
     if (o.outcome === 'repelled') {   /* the defence held: nothing stolen; the raiders it already killed are paid (a defence that killed 2 of 3 used to earn nothing when the last one stayed out of reach at the time limit) */
       var k2 = K(), killed = Math.max(0, a.power - Math.round(H.raidRosterPower(left)));
       o.gold = 0; o.bounty = Math.min(k2.bountyMax, Math.round(killed * k2.bountyPerPower));
@@ -294,7 +297,7 @@
   }
   /* the sim: the village is off-screen (or was left mid-fight): one pure answer, applied to the live and the dormant buildings */
   function resolveAway(a, roster, mode, partial) {
-    var d = X.defence(), o = H.raidResolve(d.def, { n: a.n, roster: roster }, K());
+    var d = X.defence(), o = H.raidResolve(d.def, { n: a.n, roster: roster, pm: a.pm }, K());
     res[0].g = Math.max(0, res[0].g - o.gold); res[0].g += o.bounty;
     var hit = 0; o.dmg.forEach(function (x) { var b = d.refs[x.id]; if (b && x.hp < b.hp) { b.hp = x.hp; hit++; } });
     o.hit = hit; if (partial) o.partial = 1;
@@ -381,13 +384,13 @@
   X.export = X.exportState = function () {
     var tn = now(), a = S.act;
     return { v: 1, n: S.n, rolls: S.rolls, next: S.next === null || S.next === undefined ? null : S.next - tn, cd: Math.max(0, S.cd - tn), hist: S.hist.slice(), rep: S.rep ? Object.assign({}, S.rep) : null,
-      act: a ? { n: a.n, src: a.src, tier: a.tier, roster: a.roster, men: a.men, power: a.power, dir: a.dir, mode: a.mode, total: a.total, warnIn: a.arriveAt - tn, liveIn: a.liveEnd !== undefined ? a.liveEnd - tn : null, ids: a.ids.slice(), vk: a.vk || null, sx: a.sx || null } : null };
+      act: a ? { n: a.n, src: a.src, tier: a.tier, roster: a.roster, men: a.men, power: a.power, pm: a.pm || 1, dir: a.dir, mode: a.mode, total: a.total, warnIn: a.arriveAt - tn, liveIn: a.liveEnd !== undefined ? a.liveEnd - tn : null, ids: a.ids.slice(), vk: a.vk || null, sx: a.sx || null } : null };
   };
   X.restore = function (o) {
     S = blank(); tN = 0; hideCard(); if (!o || o.v !== 1) return;
     var tn = now(); S.n = o.n | 0; S.rolls = o.rolls | 0; S.next = o.next === null || o.next === undefined ? null : tn + o.next; S.cd = tn + (o.cd || 0); S.hist = Array.isArray(o.hist) ? o.hist.slice(-5) : []; S.rep = o.rep || null;
     var a = o.act; if (a && a.roster) {
-      S.act = { n: a.n | 0, src: a.src || { name: '' }, tier: a.tier || 1, roster: a.roster, men: a.men | 0, power: a.power || 0, dir: a.dir || 0, mode: a.mode === 'live' ? 'live' : 'warn', total: a.total || 60, ids: a.ids || [], warnAt: tn - (a.total - a.warnIn), arriveAt: tn + a.warnIn, vk: a.vk || undefined, sx: a.sx || undefined };
+      S.act = { n: a.n | 0, src: a.src || { name: '' }, tier: a.tier || 1, roster: a.roster, men: a.men | 0, power: a.power || 0, pm: a.pm || 1, dir: a.dir || 0, mode: a.mode === 'live' ? 'live' : 'warn', total: a.total || 60, ids: a.ids || [], warnAt: tn - (a.total - a.warnIn), arriveAt: tn + a.warnIn, vk: a.vk || undefined, sx: a.sx || undefined };
       if (a.mode === 'live') { S.act.liveEnd = tn + (a.liveIn || 0); S.act.nextRet = tn + 1; units.forEach(function (u) { if (u.team === 1 && S.act.ids.indexOf(u.id) >= 0) u.rdn = S.act.n; }); }
     }
   };

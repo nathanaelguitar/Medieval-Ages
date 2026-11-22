@@ -73,6 +73,7 @@ def main():
             err = world(p, fresh=True)
             if err: print("world error", err)
             p.evaluate(RICH)
+            p.evaluate("if (window.PE_ENEMY) { PE_ENEMY.over.scale = 0; PE_ENEMY.sync(); }")   # this suite pins the engine layer with a Castle-Age foe; the roam foe's own age (enemyage.js) is tests/test_enemy_age.py
             return ctx, p
 
         def sel(p, bid):

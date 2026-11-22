@@ -7584,6 +7584,7 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 <script src="trebacc.js"></script>   <!-- trebuchet scatter + friendly fire (docs/IMPERIAL_AGE.md "Trebuchet accuracy"); a pure model, independent of gunacc.js -->
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
+<script src="enemyage.js"></script>   <!-- enemy armies scale with the player's age in the roam world (docs/ENEMY_REALMS.md "Age scaling"); wraps PE_ENC.banditForce / PE_REALM.garrisonSize, feeds the team-1 stat layer in imperial.js -->
 <script src="treb.js"></script>   <!-- the Trebuchet's baked sprite set (lazy manifest, fire / wind / move / death clips); drawTreb is only its fallback -->
 <script src="italy.js"></script>   <!-- Italy: Condottieri tradition (mercenary hire discount), home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="hre.js"></script>   <!-- the Holy Roman Empire: Doppelsoldner, infantry Hand Cannoneer, home pool (docs/OVERWORLD_DESIGN.md) -->

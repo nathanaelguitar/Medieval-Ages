@@ -151,6 +151,14 @@
       o.imp = Object.keys(m); root.localStorage.setItem(SIDE, JSON.stringify(o)); return true;
     } catch (_) { return false; }
   }
+  function grant(team, ids, bump) {   /* enemyage.js: team 1 owns these upgrades (names, baked sets and stats via the hooks); bump = the existing units take the HP now (false when reloading: the saved men have it) */
+    ensure(); var add = []; (ids || []).forEach(function (id) { if (ALL[id] && UPG[id] && up[team] && !up[team][id]) { up[team][id] = 1; add.push(id); } });
+    if (add.length) { rebuild(); if (bump) add.forEach(function (id) { try { bumpHp(team, id); } catch (_) {} }); }
+    return add.length;
+  }
+  function ungrant(team, ids) {   /* enemyage.js: the cheat age going back below IV (dev / tests only; the game never ages down): team 1 forgets the upgrades, hp left as it is */
+    ensure(); var n = 0; (ids || []).forEach(function (id) { if (up[team] && up[team][id]) { delete up[team][id]; n++; } }); if (n) rebuild(); return n;
+  }
   function has(team, id) { ensure(); return !!(up[team] && up[team][id]); }
   var NOE = { hp: 0, atk: 0, rng: 0, cdr: 0, pierce: 0, arrow: 1, spd: 1 };
   function E(team, type) { ensure(); var e = eff[team] && eff[team][type]; return e || NOE; }
@@ -160,7 +168,7 @@
     if (!LIGHT[type] || typeof TEAM_CIV === 'undefined') return 0;
     var c = CIV[TEAM_CIV[team]], r = c && c.lightCavAtk; return r ? (r[Math.max(0, Math.min(r.length - 1, (AGE[team] | 0) - 2))] || 0) : 0;
   }
-  function dAtk(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).atk + lcAtk(u.team, u.type) + (BZ[u.type] && bzRow(AGE[0]) ? bzRow(AGE[0]).atk : 0); }
+  function dAtk(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).atk + lcAtk(u.team, u.type) + (BZ[u.type] && bzRow(AGE[0]) ? bzRow(AGE[0]).atk : 0) + (u.team === 1 && root.PE_ENEMY ? root.PE_ENEMY.atk(u.type) : 0); }
   function dPierce(src) { if (!src || !on()) return 0; return E(src.team, src.type).pierce; }
   function arrowMul(t) { if (!on() || !t || t.kind !== 'unit') return 1; return E(t.team, t.type).arrow; }
   function spdMul(u) { if (!on()) return 1; return E(u.team, u.type).spd; }
@@ -203,7 +211,7 @@
   function bzRow(age) { return T.berserker[Math.min(4, age | 0)] || null; }
   var BZ = { berserker: 1, highlander: 1 };
   function bzHp(age, type) { var r = bzRow(age), D = DEFS[type || 'berserker']; return r && D ? Math.round(D.hp * r.pct / 100) : 0; }
-  function dHp(team, type) { if (!on()) return 0; return E(team, type).hp + lcHp(AGE[team], type) + (BZ[type] ? bzHp(AGE[0], type) : 0); }
+  function dHp(team, type) { if (!on()) return 0; return E(team, type).hp + lcHp(AGE[team], type) + (BZ[type] ? bzHp(AGE[0], type) : 0) + (team === 1 && root.PE_ENEMY ? root.PE_ENEMY.hp(type) : 0); }
   function dRng(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).rng; }
   function dRange2(b) { if (!on() || b.type !== 'castle') return 0; return has(b.team, 'imperial_castle') ? TECH.imperial_castle.castleR2 : 0; }
   function uname(type, team) {
@@ -476,7 +484,7 @@
 
   root.PE_IMP = {
     T: T, UPG: UPG, TECH: TECH, UNIQUE4: UNIQUE4, up: function () { return up; }, eff: function () { return eff; },
-    on: on, has: has, avail: avail, research: research, done: done, isRes: isRes, unitOk: unitOk, status: status, tryAge: tryAge, banner: banner, aged: aged,
+    on: on, has: has, grant: grant, ungrant: ungrant, loadArq: loadArq, avail: avail, research: research, done: done, isRes: isRes, unitOk: unitOk, status: status, tryAge: tryAge, banner: banner, aged: aged,
     maxAge: maxAge, roman: roman, nm: nm, adv: adv, nextAge: nextAge, needTxt: needTxt, busyTxt: busyTxt,
     ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, pikeSet: pikeSet, plumeImg: plumeImg, dAtk: dAtk, paviseMul: paviseMul, UNIQUE3: UNIQUE3, UNIQUE_BARRACKS: UNIQUE_BARRACKS, bonusMul: bonusMul, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
     baseName: function (ty) { return BASE[ty] || DEFS[ty].name; }, exportState: exportState, load: load, merge: merge, reset: reset, persist: persist, onAge: function (f) { if (typeof f === 'function') listeners.push(f); }

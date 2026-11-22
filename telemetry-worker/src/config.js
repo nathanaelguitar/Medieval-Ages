@@ -26,6 +26,8 @@ export const CONFIG_DEFAULTS = {
   telemetry_legacy_ms: false,  // OFF = v1 behaviour (one raw row per session for 'order' and 'contact'). true: record them once per install (a milestone) instead
   telemetry_raw_days: 365,     // the cron deletes raw rows (events, ms) older than this many days (365 = v1 behaviour); the daily counters (agg) stay 400 days
   // Paid civs (ios/WebGame/civ_unlock.js): a comma-separated list of civ keys ('ita,por') whose picker card is locked ('Play as ...: unlock'); '' = every civ selectable. A locked civ still shows up in the world as an enemy or neighbour.
+  enemy_age_scale: 1,          // enemyage.js (roam world): enemy armies scale with the player's age. 1 = on (owner 2026-11-22), 0 = the old Feudal armies; a kill switch, no app update needed
+  enemy_strength_mul: 1,       // enemyage.js: strength multiplier on enemy forces, garrison size and the raid budget (1 = as designed; lower it if the owner finds it too hard)
   civ_paid: '',
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).

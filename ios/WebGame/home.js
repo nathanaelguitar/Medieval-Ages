@@ -510,7 +510,7 @@
      buildings damaged); breached above (up to breachPct / breachGold, 2-5 buildings damaged). The first safeRaids raids can never be breached. Damage only lowers hp (never below hpFloor of the
      maximum), nothing is deleted and the Town Center is never touched; gold never goes negative. A pure function: the same inputs always give the same answer, whatever the list order. */
   H.raidResolve = function (defence, raid, tune) {
-    var k = Object.assign({}, RAID_K, tune || {}), d = defence || {}, r = raid || {}, def = raidDefenceValue(d, k), str = rosterPower(r.roster), ratio = str / Math.max(1e-6, def), n = r.n | 0;
+    var k = Object.assign({}, RAID_K, tune || {}), d = defence || {}, r = raid || {}, def = raidDefenceValue(d, k), str = rosterPower(r.roster) * (r.pm > 0 ? r.pm : 1), ratio = str / Math.max(1e-6, def), n = r.n | 0;
     var out = { outcome: 'repelled', ratio: ratio, def: def, str: str, gold: 0, bounty: 0, dmg: [], destroyed: [] };
     var gold = Math.max(0, Math.floor(d.gold || 0)), f = 0;
     if (ratio < k.repelRatio) { out.bounty = Math.min(k.bountyMax, Math.round(str * k.bountyPerPower)); return out; }
