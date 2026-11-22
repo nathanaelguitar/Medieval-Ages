@@ -15,7 +15,7 @@ LOCK="flock $HOME/fasth3_promo.lock nice -n 10"
 B="docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -e OE_BAKE_CPU=1 --cpus ${CPUS:-14} -v $M:/work medieval-blender nice -n 10 blender --background"
 STAGES=${STAGES:-shape,texture,rig,bake}
 has() { [[ ",$STAGES," == *",$1,"* ]]; }
-V=art/models/trebuchet_v1; OUT=art/out/trebuchet_v1
+V=art/models/trebuchet_v1; OUT=art/out/${OUTSUB:-trebuchet_v1}
 W=/trellis2/work/treb_frame; P=$W/prep
 mkdir -p $V $OUT/previews
 if has shape; then
@@ -37,19 +37,19 @@ fi
 if has rig; then
 echo "== trebuchet: frame + moving parts + crew rig"; T0=$(date +%s)
 for r in crank load; do [ -f $V/crew_${r}_rig.blend ] || cp $S/art/models/siege_v1/crew_${r}_rig.blend $V/; done
-$B --python art/pipeline/rig_trebuchet.py -- --body $V/frame.glb --length ${LENGTH:-11} ${RIGARGS} \
+$B --python art/pipeline/rig_trebuchet.py -- --body $V/frame.glb --length ${LENGTH:-11} ${RIGARGS:---no-wheels --axle=-0.9,9.3} \
     --crew crank=$V/crew_crank_rig.blend --crew load=$V/crew_load_rig.blend \
-    --out $V/trebuchet_rig.blend --diag $OUT/previews/treb 2>&1 | grep -E "^==|^   |Traceback|Error|File |line "
+    --out $V/${RIGNAME:-trebuchet_rig}.blend --diag $OUT/previews/treb 2>&1 | grep -E "^==|^   |Traceback|Error|File |line "
 echo "   rig: $(( $(date +%s) - T0 ))s"
 fi
 LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --world-strength 0.55 --world-color 0.6,0.72,0.95 --shadow-pass --shadow-samples 32 --shadow-opacity 0.4"
 if has bake; then
 echo "== trebuchet: bake"; T0=$(date +%s)
 [ -z "$DRY" ] && rm -rf $OUT/sprites $OUT/sprites@2x $OUT/_tiles
-C=${CELL:-340}
-$B $V/trebuchet_rig.blend --python art/pipeline/bake_sprites.py -- \
-    --name trebuchet --teams blue,red --clip idle=6:${CELL_IDLE:-$C} --clip fire=16:${CELL_FIRE:-$C} --clip wind=12:${CELL_WIND:-$C} \
-    --clip move=8:${CELL_MOVE:-$C} --clip death=12:${CELL_DEATH:-$C} \
+C=${CELL:-340}; CELL_FIRE=${CELL_FIRE:-480}; CELL_DEATH=${CELL_DEATH:-480}; CELL_WIND=${CELL_WIND:-380}
+$B $V/${RIGNAME:-trebuchet_rig}.blend --python art/pipeline/bake_sprites.py -- \
+    --name trebuchet --teams blue,red --clip fire=16:${CELL_FIRE:-$C} --clip wind=${NWIND:-12}:${CELL_WIND:-$C} --clip idle=${NIDLE:-6}:${CELL_IDLE:-$C} \
+    --clip move=${NMOVE:-8}:${CELL_MOVE:-$C} --clip death=${NDEATH:-12}:${CELL_DEATH:-$C} \
     --size 72 --supersample 2 --out $OUT --px-per-unit 14.34 $DRY $LIGHT --contrast 0.35 ${BAKEARGS} 2>&1 | grep -E "^==|span|clip |prop|second|margin|exceed|wrote|Traceback|Error"
 echo "   bake: $(( $(date +%s) - T0 ))s"
 fi

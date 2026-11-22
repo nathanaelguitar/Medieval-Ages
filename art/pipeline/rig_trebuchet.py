@@ -174,7 +174,7 @@ def build_counterweight(H0, bw, bd, bh, drop, name="cw"):
                    float(rng.uniform(0.4, 0.6)), 2)
     for sx in (-1, 1):                                  # the team board: a painted plank on each long side
         RB["_box"](bm, sx * (bw / 2 + 0.03), cy, cz + 0.12 * bh, 0.07, bd * 0.7, bh * 0.38, 3)
-    obj = RB["_prop_object"](name, bm, ["wood", "iron", "ash_lt", "team"])
+    obj = RB["_prop_object"](name, bm, ["wood", "iron", "ash", "team"])   # mat 2 = the stones (recoloured in main)
     obj["team_rgb"] = json.dumps(RB["TEAM_RGB"])
     return obj
 
@@ -435,7 +435,7 @@ def main():
     cw_obj = build_counterweight(H0, bw, bd, bh, drop)
     NS = 4                                              # sling segments
     sling_len = 0.5 * Ll
-    sling_r = 0.07
+    sling_r = 0.09
     tip0 = A + u0 * Ll
     seg_objs = [build_segment(f"sling{i}", sling_len / NS, sling_r) for i in range(NS)]
     pouch_obj, stone_obj = build_pouch("pouch", 0.62)
@@ -455,6 +455,27 @@ def main():
     for o in [arm_obj, cw_obj, pouch_obj, stone_obj, cable_obj, pen] + seg_objs:
         o["prop"] = 1
 
+    # ---- the procedural parts take the TRELLIS frame's weathered grey oak (the stock prop colours read bright tan beside it)
+    TONE = {"wood": ((0.155, 0.125, 0.098, 1), 0.0, 0.9), "ash_lt": ((0.19, 0.155, 0.12, 1), 0.0, 0.9), "iron": ((0.085, 0.085, 0.09, 1), 0.35, 0.6),
+            "string": ((0.42, 0.34, 0.21, 1), 0.0, 0.95), "leather": ((0.20, 0.14, 0.09, 1), 0.0, 0.85), "bark": ((0.17, 0.13, 0.095, 1), 0.0, 0.95)}
+    for o in [arm_obj, cw_obj, pouch_obj, cable_obj, pen] + seg_objs + planks + rollers:
+        for m_ in o.data.materials:
+            kind = m_.name.rsplit("_", 1)[-1] if m_.name.endswith(("wood", "iron", "string", "leather", "bark")) else ("ash_lt" if m_.name.endswith("ash_lt") else None)
+            if kind in TONE:
+                col, met, rou = TONE[kind]
+                bs = m_.node_tree.nodes["Principled BSDF"]
+                bs.inputs["Base Color"].default_value = col
+                bs.inputs["Metallic"].default_value = met
+                bs.inputs["Roughness"].default_value = rou
+
+    for m_ in cw_obj.data.materials:
+        if m_.name.endswith("_ash"):
+            bs = m_.node_tree.nodes["Principled BSDF"]
+            bs.inputs["Base Color"].default_value = (0.30, 0.27, 0.22, 1)
+            bs.inputs["Roughness"].default_value = 0.92
+    for m_ in cw_obj.data.materials:
+        if m_.name.endswith("_wood"):
+            m_.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.20, 0.16, 0.12, 1)   # the box planks: a shade lighter than the beams
     # ---- armature (all non-hierarchical, bone orientation identity: rest tail along +Y)
     arm_d = bpy.data.armatures.new("Source")
     arm = bpy.data.objects.new("Source", arm_d)
@@ -500,7 +521,7 @@ def main():
     for pb in pbs:
         pb.rotation_mode = "QUATERNION"
     # place every part in the armature: each rides its own bone, kept at the world matrix it was authored in
-    pen_at = Vector((-0.34 * W, float(np.median(y[z > 0.9 * H])) - 0.0, float(z.max()) - 0.05))
+    pen_at = Vector((0.0, float(np.median(y[z > 0.9 * H])), float(z.max()) - 0.08))
     RB["bone_parent"](arm_obj, arm, "arm", Matrix.Identity(4))
     RB["bone_parent"](cw_obj, arm, "cw", Matrix.Identity(4))
     for i, o in enumerate(seg_objs):
@@ -734,14 +755,24 @@ def main():
         ph = i / 12
         t = smoothstep(min(1, ph / 0.55))
         t2 = smoothstep(min(1, max(0, (ph - 0.05) / 0.5)))
-        # the arm lets go: swings forward and over (the box falls) while the frame leans
-        psi = PSI0 + (PSI0 * -1 + 40) * t2 * 0.0 + 62 * t2
-        pose = pose_moving(psi, BETA_HANG + 0.9 * t2, -20 * t2, stone=ph < 0.3)
-        tipw, hingew, eyew, qa, R = arm_geom(psi)
-        drop = Vector((0, -0.8 * t2, -0.55 * az * t2 * 0.35))
-        pose["arm"] = (rotAxis(Y, 35 * t2) @ qa, drop, None)
-        pose["cw"] = (rotX(-25 * t2) @ rotAxis(Y, 20 * t2), (hingew - H0) + Vector((0.5 * t2, -0.4 * t2, -(H0.z - bh * 0.5 - 0.3) * t2)), None)
-        pose["body"] = (rotAxis(Y, 8 * t) @ rotX(-3 * t), Vector((0, 0, -0.1 * H * t)), None)
+        # the frame gives way: the box drops (the arm swings up and over, as in a shot, to a stand), the frame leans and sinks a hair
+        psi = PSI0 + (84.0 - PSI0) * t2
+        pose = pose_moving(psi, BETA_HANG + 0.5 * t2, -6 * math.sin(math.pi * t2) + 4 * t2, stone=ph < 0.3)
+        # then the whole frame topples sideways about its low edge (every moving part turns with it, about the same pivot): the box, the arm and the
+        # sling go over with the trestle; nothing dips below the ground (the bake's ground is the lowest body point of any clip)
+        tt = smoothstep((ph - 0.22) / 0.62)
+        Rt = rotAxis(Y, 72.0 * tt)
+        Pv = Vector((0.5 * W, 0.0, 0.0))
+
+        def topple(name, own):
+            q0, d0, sc = own if len(own) == 3 else (own[0], own[1], None)
+            h = heads[name]
+            q0 = q0 if q0 is not None else Quaternion()
+            d0 = d0 if d0 is not None else Vector()
+            return (Rt @ q0, (Pv + Rt @ (h + d0 - Pv)) - h, sc)
+        for nm in ["arm", "cw", "pouch", "stone"] + [f"sling{i_}" for i_ in range(NS)]:
+            pose[nm] = topple(nm, pose[nm])
+        pose["body"] = topple("body", (None, None, None))
         for k, w in wheels.items():
             if k[0] == "L":
                 wt = smoothstep(min(1, max(0, (ph - 0.08) / 0.5)))
@@ -775,7 +806,7 @@ def main():
         bind(arm, bpy.data.actions[f"clip_{c}"])
         for src_a, _, acts, _ in crew:
             bind(src_a, acts[c])
-    shown_all = [body, arm_obj, cw_obj, pouch_obj, stone_obj, pen, cable_obj] + seg_objs
+    shown_all = [body, arm_obj, cw_obj, pouch_obj, stone_obj, pen] + seg_objs
     if a.diag:
         os.makedirs(os.path.dirname(a.diag) or ".", exist_ok=True)
         for c in CLIPS:
@@ -783,11 +814,15 @@ def main():
             for p in planks:
                 p.hide_render = c != "death"
             cable_obj.hide_render = c != "wind"
-            shown = shown_all + [cb for _, cb, _, _ in crew] + (planks if c == "death" else [])
+            shown = shown_all + [cb for _, cb, _, _ in crew] + (planks if c == "death" else []) + (rollers if c == "move" else []) + ([cable_obj] if c == "wind" else [])
+            for r_ in rollers:
+                r_.hide_render = c != "move"
             n = {"idle": 4, "fire": 16, "wind": 12, "move": 6, "death": 8}[c]
-            RB["diag_strip"](f"{a.diag}_{c}", shown, arm, bpy.data.actions[f"clip_{c}"], n, size=256)
+            RB["diag_strip"](f"{a.diag}_{c}", shown, arm, bpy.data.actions[f"clip_{c}"], n, size=300)
         for p in planks:
             p.hide_render = False
+        for r_ in rollers:
+            r_.hide_render = False
         cable_obj.hide_render = False
 
     bind_clip("idle")
