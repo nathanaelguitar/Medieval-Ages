@@ -50,7 +50,8 @@
         'focus seen hold leash name axis axisHint face scenery rep ' +   /* face: Archer Stakes facing (radians), absent on old saves */
            /* rep: Repeat production flags {unitType:1} (old saves lack it: Repeat off) */
         /* cosmetic timers that still draw from Math.random when they fire (site dust, damage smoke): saved so the random stream stays aligned */
-        'dustT smk').split(' '),
+        'dustT smk ' +
+        'myHitT').split(' '),   /* myHitT: damage() stamps the game time the player last hit any target (it keeps the health bar up for 4 s); on a building too, saved like the unit's so the round trip stays equal */
       drop: 'kind dead flash popT sailT sailV sailA gateOpen'.split(' ')
     },
     res: {

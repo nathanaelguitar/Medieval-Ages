@@ -91,7 +91,7 @@ started, a running tutorial, or an engine that is not loaded. v1 is skirmish onl
 | `dism disHd remT` | mounted shooter dismounted / heading / remount timer |
 | `runD chargeT elevT stakeT` | knight charge distance and recharge, elevation and archer-stake timers |
 | `scoutBack` | AI hobelar scouting state |
-| `tp ammo noAmmoT` | bombard delayed shot, trebuchet ammo |
+| `tp ammo noAmmoT` | the siege engines' delayed shot `{t,x,y,b}` (release time, scattered-aim point, `b` = the targeted building, a ref saved like `order.target`), trebuchet ammo |
 | `acq hold leash stance steer steerT detour jstuck` | leash / stance / joystick steering |
 | `cong fat mor rout sallyT spd atk mounted nat tag hero leader captured name route fi` | campaign-only; carried so adding campaigns does not change the schema |
 
@@ -106,6 +106,7 @@ started, a running tutorial, or an engine that is not loaded. v1 is skirmish onl
 | `garrison gcap` | units inside (references) and capacity |
 | `focus alertT cd seen` | tower/castle focus target, alert and arrow timers, enemy building seen under fog |
 | `dustT smk` | site-dust and damage-smoke timers: cosmetic, but each draws from `Math.random` when it fires, so they are saved to keep the random stream aligned (found by the test: with `dustT` dropped, a loaded world drew a different number of randoms on its first tick) |
+| `myHitT` | the game time the player last hit this building (damage() stamps it on any target; units carry it too, listed above): saved so a loaded game keeps the same health-bar state |
 | `gx gy amt` | farm food |
 | `axis axisHint scenery hold leash name` | gate axis, campaign extras |
 

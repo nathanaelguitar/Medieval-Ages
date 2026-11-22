@@ -2252,13 +2252,13 @@ function siegeCombat(u,t,c,d,def,dt){
   u.path=null;u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   if(u.cd<=0&&!u.tp){
    let aim=t;if(u.order.auto||u.team===1){u.acqT=0;aim=trebTarget(u);if(!aim){u.order={type:'idle'};return}}   /* nothing worth a stone: hold fire (never the stale target, which may sit among friends) */
-   let ax,ay;u.tpb=aim.kind==='bld'?aim:null;   /* the building this stone is aimed at (trebacc.js clamps the scatter onto it) */
+   let ax,ay;
    if(aim.kind==='bld'){const cc=closestPoint(aim,u.x,u.y);ax=cc[0];ay=cc[1]}
    else{ /* the middle of the clump around it */
     let sx=0,sy=0,n=0;for(const f of units)if(!f.dead&&!f.garrisoned&&!f.animal&&f.team!==u.team&&Math.hypot(f.x-aim.x,f.y-aim.y)<=1.0){sx+=f.x;sy+=f.y;n++}
     ax=n?sx/n:aim.x;ay=n?sy/n:aim.y}
    ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
-   u.cd=def.cdr;u.fire=time;u.tp={t:time+(def.release||0.65),x:ax,y:ay,b:u.tpb};playAt('sword_swing',u.x,u.y,0.9)}}
+   u.cd=def.cdr;u.fire=time;u.tp={t:time+(def.release||0.65),x:ax,y:ay,b:aim.kind==='bld'?aim:null};   /* b: the building this stone is aimed at (trebacc.js clamps the scatter onto it); a ref inside tp, saved as a ghost id like order.target */playAt('sword_swing',u.x,u.y,0.9)}}
  /* a held unit does not walk into range. The AI's held companies always behaved this way; a
     player's Stand Ground unit must too, or the stance only stops it chasing, not advancing. */
  else if(u.hold&&(u.team===1||u.order.auto)){u.order={type:'idle'};u.path=null}
