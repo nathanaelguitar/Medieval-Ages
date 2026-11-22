@@ -70,3 +70,12 @@ The model is the only source: no reference images were generated. Reproduce: `sy
 * The hull is drawn lighter and more golden than the real tarred hulls (the game's sun); the castles are chalk-banded oak. Easy to darken in `make_materials()`.
 * The cog is 7.6 tiles over everything, longer than the 6-7 asked for; the water-line body is 5.9. `hull_tiles` (6.6) is what the engine scales by.
 * Shield charges are generic heraldry (crosses, per pale), no real coats of arms.
+
+## Runtime sails (2026-11-22)
+The `sail` clip is now baked WITHOUT cloth (hull, masts, yards, rigging) and `ios/WebGame/ship_sail_render.js` (`PE_SAILS.draw(ctx, 'cog', sx, sy, dir,
+time, {team, civ})`) draws the sails, pennants and ensign at runtime from the `sail_js` header of the manifest, so the cloth looks the same from all eight
+headings and takes each civ's colours from `PE_SHIPS.sailFor`. Every sail frame also has a `front` tile (`cog_front_sail_d<k>_<f>.png`: whatever stands
+in front of a sail, baked with the sails as holdouts): draw order base, sails, front, flags. Bake: `bash art/pipeline/run_ship_nocloth.sh cog` on the
+Spark (64 base tiles x 2 teams + 64 front tiles in 10616 s on a crowded machine; the moored tiles and the shadow tiles of the first bake are reused), then the same post (art/source/cog/post_cog.py) / install / mask steps as above. The banners hung on the castle sides stay baked (team-masked as before); the seven streamers are drawn at runtime. The moored clip is unchanged. Rollback to the baked-cloth frames (git history,
+commit 4c225418): `git checkout 4c225418 -- 'ios/WebGame/sprites/cog_*.png' ios/WebGame/sprites/manifest_cog.js 'ios/WebGame/sprites/masks/cog_*'`,
+delete the `cog_front_*.png` files and restore the `cog` entry of `manifest_masks.js` from the same commit.
