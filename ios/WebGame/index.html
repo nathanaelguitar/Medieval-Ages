@@ -190,6 +190,7 @@ html body .abtn .rpt svg{width:9px;height:9px;display:block}
 .abtn span em{font-style:normal;display:flex;align-items:center;gap:1px}
 .abtn span svg{width:9px;height:9px}
 .abtn.no{opacity:.4}
+.abtn[data-a="enc"]{max-width:112px}   /* an encounter's trade / hire labels carry a quantity and a resource ('Comp. 100 comida'): they need more than the 84px of a build button */
 .abtn.on{border-color:#ffd77a;background:rgba(232,190,100,.38);box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 12px 2px rgba(255,200,90,.65);animation:abtnGlow 1.1s ease-in-out infinite alternate}
 #panel .abtn.on{background:rgba(232,190,100,.38);border-color:#ffd77a}
 @keyframes abtnGlow{from{box-shadow:0 0 0 1px rgba(255,215,122,.6),0 0 8px 1px rgba(255,200,90,.45)}to{box-shadow:0 0 0 1px rgba(255,215,122,.9),0 0 16px 4px rgba(255,200,90,.8)}}
