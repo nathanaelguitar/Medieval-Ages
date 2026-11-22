@@ -893,6 +893,7 @@ const PET=(()=>{
 <script src="longboat_sail.js"></script><!-- LONGBOAT-SAIL: the Viking longboat's baked hull with the sail drawn at runtime -->
 <script src="ship_sail_render.js"></script><!-- SHIP-SAILS-RENDER: PE_SAILS draws the cloth-less ship sets (caravel, cog, carrack) with runtime sails; it loads each set's manifest on first use -->
 <script src="monk.js"></script>
+<script src="repair.js"></script>   <!-- Repair: the REPAIR table + pure model (docs/REPAIR.md); villagers repair buildings, siege engines and (later) ships for half their build cost -->
 <script src="homepick.js"></script>
 <script src="realm.js"></script>
 <script src="attack.js"></script>
@@ -1249,6 +1250,7 @@ const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41]
 let units=[],buildings=[],resources=[],resMap=new Map(),arrows=[],parts=[],texts=[];
 let res=[{w:350,f:600,g:250,s:100},{w:350,f:350,g:220,s:220}];
 let popCap=[5,5];
+let repairPick=false;   /* armed by the hammer / the Repair button / R: the next tap is a damaged building or siege engine for the selected villagers to repair (repair.js) */
 let groundPick=false;   /* armed by T / the Ground button: the next tap is a spot for the selected engines to shell (attack ground) */
 let selection=[],placing=null,box=null,pinch=null,garrisonPick=false,selArm=false;   /* selArm: the Select button is armed, the next drag boxes */
 let camX=0,camY=0,zoom=0.85,time=0,started=false,over=false,uid=1,lastT=0,afT=0,shake=0,paused=false,hitStopT=0;
@@ -1280,6 +1282,7 @@ const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',explore:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
 HK.tc='Z';HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
 HK.monastery='T';HK.monk='Q';   /* the military build page: T the Monastery; the Monastery trains the Monk on Q */
+HK.repair='R';   /* the villager's root card and a damaged building's or engine's card: R Repair */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market','tc'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
@@ -2499,6 +2502,102 @@ function gatherStep(u,dt){
     if(u.path)o.noDrop=0;else if(++o.noDrop>=2){o.noDrop=0;o.dskip=(o.dskip||[]).concat(d);u.nT=0}}
    followPath(u,dt)}}
  u.lastRes=r||u.lastRes}
+/* ===== Repair (repair.js, docs/REPAIR.md) =====
+   A villager's order {type:'repair',_t:target}: walk to the target, hammer it (the build clip and its hammer sound), and heal it at REPAIR.rate, paying
+   REPAIR.costShare of its own build cost as the hit points come back. `_t` starts with "_" so save.js leaves the order's target out: a loaded game
+   has idle villagers (a repair order is not saved). */
+const ICO_WRENCH='<svg viewBox="0 0 20 20"><path d="M13 2.6a4.3 4.3 0 0 0-3.9 6L3.3 14.4a1.6 1.6 0 0 0 2.3 2.3l5.8-5.8a4.3 4.3 0 0 0 6-3.9c0-.4-.1-.8-.2-1.2l-2.6 2.5-2.2-.7-.7-2.2 2.5-2.6c-.4-.2-.8-.3-1.2-.3z" fill="#e8e2d2"/></svg>';
+const HAMMER_CUR='url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'28\' height=\'28\' viewBox=\'0 0 24 24\'><path d=\'m5 19 8.5-8.5\' stroke=\'%23201608\' stroke-width=\'5\' stroke-linecap=\'round\'/><path d=\'m13.2 4.2 6.6 6.6\' stroke=\'%23201608\' stroke-width=\'6\' stroke-linecap=\'round\'/><path d=\'m5 19 8.5-8.5\' stroke=\'%23f2e4c6\' stroke-width=\'2.5\' stroke-linecap=\'round\'/><path d=\'m13.2 4.2 6.6 6.6\' stroke=\'%23d7b36f\' stroke-width=\'3.2\' stroke-linecap=\'round\'/></svg>") 5 23,pointer';
+let repairHover=null,aiRepT=0;
+if(window.REPAIR)REPAIR.defs=()=>DEFS;   /* DEFS is a const, not a window property */
+const repairTargets=()=>window.REPAIR?buildings.concat(units).filter(t=>REPAIR.repairable(t,0)&&(!FOG||fogShows(t))):[];
+function repairLabel(t){const c=REPAIR.costOf(t),w=['w','f','g','s'].filter(k=>c[k]>1e-9).map(k=>Math.ceil(c[k]-1e-9)+' '+RESLABEL[k]).join(' + ');
+ return w?tr('Repair: {0} (full)',w):tr('Repair (free)')}
+function assignRepair(u,t){
+ if(!window.REPAIR||u.type!=='vill'||u.dead||!REPAIR.repairable(t,u.team))return false;
+ u.order={type:'repair',_t:t};u.path=null;u.nT=0;u.retries=0;u._repAcc=0;
+ const c=closestPoint(t,u.x,u.y);setPath(u,c[0],c[1]);return true}
+/* how many villagers are at work on t (counted once a frame, before anybody moves, so the order of the loop never matters) */
+function repairN(t){
+ if(t._rcT!==time){t._rcT=time;let n=0;
+  for(const u of units)if(!u.dead&&u.order.type==='repair'&&u.order._t===t&&REPAIR.dist2(t,u.x,u.y)<=6.25)n++;
+  t._rcN=n}
+ return Math.max(1,t._rcN)}
+function afterRepair(u,t){
+ u._repAcc=0;u.path=null;
+ if(u.oq&&u.oq.length){u.order={type:'idle'};return}   /* Shift-queued orders come next */
+ /* on to the next damaged thing within REPAIR.continueTiles, if the stockpile pays for it (the AI also keeps out of a fight) */
+ const nx=window.REPAIR&&REPAIR.nearest(u.x,u.y,u.team,REPAIR.continueTiles,buildings.concat(units),t,
+  q=>!REPAIR.lacks(q,res[u.team])&&(u.team===0||(window.PE_ROAM&&PE_ROAM.active)||!REPAIR.contested(q,u.team,REPAIR.ai.enemyTiles,units)));
+ if(nx&&assignRepair(u,nx))return;
+ u.order={type:'idle'}}
+function repairStep(u,dt){
+ const t=u.order._t;
+ if(!t){u.order={type:'idle'};return}   /* a loaded game: the target is not saved, the villager just idles */
+ if(!window.REPAIR||t.dead||REPAIR.why(t,u.team)){afterRepair(u,t);return}
+ const bd=t.kind==='bld',c=closestPoint(t,u.x,u.y);
+ if(dist2(u.x,u.y,c[0],c[1])<(bd?REPAIR.reach:REPAIR.reachEngine)){
+  u.path=null;u.face=(c[0]-u.x)>=0?1:-1;u.anim+=dt*8;
+  u.workT=time;u.workAt=c;u.workClip='build';   /* the build clip and its hammer sound: no new audio */
+  const r=REPAIR.work(t,u,repairN(t),dt,res[u.team]);
+  if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4,14),vx:rnd(-8,8),vy:-rnd(6,16),g:40,life:0,max:0.5,r:1.6,col:'#cbb27f'})}
+  if(r.status==='poor'){
+   if(u.team===0)toast(tr(REPAIR.toast,RESLABEL[r.res]));
+   u._repAcc=0;u.order={type:'idle'};u.path=null;sfxAt0(u)}
+  else if(r.status==='done')afterRepair(u,t)
+ }else{navTo(u,c[0],c[1]);followPath(u,dt)}}
+const sfxAt0=u=>{if(u.team===0&&time>(window.repNoT||0)){window.repNoT=time+1;sfx('no')}};
+/* the tap / right-click on a repairable thing with villagers selected. armed = the hammer or the Repair button asked for it (so a bad target gets a toast
+   and the pick is over); not armed it is the shortcut, which only acts on a damaged friendly building or engine and lets every other tap go on as before. */
+function repairTap(e,armed){
+ if(!window.REPAIR)return false;
+ const v=selUnits(0).filter(u=>u.type==='vill');
+ if(!v.length)return false;
+ const w=e?REPAIR.why(e,0):'invalid';
+ if(w==='invalid'){if(armed&&e){toast(tr('Cannot repair that'));sfx('no')}return armed}
+ if(w==='full'){if(armed){toast(tr('Already at full health'));sfx('no');return true}return false}
+ const lack=REPAIR.lacks(e,res[0]);
+ if(lack){toast(tr(REPAIR.toast,RESLABEL[lack]));sfx('no');return true}
+ v.forEach(u=>{u.oq=null;assignRepair(u,e)});
+ const ex=e.kind==='bld'?e.cx:e.x,ey=e.kind==='bld'?e.cy:e.y;
+ ping(ex,ey,'#9fe08a');sfx('ok');voice('ack',v[0]);toast(tr('Repairing the {0}',DEFS[e.type].name));return true}
+function armRepair(){
+ if(!window.REPAIR||!selUnits(0).some(u=>u.type==='vill'))return false;
+ if(repairPick){repairPick=false;refreshPanel(true);return true}
+ if(!repairTargets().length){toast(tr('Nothing needs repair'));sfx('no');return true}
+ repairPick=true;placing=null;queueBuild=false;garrisonPick=false;groundPick=false;
+ toast(tr(DESK?'Click a damaged building to repair':'Tap a damaged building to repair'));sfx('sel');refreshPanel(true);return true}
+/* the Repair button of a selected damaged building or engine: the nearest villagers send themselves */
+function callRepairers(t){
+ if(!window.REPAIR||!REPAIR.repairable(t,0))return;
+ const vs=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill').map(u=>[u,REPAIR.dist2(t,u.x,u.y)]).filter(p=>p[1]<=REPAIR.callTiles*REPAIR.callTiles).sort((a,b)=>a[1]-b[1]).slice(0,REPAIR.callMax).map(p=>p[0]);
+ if(!vs.length){toast(tr('No villagers nearby'));sfx('no');return}
+ const lack=REPAIR.lacks(t,res[0]);
+ if(lack){toast(tr(REPAIR.toast,RESLABEL[lack]));sfx('no');return}
+ vs.forEach(u=>{u.oq=null;assignRepair(u,t)});
+ ping(t.kind==='bld'?t.cx:t.x,t.kind==='bld'?t.cy:t.y,'#9fe08a');sfx('ok');voice('ack',vs[0]);toast(tr('{0} villagers are repairing the {1}',vs.length,DEFS[t.type].name))}
+/* soft green rings: under every valid target while Repair is armed, and under the one the mouse is over (right-click repairs it) */
+function drawRepairRings(){
+ if(!window.REPAIR||!selUnits(0).some(u=>u.type==='vill'))return;
+ const list=repairPick?repairTargets():(repairHover&&REPAIR.repairable(repairHover,0)?[repairHover]:[]);
+ if(!list.length)return;
+ const pu=0.55+0.25*Math.sin(time*4.5);
+ ctx.lineWidth=2;
+ for(const t of list){
+  ctx.strokeStyle='rgba(140,235,120,'+pu+')';ctx.fillStyle='rgba(140,235,120,.13)';
+  if(t.kind==='bld'){const A=w2s(t.tx,t.ty),B=w2s(t.tx+t.size,t.ty),C=w2s(t.tx+t.size,t.ty+t.size),D=w2s(t.tx,t.ty+t.size);poly4(A,B,C,D);ctx.fill();ctx.stroke()}
+  else{const[sx,sy]=w2s(t.x,t.y),rz=t.type==='treb'?2.3:1.9;ctx.beginPath();ctx.ellipse(sx,sy,11*rz,5.5*rz,0,0,7);ctx.fill();ctx.stroke()}}}
+/* the skirmish AI's villagers repair what the fight has damaged (REPAIR.ai): idle ones, one thing at a time, never into a fight, never when the stockpile cannot pay. Not in the roam world: neutral towns and realm garrisons do not repair. */
+function aiRepair(vills){
+ const A=REPAIR.ai;
+ if(!A.on||(window.PE_ROAM&&PE_ROAM.active)||time<aiRepT)return;aiRepT=time+A.every;
+ /* idle villagers first; with A.pull the nearest gatherers (never one building or already repairing) make up the numbers, since AI villagers are seldom idle */
+ const idle=vills.filter(v=>v.order.type==='idle'&&!v.garrisoned),gath=A.pull?vills.filter(v=>v.order.type==='gather'&&!v.garrisoned&&!v.carry):[];
+ if(!idle.length&&!gath.length)return;
+ const cand=buildings.concat(units).filter(t=>REPAIR.repairable(t,1)&&t.hp<t.maxhp*A.below&&!REPAIR.lacks(t,res[1])).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp);
+ for(const t of cand){if(REPAIR.contested(t,1,A.enemyTiles,units))continue;
+  const d=(a,b)=>REPAIR.dist2(t,a.x,a.y)-REPAIR.dist2(t,b.x,b.y),crew=idle.sort(d).concat(gath.sort(d)).slice(0,A.maxVills);
+  crew.forEach(v=>assignRepair(v,t));return}}
 function buildStep(u,dt){
  const b=u.order.b;
  if(!b||b.dead||b.done){afterBuild(u);return}
@@ -2700,6 +2799,7 @@ function updUnit(u,dt){
    combat(u,t,dt);break}
   case 'gather':gatherStep(u,dt);break;
   case 'build':buildStep(u,dt);break;
+  case 'repair':repairStep(u,dt);break;
   case 'board':{const r=o.ram;   /* walking to a ram to ride in it (boardRam) */
    if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap){u.order={type:'idle'};break}
    if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast(tr('Ram · {0}/{1} inside',r.garrison.length,r.gcap))}break}
@@ -2781,6 +2881,7 @@ function aiThink(){
     between); without this it would stay unbuilt and block the AI's next house, capping its pop. */
  buildings.forEach(b=>{if(b.team!==1||b.done||b.dead||vills.some(v=>v.order.type==='build'&&v.order.b===b))return;
   vills.filter(v=>v.order.type!=='build').slice(0,2).forEach(v=>assignBuild(v,b))});
+ if(window.REPAIR)aiRepair(vills);   /* before the idle ones go back to gathering */
  vills.forEach(v=>{if(v.order.type==='idle'){
   const k=['tree','berry','gold','stone'][v.id%4];
   const r=findResByKind(k,v.x,v.y,14);if(r)setGather(v,r)}});
@@ -2841,6 +2942,7 @@ function queueOrders(e,wx,wy){const f=selUnits(0),off=formSlots(f,wx,wy);
 function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
  list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
+ repairPick=false;
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
  if((DEFS[type].minAge||2)>AGE[0]){toast(window.PE_IMP?PE_IMP.needTxt(DEFS[type].minAge):tr('Needs the Castle Age'));sfx('no');return}
  if(type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock())return;   /* Town Center cap by age (imperial.js) */
@@ -3026,6 +3128,8 @@ function tap(px,py,mode){
  const now=performance.now(),sel=mode==='sel',cmd=mode==='cmd';
  /* armed by the Garrison button: the next tap picks the shelter, anything else calls it off */
  if(groundPick){groundPick=false;attackGround(wx,wy);refreshPanel(true);return}
+ /* armed by the hammer / the Repair button: the next tap is the damaged building or engine (a bad one gets a toast, ground calls it off) */
+ if(repairPick){repairPick=false;const g=unitAtScreen(px,py)||entityAt(wx,wy);repairTap(g,true);refreshPanel(true);return}
  if(garrisonPick){garrisonPick=false;const g=unitAtScreen(px,py)||entityAt(wx,wy);
   if(g&&g.kind==='bld'&&g.team===0&&SHOOTS[g.type]&&g.done)garrisonInto(g);
   else if(g&&g.kind==='unit'&&g.team===0&&g.type==='ram'&&!g.dead)boardInto(g);
@@ -3062,6 +3166,8 @@ function tap(px,py,mode){
  const rbs=rallyBlds(),rb=rbs[0]||null;
  /* roam world: a villager ordered onto a city field claims it (it becomes his own farm and the normal farm rules follow); anyone else treats it as ground */
  if(e&&e.free){if(!sel&&selUnits(0).some(u=>u.type==='vill'))claimFree(e);else e=null}
+ /* villagers selected and a damaged friendly building or siege engine tapped (right-click on the desktop) = repair it (repair.js); on a desktop a plain left click still only selects */
+ if(!sel&&e&&(e.kind==='bld'||e.kind==='unit')&&e.team===0&&repairTap(e,false)){lastTap.ty=null;refreshPanel(true);return}
  /* Right click: a target the selection cannot act on (your own unit or finished building, a tree
     with no villagers) is just the ground under the cursor, so it moves or plants the flag there.
     Your Town Center or a tower takes villagers and archers in -- no Garrison button needed. */
@@ -3358,6 +3464,10 @@ function commandSelected(){
   queueBuild=!queueBuild;sfx('sel');
   if(queueBuild)toast(tr('Queue: tap each spot, then the hammer when done'));else{placing=null;refreshPanel(true)}
   updateCommandButton();return}
+ /* the hammer with villagers selected: tap it, then tap the damaged building or engine to repair (again = off). An unfinished building of yours still wins: the hammer helps build it. */
+ if(villagers.length&&window.REPAIR){
+  if(repairPick){repairPick=false;sfx('sel');refreshPanel(true);return}
+  if(!buildings.some(b=>!b.dead&&!b.done&&b.team===0)&&repairTargets().length){armRepair();return}}
  if(villagers.length){commandVillagers();refreshPanel(true);return}
  let own=selMil();
  /* a selected tower or Town Center: the sword aims it at the nearest enemy it can reach */
@@ -3399,6 +3509,9 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')setDesk(true);else
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
  mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;setDesk(true);
  if(window.PE_HOME&&PE_HOME.hoverGhostB&&e.target===cv&&!placing)try{const hv=!!(started&&!paused&&PE_HOME.hoverGhostB(e.clientX,e.clientY));if(hv!==!!cv._gh){cv._gh=hv;cv.style.cursor=hv?'pointer':''}}catch(_){}   /* roam: a sleeping building of yours under the cursor */
+ if(window.REPAIR&&started&&!placing&&e.target===cv){   /* a damaged friendly building or engine under the mouse with villagers selected: the hammer cursor and a green ring (right-click repairs it) */
+  let h=null;if(selection.length&&selUnits(0).some(u=>u.type==='vill')){const en=unitAtScreen(e.clientX,e.clientY)||entityAt(...scr2w(e.clientX,e.clientY));if(en&&en.team===0&&(en.kind==='bld'||en.kind==='unit')&&REPAIR.repairable(en,0))h=en}
+  if(h!==repairHover){repairHover=h;if(!cv._gh)cv.style.cursor=h?HAMMER_CUR:''}}
  if(MAC)syncPointerRegion();
  if(mouse.mid){if(!(e.buttons&4)){mouse.mid=null;return}
   camX-=(e.clientX-mouse.mid.x)/zoom;camY-=(e.clientY-mouse.mid.y)/zoom;mouse.mid.x=e.clientX;mouse.mid.y=e.clientY;clampCam();followMute=2.5}
@@ -3462,7 +3575,7 @@ function refreshPanel(force){
  selection=selection.filter(s=>!s.dead);
  updateCommandButton();
  const sig=selection.map(s=>s.id).join('.');
- if(sig!==pSig){bPage=null;bldDeleteAsk=null}   /* a new selection opens on its root card, as in AoE2 */
+ if(sig!==pSig){bPage=null;bldDeleteAsk=null;repairPick=false}   /* a new selection opens on its root card, as in AoE2 */
  if(!force&&sig===pSig)return;
  pSig=sig;
  const el=$('panel');pHP=pQF=pQT=null;pActs=[];
@@ -3485,6 +3598,7 @@ function refreshPanel(force){
  const showName=true;   /* every card names what is selected, so the red close button always sits at the right end of the row */
  /* say what the next tap does while a building or a garrison is armed */
  const tp=DESK?'click':'tap';
+ if(repairPick&&!placing)title=tr('Repair: {0} a damaged building',tr(tp));
  if(placing)title=WALL_LINE[placing.type]?(placing.type==='palisade'&&placing.pend?tr(DESK?'Stakes: R or the wheel turns them, drag on them to aim, Enter plants':'Stakes: Turn or drag on them to aim, then Build'):tr('Drawing {0}: drag across the map',DEFS[placing.type].name)):tr('Placing {0}: {1} the map',DEFS[placing.type].name,tr(tp));
  else if(garrisonPick)title=tr('Garrison: {0} {1}',tr(tp),tr(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?'a ram, the Town Center, a tower or a castle':'one of your rams'):'the Town Center, a tower or a castle'));
  let html='<div class="prow">';
@@ -3499,7 +3613,7 @@ function refreshPanel(force){
   ctl=`<div class="pseg" role="radiogroup" aria-label="${tr('Stance')}">`+
    STANCES.map(k=>`<button data-st="${k}" role="radio" aria-checked="${st===k}" class="${st===k?'on':''}" aria-label="${tr('{0} stance',STANCE_LABEL[k])}" title="${STANCE_LABEL[k]}">${STANCE_ICON[k]}</button>`).join('')+
    `</div><div class="pseg pfm${formMode!=='loose'?' set':''}"><button data-fm="1" aria-label="${tr('Formation: {0}',FORM_LABEL[formMode])}" title="${tr('Formation: {0}',FORM_LABEL[formMode])}">${FORM_ICON[formMode]}</button></div>`}
- if(showName||placing||garrisonPick)html+=`<div class="pname">${title}</div>`;
+ if(showName||placing||garrisonPick||repairPick)html+=`<div class="pname">${title}</div>`;
  /* the health bar sits in the row now, not on a line of its own */
  if(selection.length===1&&!first.use){
   const regen=(first.hero||first.leader)&&first.hp<first.maxhp&&time-first.engaged>5;
@@ -3513,6 +3627,8 @@ function refreshPanel(force){
      building with villagers selected used to shelter them, and a misclick emptied the fields. */
  if(selUnits(0).some(canGarrison)||(selUnits(0).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
  if(selUnits(0).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
+  if(window.REPAIR&&counts.vill)acts.push({l:'Repair',s:'Repair',c:'',t:'repair',ic:ICO_WRENCH});   /* the hammer's other half: arms Repair, then tap the damaged building or engine */
+  if(window.REPAIR&&selection.length===1&&REPAIR.repairable(first,0)){const pr=REPAIR.priceStr(first);acts.push({l:repairLabel(first),s:'Repair',c:pr,t:'repair',ic:ICO_WRENCH,rt:first})}   /* a selected damaged building or engine: the nearest villagers come and repair it */
   if(window.PE_SCOUT&&selection.length&&selection.every(s=>s.kind==='unit'&&s.team===0&&s.sc))acts.push({l:'Explore',s:'Explore',c:'',t:'explore',fn:()=>PE_SCOUT.explore(selection.filter(u=>u.sc))});   /* roam: the starting Hobelar rides out on his own to reveal the fog around home */
   if(CAMP&&CAMP.M.stakes&&CAMP.stakes>0&&selUnits(0).some(u=>u.type==='archer'))acts.push({l:'Deploy Stakes',s:'Stakes',c:CAMP.stakes+' left',t:'stakes'});
   if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood Yard',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Archer Stakes',s:'Stakes',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
@@ -3547,7 +3663,7 @@ function refreshPanel(force){
  /* The commands get a row of their own, and only when there are any: a soldier with nothing to
     build or train is one 22px row, not two. */
  if(acts.length){
-  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${a.offf&&a.offf()?' no':''}${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.q?repBadge(a):''}${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
+  html+='<div class="pcmdrow"><div class="pacts">'+acts.map((a,i)=>`<button class="abtn${a.offf&&a.offf()?' no':''}${(placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)||(a.t==='repair'&&repairPick)?' on':''}" data-i="${i}" data-t="${a.l}" data-a="${a.t}" aria-label="${tr(a.l)}"${a.tip&&a.tip()?` title="${a.tip()}"`:''}>${a.q?repBadge(a):''}${a.ic||ICON[a.t]||ICON.house}<b class="albl">${trx('btn',a.s||a.l)}</b><span>${a.c?costHTML(a.c):''}</span>${a.hk?`<kbd>${a.hk}</kbd>`:''}</button>`).join('')+'</div></div>';
   if(acts.some(a=>a.q)&&selection.length===1&&first.kind==='bld')html+='<div class="pq"><div id="pqf"></div><span id="pqt">'+tr('Idle')+'</span></div>'}
  el.innerHTML=html;tipHide();
  /* The red X first cancels a building waiting to be placed, then clears the selection. Clearing
@@ -3578,6 +3694,7 @@ function refreshPanel(force){
    else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?(selUnits(0).some(canRam)&&myRam()?tr('Tap your Town Center, a tower or a castle, or a ram'):tr('Tap your Town Center, a tower or a castle')):tr('Tap one of your rams'))}}
    else if(a.t==='trade')tradeMarket(selection[0],a);
    else if(a.t==='bldRemove')requestBuildingRemoval([first]);
+   else if(a.t==='repair'){if(a.rt)callRepairers(a.rt);else armRepair()}
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
    else if(a.t==='age')tryAge(selection[0]);
    else{const bs=selection.filter(s=>s.kind==='bld'&&s.team===0&&s.done&&s.type===selection[0].type).sort((p,q)=>p.queue.length-q.queue.length),b=bs[0]||selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}   /* several selected: the least busy one trains */
@@ -3591,6 +3708,7 @@ function refreshPanel(force){
  if($('pqf')){pQF=$('pqf');pQT=$('pqt')}}
 
 /* ============ HUD & toasts ============ */
+let repRedo=false;
 let hudC={w:-1,f:-1,g:-1,s:-1,p:'',i:-1,a:0,ap:-2};
 /* Banners. A notice the game raises on its own (population cap, a building finishing, the enemy
    marching) shows once per game: the player has read it, and repeating it every few seconds only
@@ -3773,7 +3891,7 @@ addEventListener('keydown',e=>{
   const bare=K!=='F10';if(paused&&$('pauseOv').classList.contains('bare')!==bare)setPaused(true,bare);else setPaused(!paused,bare);return}
  if(K==='Escape'){e.preventDefault();
   if(paused)setPaused(false);
-  else if(placing||garrisonPick||groundPick){placing=null;garrisonPick=false;groundPick=false;refreshPanel(true)}
+  else if(placing||garrisonPick||groundPick||repairPick){placing=null;garrisonPick=false;groundPick=false;repairPick=false;refreshPanel(true)}
   else if(bPage){bPage=null;refreshPanel(true)}
   else if(selection.length||sheepSel.length){selection=[];sheepSel=[];refreshPanel(true)}
   return}
@@ -3834,7 +3952,8 @@ const KEYMAP=()=>[
   :[['Find','<kbd>H</kbd> Town Center (again: the next) · <kbd>.</kbd> idle villager · <kbd>,</kbd> idle soldier']]),
  ['Groups','<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>1</kbd>–<kbd>9</kbd> make · <kbd>Shift</kbd>+digit add · digit selects, twice or <kbd>Alt</kbd>+digit goes there'],
  ['#','Orders'],
- ['Right-click','Move, gather, attack, build, garrison · with a building selected: its gather point'],
+ ['Right-click','Move, gather, attack, build, repair, garrison · with a building selected: its gather point'],
+ ['Repair','Villagers selected: right-click a damaged building or siege engine (the cursor turns to a hammer) · <kbd>R</kbd> or the hammer arms it, then click one · costs half its build cost, paid as it heals'],
  ...(MAC?[['Keyboard orders','<kbd>K</kbd> whole army · <kbd>N</kbd> or <kbd>Fn</kbd>+<kbd>F2</kbd> attack the nearest discovered enemy · <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd> from the Game menu']]:[]),
  ['Queue','<kbd>Shift</kbd>+right-click: waypoints and orders in turn (dotted line)'],
  ['Place','Click · <kbd>Shift</kbd> keeps placing, the crew queues each (farms too) · walls: drag, <kbd>Enter</kbd> · <kbd>R</kbd> turns a gate · right-click or <kbd>Esc</kbd> cancels'],
@@ -5551,6 +5670,7 @@ function render(){
    ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':TEAMFILL[1];ctx.fill()}
   else{const A=w2s(s.tx,s.ty),B=w2s(s.tx+s.size,s.ty),C=w2s(s.tx+s.size,s.ty+s.size),D=w2s(s.tx,s.ty+s.size);
    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
+ drawRepairRings();
  for(const p of parts)if(p.ring){const t=p.life/p.max;
   ctx.strokeStyle=p.col;ctx.globalAlpha=1-t;ctx.lineWidth=2;
   ctx.beginPath();ctx.ellipse(p.x,p.y,6+t*34,3+t*17,0,0,7);ctx.stroke();ctx.globalAlpha=1}
@@ -5939,7 +6059,10 @@ function update(dt){
    const affordable=a.offf?!a.offf():a.t==='age'?(canAfford(0,DEFS.age.cost)&&ageStatus(0).ok&&!ageBusy(0)):a.t==='ungarrison'||a.t==='garrison'||(!DEFS[a.t]&&a.t!=='trade')||(a.t==='trade'?(a.sell?res[0][a.k]>=100:res[0].g>=mktBuy(a.k)):canAfford(0,DEFS[a.t].cost));
    btn.classList.toggle('no',!affordable);
    {const rp=btn.querySelector('.rpt');if(rp){const st=repState(repBlds(),a.t);rp.classList.toggle('on',st.on);rp.classList.toggle('wait',st.wait)}}
-   btn.classList.toggle('on',(!!placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick))})}
+   if(a.t==='repair'&&a.rt){const t=a.rt;if(REPAIR.repairable(t,0)){const pr=REPAIR.priceStr(t);if(pr!==a.c){a.c=pr;a.l=repairLabel(t);const sp=btn.querySelector('span');if(sp)sp.innerHTML=pr?costHTML(pr):''}}else repRedo=true}
+   btn.classList.toggle('on',(!!placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)||(a.t==='repair'&&repairPick))});
+  if(repRedo){repRedo=false;refreshPanel(true)}}
+ if(repairPick&&!selUnits(0).some(u=>u.type==='vill')){repairPick=false;refreshPanel(true)}
  if(pHP&&selection.length===1)pHP.style.width=(Math.max(0,selection[0].hp/selection[0].maxhp*100))+'%';
  {const n=$('phpn');if(n&&selection.length===1)n.textContent=Math.max(0,Math.ceil(selection[0].hp))}
  if(queueBuild&&!placing){queueBuild=false;updateCommandButton()}

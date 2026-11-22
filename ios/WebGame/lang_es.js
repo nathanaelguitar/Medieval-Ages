@@ -359,7 +359,7 @@ window.ES=Object.assign(window.ES||{},{
 "<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>1</kbd>–<kbd>9</kbd> make · <kbd>Shift</kbd>+digit add · digit selects, twice or <kbd>Alt</kbd>+digit goes there":"<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>1</kbd>–<kbd>9</kbd> crea · <kbd>Shift</kbd>+dígito añade · el dígito selecciona; dos veces o <kbd>Alt</kbd>+dígito te lleva allí",
 "Orders":"Órdenes",
 "Right-click":"Clic derecho",
-"Move, gather, attack, build, garrison · with a building selected: its gather point":"Mover, recolectar, atacar, construir, guarnecer · con un edificio seleccionado: su punto de reunión",
+"Move, gather, attack, build, repair, garrison · with a building selected: its gather point":"Mover, recolectar, atacar, construir, reparar, guarnecer · con un edificio seleccionado: su punto de reunión",
 "Keyboard orders":"Órdenes de teclado",
 "<kbd>K</kbd> whole army · <kbd>N</kbd> or <kbd>Fn</kbd>+<kbd>F2</kbd> attack the nearest discovered enemy · <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd> from the Game menu":"<kbd>K</kbd> todo el ejército · <kbd>N</kbd> o <kbd>Fn</kbd>+<kbd>F2</kbd> atacan al enemigo descubierto más cercano · <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd> desde el menú Juego",
 "Queue":"Cola",
@@ -1295,5 +1295,9 @@ window.ES=Object.assign(window.ES||{},{
 "Saracen riders come from the {0}, about {1}. Archers and towers keep them off.":"Jinetes sarracenos cabalgan desde el {0}, en unos {1}. Arqueros y torres los mantienen a raya.",
 "Saracen riders come from the {0}, about {1}. Your army is {2} km from home: tap » to send it home.":"Jinetes sarracenos cabalgan desde el {0}, en unos {1}. Tu ejército está a {2} km de casa: toca » para enviarlo a casa.",
 "The Saracens ride away":"Los sarracenos se alejan a caballo","Saracen riders raid your village":"Jinetes sarracenos asaltan tu aldea",
-"Repelled by towers and archers":"Rechazados por torres y arqueros","Repelled by towers":"Rechazados por torres","Repelled by archers":"Rechazados por arqueros"
+"Repelled by towers and archers":"Rechazados por torres y arqueros","Repelled by towers":"Rechazados por torres","Repelled by archers":"Rechazados por arqueros",
+"Repair":"Reparar","btn::Repair":"Reparar","Repair: {0} (full)":"Reparar: {0} (completo)","Repair (free)":"Reparar (gratis)","Tap a damaged building to repair":"Toca un edificio dañado para repararlo","Click a damaged building to repair":"Haz clic en un edificio dañado para repararlo","Repair: {0} a damaged building":"Reparar: {0} un edificio dañado",
+"Already at full health":"Ya tiene toda la vida","Cannot repair that":"No se puede reparar eso","Nothing needs repair":"Nada necesita reparación","No villagers nearby":"No hay aldeanos cerca","Repairing the {0}":"Reparando: {0}","{0} villagers are repairing the {1}":"{0} aldeanos reparan: {1}",
+"Not enough {0} to repair":"No hay {0} suficiente para reparar","Not enough resources to repair":"Sin recursos para reparar",
+"Villagers selected: right-click a damaged building or siege engine (the cursor turns to a hammer) · <kbd>R</kbd> or the hammer arms it, then click one · costs half its build cost, paid as it heals":"Con aldeanos seleccionados: clic derecho en un edificio dañado o máquina de asedio (el cursor se vuelve martillo) · <kbd>R</kbd> o el martillo lo prepara, luego haz clic en uno · cuesta la mitad de su coste de construcción, pagado mientras se repara"
 });
