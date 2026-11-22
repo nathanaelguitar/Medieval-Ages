@@ -613,7 +613,7 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 <script src="signin.js"></script>   <!-- browser build only: the sign-in gate (docs/WEB_SIGNIN_SETUP.md); a no-op in the apps, on file:// and on localhost. Must stay before the first-launch script below -->
 <script>
 /* developer switches, file:// or localhost only (never reachable in the app): ?fresh wipes the saved games once, ?cheat keeps wood/food/gold/stone at 99999 */
-(function(){try{var L=location,q=L.search+L.hash;if(!/^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(L.href))return;
+(function(){try{var L=location,q=L.search+L.hash;if(!/^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(L.href)||window.OE_NATIVE_INTRO||window.OE_MAC||window.OEAndroid)return;   /* the iPhone, Mac and Android shells inject these at document start: no switch in a shipped app (tests/test_dev_switches_native.py) */
  if(/[?&#]fresh\b/.test(q)){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(pe_save_v1|pe_roam_v1)/.test(k))ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)});
   try{history.replaceState(null,'',L.pathname+L.search.replace(/([?&])fresh\b&?/,'$1').replace(/[?&]$/,'')+L.hash)}catch(_){}}
  if(/[?&#]cheat\b/.test(q))setInterval(function(){try{if(typeof res!=='undefined'&&res[0]&&window.PE_ROAM&&PE_ROAM.active)for(var c in{w:1,f:1,g:1,s:1})if(res[0][c]<99999)res[0][c]=99999}catch(_){}},400);
@@ -6969,7 +6969,7 @@ if(!CAMP)applyLevel(level);
 /* Sandbox for local testing only (file://, never the website): index.html#sandbox[=fra|eng|sco] starts a skirmish as
    that civ (default France) against England, already in the Castle Age, with unlimited resources and one of every
    building standing round the Town Center. */
-if(/^#sandbox/.test(location.hash)&&location.protocol==='file:')addEventListener('load',()=>setTimeout(()=>{
+if(/^#sandbox/.test(location.hash)&&location.protocol==='file:'&&!window.OE_NATIVE_INTRO&&!window.OE_MAC&&!window.OEAndroid)addEventListener('load',()=>setTimeout(()=>{
  const civ0=(location.hash.split('=')[1]||'fra').slice(0,3),foe=civ0==='eng'?'fra':'eng';
  try{localStorage.setItem(TUT_KEY,'1')}catch(_){}
  const io=$('introOv');if(io)io.style.display='none';
