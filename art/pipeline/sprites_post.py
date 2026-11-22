@@ -101,10 +101,12 @@ def main():
         opaque = sum(1 for v in alpha.getdata() if v > 128)
         manifest[f"{key}_{fr['frame']}"] = {
             "file": fn, "w": size, "h": size, "fill": round(opaque / (size * size), 4),
-            "fp_w": fr["fp_w"], "fp_cx": fr["fp_cx"], "fp_cy": fr["fp_cy"]}
+            "fp_w": fr["fp_w"], "fp_cx": fr["fp_cx"], "fp_cy": fr["fp_cy"],
+            **({"head_x": fr["head_x"], "head_y": fr["head_y"]} if "head_x" in fr else {})}   # head anchor (knight_variants.js)
         manifest2x[f"{key}_{fr['frame']}"] = {
             "file": fn, "w": size * 2, "h": size * 2, "fill": round(opaque / (size * size), 4),
-            "fp_w": round(fr["fp_w"] * 2, 2), "fp_cx": round(fr["fp_cx"] * 2, 2), "fp_cy": round(fr["fp_cy"] * 2, 2)}
+            "fp_w": round(fr["fp_w"] * 2, 2), "fp_cx": round(fr["fp_cx"] * 2, 2), "fp_cy": round(fr["fp_cy"] * 2, 2),
+            **({"head_x": round(fr["head_x"] * 2, 2), "head_y": round(fr["head_y"] * 2, 2)} if "head_x" in fr else {})}
         c = clips.setdefault(key, {"clip": fr["clip"], "duration": fr["duration"], "files": [],
                                    "team": fr["team"], "dir": fr["dir"], "loop": fr.get("loop", True),
                                    "impact_frame": fr.get("impact_frame"), "size": size})

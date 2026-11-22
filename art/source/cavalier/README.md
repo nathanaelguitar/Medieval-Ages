@@ -13,6 +13,7 @@ tint from `masks/cavalier_*.png`, like every other unit). **`index.html` is not 
   drop-in swap for `DIR_UNIT.knight` (knights never dismount). Horse and rider are baked together; there is no separate pony set.
 
 ## Look
-Knight with a heavier harness: plate pauldrons, rerebraces, couters, vambraces, gauntlets, cuisses, poleyns and greaves over the
-mail hauberk, a plain open sallet with a small crest in TEAM COLOUR (in the mask); the horse in light barding: steel chamfron and crinet
-over the short team caparison (in the mask). Lance with team pennon; no shield.
+Knight with a heavier harness: plate pauldrons, rerebraces, couters, vambraces, gauntlets, cuisses, poleyns and greaves over the mail hauberk, a plain open
+kettle-style helmet with a chain collar and NO plume or comb (owner 2026-11-22: the first bake's blue comb was removed; the rider views were re-edited and only
+the rider rebaked, the horse reused). The horse is in light barding: steel chamfron and crinet over the short team caparison. Team colour (the mask) = the caparison and
+the lance pennon. Lance with team pennon; no shield (owner approved shieldless). Built with `art/pipeline/run_knightline_v1.sh` (`VTAG=_nc` for the no-comb rider; see gen_nocomb.sh).

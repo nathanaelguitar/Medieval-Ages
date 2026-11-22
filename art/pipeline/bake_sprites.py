@@ -474,6 +474,12 @@ def main():
                     cam_pos, rot, _, _ = placements[(name, k)]
                     cam.location, cam.rotation_euler = cam_pos, rot
                     fx, fy = project(corners, name, k)
+                    # HEAD ANCHOR (knight_variants.js): the rider's helmet crest, when the .blend carries a `HeadAnchor` empty (add_head_anchor.py)
+                    hxy = None
+                    _ha = bpy.data.objects.get("HeadAnchor")
+                    if _ha is not None:
+                        _hx, _hy = project(np.array([list(_ha.matrix_world.translation)]), name, k)
+                        hxy = (round(float(_hx[0]), 2), round(float(_hy[0]), 2))
                     fn = f"{a.name}_{team}_{name}_d{k}_{i}.png"
                     shadow_fn = fn[:-4] + "_shadow.png" if a.shadow_pass else None
                     scene.render.filepath = os.path.join(tiles_dir, fn)
@@ -505,7 +511,8 @@ def main():
                         "size": cell,
                         "fp_w": round(float(fx.max() - fx.min()), 2),
                         "fp_cx": round(float((fx.max() + fx.min()) / 2), 2),
-                        "fp_cy": round(float((fy.max() + fy.min()) / 2), 2)})
+                        "fp_cy": round(float((fy.max() + fy.min()) / 2), 2),
+                        **({"head_x": hxy[0], "head_y": hxy[1]} if hxy else {})})
                     if n_done % 16 == 1:
                         print(f"   [{n_done}] {fn} {time.time()-t0:.1f}s", flush=True)
     with open(os.path.join(tiles_dir, "tiles.json"), "w") as fh:

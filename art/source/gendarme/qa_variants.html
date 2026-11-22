@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gendarme variants</title>
+<!-- Lineup of the ONE baked Gendarme body made into the French / Spanish / HRE looks at runtime by ios/WebGame/knight_variants.js
+     (cloth recolour through the cloth mask, steel grade through the metal mask, per-civ plume at the head anchor), idle and attack, 5 headings, and the red team.
+     ?sp= sprites folder (default ../../../ios/WebGame/sprites/). window.QA holds the result for qa_variants.py. -->
+<style>body{margin:0;background:#5f7a4b;font:13px sans-serif;color:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const P = new URLSearchParams(location.search), SP = P.get('sp') || '../../../ios/WebGame/sprites/', KV = P.get('kv') || '../../../ios/WebGame/knight_variants.js';
+function load(src) { return new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = () => r(true); s.onerror = () => r(false); document.head.appendChild(s); }); }
+function img(f) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = SP + f; }); }
+(async () => {
+  const QA = window.QA = { done: false, failed: [], drawn: 0 };
+  await load(SP + 'manifest_gendarme.js'); await load(SP + 'manifest_masks.js'); const kv = await load(KV);
+  const S = window.POCKET_EMPIRES_SPRITES || {}, MM = (window.PE_TEAM_MASKS || {}).gendarme, K = window.PE_KNIGHTS;
+  if (!S.gendarme || !MM || !K) { QA.failed.push('missing set/masks/PE_KNIGHTS ' + [!!S.gendarme, !!MM, !!K]); QA.done = true; return; }
+  const civs = [['fra', 'blue', '#3060c0', 'FRANCE'], ['esp', 'blue', '#3060c0', 'SPAIN'], ['hre', 'blue', '#3060c0', 'HRE'], ['fra', 'red', '#c03838', 'FRANCE red team']];
+  const dirs = [0, 1, 3, 5, 7], clips = [['idle', 3, 0], ['attack', 5, 0]];
+  const CW = 330, CH = 340, cv = document.getElementById('c');
+  cv.width = CW * dirs.length + 10; cv.height = (CH * civs.length * clips.length) + 20;
+  const x = cv.getContext('2d'); x.fillStyle = '#5f7a4b'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#fff'; x.font = '14px sans-serif';
+  const stripCache = {};
+  async function strip(m, clip, d) { const c = m && m.clips && m.clips[clip + '_d' + d]; if (!c) return null; return { img: stripCache[c.file] || (stripCache[c.file] = await img(c.file)), bb: c.bb }; }
+  let row = 0;
+  for (const [civ, team, tc, label] of civs) for (const [clip, fi] of clips) {
+    x.fillText(label + ' / ' + clip, 6, 18 + row * CH);
+    for (let di = 0; di < dirs.length; di++) {
+      const d = dirs[di], a = S[`gendarme_blue_${clip}_d${d}`]; if (!a) { QA.failed.push(clip + d); continue; }
+      const key = a.files[Math.min(fi, a.files.length - 1)].replace('.png', ''), e = S[key], im = await img(e.file); if (!im) { QA.failed.push(e.file); continue; }
+      const cs = await strip(MM, clip, d), ms = await strip(MM.metal, clip, d);
+      const fr = { img: im, bb: null }, mi = (s) => s && s.bb[fi] && s.bb[fi][2] ? { img: s.img, bb: s.bb[fi] } : null;
+      const sc = 1.0, ox = di * CW + CW / 2, oy = row * CH + CH - 40, dx = ox - e.fp_cx * sc, dy = oy - e.fp_cy * sc;
+      const v = K.variantFor(civ, 'gendarme');
+      if (team === 'red') {   /* the red team: the unit's own cloth recolour through the cloth mask first (team colour = red) */
+        x.drawImage(im, dx, dy, im.width * sc, im.height * sc);
+        const c = mi(cs); if (c) { const t = document.createElement('canvas'); t.width = c.bb[2]; t.height = c.bb[3]; const g = t.getContext('2d');
+          for (let n = 0; n < 4; n++) g.drawImage(im, c.bb[0], c.bb[1], c.bb[2], c.bb[3], 0, 0, c.bb[2], c.bb[3]);
+          g.globalCompositeOperation = 'color'; g.fillStyle = '#808080'; g.fillRect(0, 0, c.bb[2], c.bb[3]); g.globalCompositeOperation = 'overlay'; g.fillStyle = (MM.tint && MM.tint.red && (MM.tint.red.fill || MM.tint.red)) || '#e04a4a'; g.fillRect(0, 0, c.bb[2], c.bb[3]);
+          const u = document.createElement('canvas'); u.width = c.bb[2]; u.height = c.bb[3]; const h = u.getContext('2d'); h.drawImage(c.img, c.bb[4], 0, c.bb[2], c.bb[3], 0, 0, c.bb[2], c.bb[3]); h.globalCompositeOperation = 'source-in'; h.drawImage(t, 0, 0); h.globalCompositeOperation = 'destination-in'; h.drawImage(im, c.bb[0], c.bb[1], c.bb[2], c.bb[3], 0, 0, c.bb[2], c.bb[3]);
+          x.drawImage(u, dx + c.bb[0] * sc, dy + c.bb[1] * sc, c.bb[2] * sc, c.bb[3] * sc); }
+        K.draw(x, { img: im, entry: e, dx, dy, scale: sc, dir: d, t: 0.3, teamColor: tc, variant: Object.assign({}, v, { cloth: 'team', metal: 'bright' }), mask: mi(cs), metalMask: mi(ms) });
+      } else {
+        x.drawImage(im, dx, dy, im.width * sc, im.height * sc);
+        K.draw(x, { img: im, entry: e, dx, dy, scale: sc, dir: d, t: 0.3, teamColor: tc, variant: v, mask: mi(cs), metalMask: mi(ms) });
+      }
+      QA.drawn++;
+    }
+    row++;
+  }
+  QA.done = true;
+})();
+</script>

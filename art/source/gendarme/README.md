@@ -72,3 +72,11 @@ The horsehair plume (gen/option_b views) remains an alternative; ostrich feather
   NO plume, bake with cloth mask + a METAL mask channel (`make_metal_masks.py`, same packed format); (4) `ios/WebGame/knight_variants.js` (new file, not wired): `PE_KNIGHTS.variantFor(civ, type)` -> cloth tint, metal grade, plume
   style, caparison pattern; per-civ JS plumes (French blue/white fan, HRE black/yellow, Spain short red/gold) with sway at the per-frame `head` anchor; (5) head layers per civ (head-only bakes, a few minutes each);
   (6) the German steel-bard (no hanging cloth) is the one silhouette that may need its own full bake (`gendarme_gothic`, about 1.5 h of Spark, the same script): decide after the owner sees the runtime lineup.
+
+## STATUS (2026-11-22): the shared body is baked
+The installed set `gendarme` is now the ONE shared body (VTAG=_v3, views in gen_v2/, Codex edits of the first views with the owner's french_blue reference as a style image): bright steel plate, smooth
+closed armet with visor and NO plume, royal blue velvet surcoat (short sleeves) with gold fleurs-de-lis, a blue / white / red sash, arming sword, lance with team pennon; the horse in a blue velvet caparison semy-de-lis to the knees with gold braid, tassels and
+the royal arms, steel chamfron, crinet, peytral. Masks: cloth (`masks/gendarme_<clip>_d<dir>.png`: velvet, sash cloth, pennon) and METAL (`masks/gendarme_metal_<clip>_d<dir>.png`, tagged `PE_TEAM_MASKS.gendarme.metal`, art/pipeline/make_metal_masks.py).
+The manifest frames carry `head_x` / `head_y` (cell px, the middle of the helmet, art/pipeline/add_head_anchor.py + bake_sprites.py); `ios/WebGame/knight_variants.js` (NOT wired: no tag, no call yet) draws the per-civ plume there, grades the steel and recolours the cloth: `PE_KNIGHTS.variantFor(civ, 'gendarme')`.
+Lineup of French / Spanish / HRE made from these sprites: /tmp/ow_preview/gendarme_variants.png (art/source/gendarme/qa_variants.py). Head layers (per-civ helmets), the Spanish blazon, the German steel-bard full bake: not done, see the plan above.
+Caveats: the pennon stays blue in non-team variants (it is not recoloured by the cloth recolour); the baked fleurs-de-lis stay gold for every civ (Spain gets a red velvet with gold lilies).
