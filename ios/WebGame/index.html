@@ -5017,6 +5017,17 @@ function drawEngine(u,sx,sy){
  ctx.restore();
  if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
  if(showHP(u))drawBar(sx,sy-48,22,u.hp/u.maxhp)}
+const setKnown=set=>!!set&&!!ANIM[set+'_blue_idle_d0'];
+/* the stand-in while a unit's frames load: a soft grey man (or horse and rider) at the sprite's height, pulsing a little; no team colour, no detail */
+function drawLoadingFigure(u,sx,sy){
+ window.__figLoading=(window.__figLoading|0)+1;
+ const k=u.big||1,mt=u.type==='knight'||u.type==='hob'||onPony(u),eng=isEngine(u);
+ ctx.save();ctx.globalAlpha=0.5+0.12*Math.sin(time*4+u.id);ctx.fillStyle='#8a8478';ctx.strokeStyle='rgba(27,20,13,.55)';ctx.lineWidth=1;
+ if(eng||mt){const w=eng?15:12*k,h=eng?12:10*k;ctx.beginPath();ctx.ellipse(sx,sy-h,w,h,0,0,7);ctx.fill();ctx.stroke()}
+ if(!eng){ctx.beginPath();ctx.ellipse(sx,sy-(mt?24:13)*k,5.2*k,9*k,0,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(sx,sy-(mt?36:25)*k,3.7*k,0,7);ctx.fill();ctx.stroke()}
+ ctx.restore();
+ if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:mt?HP_HOB:eng?HP_ENGINE:33)*k,mt?20:16,u.hp/u.maxhp)}
 function drawUnit(u){
  if(u.garrisoned)return;
  const[sx,sy]=w2s(u.x,u.y),tc=TEAMC[u.team];
@@ -5076,17 +5087,6 @@ function drawUnit(u){
   ctx.strokeStyle='#e8e2d4';ctx.lineWidth=1;
   ctx.beginPath();ctx.moveTo(-1.15,-5.0);ctx.lineTo(-1.15,-2.7);ctx.moveTo(.1,-5.3);ctx.lineTo(.1,-3.0);ctx.moveTo(1.3,-5.0);ctx.lineTo(1.3,-2.7);ctx.stroke();ctx.restore()}
  /* torso: tapered tunic, lit on one edge and shaded on the other */
-const setKnown=set=>!!set&&!!ANIM[set+'_blue_idle_d0'];
-/* the stand-in while a unit's frames load: a soft grey man (or horse and rider) at the sprite's height, pulsing a little; no team colour, no detail */
-function drawLoadingFigure(u,sx,sy){
- window.__figLoading=(window.__figLoading|0)+1;
- const k=u.big||1,mt=u.type==='knight'||u.type==='hob'||onPony(u),eng=isEngine(u);
- ctx.save();ctx.globalAlpha=0.5+0.12*Math.sin(time*4+u.id);ctx.fillStyle='#8a8478';ctx.strokeStyle='rgba(27,20,13,.55)';ctx.lineWidth=1;
- if(eng||mt){const w=eng?15:12*k,h=eng?12:10*k;ctx.beginPath();ctx.ellipse(sx,sy-h,w,h,0,0,7);ctx.fill();ctx.stroke()}
- if(!eng){ctx.beginPath();ctx.ellipse(sx,sy-(mt?24:13)*k,5.2*k,9*k,0,0,7);ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.arc(sx,sy-(mt?36:25)*k,3.7*k,0,7);ctx.fill();ctx.stroke()}
- ctx.restore();
- if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:mt?HP_HOB:eng?HP_ENGINE:33)*k,mt?20:16,u.hp/u.maxhp)}
  ctx.beginPath();ctx.moveTo(-4.5,-14.8);ctx.lineTo(4.5,-14.8);ctx.lineTo(5.2,-5.6);ctx.lineTo(-5.2,-5.6);ctx.closePath();
  ctx.fillStyle=tc.m;ctx.fill();
  const tg=ctx.createLinearGradient(-5.2,0,5.2,0);
