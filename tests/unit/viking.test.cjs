@@ -78,6 +78,8 @@ test('mercenary offers: axemen and berserkers at the economy squad price x vikin
   t.deep(H.ev(c, 'PE_VIKING.mercOffers({})'), [], 'no truce, no offers');
   H.ev(c, 'PE_VIKING._set({ truce: true })'); var o = H.ev(c, 'PE_VIKING.mercOffers({})');
   t.eq(o.length, 2); t.eq(o[0].type, 'vaxe'); t.eq(o[1].type, 'berserker'); t.eq(o[0].n, 4); t.eq(o[1].n, 2);
+  t.eq(H.ev(c, 'window.AGE = [3, 2]; PE_VIKING.mercOffers({}).map(function (x) { return x.type; }).join()'), 'vaxe,berserker,varangian,normanknight', 'from the Castle Age the Varangian Guard and the Norman Knights join');
+  H.ev(c, 'window.AGE = [2, 2]'); t.eq(H.ev(c, 'PE_VIKING.mercOffers({}).length'), 2, 'Feudal: raider mercenaries only');
   t.eq(o[0].price, Math.round(400 / 4 * 4 * 1.35 / 5) * 5, 'squad price x 1.35'); t.eq(o[1].price, Math.round(400 / 4 * 2 * 1.35 / 5) * 5);
 });
 

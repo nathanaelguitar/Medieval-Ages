@@ -23,7 +23,7 @@
     baseGold: 60, goldPerPop: 3, goldPerTown: 25, goldAgeMul: 0.35, goldGrowth: 0.25, minGold: 50, maxGold: 400, stockPct: 0.75,
     reach: 14, riverReach: 6, riverLen: 60, routeKm: 60, landKm: 26, marchSecPerKm: 0.6, marchMaxS: 150,
     enemyFirstMin: 3, enemyIntervalMin: 10, firstMinMen: 4,
-    footMarchSec: 150, footKm: 60, mercMul: 1.35, mercAxe: 4, mercBerserker: 2, mercNeedsTruce: true
+    footMarchSec: 150, footKm: 60, mercMul: 1.35, mercAxe: 4, mercBerserker: 2, mercVarangian: 2, mercNorman: 2, mercCastleAge: 3, mercNeedsTruce: true
   };
   X.K_DEF = K_DEF;
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
@@ -50,7 +50,9 @@
   /* ---------------------------------------------------------------- the units (placeholder sprites until the berserker set is wired) ---------------------------------------------------------------- */
   var DEFS_NEW = {
     vaxe: { name: 'Viking Axeman', hp: 90, atk: 11, rng: 1.1, cdr: 1.0, spd: 2.4, cost: { f: 60, g: 45 }, t: 8 },
-    berserker: { name: 'Berserker', hp: 140, atk: 15, rng: 1.1, cdr: 0.95, spd: 2.8, cost: { f: 70, g: 100 }, t: 12 }
+    berserker: { name: 'Berserker', hp: 140, atk: 15, rng: 1.1, cdr: 0.95, spd: 2.8, cost: { f: 70, g: 100 }, t: 12 },
+    varangian: { name: 'Varangian Guard', hp: 170, atk: 17, rng: 1.1, cdr: 0.95, spd: 2.5, cost: { f: 80, g: 130 }, t: 14, minAge: 3 },   /* Norse axe guard of the Byzantine emperors (c. 988), the Dane axe */
+    normanknight: { name: 'Norman Knight', hp: 190, atk: 15, rng: 1.2, cdr: 1.2, spd: 3.3, cost: { f: 75, g: 90 }, t: 14, minAge: 3, mounted: true }   /* heavy mounted mercenary, the knight's set */
   };
   X.DEFS_NEW = DEFS_NEW;
   function ensureDefs() {   /* DEFS / DIR_UNIT are the game script's (loaded after this file): called lazily; the berserker takes his own baked set the moment its manifest is loaded */
@@ -58,9 +60,10 @@
       if (typeof DEFS === 'undefined') return false;
       Object.keys(DEFS_NEW).forEach(function (k) { if (!DEFS[k]) DEFS[k] = Object.assign({}, DEFS_NEW[k], { name: T(DEFS_NEW[k].name) }); });
       var spr = root.POCKET_EMPIRES_SPRITES || {};
-      if (typeof DIR_UNIT !== 'undefined') { DIR_UNIT.vaxe = 'man_at_arms'; DIR_UNIT.berserker = spr.berserker ? 'berserker' : 'man_at_arms'; }
-      if (typeof SIGHT !== 'undefined') { SIGHT.vaxe = SIGHT.vaxe || 5; SIGHT.berserker = SIGHT.berserker || 5; }
-      if (typeof ICON !== 'undefined' && ICON.swords) { ICON.vaxe = ICON.vaxe || ICON.swords; ICON.berserker = ICON.berserker || ICON.swords; }
+      if (typeof DIR_UNIT !== 'undefined') { DIR_UNIT.vaxe = 'man_at_arms'; DIR_UNIT.berserker = spr.berserker ? 'berserker' : 'man_at_arms'; DIR_UNIT.varangian = DIR_UNIT.berserker; DIR_UNIT.normanknight = 'knight'; }
+      if (typeof BONUS !== 'undefined' && BONUS.pike && !BONUS.pike.normanknight) BONUS.pike.normanknight = BONUS.pike.knight || 3;
+      if (typeof SIGHT !== 'undefined') { SIGHT.vaxe = SIGHT.vaxe || 5; SIGHT.berserker = SIGHT.berserker || 5; SIGHT.varangian = SIGHT.varangian || 5; SIGHT.normanknight = SIGHT.normanknight || 6; }
+      if (typeof ICON !== 'undefined' && ICON.swords) { ICON.vaxe = ICON.vaxe || ICON.swords; ICON.berserker = ICON.berserker || ICON.swords; ICON.varangian = ICON.varangian || ICON.swords; ICON.normanknight = ICON.normanknight || ICON.knight || ICON.swords; }
       return true;
     } catch (_) { return false; }
   }
@@ -369,7 +372,8 @@
   X.mercOffers = function () {   /* the Viking entries of a mercenary camp's hire list: [{type, n, price}] (price: the economy's squad price x vikingMercMul, so 'expensive') */
     ensureDefs(); if (!X.mercOn()) return [];
     var e = root.PE_OW && root.PE_OW.econ, k = K(); if (!e || !e.squadOf) return [];
-    return [['vaxe', k.mercAxe], ['berserker', k.mercBerserker]].map(function (q) { var sq = e.squadOf(q[0]); return { type: q[0], n: q[1], price: Math.round(sq.price / sq.n * q[1] * k.mercMul / 5) * 5, viking: true }; });
+    var list = [['vaxe', k.mercAxe], ['berserker', k.mercBerserker]]; if (ageNow() >= k.mercCastleAge) list.push(['varangian', k.mercVarangian], ['normanknight', k.mercNorman]);   /* Varangians and Normans: the historical mercenary forms, from the Castle Age */
+    return list.map(function (q) { var sq = e.squadOf(q[0]); return { type: q[0], n: q[1], price: Math.round(sq.price / sq.n * q[1] * k.mercMul / 5) * 5, viking: true }; });
   };
 
   /* ---------------------------------------------------------------- the threat card ---------------------------------------------------------------- */

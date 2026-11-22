@@ -11,7 +11,7 @@ c. Refuse: the raid sails in at the deadline (longboat warning of warnSec on the
    it lands and fights live (a village whose window has no coast: the raiders arrive at the edge after the sea leg), and a timeout (no click) sails the same raid. Raid 2 brings the berserker.
 d. Away: the village sleeps, the raid is resolved by the sim (the pure resolver) with the capped loss and ONE report on return.
 e. Shore landing (England, Portsmouth, a village on the water): the longboat docks on the shore nearest the village, the raiders step ashore beside it and fight, the boat leaves after the raid.
-f. Mercenaries: Viking axemen and berserkers appear in the mercenary camp's hire list only after a paid threat (truce), at the squad price x markup, and hiring one deducts the price and fields a unit
+f. Mercenaries: Viking axemen and berserkers (and from the Castle Age Varangian Guards and Norman Knights) appear in the mercenary camp's hire list only after a paid threat (truce), at the squad price x markup, and hiring one deducts the price and fields a unit
    that can be selected and drawn without page errors; a refusal takes them away.
 g. Diplomacy: the Viking realm is listed only once a threat revealed it; set to Enemy by hand it skips the threat and the raids start; a home without sea or river in reach (France, Spain) is threatened too and the warband arrives ON FOOT from the north.
 h. Save and reload: a threat on the table (time left kept), the truce and the paid count survive, a raid on its way keeps its route.
@@ -241,6 +241,12 @@ def main():
         shot("viking_merc.png")
         uk = ev("(() => { const u = units.find(x => x.team === 0 && x.type === 'berserker'); return { hp: u.hp, name: DEFS.berserker.name, dir: DIR_UNIT.berserker, set: !!(window.POCKET_EMPIRES_SPRITES || {}).berserker }; })()")
         check(uk["hp"] > 100 and uk["dir"] in ("man_at_arms", "berserker"), "the hired berserker is a real unit on the man-at-arms placeholder until his set loads (%s)" % json.dumps(uk))
+        ev("AGE[0] = 3; 0"); sel(); p.wait_for_timeout(250); pc = panel()
+        check(any("Varangian Guards" in x for x in pc) and any("Norman Knights" in x for x in pc), "from the Castle Age the camp also offers Varangian Guards and Norman Knights: %s" % pc[-2:])
+        i = ev("""() => [...document.querySelectorAll('#panel .abtn[data-a="enc"]')].findIndex(b => b.getAttribute('data-t').indexOf('Norman') > 0)""")
+        nk0 = ev("units.filter(u => u.team === 0 && u.type === 'normanknight').length"); p.click('#panel .abtn[data-a="enc"] >> nth=%d' % i); p.wait_for_timeout(300)
+        check(ev("units.filter(u => u.team === 0 && u.type === 'normanknight').length") == nk0 + 2, "hiring Norman Knights fields 2 mounted units")
+        ev("selection = units.filter(u => u.team === 0 && u.type === 'normanknight'); refreshPanel(true); AGE[0] = 2; 0")
         ev("PE_VIKING.refuse; PE_VIKING._set({ truce: false }); 0"); sel(); p.wait_for_timeout(250)
         check(not any("Viking" in x or "Berserker" in x for x in panel()), "a broken truce takes the Viking entries away again")
         ev("PE_VIKING._set({ truce: true }); PE_DIPLO.set(26, 'enemy'); 0"); sel(); p.wait_for_timeout(250)

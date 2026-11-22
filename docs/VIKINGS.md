@@ -80,6 +80,8 @@ gunwale, a dragon-head prow, a striped red and cream square sail, a soft wake), 
 `drawBoat` by the sprite draw (`ls ios/WebGame/sprites | grep -i longboat` found nothing on 2026-11-21). It is called from `render()` right after the units; fog applies (`fogSees`).
 
 ## Mercenaries
+- **Owner design: Vikings remain Feudal-age raiders (the 1100s Norse-Gael tail); Varangians (Norse guard of the Byzantine emperors, from c.988) and Normans are the historical mercenary forms.**
+- From the Castle Age (`vikingMercCastleAge` 3) the camps also hire the **Varangian Guard** `varangian` (elite Dane-axe men, hp 170, atk 17, cost 80 food + 130 gold, squad `vikingMercVarangian` 2, the berserker's set or the man-at-arms placeholder) and **Norman Knights** `normanknight` (heavy mounted mercenaries, hp 190, atk 15, the knight's set, squad `vikingMercNorman` 2, any camp). Same rules and price formula; hiring may exceed the population cap.
 - Two Viking units in `DEFS` (registered lazily by `PE_VIKING.ensureDefs()`, they are not in the game script yet): **Viking Axeman** `vaxe` (hp 90, atk 11, spd 2.4, cost 60 food + 45 gold) and **Berserker**
   `berserker` (hp 140, atk 15, cdr 0.95, spd 2.8, cost 70 food + 100 gold: the Dane axe elite). Sprites: both use the man-at-arms set (`DIR_UNIT`); the berserker switches to his own baked set as soon as
   `POCKET_EMPIRES_SPRITES.berserker` is loaded (`sprites/manifest_berserker.js` is not wired in index.html yet; once it is, nothing else needs to change). The man-at-arms is NOT tinted yet.
