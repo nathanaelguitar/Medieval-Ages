@@ -277,12 +277,6 @@ test('hill fixture: resources never on water, sand, rock (snow / wilderness), a 
   t.gt(all, 300); t.none(bad, 'resources on water, sand, rock or a city');
 });
 
-/* Q1 (spec question, docs/UNIT_TEST_FINDINGS.md): the request says resources are never placed on hills; chunkRes has no elevation test (ore is weighted
-   toward hilly chunks by design). Strict expected failure: if hills are meant to stay clear, add `st.E[gi] === 0` to chunkRes ok() and this flips to XPASS. */
-H.knownBug('Q1', 'no resource is placed on a raised (hill or mountain) tile', function (t) {
-  var c = freshCtx(), st = hillInst(c), PW = H.ev(c, 'PE_WINDOW'), up = [], all = 0;
-  for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) PW.chunkRes(st, cx, cy).forEach(function (d) { all++; if (st.E[d.y * G + d.x]) up.push(d.kind + ' E' + st.E[d.y * G + d.x] + ' ' + d.x + ',' + d.y); });
-  t.none(up, 'resources on raised tiles (of ' + all + ')');
-});
+/* Q1 (owner decision 2026-11-21: resources MAY stand on hills; ore is weighted toward hilly chunks by design). The old strict expected-failure test was removed. */
 
 H.run();
