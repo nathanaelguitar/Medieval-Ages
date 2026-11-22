@@ -53,3 +53,12 @@ Preview renders at 6 px per unit take about 110 s for 16 tiles. QA: contact shee
 * The cross of the Order of Christ is painted small on each sail (Portuguese); Spain and the other civs need their own arms: bake a sail-cloth mask strip in the realism rebake so
   `ship_sails.js` can overlay per-civ arms at runtime.
 * The sails are big (a lateen yard is longer than half the hull, as in the sources); they hide part of the deck from some headings.
+
+## Runtime sails (2026-11-22)
+The `sail` clip is now baked WITHOUT cloth (hull, masts, yards, rigging) and `ios/WebGame/ship_sail_render.js` (`PE_SAILS.draw(ctx, 'caravel', sx, sy, dir,
+time, {team, civ})`) draws the sails, pennants and ensign at runtime from the `sail_js` header of the manifest, so the cloth looks the same from all eight
+headings and takes each civ's colours from `PE_SHIPS.sailFor`. Every sail frame also has a `front` tile (`caravel_front_sail_d<k>_<f>.png`: whatever stands
+in front of a sail, baked with the sails as holdouts): draw order base, sails, front, flags. Bake: `bash art/pipeline/run_ship_nocloth.sh caravel` on the
+Spark (64 base + 64 front tiles in 2680 s; the moored tiles and the shadow tiles of the first bake are reused), then the same post / install / mask steps as above. The moored clip is unchanged. Rollback to the baked-cloth frames (git history,
+commit d2d0548d): `git checkout d2d0548d -- 'ios/WebGame/sprites/caravel_*.png' ios/WebGame/sprites/manifest_caravel.js 'ios/WebGame/sprites/masks/caravel_*'`,
+delete the `caravel_front_*.png` files and restore the `caravel` entry of `manifest_masks.js` from the same commit.

@@ -86,10 +86,10 @@ def mast_y_at(m, z):
 
 # square sails: mast, yard z, width, height, brace angle, painted cross size, stripe offset above the foot, texture detail
 SQ = {
-    "fore_c": dict(m="fore", z=24.6, w=23.0, h=11.0, br=26, cross=6.0, stripe=2.7),
-    "main_c": dict(m="main", z=27.8, w=30.0, h=15.0, br=26, cross=7.6, stripe=3.4),
-    "fore_t": dict(m="fore", z=31.5, w=15.0, h=7.0, br=26, cross=0.0, stripe=2.0),
-    "main_t": dict(m="main", z=37.0, w=19.0, h=8.5, br=26, cross=0.0, stripe=2.4),
+    "fore_c": dict(m="fore", z=24.6, w=23.0, h=11.0, br=8, cross=6.0, stripe=2.7),
+    "main_c": dict(m="main", z=27.8, w=30.0, h=15.0, br=8, cross=7.6, stripe=3.4),
+    "fore_t": dict(m="fore", z=31.5, w=15.0, h=7.0, br=8, cross=0.0, stripe=2.0),
+    "main_t": dict(m="main", z=37.0, w=19.0, h=8.5, br=8, cross=0.0, stripe=2.4),
 }
 SPR = dict(y=-33.0, z=12.0, w=9.0, h=5.2)
 BOWSPRIT = (Vector((0, -25.2, 9.7)), Vector((0, -37.0, 14.8)))
@@ -629,10 +629,49 @@ def lateen_sail(Bn, t):
                 Bn.face([ids[(i + 1, j)], ids[(i + 1, j + 1)], ids[(i, j + 1)]], "sail_miz")
 
 
+NO_CLOTH = False       # set by bake_ship.py --no-cloth while it builds a frame: no sails, pennants or banners (the engine draws them)
+TEAM_IN_HULL = True    # the castle frieze and the gun-port lids carry the team colour: the red bake is still needed
+WIND = (0.30, -0.954, 0.0)    # wind from astern, a little on the starboard quarter: the flags fly ahead
+
+
+def sail_spec(state):
+    """The cloth as runtime-sail items (art/pipeline/ship_sail_js.py): fore and main courses and topsails, the spritsail under the
+    bowsprit, the lateen mizzen, the masthead and peak pennants, the three banners. Same cloth in `sail` and `fire`."""
+    if state == "moored":
+        return []
+    import ship_sail_js as SJ
+    out = []
+    for key, p in SQ.items():
+        phi = math.radians(p["br"])
+        ex = Vector((math.cos(phi), math.sin(phi), 0))
+        n = Vector((math.sin(phi), -math.cos(phi), 0))
+        yc = Vector((0, mast_y_at(p["m"], p["z"]) - 0.7, p["z"]))
+        course = key.endswith("c")
+        out.append(SJ.square(key, yc, ex * (p["w"] / 2), (0, 0, -p["h"]), n, belly=2.6 if course else 1.7, foot=1.12, roach=0.0,
+                             role="course" if course else "top", phase=(0.0 if key.startswith("fore") else 1.3) + (0.0 if course else 0.7)))
+    out.append(SJ.square("sprit", (0, SPR["y"], SPR["z"] + SPR["h"] / 2), (SPR["w"] / 2, 0, 0), (0, 0, -SPR["h"]), (0, -1, 0), belly=1.3, foot=1.15,
+                         roach=0.0, role="sprit", phase=2.0))
+    T, P, C = miz_corners()
+    n = (P - T).cross(C - T)
+    if n.x < 0:
+        n = -n
+    out.append(SJ.lateen("miz", T, P, C, n, belly=1.9, phase=2.3))
+    for m, p in MASTS.items():
+        _, top = mast_axis(m)
+        out.append(SJ.pennant(m + "_head", top + Vector((0, 0, 1.3)), WIND, {"fore": 8.0, "main": 11.0, "miz": 7.0}[m], 1.9,
+                              phase={"fore": 0.4, "main": 0.0, "miz": 0.9}[m], dark=True))
+    heel, peak, q = miz_yard("sail")
+    out.append(SJ.pennant("miz_peak", peak + Vector((0, 0, 0.3)), WIND, 6.0, 1.5, phase=1.2))
+    out.append(SJ.banner("ensign", (0.0, 26.2, RAIL_P + 7.0), WIND, 4.6, 3.2, role="ensign", phase=0.8))
+    for sx in (-2.6, 2.6):
+        out.append(SJ.banner("fore%d" % (sx > 0), (sx, -24.8, DECK_F + 5.4), WIND, 3.0, 2.2, phase=0.3 + sx))
+    return out
+
+
 def dyn_builders(state, t, M, mats):
     out = []
     te = t * 0.25 if state == "fire" else t
-    if state != "moored":
+    if state != "moored" and not NO_CLOTH:
         b = Builder("ship_sails", mats, smooth=True)
         for key in SQ:
             square_sail(b, key, te)
@@ -644,17 +683,20 @@ def dyn_builders(state, t, M, mats):
         _, top = mast_axis(m)
         ph = {"fore": 0.4, "main": 0.0, "miz": 0.9}[m]
         L = {"fore": 8.0, "main": 11.0, "miz": 7.0}[m]
-        SL.pennant(b, top + Vector((0, 0, 1.3)), te, length=L, h0=1.9, mname="team_dark", phase=ph, wind=(0.0, 1.0))
+        if not NO_CLOTH:
+            SL.pennant(b, top + Vector((0, 0, 1.3)), te, length=L, h0=1.9, mname="team_dark", phase=ph, wind=(0.0, 1.0))
         b.tube(top, top + Vector((0, 0, 1.4)), 0.09, 0.05, "gold", seg=4)
-    if state != "moored":
+    if state != "moored" and not NO_CLOTH:
         heel, peak, q = miz_yard("sail")
         SL.pennant(b, peak + Vector((0, 0, 0.3)), te, length=6.0, h0=1.5, mname="team", phase=1.2, wind=(0.0, 1.0))
     # banners: stern staff on the poop, two on the forecastle, one on each side of the half-deck front
     b.tube((0, 26.0, RAIL_P), (0, 26.2, RAIL_P + 7.2), 0.1, 0.07, "oak_dark", seg=5)
-    SL.banner(b, (0.0, 26.2, RAIL_P + 7.0), te, 4.6, 3.2, "team", wind=(0.0, 1.0), phase=0.8)
+    if not NO_CLOTH:
+        SL.banner(b, (0.0, 26.2, RAIL_P + 7.0), te, 4.6, 3.2, "team", wind=(0.0, 1.0), phase=0.8)
     for sx in (-2.6, 2.6):
         b.tube((sx, -24.8, DECK_F), (sx, -24.8, DECK_F + 5.6), 0.09, 0.06, "oak_dark", seg=5)
-        SL.banner(b, (sx, -24.8, DECK_F + 5.4), te, 3.0, 2.2, "team", wind=(0.0, 1.0), phase=0.3 + sx)
+        if not NO_CLOTH:
+            SL.banner(b, (sx, -24.8, DECK_F + 5.4), te, 3.0, 2.2, "team", wind=(0.0, 1.0), phase=0.3 + sx)
     out.append(b)
     return out
 

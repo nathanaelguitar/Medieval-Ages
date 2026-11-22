@@ -21,6 +21,7 @@ camera) and composited by post_ship.py.
 """
 import argparse
 import json
+import shutil
 import math
 import os
 import sys
@@ -39,6 +40,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import importlib.util  # noqa: E402
+import ship_sail_js as SJ  # noqa: E402
 sys.path.insert(0, HERE)
 
 ISO_YAW, ISO_PITCH = 45.0, 30.0
@@ -62,6 +64,8 @@ def parse_args():
     ap.add_argument("--only", help="debug: state,dir,frame renders one tile (all teams)")
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-cloth", action="store_true", help="clips with runtime sails (the model's sail_spec): bake the ship without cloth, a front tile "
+                    "(what stands in front of the sails) and the sail_js anchors: art/pipeline/ship_sail_js.py, ios/WebGame/ship_sail_render.js")
     ap.add_argument("--sun-elev", type=float, default=52.0)
     ap.add_argument("--sun-azim", type=float, default=200.0)
     ap.add_argument("--sun-energy", type=float, default=5.0)
@@ -266,15 +270,28 @@ def main():
         S.commit(root)
         SM.commit(root)
         dyn_objs = {}
+        hold = None
         sea.hide_render = False
         for i in range(nf):
             t = i / nf
             if a.frames and str(i) not in a.frames.split(","):
                 continue
+            items = SJ.items_of(LM, state) if a.no_cloth else []
+            LM.NO_CLOTH = bool(items)
+            for o in list(dyn_objs.values()):
+                o.hide_render = True                     # a builder the model leaves out without cloth must not linger
+            if hold is not None:
+                SJ.remove_object(hold)
+                hold = None
+            if items:
+                hold = SJ.holdout_object(items, t, root)
+                hold.hide_render = True
             for d in dyn_builders(state, t, M, mats, None):
                 d.obj = dyn_objs.get(d.name)
                 d.commit(root)
                 dyn_objs[d.name] = d.obj
+                d.obj.hide_render = False
+            LM.NO_CLOTH = False
             allobjs = [S.obj, SM.obj] + list(dyn_objs.values())
             for k in range(a.dirs):
                 if only and [state, str(k), str(i)] != only:
@@ -312,11 +329,25 @@ def main():
                     scene.cycles.samples = full
                     for o in allobjs:
                         o.visible_camera = True
+                front_fn = None
+                if items:                                 # the front tile: the sails as holdouts, so only what is before them stays there
+                    front_fn = f"{LM.NAME}_front_{state}_d{k}_{i}.png"
+                    fpf = os.path.join(tiles_dir, front_fn)
+                    if a.no_resume or not os.path.exists(fpf):
+                        LM.set_team(M, teams[0])
+                        hold.hide_render = False
+                        ground.hide_render = True
+                        sea.hide_render = False
+                        scene.render.filepath = fpf
+                        bpy.ops.render.render(write_still=True)
+                        hold.hide_render = True
                 for team in teams:
                     LM.set_team(M, team)
                     fn = base.format(team=team) + ".png"
                     fp = os.path.join(tiles_dir, fn)
-                    if a.no_resume or not os.path.exists(fp):
+                    if items and team != teams[0] and not getattr(LM, "TEAM_IN_HULL", False):      # no team colour left in the picture
+                        shutil.copyfile(os.path.join(tiles_dir, base.format(team=teams[0]) + ".png"), fp)
+                    elif a.no_resume or not os.path.exists(fp):
                         ground.hide_render = True
                         sea.hide_render = False
                         scene.render.filepath = fp
@@ -328,8 +359,17 @@ def main():
                     meta["tiles"].append({"team": team, "state": state, "dir": k, "frame": i, "nframes": nf, "file": fn,
                                           "shadow": shadow_fn, "w": W, "h": H, "fp_cx": round(float(fx), 2),
                                           "fp_cy": round(float(fy), 2)})
+                    if front_fn and team == teams[0]:
+                        meta["tiles"][-1]["front"] = front_fn
         for o in allobjs:
             bpy.data.objects.remove(o, do_unlink=True)
+        if hold is not None:
+            SJ.remove_object(hold)
+    if a.no_cloth:
+        cl = {s: n for s, n in states if SJ.items_of(LM, s)}
+        if cl:
+            first = next(iter(cl))
+            meta["extra"] = {"sail_js": SJ.export(SJ.items_of(LM, first), cl, lambda st, t, k: ship_matrix(st, t, k, a.dirs), R, back, sun_from, ppu, a.dirs)}
     with open(os.path.join(tiles_dir, "tiles.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
     print(f"== {n_done} tiles rendered in {time.time() - t_start:.0f}s -> {tiles_dir}")

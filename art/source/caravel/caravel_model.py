@@ -441,9 +441,35 @@ def lateen_sail(Bn, m, t, state):
                 Bn.face([ids[(i + 1, j)], ids[(i + 1, j + 1)], ids[(i, j + 1)]], nm)
 
 
+NO_CLOTH = False     # set by bake_ship.py --no-cloth while it builds a frame: no sails, pennants or ensign (the engine draws them)
+WIND = (0.93, 0.37, 0.0)   # where the flags stream: the lateens fill to port, the ship's way carries them a little aft
+
+
+def sail_spec(state):
+    """The cloth as runtime-sail items (art/pipeline/ship_sail_js.py): three lateens, their peak and masthead pennants, the ensign."""
+    if state != "sail":
+        return []
+    import ship_sail_js as SJ
+    out = []
+    for m, p in MASTS.items():
+        T, P, C = sail_corners(m)
+        n = Vector(SAIL_MATS[m]["frame"][2]) if m in SAIL_MATS else (P - T).cross(C - T)
+        if n.x < 0:
+            n = -n
+        out.append(SJ.lateen(m, T, P, C, n, belly={"fore": 1.3, "main": 1.8, "miz": 1.15}[m], role="lateen", phase={"fore": 0.0, "main": 1.1, "miz": 2.3}[m]))
+    for m, p in MASTS.items():
+        base, top = mast_axis(m)
+        ph = {"fore": 0.4, "main": 0.0, "miz": 0.9}[m]
+        heel, peak, q = yard_pts(m, state)
+        out.append(SJ.pennant(m + "_peak", peak + Vector((0, 0, 0.3)), WIND, p["pen"] * 0.8, 1.3, phase=ph + 1.0))
+        out.append(SJ.pennant(m + "_head", top + Vector((0.0, 0, 0.6)), WIND, p["pen"], 1.5, phase=ph, dark=True))
+    out.append(SJ.banner("ensign", (0.0, 20.9, 8.5), WIND, 3.4, 2.3, role="ensign", phase=0.8))
+    return out
+
+
 def dyn_builders(state, t, M, mats):
     out = []
-    if state == "sail":
+    if state == "sail" and not NO_CLOTH:
         b = Builder("ship_sails", mats, smooth=True)
         for m in MASTS:
             lateen_sail(b, m, t, state)
@@ -454,13 +480,16 @@ def dyn_builders(state, t, M, mats):
         ph = {"fore": 0.4, "main": 0.0, "miz": 0.9}[m]
         if state == "sail":
             heel, peak, q = yard_pts(m, state)
-            SL.pennant(b, peak + Vector((0, 0, 0.3)), t, length=p["pen"] * 0.8, h0=1.3, mname="team", phase=ph + 1.0, wind=(0.0, 1.0))
+            if not NO_CLOTH:
+                SL.pennant(b, peak + Vector((0, 0, 0.3)), t, length=p["pen"] * 0.8, h0=1.3, mname="team", phase=ph + 1.0, wind=(0.0, 1.0))
             b.tube(peak, peak + Vector((0, 0, 0.45)), 0.07, 0.04, "gold", seg=4)
-        SL.pennant(b, top + Vector((0.0, 0, 0.6)), t, length=p["pen"], h0=1.5, mname="team_dark", phase=ph, wind=(0.0, 1.0) if state == "sail" else (0.0, 1.0))
+        if not NO_CLOTH:
+            SL.pennant(b, top + Vector((0.0, 0, 0.6)), t, length=p["pen"], h0=1.5, mname="team_dark", phase=ph, wind=(0.0, 1.0) if state == "sail" else (0.0, 1.0))
         b.tube(top, top + Vector((0, 0, 0.7)), 0.07, 0.04, "gold", seg=4)
     # the stern ensign: a small square banner on a staff at the sternpost (team colour field)
     b.tube((0, 20.6, 5.0), (0, 20.9, 8.6), 0.08, 0.06, "oak_dark", seg=5)
-    SL.banner(b, (0.0, 20.9, 8.5), t, 3.4, 2.3, "team", wind=(0.0, 1.0), phase=0.8)
+    if not NO_CLOTH:
+        SL.banner(b, (0.0, 20.9, 8.5), t, 3.4, 2.3, "team", wind=(0.0, 1.0), phase=0.8)
     out.append(b)
     return out
 

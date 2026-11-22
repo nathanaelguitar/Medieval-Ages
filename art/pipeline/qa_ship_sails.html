@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Runtime ship sails QA</title>
+<!-- Lineup of the runtime sails (ios/WebGame/ship_sail_render.js): for every set in ?sets=a,b,c three rows of the 8 headings:
+     the earlier bake with the cloth baked in (?before_<set>= sprites folder, optional), the cloth-less set (?sp_<set>= or ?sp=)
+     with the sails drawn by PE_SAILS in team blue, and the same in red with another civ half a second later.
+     window.QA holds the result for qa_ship_sails.py. -->
+<style>body{margin:0;background:#2e6082;font:12px sans-serif;color:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const Q = new URLSearchParams(location.search), WG = Q.get('wg') || '../../ios/WebGame/', SETS = (Q.get('sets') || 'caravel').split(','), Z = parseFloat(Q.get('z') || '1.2');
+function load(src) { return new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = () => r(true); s.onerror = () => r(false); document.head.appendChild(s); }); }
+function img(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+(async () => {
+  const QA = window.QA = { module: false, sets: {}, drawn: 0, failed: [], done: false };
+  const OLD = {};
+  for (const s of SETS) { const b = Q.get('before_' + s); if (b) { window.POCKET_EMPIRES_SPRITES = undefined; await load(b + 'manifest_' + s + '.js'); OLD[s] = window.POCKET_EMPIRES_SPRITES; } }
+  window.POCKET_EMPIRES_SPRITES = undefined;
+  if (Q.get('ship_sails') !== '0') await load(WG + 'ship_sails.js');
+  QA.module = await load(WG + 'ship_sail_render.js');
+  if (!QA.module) { QA.failed.push('no module'); QA.done = true; return; }
+  const base = {};
+  for (const s of SETS) { base[s] = Q.get('sp_' + s) || Q.get('sp') || (WG + 'sprites/'); PE_SAILS.setBase(s, base[s]); await load(base[s] + 'manifest_' + s + '.js'); QA.sets[s] = PE_SAILS.ready(s); if (!QA.sets[s]) QA.failed.push('no sail_js v2 header: ' + s); }
+  const CW = 480, CH = 400, rowsOf = s => (OLD[s] ? 3 : 2), total = SETS.reduce((n, s) => n + rowsOf(s), 0);
+  const cv = document.getElementById('c'); cv.width = CW * 8; cv.height = CH * total + 20;
+  const x = cv.getContext('2d'); x.fillStyle = '#2e6082'; x.fillRect(0, 0, cv.width, cv.height); x.font = '12px sans-serif';
+  let r = 0;
+  const civB = { caravel: 'por', carrack: 'spa', cog: 'hre' }, civR = { caravel: 'spa', carrack: 'eng', cog: 'eng' };
+  for (const s of SETS) {
+    if (!QA.sets[s]) { r += rowsOf(s); continue; }
+    if (OLD[s]) {
+      for (let d = 0; d < 8; d++) {
+        const a = OLD[s][s + '_blue_sail_d' + d], e = OLD[s][a.files[0].replace('.png', '')], im = await img(Q.get('before_' + s) + e.file);
+        if (!im) { QA.failed.push('before ' + e.file); continue; }
+        const k = OLD[s][s].hull_tiles * 64 * 0.7071 / e.fp_w * Z, ox = d * CW + CW / 2, oy = 20 + r * CH + CH * 0.66;
+        x.drawImage(im, ox - e.fp_cx * k, oy - e.fp_cy * k, im.width * k, im.height * k);
+        x.fillStyle = '#fff'; x.fillText(s + ': before (cloth baked) d' + d, d * CW + 6, 20 + r * CH + 14);
+      }
+      r++;
+    }
+    const spec = [[s + ': runtime sails, blue, ' + civB[s], { team: '#1f4fa8', civ: civB[s] || '' }, 0.0], [s + ': runtime sails, red, ' + civR[s] + ', 0.5 s later', { team: '#a8201a', civ: civR[s] || '' }, 0.5]];
+    for (const sp of spec) {
+      for (let d = 0; d < 8; d++) {
+        const ox = d * CW + CW / 2, oy = 20 + r * CH + CH * 0.66, o = Object.assign({ scale: Z, still: true }, sp[1]);
+        let ok = false;
+        for (let t = 0; t < 240 && !ok; t++) { ok = PE_SAILS.draw(x, s, ox, oy, d, sp[2], o); if (!ok) await new Promise(q => setTimeout(q, 50)); }
+        if (ok) QA.drawn++; else QA.failed.push('draw ' + s + ' d' + d);
+        x.fillStyle = '#fff'; x.fillText(sp[0] + ' d' + d, d * CW + 6, 20 + r * CH + 14);
+      }
+      r++;
+    }
+  }
+  QA.done = true;
+})();
+</script>

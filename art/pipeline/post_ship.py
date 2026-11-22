@@ -19,6 +19,10 @@ import os
 import numpy as np
 from PIL import Image, ImageFilter
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ship_sail_js as SJ  # noqa: E402
+
 DURATION = {"sail": 2.4, "row": 2.0, "beached": 1.0}
 
 
@@ -83,6 +87,11 @@ def main():
             manifest[f"{key}_{t['frame']}"] = {"file": fn, "w": cw // ss, "h": ch // ss,
                                                "fill": round(opaque / (small.width * small.height), 4),
                                                "fp_w": hull_px, "fp_cx": fpcx, "fp_cy": fpcy}
+            if t.get("front"):          # runtime sails: what stands in front of the cloth (art/pipeline/ship_sail_js.py)
+                fim = SJ.post_front(meta["extra"]["sail_js"], state, d, t["frame"], os.path.join(a.tiles, t["front"]), (x0, y0, cw, ch), ss, (fpcx, fpcy))
+                if fim is not None:
+                    fim.save(os.path.join(out, t["front"]))
+                    manifest[f"{key}_{t['frame']}"]["front"] = t["front"]
             c = clips.setdefault(key, {"clip": state, "files": [], "team": t["team"], "dir": d})
             c["files"].append((t["frame"], fn))
     for key, c in clips.items():

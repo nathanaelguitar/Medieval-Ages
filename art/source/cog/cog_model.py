@@ -893,13 +893,42 @@ def banners(Bn, t, M, calm=1.0):
                     Bn.face([ids[r][c], ids[r][c + 1], ids[r + 1][c + 1], ids[r + 1][c]], m)
 
 
+NO_CLOTH = False       # set by bake_cog.py --no-cloth while it builds a frame: no sail, no streamers (the engine draws them)
+TEAM_IN_HULL = True    # the banners hung on the castle sides stay baked, so the red bake is still needed
+WIND = (0.30, -0.954, 0.0)    # wind from astern, a little on the starboard quarter: the streamers fly ahead
+
+
+def sail_spec(state):
+    """The cloth as runtime-sail items (art/pipeline/ship_sail_js.py): the one square sail, hung across the ship, and the streamers."""
+    if state != "sail":
+        return []
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "pipeline"))
+    import ship_sail_js as SJ
+    out = [SJ.square("main", (0, MAST_Y - 1.1, YARD_Z - 0.4), (SAIL_W / 2, 0, 0), (0, 0, -SAIL_H), (0, -1, 0), belly=3.0, foot=0.93, roach=0.0)]
+    out.append(SJ.pennant("masthead", (0, MAST_Y + 0.1, MAST_TOP + 1.0), WIND, 11.0, 2.0, phase=0.0))
+    top_f = FORE_FLOOR + PARAPET + 1.1
+    for k, sx in enumerate((-1, 1)):
+        x, y = castle_path(True, FORE_A0, 0.3)[14]
+        out.append(SJ.pennant("fore%d" % k, (sx * x, y, top_f + 2.9), WIND, 6.0, 1.2, phase=1.3 + k))
+        x, y = castle_path(False, STERN_A0, 0.3)[11]
+        out.append(SJ.pennant("stern%d" % k, (sx * x, y, STERN_FLOOR + PARAPET + 1.1 + 3.3), WIND, 6.5, 1.3, phase=2.1 + k))
+    for k, sx in enumerate((-1, 1)):
+        out.append(SJ.pennant("top%d" % k, (sx * 2.3, MAST_Y, TOP_Z + 1.2), WIND, 3.2, 0.7, phase=0.7 + k))
+    return out
+
+
 def dyn_parts(state, t, M):
     """Per-frame parts as (name, builder function) pairs used by the bake."""
     calm = 1.0 if state == "sail" else 0.3
     out = []
-    if state == "sail":
+    if state == "sail" and not NO_CLOTH:
         out.append(("sail", lambda b: sail_surface(b, t, M)))
-    out.append(("flags", lambda b: (pennants(b, t, M, calm), banners(b, t, M, calm))))
+    if NO_CLOTH:
+        out.append(("flags", lambda b: banners(b, t, M, calm)))
+    else:
+        out.append(("flags", lambda b: (pennants(b, t, M, calm), banners(b, t, M, calm))))
     return out
 
 

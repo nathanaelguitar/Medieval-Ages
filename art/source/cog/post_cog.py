@@ -19,6 +19,10 @@ import os
 import numpy as np
 from PIL import Image, ImageFilter
 
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "pipeline"))
+import ship_sail_js as SJ  # noqa: E402
+
 DURATION = {"sail": 2.4, "moored": 1.0}
 
 
@@ -107,6 +111,11 @@ def main():
             manifest[f"{key}_{t['frame']}"] = {"file": fn, "w": cw // ss, "h": ch // ss,
                                                "fill": round(opaque / (small.width * small.height), 4),
                                                "fp_w": hull_px, "fp_cx": fpcx, "fp_cy": fpcy}
+            if t.get("front"):          # runtime sails: what stands in front of the cloth (art/pipeline/ship_sail_js.py)
+                fim = SJ.post_front(meta["extra"]["sail_js"], state, d, t["frame"], os.path.join(a.tiles, t["front"]), (x0, y0, cw, ch), ss, (fpcx, fpcy))
+                if fim is not None:
+                    fim.save(os.path.join(out, t["front"]))
+                    manifest[f"{key}_{t['frame']}"]["front"] = t["front"]
             c = clips.setdefault(key, {"clip": state, "files": [], "team": t["team"], "dir": d})
             c["files"].append((t["frame"], fn))
     for key, c in clips.items():
@@ -127,6 +136,7 @@ def main():
                               "yard, still). platforms: per heading dK, sprite-px offsets from the anchor (fp_cx, fp_cy) of the deck "
                               "slots (20), the forecastle (6), the sterncastle (6) and the top castle (2); scale them with targetW / fp_w",
                       "platforms": platform_px(meta)}
+    manifest[name].update(meta.get("extra", {}))      # runtime-sail anchors (sail_js)
     with open(os.path.join(a.out, "sprites", "manifest_snippet.json"), "w") as fh:
         json.dump(manifest, fh, indent=1, sort_keys=True)
         fh.write("\n")
