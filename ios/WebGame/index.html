@@ -1046,9 +1046,9 @@ const CIV={
  eng:{archerRng:[1,1],archerHp:[0,5],archerName:['Archer','Longbowman'],archerAtk:[0,0],archerCdr:[0,0]},
  sco:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']},
  fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']},
- /* Spain (spa; added 2026-11-18): the French civ in every number (knights x1.5 vs archers, Crossbowmen at III from CIV._all) with Castilian voices
+ /* Spain (spa; added 2026-11-18; the knight bonus vs archers was removed 2026-11-21: only France has it): Crossbowmen at III from CIV._all, Castilian voices
     (voice_es bank) and one unique unit: its Stable trains the Mounted Hand Cannoneer in place of the Mounted Crossbowman (mshoot). */
- spa:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['es','es'],unique:['mhc','mhc']}};   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman */
+ spa:{voice:['es','es'],unique:['mhc','mhc']}};   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman */
 const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France'),spa:tr('Spain')};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range 5.5 -> 6.5 (the age's +1), HP 50 -> 55. Longbow = range
@@ -1069,7 +1069,7 @@ CIV.eng.mshoot=['mlong','mlong'];CIV._all.mshoot=['mxbow','mxbow'];
 for(const k in DEFS)DEFS[k].name=tr(DEFS[k].name);
 for(const c in CIV)for(const k of['archerName','swordsName'])if(CIV[c][k])CIV[c][k]=CIV[c][k].map(n=>tr(n));
 for(const r of CIV.fra.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5});
-for(const r of CIV.spa.bonus)Object.assign(r.knight,{mxbow:1.5,mlong:1.5,mhc:1.5});   /* Spain's knights run down its own kind of shooter too, and the foe's */
+/* Spain has no knight bonus (owner, 2026-11-21: only France strikes archers harder); Spain keeps the Castilian voices and the Conquistador */
 for(const r of CIV.fra.bonus)r.knight.mhc=1.5;   /* France against a Spanish gunner */
 function civ(team,k,def){const c=CIV[TEAM_CIV[team]];const a=(c&&c[k])||CIV._all[k];return a?a[Math.max(0,Math.min(a.length-1,AGE[team]-2))]:def}
 /* the man-at-arms line by age (CIV._all swords*); campaign missions keep plain men-at-arms */

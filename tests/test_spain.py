@@ -7,7 +7,7 @@
 2. The picker offers four banners; with Spain chosen the foe row offers the other three.
 3. Spain's Castle offers the Conquistador (Q; the Stable keeps the Mounted Crossbowman); one is trained, shoots from the saddle with the
    hand cannon ('shot' projectile, 20 damage, never dismounts), and is screenshotted.
-4. Spain keeps France's civ bonus (knights x1.5 vs archers, and vs mounted shooters), and speaks the Castilian voice bank ('es').
+4. Spain has NO knight bonus (owner 2026-11-21: only France strikes archers harder), and speaks the Castilian voice bank ('es').
 5. The AI as Spain (level 7) with a Castle trains the Conquistador.
 6. The other civs are unchanged (France still trains the Mounted Crossbowman).
 No page errors (but the audio decode error Linux WebKit always raises).
@@ -82,7 +82,7 @@ def main():
         check("Conquistador" in acts, f"spa: Castle buttons {acts}")
         check(run(page, "HK.mhc") == "Q" and run(page, "DEFS.mhc.atk") == 17 and run(page, "DEFS.mhc.at") == "castle", "spa: Conquistador hotkey Q, attack 17, trained at the Castle")
         check(run(page, "civ(0,'voice')") == "es", "spa: voice key es")
-        check(run(page, "BONUS.mhc.knight")==1.5 and run(page, "CIV.spa.bonus[1].knight.archer")==1.5 and run(page, "CIV.spa.bonus[1].knight.mhc")==1.5, "spa: knight bonus row kept (+ mhc)")
+        check(run(page, "BONUS.mhc.knight")==1.5 and run(page, "CIV.spa.bonus")==None and run(page, "CIV.fra.bonus[1].knight.archer")==1.5, "spa: no knight bonus row (only France has it); France keeps knights x1.5 vs archers")
         train(page, sid, "mhc")
         run(page, STEP, 28)
         ids = run(page, "units.filter(u=>u.team===0&&u.type==='mhc').map(u=>u.id)")
