@@ -4451,6 +4451,7 @@ function groundPattern(n){
 function drawTile(x,y,sx,sy){
  const px=ELEV_PX;
  drawTileTop(x,y,sx,sy,vh(x,y)*px,vh(x+1,y)*px,vh(x+1,y+1)*px,vh(x,y+1)*px)}
+const gnC=new Float32Array(MAP*MAP).fill(NaN);
 function drawTileTop(x,y,sx,sy){
  const k=y*MAP+x,t=tiles[k];
  const r00=arguments[4]||0,r10=arguments[5]||0,r11=arguments[6]||0,r01=arguments[7]||0;
@@ -4468,7 +4469,7 @@ function drawTileTop(x,y,sx,sy){
  }else{
   /* grass mixes the lush and the drier lawn in broad meadow patches: each tile draws one of the
      two, and only tiles on a patch edge blend the second on top */
-  const gn=t===0?vnoise(x*0.13,y*0.13,7):0;
+  const gn=t===0?(gnC[k]===gnC[k]?gnC[k]:(gnC[k]=vnoise(x*0.13,y*0.13,7))):0;   /* the meadow-patch noise is a pure function of the tile: computed once, not 2500 times a frame */
   const pat=groundPattern(t===1||t===5||t===6?'dirt':t===3?'sand':gn>0.56?'grass_b':'grass_a');
   if(pat){ctx.fillStyle=pat;ctx.fill();
    if(t===0&&gn>0.46&&gn<=0.56){const gb=groundPattern('grass_b');
@@ -4702,26 +4703,33 @@ function occBox(o){
  const[sx,sy]=w2s(o.gx,o.gy);return[sx-22,sx+22,sy-72,sy+2]}
 function silhouette(h,o){
  PERF.sil++;
- if(silC.width!==cv.width||silC.height!==cv.height){silC.width=mskC.width=cv.width;silC.height=mskC.height=cv.height}
  const M=mainCtx.getTransform(),p0=M.transformPoint({x:h.x0,y:h.y0}),p1=M.transformPoint({x:h.x1,y:h.y1});
  const rx=Math.max(0,Math.floor(p0.x)-2),ry=Math.max(0,Math.floor(p0.y)-2),rw=Math.min(cv.width,Math.ceil(p1.x)+2)-rx,rh=Math.min(cv.height,Math.ceil(p1.y)+2)-ry;
  if(rw<=0||rh<=0)return;
- for(const X of [silX,mskX]){X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.globalAlpha=1;X.clearRect(rx,ry,rw,rh);X.save();X.beginPath();X.rect(rx,ry,rw,rh);X.clip();X.setTransform(M)}
- /* one try/finally for the whole pass: a throw must not leave either offscreen context clipped or
-    composited oddly, or every later silhouette quietly breaks */
+ /* Render cost (2026-11-21). The two scratch canvases only ever hold the unit's own box (a few dozen px), not the whole screen: they grow to the largest box seen and the work is
+    drawn at the origin of the canvas (the world transform shifted by the box corner), so a silhouette costs the pixels of its box, not of the screen (each op used to cost the screen
+    size, and on a phone's 3x screen a scratch canvas is 12 MB). And the two slow compositing modes (destination-in, source-in) are replaced by cheap equivalents: the occluder is
+    drawn with destination-out into an opaque canvas (that is 1 - its alpha, stacking exactly like source-over), and applied to the unit with destination-out; the tint is a
+    source-atop fill (the same as source-in for an opaque colour on a fully covered box). */
+ if(silC.width<rw||silC.height<rh){silC.width=mskC.width=Math.max(silC.width,rw);silC.height=mskC.height=Math.max(silC.height,rh)}
+ const T=[M.a,M.b,M.c,M.d,M.e-rx,M.f-ry];
+ silX.setTransform(1,0,0,1,0,0);silX.globalCompositeOperation='source-over';silX.globalAlpha=1;silX.clearRect(0,0,rw,rh);
+ mskX.setTransform(1,0,0,1,0,0);mskX.globalCompositeOperation='source-over';mskX.globalAlpha=1;mskX.fillStyle='#000';mskX.clearRect(0,0,rw,rh);mskX.fillRect(0,0,rw,rh);
+ silX.save();mskX.save();silX.setTransform(...T);mskX.setTransform(...T);mskX.globalCompositeOperation='destination-out';
+ /* one try/finally for the whole pass: a throw must not leave either offscreen context with a saved state or composited oddly, or every later silhouette quietly breaks */
  try{
  ctx=silX;drawUnit(h.u);ctx=mskX;if(o.kind==='bld')drawBuilding(o);else drawRes(o);ctx=mainCtx;
+ }finally{ctx=mainCtx;silX.restore();mskX.restore()}
  /* Only what covers the unit above its feet counts: an occluder's opaque base (a tree's root mound, a
     building's plinth) sits at foot level, and a unit walking past it used to turn wholly blue. (No
     getImageData here: on the device the art loads from file://, which taints the canvas, and the
     read threw mid-frame, so everything after it in the draw list vanished.) */
- const footY=M.transformPoint({x:0,y:h.y1-11}).y;   /* ~9 px above the feet, in world space */
- mskX.setTransform(1,0,0,1,0,0);mskX.globalCompositeOperation='destination-out';mskX.fillRect(rx,Math.max(ry,footY),rw,ry+rh-Math.max(ry,footY));mskX.globalCompositeOperation='source-over';
+ const footY=Math.max(ry,M.transformPoint({x:0,y:h.y1-11}).y)-ry;   /* ~9 px above the feet, in the box's own pixels */
  silX.setTransform(1,0,0,1,0,0);
- silX.globalCompositeOperation='destination-in';silX.drawImage(mskC,rx,ry,rw,rh,rx,ry,rw,rh);
- silX.globalCompositeOperation='source-in';silX.fillStyle=TEAMR[h.u.team];silX.fillRect(rx,ry,rw,rh);
- }finally{ctx=mainCtx;silX.restore();mskX.restore();silX.globalCompositeOperation='source-over';mskX.globalCompositeOperation='source-over'}
- mainCtx.save();mainCtx.setTransform(1,0,0,1,0,0);mainCtx.globalAlpha=0.62;mainCtx.drawImage(silC,rx,ry,rw,rh,rx,ry,rw,rh);mainCtx.restore()}
+ silX.globalCompositeOperation='source-atop';silX.fillStyle=TEAMR[h.u.team];silX.fillRect(0,0,rw,rh);
+ silX.globalCompositeOperation='destination-out';silX.fillRect(0,footY,rw,rh-footY);silX.drawImage(mskC,0,0,rw,rh,0,0,rw,rh);
+ silX.globalCompositeOperation='source-over';
+ mainCtx.save();mainCtx.setTransform(1,0,0,1,0,0);mainCtx.globalAlpha=0.62;mainCtx.drawImage(silC,0,0,rw,rh,rx,ry,rw,rh);mainCtx.restore()}
 /* The trebuchet, drawn on the canvas (there is no baked sprite for it yet): a counterweight engine seen side-on and
    mirrored by u.face, about twice a soldier's height. The long arm rests cocked down and back; a shot swings it
    190 degrees up and over in 0.9 s (the stone leaves at 0.65 s, see siegeCombat), it hangs spent with the
