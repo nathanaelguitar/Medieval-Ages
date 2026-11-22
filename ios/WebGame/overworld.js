@@ -1224,7 +1224,7 @@
     var b = doc.createElement('button'); b.className = 'mmCard'; b.id = 'mmWorld';
     var h = doc.createElement('b'); h.textContent = T('World'); var sp = doc.createElement('span'); sp.textContent = T('Survey the lands of Western Europe, from Scotland to Castile.');
     b.appendChild(h); b.appendChild(sp);
-    b.addEventListener('click', function () { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} if (root.PE_ROAM && root.PE_ROAM.begin) root.PE_ROAM.begin(); else open(); });   // the World opens in the game view (roam.js); the overview map is the optional 'Map' button there
+    b.addEventListener('click', function () { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} if (root.PE_CIVPICK && !root.PE_SKIP_CIVPICK) root.PE_CIVPICK.open(); else if (root.PE_ROAM && root.PE_ROAM.begin) root.PE_ROAM.begin(); else open(); });   // the World opens in the game view (roam.js); the overview map is the optional 'Map' button there
     mm.insertBefore(b, learn || null);
     try { if (root.localStorage.getItem('pe_ow_return') === '1') { root.localStorage.removeItem('pe_ow_return'); setTimeout(open, 0); } } catch (_) {}   // back from a village: straight to the walk view
   }

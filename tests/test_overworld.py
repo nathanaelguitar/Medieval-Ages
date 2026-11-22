@@ -34,7 +34,7 @@ OUT = ROOT / "art" / "source" / "world_out"
 MAN = json.loads((OUT / "manifest.json").read_text())   # the grid / counts come from the bundle (the bake was extended east: 615 x 687 -> 756 x 687)
 GW, GH = MAN["grid"]["width"], MAN["grid"]["height"]
 
-INIT = "try{if(!sessionStorage.getItem('__t')){sessionStorage.setItem('__t','1');localStorage.removeItem('pe_world_v1');}}catch(_){};try{localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng');localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_first_run','1');}catch(_){};window.PE_SKIP_INTRO=true;"
+INIT = "try{if(!sessionStorage.getItem('__t')){sessionStorage.setItem('__t','1');localStorage.removeItem('pe_world_v1');}}catch(_){};try{localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng');localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_first_run','1');}catch(_){};window.PE_SKIP_INTRO=true;window.PE_SKIP_CIVPICK=true;"
 
 
 def csum(buf):

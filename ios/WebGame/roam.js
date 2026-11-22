@@ -665,5 +665,6 @@
     }
   }
   R.begin = begin;
+  R.homeId = function (c) { return HOME_ID[c] || null; };   // the home settlement id of a civ (civpicker.js lists the civs that have one)
   if (DEMO) root.addEventListener('load', function () { setTimeout(function () { begin({}); }, 250); });
 })(typeof self !== 'undefined' ? self : this);
