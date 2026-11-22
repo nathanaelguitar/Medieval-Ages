@@ -870,6 +870,7 @@ const PET=(()=>{
 <script src="roam.js"></script>
 <script src="scout.js"></script>
 <script src="raid.js"></script>
+<script src="viking.js"></script>
 <script src="monk.js"></script>
 <script src="realm.js"></script>
 <script src="attack.js"></script>
@@ -5417,6 +5418,7 @@ function render(){
   if(hid.length&&(d[1]===1||(d[1]===0&&d[2].kind==='tree'))){const bb=occBox(d[2]);
    if(bb)for(const h of hid)if(h.z<d[0]&&h.x1>bb[0]&&h.x0<bb[1]&&h.y1>bb[2]&&h.y0<bb[3]){try{silhouette(h,d[2])}catch(_){ctx=mainCtx}}}}
  PERF.silMax=Math.max(PERF.silMax,PERF.sil-silB);
+ if(window.PE_VIKING)try{PE_VIKING.draw(ctx,w2s,time)}catch(_){}   /* the Viking longboat (vector placeholder, viking.js) */
  if(window.PE_MONK)PE_MONK.draw(ctx,w2s,time);   /* the monks' healing light */
  // arrows: drawn at their arc height and pointed along the flight, with a faint trail
  for(const a of arrows){if(a.dead)continue;

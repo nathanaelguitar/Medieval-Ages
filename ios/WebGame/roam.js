@@ -106,6 +106,7 @@
           if (root.PE_SCOUT) { try { PE_SCOUT.restore(side.sc); } catch (_) {} }   // the Hobelar's mission (exploring, returning, walking) is on the unit; the sidecar repeats it. An old save without a Hobelar gets none.
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
           if (root.PE_REALM) { try { PE_REALM.restoreAway(side.savedAt); } catch (_) {} }   // the tribute of the captured towns while the app was closed
+          if (root.PE_VIKING) { try { PE_VIKING.restore(side.vk); } catch (_) {} }   // the Vikings' threat clock, truce and the active demand (an old save has none)
           if (root.PE_RAID) { try { PE_RAID.restore(side.rd); } catch (_) {} }    // the raid state (next roll, a raid on its way, the last five): an old save has none
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
@@ -129,6 +130,7 @@
         var c = w2s(tc.cx, tc.cy); camX = c[0]; camY = c[1]; clampCam();
       }
       if (root.PE_RAID && !restored) { try { PE_RAID.reset(); } catch (_) {} }
+      if (root.PE_VIKING && !restored) { try { PE_VIKING.reset(); } catch (_) {} }
       ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
       R.defeated = null; R.strT = 0; R.strikes = 0; R.xw = [];
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
@@ -161,7 +163,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };

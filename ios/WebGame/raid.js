@@ -91,6 +91,7 @@
       st.sites.forEach(function (s) { if (s.k !== rl.id || (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy))) return; var dd = Math.hypot(s.gx - hm.x, s.gy - hm.y); if (dd < bd) { bd = dd; best = s; } });
       if (best) out.push({ id: 'realm:' + rl.id, kind: 'realm', name: rl.name, tier: tierForCells(bd / st.F), d: bd / st.F, gx: best.gx, gy: best.gy, civ: null });
     });
+    if (root.PE_VIKING) out = out.filter(function (s) { return s.id !== 'realm:26'; });   /* the Vikings come by longboat only (viking.js) */
     out.sort(function (a, b) { return a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     return out;
   };
@@ -109,10 +110,10 @@
   function popNow() { try { return popOf(0); } catch (_) { return 0; } }
   function ageNow() { try { return AGE[0] || 2; } catch (_) { return 2; } }
   /* build the raid of number n from a source: tier by the source's distance, capped by your Age; the strength by Age and town size, never above raidMaxStrength x your defence */
-  function plan(src, n) {
-    var k = K(), age = ageNow(), tier = n <= 1 ? 1 : clampn(Math.min(src.tier, age, n === 2 ? 2 : 4), 1, 4), force = ENC.banditForce(tier, src.civ);
+  function plan(src, n, o) {   /* o (Viking raids, viking.js): { force, tier, minMen, first } */
+    o = o || {}; var k = K(), age = ageNow(), tier = o.tier || (n <= 1 ? 1 : clampn(Math.min(src.tier, age, n === 2 ? 2 : 4), 1, 4)), force = o.force ? Object.assign({}, o.force) : ENC.banditForce(tier, src.civ);
     var full = H.raidRosterPower(force) * (1 + k.ageMul * (age - 2)) * (1 + k.popMul * popNow()), D = H.raidDefenceValue(X.defence().def, k), cap = k.maxStrength * Math.max(D, k.minDef);
-    var roster = fitRoster(force, Math.min(full, cap), k.minMen, n <= 1 ? k.firstMaxMen : k.maxMen), men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; });
+    var roster = fitRoster(force, Math.min(full, cap), Math.max(k.minMen, o.minMen || 0), (o.force ? o.first : n <= 1) ? k.firstMaxMen : k.maxMen), men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; });
     var ang = Math.atan2(src.gy - R().home.y, src.gx - R().home.x);
     return { n: n, src: { id: src.id, kind: src.kind, name: src.name }, tier: tier, roster: roster, men: men, power: Math.round(H.raidRosterPower(roster)), dir: ang, mode: 'warn', ids: [] };
   }
@@ -132,6 +133,7 @@
   }
   X.tick = function () {
     if (!on() || (typeof paused !== 'undefined' && paused) || (R().defeated)) return;
+    if (root.PE_VIKING) { try { PE_VIKING.tick(); } catch (_) {} }   /* the Vikings' threat clock (viking.js) */
     var tn = now(); if (tn < tN && tN - tn < 5) return; tN = tn + 0.25;
     var k = K();
     if (!k.enabled) { if (S.act) cancel(); return; }
@@ -171,6 +173,17 @@
     return launch(src, o.warn);
   };
 
+  /* a Viking raid (viking.js): the roster, the sea route and the warning time come from the caller; the same plan(), arrival, fight and resolver (docs/VIKINGS.md) */
+  X.launchVk = function (o) {
+    o = o || {}; if (!on() || S.act || !o.src || !o.force) return null;
+    var a = plan(o.src, S.n + 1, { force: o.force, tier: o.tier, minMen: o.minMen, first: o.first }), tn = now(), w = o.warn || K().warnSec;
+    S.n++; a.warnAt = tn; a.arriveAt = tn + w; a.total = w; a.vk = o.vk || {}; S.act = a;
+    X.lastWarn = { n: a.n, sec: w, at: tn, dir: dirWord(a.dir), vk: 1 };
+    return a;
+  };
+  X.act = function () { return S.act; };
+  X.hasVillage = function () { return anyVillage(); };
+  X.armyKm = function () { return typeof armyKm === 'function' ? armyKm() : 0; };
   /* ---------------------------------------------------------------- arrival ---------------------------------------------------------------- */
   function arrive() {
     var a = S.act, tc = homeTC();
@@ -186,7 +199,8 @@
   }
   function spawnLive(a, tc) {
     var dx = Math.cos(a.dir), dy = Math.sin(a.dir), sx = null, sy = null, L;
-    for (L = 80; L >= 8; L -= 2) { var x = tc.cx + dx * L, y = tc.cy + dy * L; if (x < 3 || y < 3 || x > MAP - 4 || y > MAP - 4) continue; if (passable(Math.floor(x), Math.floor(y), 1) && (L >= 14 || sx === null)) { sx = x; sy = y; if (L >= 14) break; } }
+    if (a.vk && root.PE_VIKING) { var lp = PE_VIKING.landing(a, tc); if (lp) { sx = lp[0]; sy = lp[1]; } }   /* a longboat: the raiders step ashore on the shore nearest the village (viking.js) */
+    for (L = sx === null ? 80 : 0; L >= 8; L -= 2) { var x = tc.cx + dx * L, y = tc.cy + dy * L; if (x < 3 || y < 3 || x > MAP - 4 || y > MAP - 4) continue; if (passable(Math.floor(x), Math.floor(y), 1) && (L >= 14 || sx === null)) { sx = x; sy = y; if (L >= 14) break; } }
     if (sx === null) { for (L = 12; L < 60 && sx === null; L += 2) for (var q = 0; q < 12 && sx === null; q++) { var an = a.dir + q * 0.5236, x2 = tc.cx + Math.cos(an) * L, y2 = tc.cy + Math.sin(an) * L; if (x2 > 3 && y2 > 3 && x2 < MAP - 4 && y2 < MAP - 4 && passable(Math.floor(x2), Math.floor(y2), 1)) { sx = x2; sy = y2; } } }
     if (sx === null) return false;
     var taken = {}, types = [], made = [];
@@ -267,8 +281,9 @@
     S.act = null; S.cd = now() + k.cooldownMin * 60; S.next = S.cd;
     if (mode === 'away') S.rep = { n: a.n, out: o.outcome, gold: h.gold, bounty: h.bounty, dmg: h.dmg, src: a.src.name, shown: false };
     X.last = h;
+    if (a.vk && root.PE_VIKING) { try { PE_VIKING.raidDone(a, o, mode); } catch (_) {} }
   }
-  function cancel() { var a = S.act; if (a) purge(a); S.act = null; }
+  function cancel() { var a = S.act; if (a) { purge(a); if (a.vk && root.PE_VIKING) { try { PE_VIKING.raidDone(a, { outcome: 'cancelled' }, 'cancel'); } catch (_) {} } } S.act = null; }
 
   /* ---------------------------------------------------------------- hooks the engine calls ---------------------------------------------------------------- */
   /* index.html acquire(): in the first raids the raiders leave villagers alone */
@@ -278,7 +293,7 @@
     var a = S.act; if (!a || a.mode !== 'live' || b.team !== 0) return amt; var k = K(), fl = b.type === 'tc' ? 0.25 : a.n <= k.safeRaids ? k.hpFloor : 0; if (fl <= 0) return amt;
     return Math.max(0, Math.min(amt, b.hp - b.maxhp * fl));
   };
-  X.active = function () { return S.act ? { n: S.act.n, mode: S.act.mode, men: S.act.men, tier: S.act.tier, eta: Math.max(0, S.act.arriveAt - now()), dir: dirWord(S.act.dir), src: S.act.src.name } : null; };
+  X.active = function () { return S.act ? { n: S.act.n, mode: S.act.mode, men: S.act.men, tier: S.act.tier, eta: Math.max(0, S.act.arriveAt - now()), dir: dirWord(S.act.dir), src: S.act.src.name, vk: !!S.act.vk } : null; };
   X.history = function () { return S.hist.slice(); };
   X.state = function () { return JSON.parse(JSON.stringify(S, function (k, v) { return k === 'ids' ? undefined : v; })); };
   X.enabled = function () { return !!K().enabled; };
@@ -286,13 +301,15 @@
   /* ---------------------------------------------------------------- the chip and the minimap ---------------------------------------------------------------- */
   function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   X.chipText = function () {
-    var a = S.act; if (!a || !K().enabled || !on()) return '';
-    if (a.mode === 'warn') return T('Raid in {0}', mmss(a.arriveAt - now()));
+    var a = S.act; if (!a && root.PE_VIKING) return PE_VIKING.chipText();   /* a Viking threat or a refused demand counting down */
+    if (!a || !K().enabled || !on()) return '';
+    if (a.mode === 'warn') return a.vk ? T('Longboats in {0}', mmss(a.arriveAt - now())) : T('Raid in {0}', mmss(a.arriveAt - now()));
     var n = raiders(a).length; return T('Raiders: {0}', n);
   };
   /* a marker line from where the raiders set out to the village and a pulsing dot where they are (X, Y: global tile -> minimap pixel; rim: clamp onto the circle) */
   X.mmDraw = function (c, Xf, Yf, rim) {
     var a = S.act, r = R(), hm = r && r.home; if (!a || !hm || !K().enabled) return;
+    if (a.vk && root.PE_VIKING) return PE_VIKING.mmDraw(c, Xf, Yf, rim, a);   /* the longboat's sea route and marker */
     var sd = K().startDist, ca = Math.cos(a.dir), sa = Math.sin(a.dir), frac = a.mode === 'warn' ? clampn((a.arriveAt - now()) / Math.max(1, a.total), 0, 1) : 0;
     var p0 = rim(Xf(hm.x + ca * sd), Yf(hm.y + sa * sd)), p1 = rim(Xf(hm.x), Yf(hm.y)), pp = rim(Xf(hm.x + ca * sd * frac), Yf(hm.y + sa * sd * frac)), pulse = 0.5 + 0.5 * Math.sin(now() * 6);
     c.save(); c.strokeStyle = 'rgba(229,83,75,.8)'; c.lineWidth = 1.3; c.setLineDash([3, 2.5]); c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke(); c.setLineDash([]);
@@ -334,13 +351,13 @@
   X.export = X.exportState = function () {
     var tn = now(), a = S.act;
     return { v: 1, n: S.n, rolls: S.rolls, next: S.next === null || S.next === undefined ? null : S.next - tn, cd: Math.max(0, S.cd - tn), hist: S.hist.slice(), rep: S.rep ? Object.assign({}, S.rep) : null,
-      act: a ? { n: a.n, src: a.src, tier: a.tier, roster: a.roster, men: a.men, power: a.power, dir: a.dir, mode: a.mode, total: a.total, warnIn: a.arriveAt - tn, liveIn: a.liveEnd !== undefined ? a.liveEnd - tn : null, ids: a.ids.slice() } : null };
+      act: a ? { n: a.n, src: a.src, tier: a.tier, roster: a.roster, men: a.men, power: a.power, dir: a.dir, mode: a.mode, total: a.total, warnIn: a.arriveAt - tn, liveIn: a.liveEnd !== undefined ? a.liveEnd - tn : null, ids: a.ids.slice(), vk: a.vk || null } : null };
   };
   X.restore = function (o) {
     S = blank(); tN = 0; hideCard(); if (!o || o.v !== 1) return;
     var tn = now(); S.n = o.n | 0; S.rolls = o.rolls | 0; S.next = o.next === null || o.next === undefined ? null : tn + o.next; S.cd = tn + (o.cd || 0); S.hist = Array.isArray(o.hist) ? o.hist.slice(-5) : []; S.rep = o.rep || null;
     var a = o.act; if (a && a.roster) {
-      S.act = { n: a.n | 0, src: a.src || { name: '' }, tier: a.tier || 1, roster: a.roster, men: a.men | 0, power: a.power || 0, dir: a.dir || 0, mode: a.mode === 'live' ? 'live' : 'warn', total: a.total || 60, ids: a.ids || [], warnAt: tn - (a.total - a.warnIn), arriveAt: tn + a.warnIn };
+      S.act = { n: a.n | 0, src: a.src || { name: '' }, tier: a.tier || 1, roster: a.roster, men: a.men | 0, power: a.power || 0, dir: a.dir || 0, mode: a.mode === 'live' ? 'live' : 'warn', total: a.total || 60, ids: a.ids || [], warnAt: tn - (a.total - a.warnIn), arriveAt: tn + a.warnIn, vk: a.vk || undefined };
       if (a.mode === 'live') { S.act.liveEnd = tn + (a.liveIn || 0); S.act.nextRet = tn + 1; units.forEach(function (u) { if (u.team === 1 && S.act.ids.indexOf(u.id) >= 0) u.rdn = S.act.n; }); }
     }
   };

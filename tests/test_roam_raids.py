@@ -25,7 +25,7 @@ import numpy as np
 from playwright.sync_api import sync_playwright
 from test_overworld import INIT, URL
 
-TUNE_FAST = "Object.assign(PE_OW.tune, {graceMin: 0, graceFloorMin: 0, graceAfterCastleMin: 0, graceOnSeen: 0}); Object.assign(PE_OW.econ.tune, {raidFirstP: 1})"
+TUNE_FAST = "Object.assign(PE_OW.tune, {graceMin: 0, graceFloorMin: 0, graceAfterCastleMin: 0, graceOnSeen: 0}); Object.assign(PE_OW.econ.tune, {raidFirstP: 1, vikingEnabled: false})"   # the Vikings (docs/VIKINGS.md) have their own test; here only bandit and realm raids
 
 
 def main():
