@@ -91,3 +91,59 @@ Loop the file while the player (or an army) is within the monastery radius; fade
 already -23 LUFS, so scale down from there: the owner wants it low). Use `c_muffled_far` beyond the walls and cross-fade
 to a/b/d/e inside. Pick the Teutonic clips when the monastery belongs to the Teutonic civ. Play OGG in the web build
 (seamless loop via an AudioBufferSource) and the WAV or OGG in native.
+
+## Logic Pro route (owner 2026-11-22: male voices only, try Logic's own sound library)
+
+Status: MIDI ready, audio NOT yet rendered (needs two manual steps, below). The synthesised clips above are all male
+already and stay as the fallback.
+
+### Licence (Apple Logic Pro Software License Agreement, read from this Mac)
+
+Source: `/Applications/Logic Pro X.app/Contents/Resources/Logic Pro License Agreement.pdf` (Logic Pro 10.6.3, form
+EA1734). Apple's web copy (https://www.apple.com/legal/sla/) is a product picker and could not be fetched here; check the
+current Logic Pro 11 agreement there before shipping. Clause 2.C "Sample Content":
+
+> "Except as otherwise provided, all Sample Content included in the Apple Software may be used on a royalty-free basis
+> to create your own original soundtracks for your film, video and audio projects. You may broadcast and/or distribute
+> your own soundtracks that were created using the Sample Content, however, individual Sample Content assets may not be
+> commercially or otherwise distributed on a standalone basis, nor may they be repackaged in whole or in part as audio
+> samples, clipart, music beds, sound effects, sound files, sound libraries, stock animation, or similar assets."
+
+("Sample Content" explicitly includes audio loops, built-in sound files, impulse responses, samples, sound sets.)
+
+Assessment: a chant we perform and render from the sampled choir instruments is "your own original soundtrack", and the
+agreement allows royalty-free distribution of it. Risk points: (1) the text names "film, video and audio projects"; a
+game is not listed, so a game soundtrack is the natural reading but not explicit; (2) our clip is a bare looping sound
+file of mostly one sampled voice type, which sits close to the banned "music beds / sound files" repackaging if someone
+extracts it from the game. Verdict: probably fine to ship inside the game as part of its soundtrack, not certain. FLAG
+FOR THE OWNER: if the Logic clips win the A/B, send Apple a one-line question (or accept the small risk). Never publish
+the clips (or the sampler files under `/Library/Application Support/Logic/`) as a standalone download or asset pack. The
+synthesised clips have no such question.
+
+### What the Logic MCP can and cannot do (probed 2026-11-22)
+
+Can: launch/open/save/save_as/close, `bounce` (only OPENS the bounce dialog), create instrument/audio tracks (default
+instrument only), set tempo, cycle range, markers, send MIDI notes/CCs in real time over CoreMIDI, insert a plug-in by
+name, set volume/pan/sends.
+Cannot: choose a library patch or sampler instrument (no patch-loading command), import a .mid file into a project,
+write notes into a region, press OK in the bounce dialog, load a Space Designer/ChromaVerb preset.
+Blocker found: launching Logic re-opened the owner's `Podcast_Jeff` (Logic restores the last project), and `File > New`
+through the MCP would act on that window. The rules forbid touching it, so nothing was created in Logic.
+Loopback exists (`BlackHole 2ch` shows in ffmpeg avfoundation) but routing Logic's output to it needs a system/Logic
+audio-device change, so that was not attempted.
+
+Installed content worth using: `/Library/Application Support/Logic/Sampler Instruments/09 Orchestral/08 Choir`,
+`Alchemy Samples/Vocals/Choir`, Quick Sampler/Vocals, Vintage Mellotron "Boys/Mixed Choir" (choose the male ones).
+
+### Owner steps (about 5 minutes per clip, or hand me a closed Logic)
+
+1. Quit Logic (it is open on Podcast_Jeff because the MCP launched it; nothing in that project was changed), then
+   File > New, save as `MedievalChant` somewhere new.
+2. Drag `art/source/chant/midi/<clip>.mid` onto the empty area: Logic makes 4 tracks (3 unison + octave below + drone on
+   b). Give them a male-choir patch (Orchestral > Choir > men/bass, or Alchemy Vocals > Choir), add ChromaVerb "Large
+   Cathedral" / Space Designer "Churches" at about 50% wet, cycle over the loop length (a 44 s, b 48 s, c 40 s, d 52 s,
+   e 64 s) and File > Bounce > Project or Section as 44.1 kHz WAV with the reverb tail included.
+3. Drop the WAV as `<name>_raw.wav` next to `chant_make.sh` on the Spark and run it; it handles -23 LUFS, fades, OGG, MP3.
+
+MIDI: `art/source/chant/midi/*.mid` (from `art/pipeline/chant_midi.py`, same notes and tempos as `chant_synth.py`, lightly
+humanised, files named `<clip>_logic.mid`).
