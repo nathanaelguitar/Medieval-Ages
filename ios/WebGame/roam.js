@@ -352,6 +352,9 @@
   /* jump the group to a global tile (test hook; the Map's "Go" could use it too): the group is moved first, then the window is re-centred on it, so
      it stays awake; everything else of yours (the Town Center, the buildings) sleeps in its chunk */
   R.teleport = function (gx, gy) {
+    try { return teleportTo(gx, gy); } finally { if (R.hudNow) R.hudNow(); }
+  };
+  function teleportTo(gx, gy) {
     var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH, g = PW.group(); if (!g.length) return false;
     var nox = clampTo(Math.round((gx - MAP / 2) / CH) * CH, 0, lim), noy = clampTo(Math.round((gy - MAP / 2) / CH) * CH, 0, lim), cx = 0, cy = 0;
     g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
@@ -367,9 +370,6 @@
     var st = PW.state(), CH = st.CH, lim = Math.floor((st.G - MAP) / CH) * CH, hx = R.home.x, hy = R.home.y, pts = [];
     units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x + st.ox, u.y + st.oy, 1]); });
     buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx + st.ox, b.cy + st.oy, 2]); });
-    try { return teleportTo(gx, gy); } finally { if (R.hudNow) R.hudNow(); }
-  };
-  function teleportTo(gx, gy) {
     st.dormant.forEach(function (r) { r.units.forEach(function (u) { if (u.team === 0 && !u.dead && !u.garrisoned) pts.push([u.x, u.y, 1]); }); r.buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) pts.push([b.cx, b.cy, 2]); }); });
     var best = originAround(hx, hy), bs = -1, cx0 = Math.floor(hx / CH), cy0 = Math.floor(hy / CH);
     [-1, 0].forEach(function (i) { [-1, 0].forEach(function (j) {
@@ -397,6 +397,7 @@
     selection = selection.filter(function (e) { return units.indexOf(e) >= 0 || buildings.indexOf(e) >= 0; });
     R.viewHome = true; lookAtGlobal(R.home.x, R.home.y);
     try { if (typeof toast === 'function') toast(T('Home view')); } catch (_) {}
+    if (R.hudNow) R.hudNow();                                                // the caption and the Back chip follow the jump at once
     return true;
   };
   R.backToGroup = function () {
@@ -412,7 +413,6 @@
     if (!R.home) return false;
     if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(R.home.x + 0.5, R.home.y + 3.5); try { toast(T('Walking {0} km. Give any order to stop, or tap \u00d7.', Math.round(Math.hypot(PE_HOME.away.x - R.home.x, PE_HOME.away.y - R.home.y)))); } catch (_) {} return true; }
     R.go(R.home.x + 0.5, R.home.y + 3.5); return true;
-    if (R.hudNow) R.hudNow();                                                // the caption and the Back chip follow the jump at once
   };
   R.snap = function () { R.camFree = false; var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); var c = w2s(cx / g.length, cy / g.length); camX = c[0]; camY = c[1]; clampCam(); };   // test hook: camera onto the group at once
   R.info = function () {
@@ -567,6 +567,7 @@
     E.bindGold(function () { return res[0].g; }, function (v) { res[0].g = v; });   // ONE economy: the map's treasury chip is the home stock
     var cx = st.c0x + (g.gx + 0.5) / st.F, cy = st.c0y + (g.gy + 0.5) / st.F, ok = E.warp(cx, cy);
     for (var r = 1; !ok && r < 6; r++) for (var d = 0; d < 8 && !ok; d++) ok = E.warp(cx + Math.cos(d * 0.785) * r, cy + Math.sin(d * 0.785) * r);
+    E.setGate(function (x, y) { var s2 = PW.state(); return !s2 || !root.PE_ENDLESS || PE_ENDLESS.discovered((x - s2.c0x) * s2.F, (y - s2.c0y) * s2.F); });   // F06: the Map shows only the discovered ground
     R.mapStart = E.army(); OW.setFollow(true);
     if (root.PE_RENC) PE_RENC.mapOpened();                                  // the Targets list
     return true;
@@ -577,7 +578,6 @@
     OW.econ.roamMode(false); try { OW.econ.setGate(null); } catch (_) {} setPaused(false);
     /* the army marker moved (tap + Send army): the group walks there */
     if (a && R.mapStart && Math.hypot(a.x - R.mapStart.x, a.y - R.mapStart.y) > 1.5) R.go((a.x - st.c0x) * st.F - 0.5, (a.y - st.c0y) * st.F - 0.5);
-    E.setGate(function (x, y) { var s2 = PW.state(); return !s2 || !root.PE_ENDLESS || PE_ENDLESS.discovered((x - s2.c0x) * s2.F, (y - s2.c0y) * s2.F); });   // F06: the Map shows only the discovered ground
     R.need = true;
   }
   if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.onClose) root.PE_OW.econ.onClose(mapClosed);
@@ -617,6 +617,9 @@
       else if (d === 'scoutx') { if (root.PE_SCOUT) PE_SCOUT.recall(); }
     });
     hudEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    R.hudNow = function () { try { hudRefresh(); } catch (_) {} if (R.placeMm) R.placeMm(); };
+    var relayout = function () { if (R.placeMm) R.placeMm(); };            // a resize / rotation moves the minimap: the caption follows it at once (it only moved on the next 0.25 s tick)
+    root.addEventListener('resize', relayout); root.addEventListener('orientationchange', function () { relayout(); setTimeout(relayout, 250); });
     R.placeMm = function () {                                                // sit under the minimap circle, as wide as it (at most 140 px)
       var mw = doc.getElementById('mmWrap'); if (!mw || !hudEl) return; var r = mw.getBoundingClientRect(); if (r.width < 2) { hudEl.style.display = 'none'; return; }
       var w = Math.min(140, Math.round(r.width * 1.25)); hudEl.style.display = 'flex'; hudEl.style.width = w + 'px';
@@ -634,20 +637,17 @@
     var wh = name || !root.PE_ENDLESS ? '' : PE_ENDLESS.where(g.gx, g.gy);            // over open sea, or in the wilderness of the frontier
     return [name || (wh === 'sea' ? T('At sea') : wh === 'wilds' ? T('The Wilds') : T('Open country')), pos];
   }
+  R.placeText = placeText;   // test hook: the caption's two lines for a global tile {gx, gy}
   function drawOv() {
     var W = root.innerWidth, Hh = root.innerHeight, d = root.devicePixelRatio || 1;
     if (ov.width !== Math.round(W * d) || ov.height !== Math.round(Hh * d)) { ov.width = Math.round(W * d); ov.height = Math.round(Hh * d); ov.style.width = W + 'px'; ov.style.height = Hh + 'px'; }
     ovc.setTransform(d, 0, 0, d, 0, 0); ovc.clearRect(0, 0, W, Hh);
     var st = PW.state(); if (root.PE_RENC && R.ready && !R.defeated) PE_RENC.draw(ovc, W, Hh); if (root.PE_REALM && R.ready && !R.defeated) PE_REALM.draw(ovc, W, Hh); ovc.textAlign = 'center';
-    R.hudNow = function () { try { hudRefresh(); } catch (_) {} if (R.placeMm) R.placeMm(); };
-    var relayout = function () { if (R.placeMm) R.placeMm(); };            // a resize / rotation moves the minimap: the caption follows it at once (it only moved on the next 0.25 s tick)
-    root.addEventListener('resize', relayout); root.addEventListener('orientationchange', function () { relayout(); setTimeout(relayout, 250); });
     st.sites.forEach(function (s) {
       var lx = s.gx - st.ox + 0.5, ly = s.gy - st.oy + 0.5;                  // any city in view, past the window too; only the ones you have discovered are named
       var p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * zoom, sy = ch / 2 + (p[1] - camY) * zoom;
       if (sx < -60 || sy < -60 || sx > W + 60 || sy > Hh + 60) return;
       if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
-  R.placeText = placeText;   // test hook: the caption's two lines for a global tile {gx, gy}
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
       ovc.font = '700 ' + (big ? 15 : 12) + 'px Palatino,Georgia,serif';
       ovc.fillStyle = '#fff3d0'; ovc.strokeStyle = 'rgba(0,0,0,.75)'; ovc.lineWidth = 3.5; ovc.strokeText(s.name, sx, sy - lift); ovc.fillText(s.name, sx, sy - lift);
