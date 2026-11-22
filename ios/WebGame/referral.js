@@ -12,7 +12,7 @@
  * Contracts for native shells and the Phase 1 loader (nothing native is changed by this file):
  *   window.PE_REFERRAL_API        optional: base URL of the play Worker (tests point it at a mock)
  *   window.PE_REFERRAL_CATALOG    optional: {rewardId:{title:{en,es}}}. Ships EMPTY: no reward is shown or promised until the owner adds one.
- *   window.PE_FLAGS_LOCAL         optional dev/test override {referral_ui:true}; in production the flags come from PE_CFG (remoteconfig.js), default OFF
+ *   window.PE_FLAGS_LOCAL         optional: {referral_ui:true} local default / test override; remote config (window.PE_RC) wins when it answers
  *   window.OE_LAUNCH_REF = 'CODE' or a 'oe-launch-ref' event with detail = 'CODE' (universal link, app link or Play Install Referrer handoff)
  *   PE_REFERRAL.redeemReward(id)  extension point: records the claim on the server and fires 'pe-reward-unlocked' (Apple offer codes come later)
  */
@@ -51,17 +51,22 @@
     'Invite': 'Invitar',
   });
 
-  /* ---------- flags: Phase 1 remote config (remoteconfig.js: PE_CFG.flag), OFF by default; PE_FLAGS_LOCAL is an explicit dev/test override ---------- */
+  /* ---------- flags ---------- */
   function flag(name) {
     try {
+      const rc = window.PE_RC || window.PE_REMOTE_CONFIG;                 // Phase 1 loader (ios/WebGame/remoteconfig.js), whichever shape it exposes
+      if (rc) {
+        if (typeof rc.flag === 'function') { const v = rc.flag(name); if (v !== undefined && v !== null) return !!v; }
+        if (typeof rc.get === 'function') { const v = rc.get(name); if (v !== undefined && v !== null) return !!v; }
+        if (rc.config && name in rc.config) return !!rc.config[name];
+        if (name in rc && typeof rc[name] === 'boolean') return rc[name];
+      }
       if (window.PE_FLAGS_LOCAL && name in window.PE_FLAGS_LOCAL) return !!window.PE_FLAGS_LOCAL[name];
-      if (window.PE_CFG && typeof window.PE_CFG.flag === 'function') return window.PE_CFG.flag(name) === true;
     } catch (_) { /* fall through to the defaults, which are OFF */ }
     return DEFAULT_FLAGS[name] === true;
   }
 
-  const plat = () => (window.OE_MAC ? 'mac' : window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.oelog ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web');
-  const countable = () => plat() === 'ios' || plat() === 'android';
+  const plat = () => (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.oelog ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web');
   const api = () => String(window.PE_REFERRAL_API || DEFAULT_API).replace(/\/+$/, '');
   const ev = (e, p) => { try { if (typeof PET !== 'undefined' && PET.ev) PET.ev(e, p || {}); } catch (_) { /* telemetry never breaks the screen */ } };
   const catalog = () => Object.assign({}, window.PE_REFERRAL_CATALOG || {});
@@ -83,7 +88,7 @@
   }
   async function ensureCred() {
     let c = cred(); if (c) return c;
-    if (!countable()) return null;                                           // web and Mac installs never count: no id is created
+    if (plat() === 'web') return null;                                       // web installs never count: no id is created
     const first = parseInt(lsg('pe_first'), 10);
     const r = await http('POST', '/v1/install/register', { plat: plat(), ver: String(window.OE_VERSION || ''), age_days: first ? Math.floor((Date.now() - first) / 864e5) : undefined });
     if (!r.ok || !r.j.iid) return r.offline ? 'offline' : r.j && r.j.error === 'disabled' ? 'disabled' : null;
@@ -146,22 +151,20 @@
 #rcBtn i:empty{display:none}
 #rcOv{position:fixed;inset:0;z-index:62;display:none;align-items:center;justify-content:center;background:rgba(6,10,5,.62)}
 #rcCard{width:min(430px,92vw);max-height:94vh;overflow:auto;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,11,.97);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.6);color:#efe8d6;text-align:center;font-family:inherit}
-#rcCard{position:relative}
-#rcX{position:absolute;top:2px;right:6px;width:40px;height:40px;background:none;border:0;color:#d9d1bd;font:400 26px/1 inherit;cursor:pointer;padding:0;touch-action:manipulation}
 #rcCard p{margin:4px 0 8px;font-size:13px;color:#d9d1bd;line-height:1.35}
 #rcCard .rcProg{font-size:18px;font-weight:800;color:#e3c27a;margin:6px 0 4px}
 #rcShields{display:flex;justify-content:center;gap:7px;margin:2px 0 8px}
 #rcShields b{width:22px;height:26px;background:rgba(255,255,255,.12);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}#rcShields b.on{background:#e3c27a}
 #rcCode{font:800 26px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:#fff;margin:2px 0;user-select:all}
 #rcCard input{box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#efe8d6;font:16px inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.12em;text-align:center}
-#rcCard .rcRow{display:flex;gap:8px;margin-top:8px}#rcCard .rcRow .pmBtn{margin:0;flex:1}#rcCard .rcRow input{flex:2;width:auto;min-width:0}
+#rcCard .rcRow{display:flex;gap:8px;margin-top:8px}#rcCard .rcRow .pmBtn{margin:0;flex:1}
 #rcCard .rcMsg{min-height:1em;color:#e9c98a}#rcCard .rcMsg.err{color:#e9a08a}
 #rcCard .rcNote{font-size:12px;color:#b9b19b}
 #rcPromo{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;width:min(420px,90vw);display:none;padding:10px 12px;border-radius:12px;background:rgba(14,18,11,.96);border:1px solid #e3c27a;color:#efe8d6;box-shadow:0 8px 24px rgba(0,0,0,.6);text-align:center;font-family:inherit}
 #rcPromo p{margin:0 0 8px;font-size:14px;line-height:1.3}
 #rcPromo .rcRow{display:flex;gap:8px}#rcPromo .rcRow .pmBtn{margin:0;flex:1;padding:9px 10px}
 #rcToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;padding:8px 14px;border-radius:10px;background:rgba(14,18,11,.97);border:1px solid #e3c27a;color:#efe8d6;font-size:14px;display:none}
-@media (max-height:520px){#rcCard .rcCap{display:none}#rcCard .rcRow{margin-top:5px}#rcCard .rcRow .pmBtn{padding:8px 10px}#rcCard{padding:8px 12px}#rcCard p{margin:2px 0 4px;font-size:12px}#rcCode{font-size:22px}#rcCard .rcProg{font-size:16px;margin:2px 0}#rcShields{margin:0 0 4px}}`;
+@media (max-height:520px){#rcCard{padding:8px 12px}#rcCard p{margin:2px 0 4px;font-size:12px}#rcCode{font-size:22px}#rcCard .rcProg{font-size:16px;margin:2px 0}#rcShields{margin:0 0 4px}}`;
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v19" stroke="#f2e4c6" stroke-width="2" stroke-linecap="round"/><path d="M6 4h13l-3.2 4.2L19 12.4H6z" fill="#e3c27a" stroke="#1b140d" stroke-width="1" stroke-linejoin="round"/></svg>';
 
   let built = false, state = { phase: 'idle' }, badge = '', src = 'menu', hidden = false;
@@ -184,6 +187,9 @@
       const r1 = document.createElement('button'); r1.className = 'pmBtn'; r1.id = 'pmRecruit'; r1.textContent = T('Recruit Your Army');
       r1.addEventListener('click', () => { ev('invite_button_tapped', { st: 'settings' }); open('settings'); });
       lang.parentNode.insertBefore(r1, lang);
+      const r2 = document.createElement('button'); r2.className = 'pmBtn'; r2.id = 'pmRecruitCode'; r2.textContent = T('Have a friend\'s code?');
+      r2.addEventListener('click', () => { open('settings', true); });
+      lang.parentNode.insertBefore(r2, lang);
     }
   }
   function toast(msg) { const t = $('rcToast'); if (!t) return; t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2400); }
@@ -197,8 +203,9 @@
     b.style.display = on ? 'flex' : 'none';
     const dot = lsg('pe_ref_pending') && !lsg('pe_ref_used') ? '!' : badge;
     b.querySelector('i').textContent = dot;
-    const pm = $('pmRecruit');
+    const pm = $('pmRecruit'), pc = $('pmRecruitCode');
     if (pm) pm.style.display = flag('referral_ui') && !hidden ? '' : 'none';
+    if (pc) pc.style.display = flag('referral_ui') && !hidden && plat() !== 'web' ? '' : 'none';
     maybePromo();
   }
 
@@ -208,7 +215,7 @@
   function open(from, focusCode) {
     if (!flag('referral_ui')) return;
     src = from; build(); $('rcOv').style.display = 'flex';
-    if (!countable()) { state = { phase: 'web' }; return render(); }
+    if (plat() === 'web') { state = { phase: 'web' }; return render(); }
     if (!cred() && !lsg('pe_ref_consent')) { state = { phase: 'notice', focusCode }; return render(); }
     refresh(focusCode);
   }
@@ -233,8 +240,8 @@
   function render() {
     const c = card(); if (!c) return;
     const d = state.d || {}, req = d.required || 5, n = d.recruited || 0;
-    const showCode = (matches() >= 1 || src === 'settings' || (lsg('pe_ref_pending') && !lsg('pe_ref_used'))) && countable() && !lsg('pe_ref_used');
-    let h = '<button id="rcX" aria-label="' + T('Close') + '">&times;</button><div class="pmTitle">' + T('Recruit Your Army') + '</div>';
+    const showCode = (matches() >= 1 || src === 'settings' || (lsg('pe_ref_pending') && !lsg('pe_ref_used'))) && plat() !== 'web' && !lsg('pe_ref_used');
+    let h = '<div class="pmTitle">' + T('Recruit Your Army') + '</div>';
     if (state.phase === 'notice') {
       h += '<p>' + T('This creates an anonymous invite ID on our server and sends your invite code, app version and platform. No name or email.') + '</p><div class="rcRow"><button class="pmBtn" id="rcNo">' + T('Not now') + '</button><button class="pmBtn" id="rcYes">' + T('Continue') + '</button></div>';
     } else if (state.phase === 'loading') {
@@ -255,15 +262,15 @@
           if (rw.state === 'ready') h += '<button class="pmBtn" id="rcClaim" data-id="' + String(rw.reward_id).replace(/[^a-z0-9_]/g, '') + '">' + T('Claim') + '</button>';
           else if (rw.state === 'claimed') h += '<p>' + T('Reward unlocked') + '</p>';
         }
-        h += '<div class="rcNote rcCap">' + T('Your invite code') + '</div><div id="rcCode"></div>';
+        h += '<div class="rcNote">' + T('Your invite code') + '</div><div id="rcCode"></div>';
         h += '<div class="rcRow"><button class="pmBtn" id="rcShare">' + T('Invite friends') + '</button><button class="pmBtn" id="rcCopy">' + T('Copy link') + '</button></div>';
       }
-      if (showCode || state.focusCode) h += '<p style="margin-top:10px">' + T('Have a friend\'s code?') + '</p>' + (lsg('pe_ref_pending') ? '<p class="rcNote">' + T('A friend invited you. Enter their code below.') + '</p>' : '') + '<div class="rcRow"><input id="rcIn" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + T('Enter code') + '"><button class="pmBtn" id="rcUse">' + T('Use code') + '</button></div>';
-      h += '<div class="rcMsg"></div>';
+      if (showCode || state.focusCode) h += '<p style="margin-top:10px">' + T('Have a friend\'s code?') + '</p>' + (lsg('pe_ref_pending') ? '<p class="rcNote">' + T('A friend invited you. Enter their code below.') + '</p>' : '') + '<input id="rcIn" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + T('Enter code') + '"><div class="rcRow"><button class="pmBtn" id="rcUse">' + T('Use code') + '</button></div>';
+      h += '<div class="rcMsg"></div><div class="rcRow"><button class="pmBtn" id="rcCloseB">' + T('Close') + '</button></div>';
     }
     c.innerHTML = h;
     const set = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', fn); };
-    set('rcCloseB', close); set('rcX', close); set('rcNo', close);
+    set('rcCloseB', close); set('rcNo', close);
     set('rcYes', () => { lss('pe_ref_consent', '1'); refresh(state.focusCode); });
     set('rcRetry', () => open(src, state.focusCode));
     set('rcShare', () => share()); set('rcCopy', () => copyLink());
@@ -346,10 +353,9 @@
     build(); const p = parseRef(); if (p) takeLaunchRef(p);
     syncButton();
   }
-  function hideAll() { for (const id of ['rcBtn', 'rcOv', 'rcPromo']) { const e = $(id); if (e) e.style.display = 'none'; } const a = $('pmRecruit'); if (a) a.style.display = 'none'; }
+  function hideAll() { for (const id of ['rcBtn', 'rcOv', 'rcPromo']) { const e = $(id); if (e) e.style.display = 'none'; } const a = $('pmRecruit'), b = $('pmRecruitCode'); if (a) a.style.display = 'none'; if (b) b.style.display = 'none'; }
   function start() {
     wrapPET();
-    try { if (window.PE_CFG && window.PE_CFG.onChange) window.PE_CFG.onChange(tick); } catch (_) { /* the poll below still catches a late answer */ }
     window.addEventListener('oe-launch-ref', (e) => { if (flag('referral_ui')) takeLaunchRef(e.detail); });
     // the remote config answers a little after load: look again for a while, then settle to a slow check (cheap: no network)
     const loop = () => { tick(); boots++; tm = setTimeout(loop, boots < 20 ? 1000 : 4000); };

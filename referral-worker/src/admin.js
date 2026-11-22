@@ -16,7 +16,7 @@ export async function admin(req, env, path, cfg, now) {
     const rf = await db.prepare("SELECT referrer_iid FROM referrals WHERE recruit_iid = ? AND state IN ('held','pending')").bind(String(body.recruit_iid || '')).first();
     if (!rf) return bad('not_found', 404);
     await db.prepare('UPDATE referrals SET state = ?, verified_at = CASE WHEN ? = \'verified\' THEN ? END, reason = COALESCE(reason,\'\') || ? WHERE recruit_iid = ?').bind(st, st, now, '+admin_' + body.action, String(body.recruit_iid)).run();
-    if (st === 'verified') await grantFor(env, rf.referrer_iid, now);
+    if (st === 'verified') await grantFor(db, rf.referrer_iid, now);
     return json({ ok: true });
   }
   if (path === '/admin/entitlement/revoke') {         // {iid, reward_id}

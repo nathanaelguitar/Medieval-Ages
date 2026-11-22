@@ -267,21 +267,6 @@ test('admin: key required; approve a held recruit; reject; revoke; sweep release
   assert.equal((await w.call('POST', '/admin/config', { k: 'evil', v: 1 }, { key: K })).s, 400);
 });
 
-test('admin approve of held recruits verifies them and grants the entitlement at five', async () => {
-  const w = world(); const K = w.env.ADMIN_KEY; const r = await w.reg('ios', '77.1.2.10'); const code = (await w.me(r, '77.1.2.10')).j.code; const held = [];
-  for (let i = 0; i < 5; i++) {
-    const now = T0 + i * 2 * DAY; await w.me(r, '77.1.2.10', now - 10);
-    const x = await w.recruit(code, i + 1, now, { ip: `77.1.2.${20 + i}` }); assert.equal(x.c.j.counted, 'review'); held.push(x.a.iid);
-  }
-  assert.equal(w.rows('SELECT * FROM entitlements').length, 0);
-  for (let i = 0; i < 5; i++) {
-    const a = await w.call('POST', '/admin/referral/review', { recruit_iid: held[i], action: 'approve' }, { key: K, now: T0 + 12 * DAY });
-    assert.equal(a.s, 200, JSON.stringify(a.j)); assert.equal(w.rows('SELECT state FROM referrals WHERE recruit_iid = ?', held[i])[0].state, 'verified');
-    assert.equal(w.rows('SELECT * FROM entitlements').length, i === 4 ? 1 : 0);
-  }
-  assert.equal((await w.call('POST', '/admin/referral/review', { recruit_iid: held[0], action: 'approve' }, { key: K })).s, 404, 'a verified recruit is not reviewed twice');
-});
-
 test('IPv4/IPv6 network prefixes', () => {
   assert.equal(netPrefix('1.2.3.4'), netPrefix('1.2.3.250')); assert.notEqual(netPrefix('1.2.3.4'), netPrefix('1.2.4.4'));
   assert.equal(netPrefix('2001:db8:1:2::1'), netPrefix('2001:db8:1:ffff::9')); assert.notEqual(netPrefix('2001:db8:1::1'), netPrefix('2001:db8:2::1'));

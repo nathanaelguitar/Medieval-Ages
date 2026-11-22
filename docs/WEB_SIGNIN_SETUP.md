@@ -6,7 +6,7 @@ Everything is built and tested, NOTHING is deployed or switched on. Until you do
 ## 1. What was built
 | Piece | Where |
 |---|---|
-| Worker routes + D1 (same Worker and database as referral: `medieval-ages-play`) | `referral-worker/src/auth.js`, `google.js`, `mail.js`, `migrations/0002_accounts.sql` (+ `.down.sql`), tests `referral-worker/test/auth.test.mjs` |
+| Worker routes + D1 (same Worker and database as referral: `medieval-ages-play`) | `referral-worker/src/auth.js`, `google.js`, `mail.js`, `migrations/0002_accounts.sql` (rollback: `rollback/0002_accounts.down.sql`, outside migrations/ on purpose), tests `referral-worker/test/auth.test.mjs` |
 | Gate, session, Sign out | `ios/WebGame/signin.js` (loaded by one `<script>` line in `index.html`, right after `lang_es.js`), Spanish in `lang_es.js` |
 | Terms page (draft, needs your review) | `ios/WebGame/terms.html` (served as `/terms`) |
 | Remote switch | flag `web_signin_required` in `telemetry-worker/src/config.js` and `ios/WebGame/remoteconfig.js` (default ON, only acts on the production host) |
@@ -65,7 +65,7 @@ Sending to arbitrary addresses is NOT free on Cloudflare alone: Email Routing's 
 - or tell the next agent which provider you chose and it adds a thin adapter in `src/mail.js` (interface: `send({to, subject, text}) -> boolean`).
 
 ## 5. Deploy order (so nobody is locked out)
-1. Update `privacy.html` (section 6) and review `terms.html`. 2. Worker steps (section 3), then email sender if wanted. 3. Verify `/auth/config` and a real Google sign-in against the Worker from a localhost page. 4. `web/deploy_pages.sh` (publishes the gate). Remote flag off = open web game again. Rollback: flag off, or `accounts_enabled = 0`, or `0002_accounts.down.sql`.
+1. Update `privacy.html` (section 6) and review `terms.html`. 2. Worker steps (section 3), then email sender if wanted. 3. Verify `/auth/config` and a real Google sign-in against the Worker from a localhost page. 4. `web/deploy_pages.sh` (publishes the gate). Remote flag off = open web game again. Rollback: flag off, or `accounts_enabled = 0`, or `rollback/0002_accounts.down.sql` (run with `wrangler d1 execute medieval-ages-play --remote --file=...`).
 
 ## 6. Policy notes (read 2026-11-21)
 - **Apple 4.8 (Login Services)** applies to iOS apps that use a third-party/social login for the app's primary account: they must also offer an equivalent service (limits data to name+email, can hide the email, no ad tracking). It does not apply to this browser page. If Google sign-in is ever added to the iOS app, Sign in with Apple (or equivalent) must be offered; there is no exemption for apps that also have their own email-code login unless it is the ONLY system (4.8 exempts apps that exclusively use their own account system). Also 5.1.1(v): an app that supports account creation must offer in-app deletion. Source: https://developer.apple.com/app-store/review/guidelines/ (4.8, 5.1.1).

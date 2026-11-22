@@ -1,4 +1,4 @@
--- Rollback for 0001 (wrangler does not run this automatically; use `wrangler d1 execute medieval-ages-play --remote --file=rollback/0001_referral.down.sql`).
+-- Rollback for 0001 (wrangler does not run this automatically; use `wrangler d1 execute medieval-ages-play --remote --file=migrations/0001_referral.down.sql`).
 -- Destroys all referral data. The ledger delete trigger must go first.
 DROP TRIGGER IF EXISTS ledger_no_delete; DROP TRIGGER IF EXISTS ledger_no_update; DROP TRIGGER IF EXISTS ledger_no_overdraft;
 DROP TRIGGER IF EXISTS ledger_premium_iap_ref; DROP TRIGGER IF EXISTS ledger_premium_spend;
