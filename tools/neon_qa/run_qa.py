@@ -8,6 +8,8 @@ A scenario for a civ / unit / research that this build does not have yet is SKIP
 Output: OUT/<browser>/<scenario_id>/{result.json, shots/*.png, frames/*.png, sheet_*.png}, OUT/discovery.json, OUT/run.json.
 No game code is edited; the page is driven through its own globals (units, mkUnit, DEFS, PE_*) with tools/neon_qa/qa_helpers.js.
 """
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 import argparse, copy, fnmatch, itertools, json, re, sys, time, traceback
 from pathlib import Path
 
