@@ -11,6 +11,8 @@ Scenes (all on the Stirling Bridge map; the player is Scotland, team 0, blue und
            (no hit numbers, no blood in frame)
 """
 import argparse, os, subprocess, sys, time
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.sync_api import sync_playwright
 PROMO = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, PROMO)
 from capture_init import INIT

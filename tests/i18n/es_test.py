@@ -4,6 +4,8 @@
 # 3. no English speech banks fetched in Spanish (ES-AUDIO: unit voices stay silent; narration has Spanish twins, see es_narration_test.py), still fetched in English
 # 4. 844x390 and 390x844: nothing overflows horizontally, buttons stay on screen
 import asyncio, sys, re, subprocess, json, os
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.async_api import async_playwright
 ROOT=sys.argv[1].rstrip('/'); ENG=sys.argv[2] if len(sys.argv)>2 else 'webkit'
 URL='file://'+ROOT+'/_t.html'; SH=os.path.expanduser('~/ma_tel/shots_es/')

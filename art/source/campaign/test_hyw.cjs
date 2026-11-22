@@ -24,6 +24,7 @@ const ok = (name, cond, extra) => {
 
 async function open(browser, hash, storage) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  await ctx.route(/^https?:\/\/[^/]*(\.workers\.dev|medieval-ages-(stats|play))/i, r => r.abort());   // never reach the production Workers (tests/pw_common.py)
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push('pageerror: ' + e.message));
@@ -1223,6 +1224,7 @@ async function run(browser) {
        objective list is tall enough to reach the caption if it is not capped */
     for (const [w, h] of [[390, 844], [320, 568]]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+      await ctx.route(/^https?:\/\/[^/]*(\.workers\.dev|medieval-ages-(stats|play))/i, r => r.abort());   // never reach the production Workers (tests/pw_common.py)
       const p = await ctx.newPage();
       await p.addInitScript(STUB);
       await p.goto(URL + '#camp=hyw1eng');

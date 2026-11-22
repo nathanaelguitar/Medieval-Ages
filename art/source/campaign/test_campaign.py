@@ -14,6 +14,8 @@ sim:   let each mission run on fast-forward with a crude player AI, to see the s
        roughly how the fights go.
 """
 import asyncio, json, os, sys
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.async_api import async_playwright
 D = os.path.expanduser('~/ma_camp')
 URL = 'file://' + D + '/WebGame/index.html'

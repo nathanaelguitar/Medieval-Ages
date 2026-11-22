@@ -157,6 +157,7 @@ async function run(browser, key) {
   const flank = flankArg;
   const CAPTURE = captureArg;
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, has_touch: true });
+  await ctx.route(/^https?:\/\/[^/]*(\.workers\.dev|medieval-ages-(stats|play))/i, r => r.abort());   // never reach the production Workers (tests/pw_common.py)
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push('pageerror: ' + e.message));

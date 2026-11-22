@@ -3,6 +3,8 @@
 serve it), the title screen appears, Begin starts a skirmish, three seconds are played, and no page error is raised (Linux WebKit's audio EncodingError ignored)."""
 import functools, http.server, sys, threading
 from pathlib import Path
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]; W = ROOT / "ios" / "WebGame"
 class Quiet(http.server.SimpleHTTPRequestHandler):

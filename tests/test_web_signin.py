@@ -13,6 +13,8 @@ e. Sign out in Settings returns to the gate. Telemetry events have no PII. No pa
 import argparse, json, mimetypes, re, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.sync_api import sync_playwright
 from _retention_helpers import BEACON, HOST, Net, Checker, base_ls, beacons
 
