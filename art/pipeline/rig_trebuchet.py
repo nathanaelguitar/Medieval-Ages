@@ -710,8 +710,9 @@ def main():
         ph = i / NW
         t = ph * 2.8
         b = float(np.interp(t, tsw, betasw))
-        blend = smoothstep((ph - 0.7) / 0.3)
-        b = b * (1 - blend) + BETA_HANG * blend
+        wrapped = ((b - BETA_HANG + math.pi) % (2 * math.pi)) - math.pi      # the sling comes to hang straight down well before the last sampled frame
+        blend = smoothstep((ph - 0.45) / 0.4)
+        b = BETA_HANG + wrapped * (1 - blend)
         st = ph > 0.78
         pose = pose_moving(psi_w(ph), b, 8.0 * math.sin(math.pi * ph) * 0.0, stone=st, cable_to=drum)
         pose["cw"] = (rotX(-3.0 * math.sin(math.pi * ph)), pose["cw"][1], None)

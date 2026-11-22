@@ -32,7 +32,16 @@ def main():
     m = 0
     for p in sorted((src / "masks").glob("trebuchet_*.png")):
         shutil.copy2(p, DEST / "masks" / p.name); m += 1
-    shutil.copy2(src / "manifest_trebuchet.js", DEST / "manifest_trebuchet.js")
+    # The fire clip is baked over the crew's 3.0 s idle range (72 frames at 24 fps) but is DESIGNED as 2.08 s: the arm starts to swing at frame 0, the
+    # stone leaves the sling at frame 5 = 0.65 s = DEFS.treb's release (siegeCombat). Set its duration / fps in the manifest to what the clip means.
+    mt = (src / "manifest_trebuchet.js").read_text()
+    i = mt.index("{", mt.index("{}") + 2); j = mt.rindex("}")
+    man = json.loads(mt[i:j + 1]); nf = 0
+    for k, v in man.items():
+        if isinstance(v, dict) and v.get("clip") == "fire" and v.get("group") == "animation":
+            v["duration"] = 2.08; v["fps"] = round(v["frames"] / 2.08, 3); nf += 1
+    (DEST / "manifest_trebuchet.js").write_text(mt[:i] + json.dumps(man, indent=1, sort_keys=True) + mt[j + 1:])
+    print("fire clips retimed to 2.08 s:", nf)
     mine = read(src / "manifest_masks.js")["trebuchet"]
     cur = read(DEST / "manifest_masks.js")
     cur["trebuchet"] = mine

@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Trebuchet sprite QA</title>
+<!-- Standalone QA page for the trebuchet sprite set (no DEFS entry needed): loads the set's manifest and the team
+     masks from ios/WebGame/sprites, draws 8 directions x idle / walk / attack frames in blue and runtime-tinted red
+     (the game's makePatch recipe: grey 'color', optional 'screen' lift, 'overlay' fill, optional 'color-dodge',
+     cut to the mask and the sprite), with the man-at-arms beside him at the same scale. window.QA holds the result
+     (loaded / failed images, missing mask entries) for the Playwright check (qa_sprites.py). -->
+<style>body{margin:0;background:#5f7a4b;font:12px sans-serif;color:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const SP = (new URLSearchParams(location.search).get('sp')) || '../../../ios/WebGame/sprites/';
+function load(src) { return new Promise(r => { const s = document.createElement('script'); s.src = SP + src; s.onload = () => r(true); s.onerror = () => r(false); document.head.appendChild(s); }); }
+function img(file) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = SP + file; }); }
+function makePatch(im, bb, mi, rc) {
+  const [fx, fy, w, h] = bb, t = document.createElement('canvas'); t.width = w; t.height = h;
+  const o = t.getContext('2d');
+  for (let n = 0; n < 4; n++) o.drawImage(im, fx, fy, w, h, 0, 0, w, h);
+  o.globalCompositeOperation = 'color'; o.fillStyle = '#808080'; o.fillRect(0, 0, w, h);
+  if (rc.lift) { o.globalCompositeOperation = 'screen'; o.fillStyle = rc.lift; o.fillRect(0, 0, w, h); }
+  o.globalCompositeOperation = 'overlay'; o.fillStyle = rc.fill; o.fillRect(0, 0, w, h);
+  if (rc.dodge) { o.globalCompositeOperation = 'color-dodge'; o.fillStyle = rc.dodge; o.fillRect(0, 0, w, h); }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.drawImage(mi, bb[4], 0, w, h, 0, 0, w, h);
+  g.globalCompositeOperation = 'source-in'; g.drawImage(t, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(im, fx, fy, w, h, 0, 0, w, h);
+  return c;
+}
+(async () => {
+  const QA = window.QA = { manifest: false, masks: false, loaded: 0, failed: [], missingMask: [], frames: 0, done: false };
+  QA.manifest = await load('manifest_trebuchet.js');
+  QA.masks = await load('manifest_masks.js');
+  const mm = await load('manifest_man_at_arms.js');
+  const S = window.POCKET_EMPIRES_SPRITES || {}, M = (window.PE_TEAM_MASKS || {}).trebuchet;
+  if (!S.trebuchet) { QA.failed.push('no trebuchet set in the manifest'); QA.done = true; return; }
+  const cols = [['idle', 0], ['fire', 0], ['fire', 3], ['fire', 5], ['fire', 8], ['fire', 12], ['wind', 0], ['wind', 6], ['wind', 11], ['move', 0], ['move', 4], ['death', 0], ['death', 6], ['death', 11]];
+  const redCols = [['idle', 0], ['fire', 5], ['move', 4]];
+  const CW = 200, CH = 230, nc = cols.length + redCols.length + (mm ? 3 : 0);
+  const cv = document.getElementById('c'); cv.width = CW * nc + 40; cv.height = CH * 8 + 30;
+  const x = cv.getContext('2d'); x.fillStyle = '#5f7a4b'; x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#fff'; x.font = '12px sans-serif';
+  const head = cols.map(c => 'blue ' + c.join(' f')).concat(redCols.map(c => 'RED ' + c.join(' f')), mm ? ['MAA idle', 'MAA walk f3', 'MAA attack f5'] : []);
+  head.forEach((h, i) => x.fillText(h, 40 + i * CW + 4, 16));
+  const rc = { fill: (M && M.tint && M.tint.red) || '#e04a4a', lift: M && M.lift && M.lift.red, dodge: M && M.dodge && M.dodge.red };
+  const maskImgs = {};
+  async function frame(set, team, clip, d, f) {
+    const a = S[`${set}_${team}_${clip}_d${d}`]; if (!a) { QA.failed.push(`${set}_${team}_${clip}_d${d}`); return null; }
+    const key = a.files[Math.min(f, a.files.length - 1)].replace('.png', ''), e = S[key];
+    const im = await img(e.file); if (!im) { QA.failed.push(e.file); return null; }
+    QA.loaded++; return { im, e, i: Math.min(f, a.files.length - 1) };
+  }
+  function put(fr, col, row, patch) {
+    // anchor at the footprint centre, game scale x 0.5 of @2x (the lineup's 4x-inspection is the contact sheet's job)
+    const k = 0.45, ox = 40 + col * CW + CW / 2, oy = 30 + row * CH + CH - 22;
+    const dx = ox - fr.e.fp_cx * k, dy = oy - fr.e.fp_cy * k;
+    x.drawImage(fr.im, dx, dy, fr.im.width * k, fr.im.height * k);
+    if (patch) x.drawImage(patch.c, dx + patch.bb[0] * k, dy + patch.bb[1] * k, patch.bb[2] * k, patch.bb[3] * k);
+    QA.frames++;
+  }
+  for (let d = 0; d < 8; d++) {
+    x.fillStyle = '#fff'; x.fillText('d' + d, 8, 30 + d * CH + CH / 2);
+    for (let i = 0; i < cols.length; i++) { const fr = await frame('trebuchet', 'blue', cols[i][0], d, cols[i][1]); if (fr) put(fr, i, d); }
+    for (let j = 0; j < redCols.length; j++) {
+      const [clip, f] = redCols[j], fr = await frame('trebuchet', 'blue', clip, d, f); if (!fr) continue;
+      const mc = M && M.clips && M.clips[`${clip}_d${d}`];
+      if (!mc) { QA.missingMask.push(`${clip}_d${d}`); put(fr, cols.length + j, d); continue; }
+      const mi = maskImgs[mc.file] || (maskImgs[mc.file] = await img(mc.file));
+      if (!mi) { QA.failed.push(mc.file); continue; }
+      const bb = mc.bb[fr.i]; put(fr, cols.length + j, d, bb && bb[2] ? { c: makePatch(fr.im, bb, mi, rc), bb } : null);
+    }
+    if (mm) {
+      const mcols = [['idle', 0], ['walk', 3], ['attack', 5]];
+      for (let j = 0; j < 3; j++) { const fr = await frame('man_at_arms', 'blue', mcols[j][0], d, mcols[j][1]); if (fr) put(fr, cols.length + redCols.length + j, d); }
+    }
+  }
+  QA.done = true; document.title = 'QA ' + JSON.stringify({ loaded: QA.loaded, failed: QA.failed.length, missingMask: QA.missingMask.length });
+})();
+</script>

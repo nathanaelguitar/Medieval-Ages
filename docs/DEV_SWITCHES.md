@@ -7,7 +7,7 @@ script at the top of `ios/WebGame/index.html`); in the app and on any other orig
 | --- | --- |
 | `?fresh` | Wipes the saved games (`pe_save_v1*`, `pe_roam_v1*`, `pe_world_v1*`) once, then removes itself from the URL. |
 | `?cheat` | Keeps wood, food, gold and stone at 99999 while the roam world runs. |
-| `?spawn=a,b,c` | Spawns a few of each listed unit next to the Town Center in the roam world, team 0. Names: `condottiero`, `berserker`, `arquebusier`, `genoese_cb`, `monk`, or `all`. Unknown names are ignored (console warning). |
+| `?spawn=a,b,c` | Spawns a few of each listed unit next to the Town Center in the roam world, team 0. Names: `condottiero`, `berserker`, `arquebusier`, `genoese_cb`, `monk`, `treb` (the Trebuchet, `trebuchet` sprite set: idle / fire / wind / move / death clips, drawn by `treb.js`; the `G` preview cycle has no clips for it), or `all`. Unknown names are ignored (console warning). |
 | `?spawnn=6` | How many of each (default 4, 1 to 12). Applies to `?spawn` and `?spawnfoe`. |
 | `?spawnfoe=berserker` | Same names, spawned as team 1 (hostile) about 9 tiles east of the friendly block, so they can be fought. They fight whatever comes within 6.5 tiles. |
 

@@ -26,9 +26,10 @@
     berserker: { set: 'berserker', base: 'swords', name: 'Berserker' },
     arquebusier: { set: 'arquebusier', base: 'mhc', name: 'Arquebusier', gun: true },   /* the hand cannoneer's gun code path, on foot */
     genoese_cb: { set: 'genoese_cb', base: 'archer', name: 'Genoese Crossbowman' },
-    monk: { set: 'monk', base: 'monk', name: 'Monk' }                                    /* DEFS.monk already exists (monk.js); no attack */
+    monk: { set: 'monk', base: 'monk', name: 'Monk' },                                   /* DEFS.monk already exists (monk.js); no attack */
+    treb: { set: 'trebuchet', base: 'treb', name: 'Trebuchet' }                          /* the real DEFS.treb (siege); drawn by treb.js (idle / fire / wind / move / death) */
   };
-  var ALIAS = { genoese: 'genoese_cb', crossbow: 'genoese_cb', arquebus: 'arquebusier', arcabuzeiro: 'arquebusier', condottieri: 'condottiero', berserkers: 'berserker', monks: 'monk' };
+  var ALIAS = { trebuchet: 'treb', trebuchets: 'treb', genoese: 'genoese_cb', crossbow: 'genoese_cb', arquebus: 'arquebusier', arcabuzeiro: 'arquebusier', condottieri: 'condottiero', berserkers: 'berserker', monks: 'monk' };
   var ANIMS = ['idle', 'walk', 'attack', 'death', 'heal'];
 
   function names(raw) {

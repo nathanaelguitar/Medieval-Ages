@@ -2134,7 +2134,7 @@ function kill(t){
  hitStop(t.kind==='unit'?0.12:0.2);
  if(t.kind==='unit'){burst(t.x,t.y,TEAMC[t.team].m,10,55);shake=Math.max(shake,2.4);hitFx(t.x,t.y);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);   /* the soldiers in a broken ram step out */
-  if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);if(t.type!=='treb')addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
+  if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
   else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
  else{playAt('building_collapse',t.cx,t.cy,0.8);try{if(t.team===1&&window.PE_ROAM&&PE_ROAM.onRaze)PE_ROAM.onRaze(t)}catch(_){}if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
@@ -4827,7 +4827,7 @@ function silhouette(h,o){
  silX.globalCompositeOperation='destination-out';silX.fillRect(0,footY,rw,rh-footY);silX.drawImage(mskC,0,0,rw,rh,0,0,rw,rh);
  silX.globalCompositeOperation='source-over';
  mainCtx.save();mainCtx.setTransform(1,0,0,1,0,0);mainCtx.globalAlpha=0.62;mainCtx.drawImage(silC,0,0,rw,rh,rx,ry,rw,rh);mainCtx.restore()}
-/* The trebuchet, drawn on the canvas (there is no baked sprite for it yet): a counterweight engine seen side-on and
+/* The trebuchet, drawn on the canvas (the FALLBACK: the baked set is treb.js, this runs while its manifest and frames load): a counterweight engine seen side-on and
    mirrored by u.face, about twice a soldier's height. The long arm rests cocked down and back; a shot swings it
    190 degrees up and over in 0.9 s (the stone leaves at 0.65 s, see siegeCombat), it hangs spent with the
    counterweight low, and is winched back for the last 3 s of the 8 s reload. Team cloth: the pennon and the
@@ -5048,7 +5048,7 @@ function drawUnit(u){
   ctx.beginPath();ctx.ellipse(sx,sy+1.5,8.5,3.9,0,0,7);ctx.fill();ctx.stroke()}
  /* Directional units (dirSprite) carry their own facing, team colours and swing. Until a clip's
     frames have decoded the procedural figure below stands in. */
- if(u.type==='treb'){drawTreb(u,sx,sy);return}
+ if(u.type==='treb'){if(!(window.PE_TREB&&PE_TREB.draw(u,sx,sy)))drawTreb(u,sx,sy);return}   /* the baked set (treb.js); the canvas figure is only the fallback while it loads */
  if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
  if(isEngine(u)){const de=dirSprite(u);   /* a baked engine with its crew; its bar sits above the roof / the posts */
   if(de){drawDirFrame(de,sx,sy,window.PE_IMP?PE_IMP.engineScale(u):1);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
@@ -7349,6 +7349,7 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 </script>
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
+<script src="treb.js"></script>   <!-- the Trebuchet's baked sprite set (lazy manifest, fire / wind / move / death clips); drawTreb is only its fallback -->
 <script src="italy.js"></script>   <!-- Italy: Condottieri tradition (mercenary hire discount), home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="hre.js"></script>   <!-- the Holy Roman Empire: Doppelsoldner, infantry Hand Cannoneer, home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="portugal.js"></script>   <!-- Portugal: the Arcabuzeiro (arquebusier at the Castle), Age of Discovery scouts (docs/OVERWORLD_DESIGN.md) -->
