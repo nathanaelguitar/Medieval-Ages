@@ -151,17 +151,28 @@
     g.globalCompositeOperation = op; g.globalAlpha = alpha == null ? 1 : alpha; g.drawImage(SC, 0, 0, bb[2], bb[3], bb[0], bb[1], bb[2], bb[3]);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
+  function restore(g, im, s, i) {   /* the frame's own pixels back where the metal mask says steel */
+    var bb = s && s.bb[i]; if (!bb || !bb[2]) return;
+    if (!SC) SC = document.createElement('canvas'); if (SC.width < bb[2] || SC.height < bb[3]) { SC.width = Math.max(SC.width, bb[2]); SC.height = Math.max(SC.height, bb[3]); }
+    var q = SC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, bb[0], bb[1], bb[2], bb[3], 0, 0, bb[2], bb[3]);
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(s.img, bb[4], 0, bb[2], bb[3], 0, 0, bb[2], bb[3]);
+    q.drawImage(s.img, bb[4], 0, bb[2], bb[3], 0, 0, bb[2], bb[3]);   /* twice: the mask's alpha squared, so only unmistakable steel is given back (a velvet highlight caught by the soft mask edge keeps its red) */
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(SC, 0, 0, bb[2], bb[3], bb[0], bb[1], bb[2], bb[3]);
+  }
   function build(G, f, set, clip, d, v, col) {
     var im = f.img, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var g = c.getContext('2d');
     g.drawImage(im, 0, 0);
     var cm = strip(G, set, 'cloth', clip, d), mt = strip(G, set, 'metal', clip, d);
     if ((cm && cm.wait) || (mt && mt.wait)) return null;                               /* a mask still loading: draw the plain frame and try again */
     if (v.cloth === 'team' && col !== 'blue' && !(f.p && f.p.width) && cm && cm.bb[f.i] && cm.bb[f.i][2]) return null;   /* the team-colour patch of this frame is not made yet: never cache the blue velvet under a red / gold unit */
-    var grade = GRADE[v.metal];
-    if (grade) layer(g, mt, f.i, grade, 'multiply');
     if (v.cloth === 'team') { if (f.p && f.p.width) g.drawImage(f.p, f.pb[0], f.pb[1], f.pb[2], f.pb[3]); }
     else if (v.cloth === 'steel') { layer(g, cm, f.i, '#808080', 'color'); layer(g, cm, f.i, 'rgb(90,92,100)', 'screen'); }
     else { layer(g, cm, f.i, v.cloth, 'color'); layer(g, cm, f.i, v.cloth, 'screen', 0.45); }
+    /* the cloth recolour reaches a little past the velvet (the mask is fitted on the baked red, where steel next to the caparison caught its glow): give the steel its own
+       neutral pixels back through the metal mask, then grade it. Skipped for the baked blue, which was never recoloured. */
+    if (!(v.cloth === 'team' && col === 'blue')) restore(g, im, mt, f.i);
+    var grade = GRADE[v.metal];
+    if (grade) layer(g, mt, f.i, grade, 'multiply');
     if (v.pattern === 'semy') semy(g, cm, f.i);
     return c;
   }
@@ -177,7 +188,7 @@
     var m = KEYRE.exec(f.key); if (!m) return false;
     var clip = m[3], d = +m[4], civ = G.TEAM_CIV[u.team], col = G.TEAM_COL[u.team] || 'blue', v = variantOf(civ);
     var K0 = G.DIR_K * (big || 1), sm = G.SPRM[f.key], cx = sm ? sm[2] : f.img.width / 2, cy = sm ? sm[3] : f.img.height, x = sx - cx * K0, y = sy - cy * K0;
-    var need = v.metal !== 'bright' || v.cloth !== 'team' || v.pattern !== 'none', src = null;
+    var need = v.metal !== 'bright' || v.cloth !== 'team' || v.pattern !== 'none' || col !== 'blue', src = null;   /* a red / gold team's cloth patch also gets its steel back (restore) */
     if (need) {
       var key = f.key + '|' + civ + '|' + col, e = GC.get(key);
       if (e) { GC.delete(key); GC.set(key, e); src = e.c; }

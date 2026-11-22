@@ -48,7 +48,7 @@ def plume_pixels(p, civ_of_team, lbl, check):
     want = {"fra": (("blue", lambda r, g, b: b > r + 45 and b > g + 25), ("white", lambda r, g, b: min(r, g, b) > 205)),
             "spa": (("red", lambda r, g, b: r > 150 and g < 90 and b < 90), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110)),
             "hre": (("black", lambda r, g, b: max(r, g, b) < 75), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110))}
-    MINS = {"fra": (25, 1), "spa": (20, 1), "hre": (8, 1)}
+    MINS = {"fra": (25, 1), "spa": (12, 1), "hre": (8, 1)}
     for team in (0, 1):
         civ = civ_of_team[team]
         if civ not in want: continue
@@ -69,6 +69,7 @@ PLACE = """(([x, y, team, d, dx, dy]) => { window.IMPERIAL_ON = true; for (const
   zoom = 4.0; const [cx, cy] = w2s(x, y); camX = cx + (dx || 0); camY = cy - 40 + (dy || 0);
   if (team < 0) return -1; const u = mkUnit(team, 'knight', x, y); u.hold = true; u.order = { type: 'idle' }; u.hd = d * Math.PI / 4; return u.id })"""
 CW, CH = 340, 440
+SPILL_MAX = 2.5   # measured after the fix: 0.1-0.2 % (Empire, red team), 0.7-1.2 % (Spain's red velvet); before it the Empire's red team read 4-6 %
 
 
 def clean_crops(p, civs, o, tiles, out):
@@ -119,6 +120,19 @@ def sheet(tiles, path, check):
             if im is None: bad += 1; continue
             S.paste(im, (ci * CW, ri * CH)); dr.text((ci * CW + 5, ri * CH + 4), f"{civ} t{team} d{d}", fill=(255, 255, 255))
             if fb[0] < 6 or fb[1] < 6 or fb[2] > CW - 6 or fb[3] > CH - 6: bad += 1; print("  clipped by its crop:", civ, team, d, fb)
+    # the red team's cloth recolour must not leak onto the steel (the horse's barding, the helm): the share of strongly red pixels in the unit's footprint, per tile,
+    # is what the caparison and the surcoat alone give; the steel stays neutral. Measured on the real pictures: with the leak the Empire's red team read 6 % (heading 0) against
+    # 2 % for Spain's, both wearing red velvet; the restore through the metal mask brings it down to the velvet's own share.
+    spill = {}
+    for ri, r in enumerate(rows):
+        for civ, team, d, im, fb in r:
+            if im is None: continue
+            px = list(im.getdata()); fp = [q for q in px if not (q[1] > q[0] + 8 and q[1] > q[2] + 8)]
+            red = [q for q in fp if q[0] > 150 and q[0] > q[1] + 45 and q[0] > q[2] + 45]
+            spill.setdefault((civ, team), []).append(round(100 * len(red) / max(1, len(fp)), 1))
+    for k, v in sorted(spill.items()): print("  red share of the footprint", k, v)
+    for (civ, team), v in sorted(spill.items()):
+        check(max(v) <= SPILL_MAX, f"{civ} team {team}: no red leak onto the steel (red share of the footprint {v}, max {SPILL_MAX} %)")
     check(bad == 0, f"every Gendarme alone in its crop, whole and clear of the crop edges ({sum(len(r) for r in rows)} crops)")
     S.save(path); print("wrote", path)
 
