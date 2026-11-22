@@ -24,7 +24,7 @@ from test_overworld import URL
 BASE = "try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_first_run','1')}catch(_){};window.PE_SKIP_INTRO=true;"
 CLEAN = "try{if(!sessionStorage.getItem('__cp')){sessionStorage.setItem('__cp','1');localStorage.clear();localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_first_run','1')}}catch(_){};window.PE_SKIP_INTRO=true;"
 VIEWS = [("portrait", 390, 844), ("landscape", 844, 390), ("desktop", 1280, 720)]
-HOMES = {"sco": "sc-stirling", "eng": "en-winchester", "fra": "fr-tours", "spa": "es-burgos", "hre": "de-ulm"}
+HOMES = {"sco": "sc-stirling", "eng": "en-winchester", "fra": "fr-tours", "spa": "es-burgos", "hre": "de-ulm", "por": "pt-evora"}
 
 
 def main():

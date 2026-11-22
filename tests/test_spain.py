@@ -65,8 +65,9 @@ def main():
         n = run(page, "document.querySelectorAll('.sideBtn').length")
         foes = run(page, "[...document.querySelectorAll('.foeBtn')].map(b=>b.dataset.civ)")
         on = run(page, "(document.querySelector('.sideBtn.on')||{dataset:{}}).dataset.civ")
-        check(n == 5, f"picker has {n} banners")
-        check(on == "spa" and sorted(foes) == ["eng", "fra", "hre", "sco"], f"Spain selected ({on}), foes {foes}")
+        civs_ = run(page, "Object.keys(CIV).filter(k => k !== '_all')")
+        check(n == len(civs_) and n >= 6, f"picker has {n} banners (one per civ in CIV)")
+        check(on == "spa" and sorted(foes) == sorted(c for c in civs_ if c != "spa"), f"Spain selected ({on}), foes {foes}")
         page.screenshot(path=os.path.join(a.out, "picker_spain.png"))
         page.close()
 

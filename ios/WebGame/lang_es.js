@@ -1274,3 +1274,10 @@ window.ES=Object.assign(window.ES||{},{
 "Genoese Crossbowman":"Ballestero genovés","Condottiero":"Condotiero","Play as {0}: unlock":"Jugar como {0}: desbloquear",
 "Genoese pavise crossbowmen, the Condottiero, and mercenaries hired 15% cheaper.":"Ballesteros genoveses con pavés, el Condotiero y mercenarios contratados un 15% más baratos."
 });
+
+/* Portugal (portugal.js, docs/OVERWORLD_DESIGN.md): the Portuguese unit keeps its Portuguese name */
+window.ES=Object.assign(window.ES||{},{
+"Portugal":"Portugal","Royal Arms of Portugal":"Armas Reales de Portugal","Red · Royal Arms of Portugal":"Rojo · Armas Reales de Portugal","Blue · Royal Arms of Portugal":"Azul · Armas Reales de Portugal","Portugal, Royal Arms of Portugal":"Portugal, Armas Reales de Portugal",
+"Arcabuzeiro":"Arcabuzeiro",
+"Portuguese voices and the Arcabuzeiro, an arquebusier trained at the Castle a whole age early, with the best aim in the game.":"Voces portuguesas y el Arcabuzeiro, un arcabucero que se entrena en el Castillo una edad antes que nadie, con la mejor puntería del juego."
+});

@@ -13,6 +13,7 @@
  *                                           eng        2 Wales, 4 Ireland, 8 Aquitaine, 9 Burgundy, 10 Burgundian Low Countries, 15 Portugal
  *                                           fra        3 Scotland, 6 Normandy, 7 Brittany, 8 Aquitaine, 11 Languedoc, 12 Castile, 13 Aragon, 14 Navarre
  *                                           spa        5 France, 13 Aragon, 14 Navarre, 15 Portugal
+ *                                           por        1 England (the Treaty of Windsor, 1386), 12 Spain (Castile and Aragon: Tordesillas 1494, the royal marriages)
  *   Every other region (Holy Roman Empire, Italian States, ...) refuses, and so does any realm you have razed.
  *
  * EFFECTS today (each is tiny): effective Ally = shared sight (all the realm's settlements are revealed, a small disc of fog around each) and canTrade(id) true (a flag for the
@@ -24,7 +25,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var FRIENDLY = { sco: [4, 5, 7], eng: [2, 4, 8, 9, 10, 15], fra: [3, 6, 7, 8, 11, 12, 14], spa: [5, 14, 15] };
+  var FRIENDLY = { sco: [4, 5, 7], eng: [2, 4, 8, 9, 10, 15], fra: [3, 6, 7, 8, 11, 12, 14], spa: [5, 14, 15], por: [1, 12] };
   /* Spain is ONE realm (owner, 2026-11-21: Castile + Aragon as in 1500): the Aragon region id folds into Castile's id, so there is one row 'Spain', one stance, one home territory */
   var MERGE = { 13: 12, 20: 16 }, NAMES = { 12: 'Spain', 16: 'Holy Roman Empire' };
   function realmOf(k) { return MERGE[k] || k; }

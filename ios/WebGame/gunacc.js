@@ -73,7 +73,7 @@
     a += (p.bonus || 0) + volleyBonus(p.volley || 0);
     return clamp(a, T.min, T.max);
   }
-  function gunClass(type) { return type === 'arquebusier' ? 'arq' : 'hc'; }
+  function gunClass(type) { return type === 'arquebusier' || type === 'arc' ? 'arq' : 'hc'; }   /* arc = Portugal's Arcabuzeiro (portugal.js): an arquebus from the Castle Age */
   function gunBase(type, civId, def) {
     if (def && typeof def.acc === 'number') return def.acc;
     var row = T.GUN_ACC_CIV[civId] || T.GUN_ACC_DEFAULT, v = row[gunClass(type)];
