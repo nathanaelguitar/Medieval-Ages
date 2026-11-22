@@ -207,9 +207,11 @@ def main():
         check(after["base"] == [180, 14], "DEFS.knight itself is not mutated (the layer is per team)")
         check("r_gendarme" not in btns(p, st_id), "still no Gendarme for Scotland after the Chevalier")
         # badge: a gold pip is drawn for the upgraded knight (the unit's sprite set needs to be loaded: check the call path directly)
-        PLUME = """() => { let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = units.find(x => x.id === window.__k[0]); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; return [n, w] }"""
+        PLUME = """() => { const S_ = POCKET_EMPIRES_SPRITES, sv_ = [S_.cavalier, S_.gendarme, S_.gendarme_gothic]; delete S_.cavalier; delete S_.gendarme; delete S_.gendarme_gothic; let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = units.find(x => x.id === window.__k[0]); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; S_.cavalier = sv_[0]; S_.gendarme = sv_[1]; S_.gendarme_gothic = sv_[2]; return [n, w] }"""
         pl = p.evaluate(PLUME); check(pl[0] == 1 and pl[1] == 9, "the Chevalier wears a small team-coloured crest (one cached sprite drawn, 9 px) %s" % pl)
         check(p.evaluate("PE_IMP.plumeImg(1, '#123456') === PE_IMP.plumeImg(1, '#123456')"), "the crest sprite is cached")
+        kset = p.evaluate("(() => { const u = units.find(x => x.id === window.__k[0]); return [PE_IMP.knightSet(u), !!POCKET_EMPIRES_SPRITES.cavalier] })()")
+        check(kset[0] == ("cavalier" if kset[1] else None), "the upgraded knight draws the baked cavalier set when its manifest is loaded (index.html loads it) %s" % kset)
         # names follow the upgrade everywhere (owner 2026-11-21)
         btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k ? [k.dataset.t, k.getAttribute('aria-label'), k.querySelector('.albl').textContent] : null })()")
         check(btn and btn[0] == "Chevalier" and "Chevalier" in btn[2], "the Stable's train button says Chevalier %s" % (btn,))
@@ -386,7 +388,7 @@ def main():
                 check(ok and r0["f"] - r1["f"] == 1300 and r0["g"] - r1["g"] == 700, "fra: the Gendarme costs 1300 food + 700 gold")
                 finish(p, st_id); k1 = st(p, "knight")
                 check(k1[0] == k0[0] + 80 and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "fra: French Gendarme +80 HP +3 attack on top of the Chevalier, named Gendarme %s -> %s" % (k0, k1))
-                gp = p.evaluate("""() => { let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; return [n, w, uname('knight', 0), DEFS.knight.name] }""")
+                gp = p.evaluate("""() => { const S_ = POCKET_EMPIRES_SPRITES, sv_ = [S_.cavalier, S_.gendarme, S_.gendarme_gothic]; delete S_.cavalier; delete S_.gendarme; delete S_.gendarme_gothic; let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; S_.cavalier = sv_[0]; S_.gendarme = sv_[1]; S_.gendarme_gothic = sv_[2]; return [n, w, uname('knight', 0), DEFS.knight.name] }""")
                 check(gp[0] == 1 and gp[1] == 14 and gp[2] == "Gendarme" and gp[3] == "Gendarme", "fra: the Gendarme wears the bigger plume and is named Gendarme everywhere %s" % gp)
                 btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0 && !x.scenery); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k && k.querySelector('.albl').textContent })()")
                 check(btn == "Gendarme", "fra: the Stable's button says Gendarme (%s)" % btn)
