@@ -1909,10 +1909,13 @@ function spawnArrow(src,target,dmg,kind){
   arc:shot?Math.min(5,1+d0*0.6):jav?Math.min(18,5+d0*1.8):Math.min(46,8+d0*3.6),trail:[]})}
 /* Trebuchet stone. A lobbed shot to a ground point: it does not home, so a unit that walks out of the
    marked ring is missed, and it splashes where it lands. Everything within `splash` of the point takes the
-   unit's damage (less toward the rim), buildings take it times `bld`, and a shot that lands on its own side
-   does half. TREB counts the shots for the balance runs. */
-const TREB={shots:0,hits:0,dmg:0,kills:0,own:0};
-function spawnStone(src,gx,gy){
+   unit's damage (less toward the rim), buildings take it times `bld`. A trebuchet's stone scatters around its aim point and its own side takes FULL
+   damage (trebacc.js); the mangonel's and the bombard's own side takes half. TREB counts the shots for the balance runs. */
+const TREB={shots:0,hits:0,dmg:0,kills:0,own:0,ownDmg:0};
+function spawnStone(src,gx,gy,bld){
+ /* trebuchet accuracy (trebacc.js, docs/IMPERIAL_AGE.md "Trebuchet accuracy"): only DEFS.treb scatters; the stone lands at a random point of a disc around the aim
+    point (a targeted building is clamped so it always hits). The mangonel and the Onager's volley shoot to the exact point as before. */
+ if(src.type==='treb'&&window.TREBACC){const m=TREBACC.land(src.x,src.y,gx,gy,DEFS.treb,bld,MAP);gx=m[0];gy=m[1]}
  const d0=Math.hypot(gx-src.x,gy-src.y)||1,D=DEFS[src.type];   /* the mangonel's stone is slower and leaves lower (stoneSp, stoneH) */
  arrows.push({kind:'stone',x:src.x,y:src.y,px:src.x,py:src.y,tx:gx,ty:gy,target:null,src,sp:D.stoneSp||6.5,dmg:D.atk+(window.PE_IMP?PE_IMP.dAtk(src):0),team:src.team,life:8,dead:false,
   trav:0,h0:D.stoneH||84,h1:0,arc:Math.min(120,26+d0*6),trail:[],R:D.splash});TREB.shots++}
@@ -2001,13 +2004,15 @@ function stoneLands(a){
  burst(x,y,'#b9a47a',18,78);burst(x,y,'#8a7a5c',9,44);
  {const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.cos(an)*4,y:sy+Math.sin(an)*2,vx:Math.cos(an)*rnd(10,34),vy:-rnd(2,12),g:-6,life:0,max:rnd(0.6,1.1),r:rnd(3.5,6),col:'rgba(176,160,128,.5)'})}}
  ping(x,y,'rgba(220,200,150,.8)');shake=Math.max(shake,1.8);playAt('building_collapse',x,y,0.5);
- let sally=false;
+ let sally=false,ff=false;
+ const fm=window.TREBACC?TREBACC.friendlyMul(a.src.type):0.5;   /* the trebuchet's own side takes full damage (trebacc.js), the other stone engines half */
  for(const t of units){if(t.dead||t.garrisoned||t.animal)continue;const d=Math.hypot(t.x-x,t.y-y);if(d>R)continue;
-  const own=t.team===a.team,amt=a.dmg*(1-0.4*d/R)*(own?0.5:1);
-  damage(t,amt,a.team,a.src);TREB.dmg+=amt;if(own)TREB.own++;else TREB.hits++;if(t.dead&&!own)TREB.kills++;
+  const own=t.team===a.team,amt=a.dmg*(1-0.4*d/R)*(own?fm:1);
+  damage(t,amt,a.team,a.src);TREB.dmg+=amt;if(own){TREB.own++;TREB.ownDmg+=amt;ff=true}else TREB.hits++;if(t.dead&&!own)TREB.kills++;
   if(!own&&t.team===1)sally=true}
  for(const b of buildings){if(b.dead||b.scenery)continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
-  const own=b.team===a.team,amt=a.dmg*D.bld*(own?0.5:1);damage(b,amt,a.team,a.src);TREB.dmg+=amt}
+  const own=b.team===a.team,amt=a.dmg*D.bld*(own?fm:1);damage(b,amt,a.team,a.src);TREB.dmg+=amt;if(own){TREB.ownDmg+=amt;ff=true}}
+ if(ff&&a.team===0&&window.TREBACC&&TREBACC.friendlyFire(time))toast('Friendly fire!')   /* the player learns a stone hurts its own side (once per fight) */
  if(sally)trebSally(a.src)}
 /* Campaign AI troops hold their ground, so a trebuchet shelling them from beyond their sight would be
    unanswerable. When its stone hurts the AI, the nearest held men sally out against it (every 12 s). */
@@ -2230,13 +2235,13 @@ function siegeCombat(u,t,c,d,def,dt){
   u.path=null;u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   if(u.cd<=0&&!u.tp){
    let aim=t;if(u.order.auto||u.team===1){u.acqT=0;aim=trebTarget(u);if(!aim){u.order={type:'idle'};return}}   /* nothing worth a stone: hold fire (never the stale target, which may sit among friends) */
-   let ax,ay;
+   let ax,ay;u.tpb=aim.kind==='bld'?aim:null;   /* the building this stone is aimed at (trebacc.js clamps the scatter onto it) */
    if(aim.kind==='bld'){const cc=closestPoint(aim,u.x,u.y);ax=cc[0];ay=cc[1]}
    else{ /* the middle of the clump around it */
     let sx=0,sy=0,n=0;for(const f of units)if(!f.dead&&!f.garrisoned&&!f.animal&&f.team!==u.team&&Math.hypot(f.x-aim.x,f.y-aim.y)<=1.0){sx+=f.x;sy+=f.y;n++}
     ax=n?sx/n:aim.x;ay=n?sy/n:aim.y}
    ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
-   u.cd=def.cdr;u.fire=time;u.tp={t:time+(def.release||0.65),x:ax,y:ay};playAt('sword_swing',u.x,u.y,0.9)}}
+   u.cd=def.cdr;u.fire=time;u.tp={t:time+(def.release||0.65),x:ax,y:ay,b:u.tpb};playAt('sword_swing',u.x,u.y,0.9)}}
  /* a held unit does not walk into range. The AI's held companies always behaved this way; a
     player's Stand Ground unit must too, or the stance only stops it chasing, not advancing. */
  else if(u.hold&&(u.team===1||u.order.auto)){u.order={type:'idle'};u.path=null}
@@ -2620,7 +2625,7 @@ function updUnit(u,dt){
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
  if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
  if(u.gl&&time>=u.gl.at)gunFire(u);   /* the hand cannon's charge goes off, one beat after the priming caught */
- if(u.tp&&time>=u.tp.t){if(!u.dead&&!(window.PE_IMP&&PE_IMP.volley(u,u.tp.x,u.tp.y)))(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
+ if(u.tp&&time>=u.tp.t){if(!u.dead&&!(window.PE_IMP&&PE_IMP.volley(u,u.tp.x,u.tp.y)))(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y,u.tp.b);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
  /* safety net: a unit that has ended up inside a solid tile (a footprint, ore, a tree) steps out */
  if(!u.garrisoned&&!passable(Math.floor(u.x),Math.floor(u.y),u.team)){u.stuckIn=(u.stuckIn||0)+dt;
   if(u.stuckIn>0.3){u.stuckIn=0;const fx=Math.floor(u.x),fy=Math.floor(u.y),cand=[];
@@ -7360,6 +7365,7 @@ if(CAMP){if(CAMP_BOOT.direct)firstBattle();else{PELoad.clear();campBrief();PELoa
 else{PELoad.clear();setTimeout(PELoad.warm,300)}   /* menus: fetch the opening sprites behind them, so Begin passes straight through */
 if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
+<script src="trebacc.js"></script>   <!-- trebuchet scatter + friendly fire (docs/IMPERIAL_AGE.md "Trebuchet accuracy"); a pure model, independent of gunacc.js -->
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
 <script src="treb.js"></script>   <!-- the Trebuchet's baked sprite set (lazy manifest, fire / wind / move / death clips); drawTreb is only its fallback -->

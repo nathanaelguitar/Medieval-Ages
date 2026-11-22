@@ -9,7 +9,7 @@ window.ES=Object.assign(window.ES||{},{
 "The raiders have arrived!":"¡Los asaltantes han llegado!","Raid repelled: +{0} gold":"Asalto rechazado: +{0} de oro","The raiders withdrew with {0} gold":"Los asaltantes se retiraron con {0} de oro","The raiders withdrew":"Los asaltantes se retiraron",
 "Raid in {0}":"Asalto en {0}","Raiders: {0}":"Asaltantes: {0}","Repelled":"Rechazado","repelled":"rechazado","Gold lost: {0}":"Oro perdido: {0}","Buildings damaged: {0}":"Edificios dañados: {0}",
 "Raid on your village: {0}":"Asalto a tu aldea: {0}","{0} gold lost, {1} buildings damaged":"{0} de oro perdido, {1} edificios dañados","Raid on your village":"Asalto a tu aldea","View":"Ver",
-"Walk away":"Alejarse",
+"Walk away":"Alejarse","Friendly fire!":"¡Fuego amigo!",
 "You need soldiers: hire some or train them":"Necesitas soldados: contrata o entrena algunos",
 "Rest":"Descansar",
 "Hire a monk":"Contratar un monje",
