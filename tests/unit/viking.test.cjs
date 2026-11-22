@@ -98,13 +98,20 @@ test('the Viking realm shows in the diplomacy list only after a threat or a long
 });
 
 /* ---- which homes can a longboat reach: computed from the REAL baked world ---- */
-test('coastal eligibility from the baked world: Scotland (Stirling) and England (Winchester) are reachable, France (Tours) and Spain (Burgos) are not', async function (t) {
+test('reach from the baked world: every civ home is threatened; Scotland and England by longboat (coast), France and Spain ON FOOT (mode foot)', async function (t) {
   var c = await setup(), w = await H.bakedWorld(), res = {};
   Object.keys(HOMES).forEach(function (k) { c.__n = w.nodes.filter(function (n) { return n.id === HOMES[k]; })[0]; res[k] = H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n.x, __n.y, PE_VIKING.tune())'); });
-  t.eq(res.sco.ok, true, 'Stirling: ' + JSON.stringify(res.sco)); t.eq(res.sco.via, 'coast'); t.eq(res.eng.ok, true, 'Winchester: ' + JSON.stringify(res.eng)); t.eq(res.eng.via, 'coast');
-  t.eq(res.fra.ok, false, 'Tours: ' + JSON.stringify(res.fra)); t.eq(res.spa.ok, false, 'Burgos: ' + JSON.stringify(res.spa));
+  t.eq(res.sco.mode, 'boat', 'Stirling: ' + JSON.stringify(res.sco)); t.eq(res.sco.via, 'coast'); t.eq(res.eng.mode, 'boat', 'Winchester: ' + JSON.stringify(res.eng)); t.eq(res.eng.via, 'coast');
+  t.eq(res.fra.mode, 'foot', 'Tours: ' + JSON.stringify(res.fra)); t.eq(res.spa.mode, 'foot', 'Burgos: ' + JSON.stringify(res.spa));
   t.lt(res.eng.dSea, res.sco.dSea, 'Winchester is the closer to the sea'); t.gt(res.fra.dSea, 14); t.gt(res.spa.dSea, 14);
-  console.log('  eligibility (cells of 4 km to the nearest Nordic-connected sea): ' + Object.keys(res).map(function (k) { return k + ' ' + res[k].dSea + (res[k].ok ? ' yes' : ' no'); }).join(', '));
+  console.log('  reach (cells of 4 km to the nearest Nordic-connected sea): ' + Object.keys(res).map(function (k) { return k + ' ' + res[k].dSea + ' ' + res[k].mode; }).join(', '));
+});
+
+test('on foot: the Nordic centroid lies north of every home (the warband comes from the north), and an inland home has no landing cell', async function (t) {
+  var c = await setup(), w = await H.bakedWorld(), g = H.ev(c, 'PE_VIKING.geo.build(__w).cent');
+  Object.keys(HOMES).forEach(function (k) { var n = w.nodes.filter(function (x) { return x.id === HOMES[k]; })[0]; t.lt(g[1], n.y, k + ': the Nordic centroid is north of the home (y ' + g[1].toFixed(0) + ' < ' + n.y + ')'); });
+  c.__n = w.nodes.filter(function (x) { return x.id === 'fr-tours'; })[0]; t.eq(H.ev(c, 'PE_VIKING.geo.landing(__w, __n.x, __n.y, PE_VIKING.tune())'), null);
+  t.eq(H.ev(c, 'PE_VIKING.tune().footMarchSec'), 150);
 });
 
 test('the sea network: seeds on the Scandinavian coast, the Nordic-connected sea reaches the Channel and the Irish Sea; inland cells are not sea; the route walks back to the Scandinavian coast', async function (t) {
@@ -113,15 +120,15 @@ test('the sea network: seeds on the Scandinavian coast, the Nordic-connected sea
   var l = H.ev(c, 'PE_VIKING.geo.landing(__w, __nd.x, __nd.y, PE_VIKING.tune())'); t.ok(l, 'Portsmouth has a landing cell');
   c.__l = l; var rt = H.ev(c, 'PE_VIKING.geo.route(__w, __l)'); t.gt(rt.length, 20, 'a long sea route'); t.deep(rt[rt.length - 1], l, 'the route ends at the landing cell');
   var st = rt[0], reg = w.region, ok = false; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (reg[(st[1] + dy) * w.W + st[0] + dx] === 26) ok = true; t.ok(ok, 'the route starts beside Scandinavian land');
-  t.eq(H.ev(c, '(function () { var e = PE_VIKING.geo.landing(__w, ' + 275 + ', ' + 368 + ', PE_VIKING.tune()); return e; })()'), null, 'no landing for an inland home');
+  t.eq(H.ev(c, 'PE_VIKING.geo.landing(__w, 275, 368, PE_VIKING.tune())'), null, 'no landing for an inland home');
   c.__n2 = w.nodes.filter(function (n) { return n.id === 'en-plymouth'; })[0]; t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n2.x, __n2.y, PE_VIKING.tune()).ok'), true, 'Plymouth (a port) is reachable');
 });
 
 test('rivers: a home near a river that runs out of the Nordic sea is reachable (vikingRiverReach); the tunable reach moves the border', async function (t) {
   var c = await setup(), w = await H.bakedWorld(); c.__n = w.nodes.filter(function (n) { return n.id === 'fr-tours'; })[0];
-  t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n.x, __n.y, PE_VIKING.tune()).ok'), false);
-  t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n.x, __n.y, PE_VIKING.tune({ vikingReach: 60 })).ok'), true, 'with a 60 cell reach even Tours is within range');
-  c.__n3 = w.nodes.filter(function (n) { return n.id === 'sc-stirling'; })[0]; t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n3.x, __n3.y, PE_VIKING.tune({ vikingReach: 5 })).ok'), false, 'a 5 cell reach leaves Stirling out');
+  t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n.x, __n.y, PE_VIKING.tune()).mode'), 'foot');
+  t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n.x, __n.y, PE_VIKING.tune({ vikingReach: 60 })).mode'), 'boat', 'with a 60 cell reach even Tours is within boat range');
+  c.__n3 = w.nodes.filter(function (n) { return n.id === 'sc-stirling'; })[0]; t.eq(H.ev(c, 'PE_VIKING.geo.eligibility(__w, __n3.x, __n3.y, PE_VIKING.tune({ vikingReach: 5 })).mode'), 'foot', 'a 5 cell reach makes Stirling a foot home');
 });
 
 H.run();

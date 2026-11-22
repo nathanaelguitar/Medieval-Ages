@@ -10,23 +10,24 @@ refuse or ignore and a LONGBOAT raid sails in at the deadline, small the first t
 ## Who: the Viking realm and who it can reach
 - The realm is baked region 26 (Scandinavia: Denmark, Sweden, Norway, Finland). Default stance NEUTRAL. It is listed in the diplomacy panel only once a threat or a longboat has revealed it
   (the row says "Vikings", "Longboats" instead of a town count). The row works like every other: Enemy / Neutral / Ally (the realm refuses Ally, `FRIENDLY` has no entry for 26; the stance stays Neutral).
-- ACTIVE (threats and raids) only for a village a longboat can reach. Computed from the baked world, once per world (`PE_VIKING.geo.build`):
-  1. the sea cells (nav bit `sail`) that touch Scandinavian land are the seeds; a flood fill over sail cells gives every sea cell connected to the Nordic coast (the North Sea, the Channel, the Irish Sea, the
-     Atlantic; the Mediterranean too, but nothing there is a home) with a BFS parent pointer back to the Scandinavian coast (that is the ROUTE);
-  2. river cells that run out of that sea (up to `vikingRiverLen` = 60 cells upstream) are the river leg;
-  3. a chamfer distance (in 4 km cells) from every cell to the nearest sea cell and to the nearest river cell.
-  A village is eligible when the sea is within `vikingReach` (14 cells = 56 km) or a reachable river within `vikingRiverReach` (6 cells = 24 km). `PE_VIKING.eligibility()` answers for the home.
+- EVERY village can be threatened (owner, 2026-11-21: "if there's no rivers or sea nearby, Vikings can just come on foot"). `PE_VIKING.eligibility()` answers a MODE:
+  - **boat**: a Nordic-connected sea cell within `vikingReach` (14 cells = 56 km) or a reachable river within `vikingRiverReach` (6 cells). Computed from the baked world once (`PE_VIKING.geo.build`): sea cells (nav bit
+    `sail`) that touch Scandinavian land are the seeds, a flood fill gives every connected sea cell with a BFS parent (the ROUTE), river cells that run out of that sea (up to `vikingRiverLen` 60 cells) are the river leg,
+    chamfer distances in 4 km cells. The raid arrives by LONGBOAT (below).
+  - **foot**: everything else. Same threat card, Pay / Refuse and countdown (the card says "warband" instead of "longboats", the chip "Vikings in m:ss"). The raid party is the same roster; it appears at the window edge in the
+    direction of the Nordic lands (the centroid of region 26 seen from the home: north or north-east for every civ home) after `vikingFootMarchSec` (150 s, warning included, shown in the toast "Vikings approach on foot from the
+    north, about 3 minutes"). The minimap shows a dashed line running over land from `vikingFootKm` (60 km) out and a small marching banner marker instead of the boat; no boat is drawn. The raid then plays as D2 (live
+    fight, or the pure sim when the village sleeps).
 - **The four civ homes (measured from the baked world, `tests/unit/viking.test.cjs`)**
 
-| civ | home | distance to the Nordic-connected sea | river | eligible |
+| civ | home | distance to the Nordic-connected sea | river | mode |
 |---|---|---|---|---|
-| Scotland | Stirling | 9.7 cells (39 km) | 17.7 | YES, coast |
-| England | Winchester | 7.0 cells (28 km) | 26.1 | YES, coast |
-| France | Tours | 47 cells (188 km) | 23.4 | no |
-| Spain | Burgos | 32.8 cells (131 km) | 40.8 | no |
+| Scotland | Stirling | 9.7 cells (39 km) | 17.7 | boat (coast) |
+| England | Winchester | 7.0 cells (28 km) | 26.1 | boat (coast) |
+| France | Tours | 47 cells (188 km) | 23.4 | foot |
+| Spain | Burgos | 32.8 cells (131 km) | 40.8 | foot |
 
-  France and Spain are inland: they are never threatened and never raided by the Vikings (no longer-range raids; the Loire is not in the baked river layer close enough to Tours, `vikingRiverReach`
-  can be raised, or `vikingReach`, to move the border). A player whose home is on the coast (Portsmouth, Plymouth, Edinburgh...) is eligible for any civ. Setting the realm to Enemy does nothing for an inland home.
+  Everyone is threatened. `vikingReach` / `vikingRiverReach` move the boat/foot border.
 
 ## When
 - Never in the grace (`PE_RAID.graceOn()`: the pacing model) and never in the early Feudal Age: the threat clock starts when the grace is over AND (`time >= vikingLateFeudalMin` (12 game minutes) OR the Castle Age
@@ -55,7 +56,7 @@ refuse or ignore and a LONGBOAT raid sails in at the deadline, small the first t
   Paying never makes them allies: the stance stays Neutral.
 - **Refuse**: the card closes, the chip counts to the deadline ("Longboats in 3:10"), the truce flag is cleared. The longboats set out `vikingWarnSec` (90 s) before the deadline and arrive AT it.
 - **Ignore**: at the deadline the longboats sail (the same raid, `vikingWarnSec` of warning).
-- **Set to Enemy by hand** (diplomacy panel): no threat at all; the first raid comes `vikingEnemyFirstMin` (3) after the grace is over and the late Feudal clock has run, then every `vikingEnemyIntervalMin` (10).
+- **Set to Enemy by hand** (diplomacy panel): no threat at all; the first raid comes `vikingEnemyFirstMin` (3) after the grace is over and the late Feudal clock has run, then every `vikingEnemyIntervalMin` (10), by boat or on foot as the home allows.
   The generic realm raid of `raid.js` skips region 26 (they only come by longboat).
 
 ## The longboat raid (docs/RAIDS.md model, plus the sea)
@@ -68,7 +69,7 @@ refuse or ignore and a LONGBOAT raid sails in at the deadline, small the first t
 - **Landing, live (the village is awake)**: `PE_VIKING.landing(a, tc)` picks the shore tile nearest the Town Center that has Nordic-sea (or river) water beside it, inside the 56 tile window; the berth is the water tile
   there (one further out when it is water too). The longboat docks at the berth, the raiders step ashore beside it (the normal raid spawn code, spawn point = that shore) and attack-move to your economy buildings.
   The boat stays while the raid lasts and sails away for 9 s afterwards.
-- **Inland (the window has no coast, e.g. Stirling is 39 km from the sea)**: the boat lands out of sight; the raiders arrive at the window edge on the sea side after an extra
+- **Boat home whose window has no coast (e.g. Stirling is 39 km from the sea)**: the boat lands out of sight; the raiders arrive at the window edge on the sea side after an extra
   `min(vikingMarchMaxS 150, (km from the landing - vikingLandKm 26) x vikingMarchSecPerKm 0.6)` seconds on top of the 90 s warning. The minimap still shows the boat reaching the coast.
 - **Away (the village sleeps)**: the pure resolver `PE_HOME.raidResolve` at the arrival time, exactly as D2 (capped gold loss, buildings damaged, never deleted, one report on return).
 - Raid end: `PE_VIKING.raidDone` records it, sets the next clock (`vikingAfterRaidMin`), clears the truce flag.
@@ -89,7 +90,7 @@ gunwale, a dragon-head prow, a striped red and cream square sail, a soft wake), 
 
 ## Tuning keys (`PE_OW.econ.tune.viking<Key>`, defaults `PE_VIKING.K_DEF`; a key of the wrong type is ignored)
 `vikingEnabled` true, `LateFeudalMin` 12, `FirstDelayMin` 2, `RepeatMin` 3, `AfterRaidMin` 12, `ThreatMin` 5, `WarnSec` 90, `TruceMin` 30, `BaseGold` 60, `GoldPerPop` 3, `GoldPerTown` 25, `GoldAgeMul` 0.35, `GoldGrowth` 0.25,
-`MinGold` 50, `MaxGold` 400, `StockPct` 0.75, `Reach` 14, `RiverReach` 6, `RiverLen` 60, `RouteKm` 60, `LandKm` 26, `MarchSecPerKm` 0.6, `MarchMaxS` 150, `EnemyFirstMin` 3, `EnemyIntervalMin` 10, `FirstMinMen` 4,
+`MinGold` 50, `MaxGold` 400, `StockPct` 0.75, `Reach` 14, `RiverReach` 6, `RiverLen` 60, `RouteKm` 60, `LandKm` 26, `MarchSecPerKm` 0.6, `MarchMaxS` 150, `FootMarchSec` 150, `FootKm` 60, `EnemyFirstMin` 3, `EnemyIntervalMin` 10, `FirstMinMen` 4,
 `MercMul` 1.35, `MercAxe` 4, `MercBerserker` 2, `MercNeedsTruce` true. The raid keys of `docs/RAIDS.md` still bound the raid itself (`raidMaxStrength`, `raidFirstMaxMen`, the loot caps, `raidLiveMaxS`...).
 
 ## Storage
@@ -99,10 +100,10 @@ recomputed from it. Nothing about the boat is in a dormant record.
 
 ## Hooks in the shared files
 `raid.js`: `plan(src, n, o)` (force, tier, minMen, first), `launchVk`, `act`, `hasVillage`, `armyKm`, the landing call in `spawnLive`, `PE_VIKING.tick()` in `tick`, `raidDone` in `finish` and `cancel`, region 26 skipped in `sources`,
-`mmDraw` and `chipText` delegate, `vk` in export and restore. `roam.js`: `vk` in the sidecar, restore, reset. `roamenc.js`: `.concat(PE_VIKING.mercOffers(P))`. `diplomacy.js`: `PE_VIKING.realmRow(out)` and the row text.
+`mmDraw` and `chipText` delegate (foot: 'Vikings in'), `vk` in export and restore. `roam.js`: `vk` in the sidecar, restore, reset. `roamenc.js`: `.concat(PE_VIKING.mercOffers(P))`. `diplomacy.js`: `PE_VIKING.realmRow(out)` and the row text.
 `index.html`: the script tag, `PE_VIKING.draw(ctx, w2s, time)` after the units. `lang_es.js`: the Spanish lines (Vikingos, drakkars).
 
 ## Deferred (not in this slice)
 - The Viking CIV (roster, tech, art, voices: Old Norse, `docs/OVERWORLD_DESIGN.md`), longboats as player units and ship movement (`docs/SHIPS.md`), Viking towns to conquer and enemy realm garrisons for region 26
   (`docs/ENEMY_REALMS.md`: the realm agent's slice), Viking landing parties at peace that sell mercenaries on the beach (only the camps' hire list for now), the real longboat sprite and a tinted berserker placeholder.
-- River raids for inland homes beyond `vikingRiverReach` (Tours on the Loire is out of reach with the baked river layer), a raid log screen, an extortion by several jarls, tribute demands on top of the loot.
+- River raids for inland homes (they come on foot for now; Tours on the Loire is out of reach with the baked river layer), a raid log screen, an extortion by several jarls, tribute demands on top of the loot.

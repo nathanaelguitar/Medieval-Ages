@@ -309,7 +309,7 @@
   X.chipText = function () {
     var a = S.act; if (!a && root.PE_VIKING) return PE_VIKING.chipText();   /* a Viking threat or a refused demand counting down */
     if (!a || !K().enabled || !on()) return '';
-    if (a.mode === 'warn') return a.vk ? T('Longboats in {0}', mmss(a.arriveAt - now())) : T('Raid in {0}', mmss(a.arriveAt - now()));
+    if (a.mode === 'warn') return a.vk ? T(a.vk.foot ? 'Vikings in {0}' : 'Longboats in {0}', mmss(a.arriveAt - now())) : T('Raid in {0}', mmss(a.arriveAt - now()));
     var n = raiders(a).length; return T('Raiders: {0}', n);
   };
   /* a marker line from where the raiders set out to the village and a pulsing dot where they are (X, Y: global tile -> minimap pixel; rim: clamp onto the circle) */

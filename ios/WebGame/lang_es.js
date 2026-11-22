@@ -1176,3 +1176,10 @@ Object.assign(window.ES,{
 "Done":"Listo",
 "What would make you play more? Even a harsh answer helps. Nothing but your words is sent.":"\u00bfQu\u00e9 te har\u00eda jugar m\u00e1s? Incluso una respuesta dura ayuda. Solo se env\u00edan tus palabras."
 });
+
+window.ES=Object.assign(window.ES||{},{
+"Vikings in {0}":"Vikingos en {0}",", or their warband will raid your village.":", o su hueste asaltar\u00e1 tu aldea.",
+"Vikings of the North: pay {0} gold within {1} minutes or their warband will raid you.":"Vikingos del Norte: paga {0} de oro en {1} minutos o su hueste te asaltar\u00e1.",
+"Vikings approach on foot from the {0}, about {1}":"Los vikingos avanzan a pie desde el {0}, en unos {1}",
+"Vikings approach on foot from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.":"Los vikingos avanzan a pie desde el {0}, en unos {1}. Tu ej\u00e9rcito est\u00e1 a {2} km de casa: toca \u00bb para enviarlo a casa."
+});

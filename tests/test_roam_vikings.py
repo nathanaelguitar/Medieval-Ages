@@ -13,7 +13,7 @@ d. Away: the village sleeps, the raid is resolved by the sim (the pure resolver)
 e. Shore landing (England, Portsmouth, a village on the water): the longboat docks on the shore nearest the village, the raiders step ashore beside it and fight, the boat leaves after the raid.
 f. Mercenaries: Viking axemen and berserkers appear in the mercenary camp's hire list only after a paid threat (truce), at the squad price x markup, and hiring one deducts the price and fields a unit
    that can be selected and drawn without page errors; a refusal takes them away.
-g. Diplomacy: the Viking realm is listed only once a threat revealed it; set to Enemy by hand it skips the threat and the raids start; an inland home (France, Tours) is never threatened.
+g. Diplomacy: the Viking realm is listed only once a threat revealed it; set to Enemy by hand it skips the threat and the raids start; a home without sea or river in reach (France, Spain) is threatened too and the warband arrives ON FOOT from the north.
 h. Save and reload: a threat on the table (time left kept), the truce and the paid count survive, a raid on its way keeps its route.
 No page errors. Screenshots in --out: viking_threat.png, viking_chip_minimap.png, viking_longboat_minimap.png, viking_dock.png, viking_landing.png, viking_report.png, viking_merc.png.
 """
@@ -310,14 +310,27 @@ def main():
         ff_until("PE_RAID.active() === null", 20, 0.25, 6000)
         bs = ev("PE_VIKING.boatNow()")
         check(bs is None, "after the raid the boat is not docked any more (it sails away)")
-        # inland: France, Tours
-        p.goto(URL + "#world"); p.wait_for_timeout(1500)
-        ev("localStorage.removeItem('pe_roam_v1'); localStorage.setItem('pe_civ', 'fra'); PE_ROAM.begin({ fresh: true, civ: 'fra' })")
-        err = wait_ready(); ev(CALM); ev("Object.assign(PE_OW.econ.tune, {vikingLateFeudalMin: 1, vikingFirstDelayMin: 0.1}); 0")
-        el = ev("PE_VIKING.eligibility()")
-        ff(2400, 0.5)
-        s = vk()
-        check(err is None and not el["ok"] and s["n"] == 0 and s["th"] is None and ev("time") > 1000, "an inland home (France, Tours: %.0f cells from the sea) is never threatened (20 game minutes)" % el["dSea"])
+        # on foot: France, Tours (no sea or river in reach)
+        for civ in ("fra", "spa"):
+            p.goto(URL + "#world"); p.wait_for_timeout(1500)
+            ev("localStorage.removeItem('pe_roam_v1'); localStorage.setItem('pe_civ', '%s'); PE_ROAM.begin({ fresh: true, civ: '%s' })" % (civ, civ))
+            err = wait_ready(); ev(CALM); ev("Object.assign(PE_OW.econ.tune, {vikingLateFeudalMin: 1, vikingFirstDelayMin: 0.1}); res[0].g = 600; 0")
+            el = ev("PE_VIKING.eligibility()")
+            check(err is None and el["mode"] == "foot" and not el["ok"], "%s: no sea or river in reach (%.0f cells): mode foot" % (civ, el["dSea"]))
+            check(ff_until("PE_VIKING.active() !== null", 10, 0.5, 4000), "%s: the threat comes anyway (card + countdown)" % civ)
+            ev("PE_VIKING.refuse(); 0")
+            check(ff_until("PE_RAID.active() !== null", 10, 0.5, 2000), "%s: the warband sets out" % civ)
+            act = ev("PE_RAID.active()"); st2 = ev("PE_RAID.state().act")
+            check(act["vk"] and st2["vk"]["foot"] and st2["total"] == 150 and 4 <= act["men"] <= 6 and act["dir"] in ("north", "north-east", "north-west"), "%s: on foot, 150 s march, from the north (%s)" % (civ, json.dumps(act)))
+            check(ev("PE_VIKING.boatNow()") is None and ev("document.getElementById('roamRaid').textContent").startswith("Vikings in"), "%s: no boat, chip 'Vikings in'" % civ)
+            p.wait_for_timeout(400); tt = " | ".join(toasts())
+            check("approach on foot from the" in tt, "%s: toast %r" % (civ, tt[-70:]))
+            ev("PE_ROAM.ff(40, 0.5)"); px = clip_px("#mmWrap", red); check(px > 6, "%s: dashed line and banner on the minimap (red %d)" % (civ, px))
+            check(ff_until("PE_RAID.active() && PE_RAID.active().mode === 'live'", 10, 0.5, 2000), "%s: the warband arrives as live raiders at the window edge" % civ)
+            n = ev("units.filter(u => u.team === 1 && u.rdn !== undefined).length"); check(n == act["men"], "%s: %d raiders" % (civ, n))
+            if civ == "fra":
+                shot("viking_foot.png")
+            ff_until("PE_RAID.active() === null", 20, 0.25, 4000)
 
         # Spanish
         ev("localStorage.setItem('pe_lang', 'es'); 0")

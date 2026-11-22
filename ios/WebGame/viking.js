@@ -23,7 +23,7 @@
     baseGold: 60, goldPerPop: 3, goldPerTown: 25, goldAgeMul: 0.35, goldGrowth: 0.25, minGold: 50, maxGold: 400, stockPct: 0.75,
     reach: 14, riverReach: 6, riverLen: 60, routeKm: 60, landKm: 26, marchSecPerKm: 0.6, marchMaxS: 150,
     enemyFirstMin: 3, enemyIntervalMin: 10, firstMinMen: 4,
-    mercMul: 1.35, mercAxe: 4, mercBerserker: 2, mercNeedsTruce: true
+    footMarchSec: 150, footKm: 60, mercMul: 1.35, mercAxe: 4, mercBerserker: 2, mercNeedsTruce: true
   };
   X.K_DEF = K_DEF;
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
@@ -102,14 +102,16 @@
       for (yy = Hh - 1; yy >= 0; yy--) for (xx = W - 1; xx >= 0; xx--) { k = yy * W + xx; v = d[k]; if (xx < W - 1 && d[k + 1] + 1 < v) v = d[k + 1] + 1; if (yy < Hh - 1) { if (d[k + W] + 1 < v) v = d[k + W] + 1; if (xx < W - 1 && d[k + W + 1] + R2 < v) v = d[k + W + 1] + R2; if (xx > 0 && d[k + W - 1] + R2 < v) v = d[k + W - 1] + R2; } d[k] = v; }
       return d;
     }
-    return (world.__vk = { W: W, H: Hh, mask: mask, par: par, depth: depth, dSea: chamfer(1), dRiv: chamfer(2), seeds: seeds, seaN: seaN, riverN: qr, riverLen: riverLen });
+    var cxs = 0, cys = 0, cn = 0; for (y = 0; y < Hh; y++) for (x = 0; x < W; x++) if (reg[y * W + x] === REGION) { cxs += x; cys += y; cn++; }
+    return (world.__vk = { cent: cn ? [cxs / cn, cys / cn] : [W / 2, 0], W: W, H: Hh, mask: mask, par: par, depth: depth, dSea: chamfer(1), dRiv: chamfer(2), seeds: seeds, seaN: seaN, riverN: qr, riverLen: riverLen });
   }
   /* is a village at world cell (cx, cy) reachable by longboat? coastal: the nearest Nordic sea cell within `reach` cells (4 km each); river: a river cell that runs out of that sea within `riverReach` */
   function eligibility(world, cx, cy, k) {
     k = k || K_DEF; var g = build(world, k.riverLen), W = g.W; cx = Math.floor(cx); cy = Math.floor(cy);
-    if (cx < 0 || cy < 0 || cx >= W || cy >= g.H) return { ok: false, via: null, dSea: 1e9, dRiver: 1e9 };
+    if (cx < 0 || cy < 0 || cx >= W || cy >= g.H) return { ok: false, mode: 'foot', via: null, dSea: 1e9, dRiver: 1e9 };
     var i = cy * W + cx, ds = g.dSea[i], dr = g.dRiv[i];
-    return { ok: ds <= k.reach || dr <= k.riverReach, via: ds <= k.reach ? 'coast' : dr <= k.riverReach ? 'river' : null, dSea: Math.round(ds * 10) / 10, dRiver: Math.round(dr * 10) / 10 };
+    var okb = ds <= k.reach || dr <= k.riverReach;
+    return { ok: okb, mode: okb ? 'boat' : 'foot', via: ds <= k.reach ? 'coast' : dr <= k.riverReach ? 'river' : null, dSea: Math.round(ds * 10) / 10, dRiver: Math.round(dr * 10) / 10 };
   }
   /* the landing cell: the nearest sea cell (coast) or river cell (river) to the home cell; ties by (y, x) so it is deterministic */
   function landingCell(world, cx, cy, k) {
@@ -130,7 +132,7 @@
   function stateWorld() { var st = PW.state(); return st && st.world ? st : null; }
   function homeCell() { var st = stateWorld(), r = R(); if (!st || !r || !r.home) return null; return [Math.floor(st.c0x + (r.home.x + 0.5) / st.F), Math.floor(st.c0y + (r.home.y + 0.5) / st.F)]; }
   X.eligibility = function () {
-    var st = stateWorld(), hc = homeCell(), k = K(); if (!st || !hc) return { ok: false, via: null };
+    var st = stateWorld(), hc = homeCell(), k = K(); if (!st || !hc) return { ok: false, mode: 'foot', via: null };
     var key = hc[0] + ',' + hc[1] + ',' + k.reach + ',' + k.riverReach + ',' + k.riverLen;
     if (!elCache || elCache.key !== key) elCache = { key: key, e: eligibility(st.world, hc[0], hc[1], k) };
     return elCache.e;
@@ -179,7 +181,6 @@
     var rdE = RD(); if (!k.enabled || (rdE && rdE.enabled && !rdE.enabled())) { if (S.th) clearTh(); return; }   /* switched off, or raids switched off (raidEnabled): no threat either */
     syncBoats(); cardTick();
     if (S.th) { thTick(tn, k); return; }
-    var e = X.eligibility(); if (!e.ok) return;
     var rd = RD(), busy = rd && rd.active && rd.active();
     var okTime = !graceOn() && (tn >= k.lateFeudalMin * 60 || ageNow() >= 3) && villageOn();
     if (atWar()) {   /* set to Enemy by hand: no threat, the raids start */
@@ -207,7 +208,7 @@
     o = o || {}; if (!on() || S.th) return null;
     var k = K(), tn = now(), inp = Object.assign(inputs(), o.inp || {}), amt = o.amt || demand(inp, k);
     S.n++; S.th = { n: S.n, amt: amt, at: tn, due: tn + (o.minutes || k.threatMin) * 60, total: (o.minutes || k.threatMin) * 60, stage: 'open' }; S.disc = true; S.next = null;
-    try { toast(T('Vikings of the North: pay {0} gold within {1} minutes or their longboats will raid you.', amt, Math.round(S.th.total / 60))); } catch (_) {}
+    try { toast(X.eligibility().mode === 'foot' ? T('Vikings of the North: pay {0} gold within {1} minutes or their warband will raid you.', amt, Math.round(S.th.total / 60)) : T('Vikings of the North: pay {0} gold within {1} minutes or their longboats will raid you.', amt, Math.round(S.th.total / 60))); } catch (_) {}
     try { sfx('horn'); } catch (_) {}
     showCard(); save(); return Object.assign({}, S.th);
   };
@@ -221,31 +222,37 @@
   };
   X.refuse = function () {
     var th = S.th; if (!th || th.stage !== 'open') return false;
-    var k = K(), lg = leg(k); th.stage = 'refused'; th.sailAt = Math.max(now(), th.due - k.warnSec - (lg ? lg.extra : 0)); S.truce = false; S.ref++; hideCard();
+    var k = K(), lg = leg(k); th.stage = 'refused'; th.sailAt = Math.max(now(), th.due - (lg ? lg.warn : k.warnSec)); S.truce = false; S.ref++; hideCard();
     try { toast(T('You refuse. The longboats will come at the deadline.')); } catch (_) {}
     save(); return true;
   };
   /* the sea leg of a raid on this village: the landing cell, the route (the last routeKm of it) and the extra march seconds when the landing is out of the window; null when unreachable */
   function leg(k) {
     var st = stateWorld(), hc = homeCell(), hm = R() && R().home; if (!st || !hc || !hm) return null;
-    var lc = landingCell(st.world, hc[0], hc[1], k); if (!lc) return null;
+    var lc = landingCell(st.world, hc[0], hc[1], k);
+    if (!lc) {   /* no sea or river within reach: they come ON FOOT from the direction of the Nordic lands (the centroid of region 26) */
+      var cn = build(st.world, k.riverLen).cent, an = Math.atan2(cn[1] - hc[1], cn[0] - hc[0]), ca = Math.cos(an), sa = Math.sin(an);
+      var r0 = [Math.round((hm.x + ca * k.footKm) * 10) / 10, Math.round((hm.y + sa * k.footKm) * 10) / 10], r1 = [Math.round((hm.x + ca * 8) * 10) / 10, Math.round((hm.y + sa * 8) * 10) / 10];
+      return { route: [r0, r1], land: r0, extra: 0, foot: true, warn: k.footMarchSec };
+    }
     var cells = routeTo(st.world, lc, k), keep = Math.max(2, Math.ceil(k.routeKm / (st.world.manifest.grid.cell_km || 4)) + 1), tail = cells.slice(Math.max(0, cells.length - keep));
     var route = tail.map(function (c) { return tileOfCell(st, c).map(function (v) { return Math.round(v * 10) / 10; }); }), land = route[route.length - 1];
     var dKm = Math.hypot(land[0] - hm.x, land[1] - hm.y), extra = dKm > k.landKm ? Math.min(k.marchMaxS, Math.round((dKm - k.landKm) * k.marchSecPerKm)) : 0;
-    return { route: route, land: land, extra: extra };
+    return { route: route, land: land, extra: extra, foot: false, warn: k.warnSec + extra };
   }
   /* build and launch the longboat raid (raid.js does the rest): the route comes from the baked sea */
   function launchRaid(k, th) {
     var rd = RD(), lg = leg(k); if (!rd || !rd.launchVk || !lg) { clearTh(); return false; }
     var rN = S.raids + 1; ensureDefs();
-    var a = rd.launchVk({ src: { id: 'vikings', kind: 'viking', name: T('Vikings'), gx: lg.land[0], gy: lg.land[1] }, force: force(rN), tier: rN <= 1 ? 1 : clampn(Math.min(ageNow(), 1 + Math.floor(rN / 2)), 1, 4), minMen: rN <= 1 ? k.firstMinMen : 0, first: rN <= 1, warn: k.warnSec + lg.extra,
-      vk: { r: rN, route: lg.route, land: lg.land, berth: null, extra: lg.extra, via: X.eligibility().via || 'coast' } });
+    var a = rd.launchVk({ src: { id: 'vikings', kind: 'viking', name: T('Vikings'), gx: lg.land[0], gy: lg.land[1] }, force: force(rN), tier: rN <= 1 ? 1 : clampn(Math.min(ageNow(), 1 + Math.floor(rN / 2)), 1, 4), minMen: rN <= 1 ? k.firstMinMen : 0, first: rN <= 1, warn: lg.warn,
+      vk: { r: rN, route: lg.route, land: lg.land, berth: null, extra: lg.extra, foot: !!lg.foot, via: lg.foot ? 'foot' : (X.eligibility().via || 'coast') } });
     if (!a) return false;
     S.raids = rN; S.th = null; S.disc = true; S.truce = false; hideCard();
-    var extra = lg.extra, eta = Math.max(1, Math.round((k.warnSec + extra) / 60)), etaT = eta === 1 ? T('1 minute') : T('{0} minutes', eta), km = rd.armyKm ? rd.armyKm() : 0;
-    try { toast(km ? T('Longboats sail in from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.', T(dirWord(a.dir)), etaT, km) : T('Longboats sail in from the {0}, about {1}', T(dirWord(a.dir)), etaT)); } catch (_) {}
+    var extra = lg.extra, eta = Math.max(1, Math.round(lg.warn / 60)), etaT = eta === 1 ? T('1 minute') : T('{0} minutes', eta), km = rd.armyKm ? rd.armyKm() : 0;
+    var foot = !!lg.foot;
+    try { toast(foot ? (km ? T('Vikings approach on foot from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.', T(dirWord(a.dir)), etaT, km) : T('Vikings approach on foot from the {0}, about {1}', T(dirWord(a.dir)), etaT)) : km ? T('Longboats sail in from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.', T(dirWord(a.dir)), etaT, km) : T('Longboats sail in from the {0}, about {1}', T(dirWord(a.dir)), etaT)); } catch (_) {}
     try { sfx('horn'); } catch (_) {}
-    X.lastRaid = { n: rN, men: a.men, tier: a.tier, roster: Object.assign({}, a.roster), warn: k.warnSec + extra, extra: extra }; save(); return a;
+    X.lastRaid = { n: rN, men: a.men, tier: a.tier, roster: Object.assign({}, a.roster), warn: lg.warn, extra: extra, foot: foot }; save(); return a;
   }
   X.launch = function (o) { o = o || {}; if (!on()) return null; var k = K(); return launchRaid(k, null) ? Object.assign({}, X.lastRaid) : null; };
   /* raid.js calls this when a Viking raid is over (repelled, withdrawn, resolved by the sim, cancelled): the next clock */
@@ -260,7 +267,7 @@
   /* raid.js spawnLive asks where the raiders step ashore (local tiles). The shore tile nearest the Town Center with Nordic-sea (or river) water beside it, inside the window; null when the window has no coast
      (the longboat landed further out: the raiders then arrive at the window edge as any raid, the ETA already holds the march). Records the berth (global tiles) for the boat. */
   X.landing = function (a, tc) {
-    var vk = a && a.vk, st = stateWorld(); if (!vk || !st || typeof tiles === 'undefined' || typeof MAP === 'undefined') return null;
+    var vk = a && a.vk, st = stateWorld(); if (!vk || vk.foot || !st || typeof tiles === 'undefined' || typeof MAP === 'undefined') return null;
     var g = build(st.world, K().riverLen), W = g.W, ox = st.ox, oy = st.oy, F = st.F, best = null, bd = 1e9;
     function wet(x, y) { if (x < 0 || y < 0 || x >= MAP || y >= MAP || tiles[y * MAP + x] !== 2) return false; var cx = Math.floor(st.c0x + (ox + x + 0.5) / F), cy = Math.floor(st.c0y + (oy + y + 0.5) / F); return cx >= 0 && cy >= 0 && cx < W && cy < g.H && g.mask[cy * W + cx] > 0; }
     for (var y = 2; y < MAP - 2; y++) for (var x = 2; x < MAP - 2; x++) {
@@ -286,11 +293,14 @@
     var want = clampn(f, 0, 1) * len, acc = 0; for (i = 0; i < seg.length; i++) { if (acc + seg[i] >= want || i === seg.length - 1) { var u = seg[i] ? clampn((want - acc) / seg[i], 0, 1) : 1, dx = r[i + 1][0] - r[i][0], dy = r[i + 1][1] - r[i][1], dl = Math.hypot(dx, dy) || 1; return { x: r[i][0] + dx * u, y: r[i][1] + dy * u, hx: dx / dl, hy: dy / dl }; } acc += seg[i]; }
     return null;
   }
-  X.boatNow = function () {   /* where the active raid's boat is, in GLOBAL tiles ({gx, gy, hx, hy, st}), or null */
-    var a = actNow(); if (!a || !a.vk) return null; var vk = a.vk;
-    if (a.mode === 'live') { if (vk.berth) return { gx: vk.berth[0], gy: vk.berth[1], hx: vk.hx || 1, hy: vk.hy || 0, st: 'dock' }; return null; }
-    var f = 1 - clampn((a.arriveAt - now()) / Math.max(1, a.total), 0, 1), p = routeAt(vk, f); return p ? { gx: p.x, gy: p.y, hx: p.hx, hy: p.hy, st: 'sail' } : null;
+  X.boatNow = function () {   /* where the active raid's boat is, in GLOBAL tiles ({gx, gy, hx, hy, st}), or null (on-foot raids have no boat) */
+    var a = actNow(); if (!a || !a.vk || a.vk.foot) return null; return markerNow(a);
   };
+  function markerNow(a) {
+    var vk = a.vk;
+    if (a.mode === 'live') { if (vk.berth) return { gx: vk.berth[0], gy: vk.berth[1], hx: vk.hx || 1, hy: vk.hy || 0, st: 'dock' }; return null; }
+    var f = 1 - clampn((a.arriveAt - now()) / Math.max(1, a.total), 0, 1), p = routeAt(vk, f); return p ? { gx: p.x, gy: p.y, hx: p.hx, hy: p.hy, st: vk.foot ? 'march' : 'sail' } : null;
+  }
   function drawBoat(c, w2s, x, y, hx, hy, alpha, tm, key) {
     var L = 2.5, B = 0.66, bob = Math.sin(tm * 1.7 + key) * 1.6;
     function P(u, v, z) { var p = w2s(x + hx * u - hy * v, y + hy * u + hx * v); return [p[0], p[1] - (z || 0) + bob]; }
@@ -327,7 +337,10 @@
     var vk = a && a.vk, r = R(), hm = r && r.home; if (!vk || !vk.route || !hm) return;
     var pts = vk.route.map(function (p) { return rim(Xf(p[0]), Yf(p[1])); }), pe = rim(Xf(hm.x), Yf(hm.y)), pulse = 0.5 + 0.5 * Math.sin(now() * 6);
     c.save(); c.strokeStyle = 'rgba(229,83,75,.85)'; c.lineWidth = 1.3; c.setLineDash([3, 2.5]); c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); }); c.lineTo(pe.x, pe.y); c.stroke(); c.setLineDash([]);
-    var b = X.boatNow(); if (b) {
+    var b = markerNow(a); if (b && vk.foot) {   /* a small marching banner */
+      var q = rim(Xf(b.gx), Yf(b.gy)); c.translate(q.x, q.y); c.strokeStyle = '#2a0a08'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, 3.5); c.lineTo(0, -6.5); c.stroke();
+      c.fillStyle = '#e5534b'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -6.5); c.lineTo(5.6 + pulse, -4.6); c.lineTo(0, -2.6); c.closePath(); c.fill(); c.stroke();
+    } else if (b) {
       var p = rim(Xf(b.gx), Yf(b.gy)); c.translate(p.x, p.y); var s = 1 + pulse * 0.18;
       c.fillStyle = '#e5534b'; c.strokeStyle = '#2a0a08'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-5 * s, 0); c.quadraticCurveTo(0, 3.4 * s, 5 * s, -0.6); c.lineTo(4 * s, -1.6); c.lineTo(-4 * s, -1.6); c.closePath(); c.fill(); c.stroke();
       c.beginPath(); c.moveTo(0, -1.6); c.lineTo(0, -6.4 * s); c.lineTo(3.4 * s, -2.2); c.closePath(); c.fillStyle = '#f2e8cc'; c.fill(); c.stroke();
@@ -338,7 +351,7 @@
     var th = S.th, tn = now(); if (!K().enabled || !on()) return '';
     function mm(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
     if (th && th.stage === 'open') return T('Vikings: {0}', mm(th.due - tn));
-    if (th && th.stage === 'refused') return T('Longboats in {0}', mm(th.due - tn));
+    if (th && th.stage === 'refused') return T(X.eligibility().mode === 'foot' ? 'Vikings in {0}' : 'Longboats in {0}', mm(th.due - tn));
     return '';
   };
 
@@ -377,7 +390,7 @@
   function cardHtml() {
     var th = S.th; if (!th) return '';
     var poor = goldNow() < th.amt;
-    return '<b>' + esc(T('Vikings of the North')) + '</b><div class="vkL">' + esc(T('Pay {0} gold within', th.amt)) + ' <span class="vkT" id="vkT">0:00</span>' + esc(T(', or their longboats will raid your village.')) + '</div>' +
+    return '<b>' + esc(T('Vikings of the North')) + '</b><div class="vkL">' + esc(T('Pay {0} gold within', th.amt)) + ' <span class="vkT" id="vkT">0:00</span>' + esc(T(X.eligibility().mode === 'foot' ? ', or their warband will raid your village.' : ', or their longboats will raid your village.')) + '</div>' +
       '<div class="vkB"><button type="button" data-a="pay"' + (poor ? ' class="poor" aria-disabled="true"' : '') + '>' + esc(poor ? T('Need {0} gold', th.amt) : T('Pay {0} gold', th.amt)) + '</button><button type="button" class="ghost" data-a="refuse">' + esc(T('Refuse')) + '</button></div>';
   }
   var cardSig = '';
