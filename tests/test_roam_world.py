@@ -163,7 +163,9 @@ def main():
             return null; }""")
         check(pair is not None, "found two cities with a land route (%s)" % (pair and "%s to %s, %d tiles" % (pair["a"]["name"], pair["b"]["name"], pair["d"])))
         if pair:
-            ev("([gx, gy]) => PE_ROAM.teleport(gx, gy + 12)", [pair["a"]["gx"], pair["a"]["gy"]]); p.wait_for_timeout(500)
+            # start just outside the south wall (a great city's wall is 14 tiles out: a group dropped inside it cannot steer out through the houses, which is a start-position artefact, not the walk)
+            off = ev("(id) => { const S = PE_WINDOW.state(), s = S.sites.find(x => x.id === id); return Math.max(12, PE_WINDOW.cityOf(S, s).r + 3); }", pair["a"]["id"])
+            ev("([gx, gy, off]) => PE_ROAM.teleport(gx, gy + off)", [pair["a"]["gx"], pair["a"]["gy"], off]); p.wait_for_timeout(500)
             sh0 = ev("PE_WINDOW.state().shifts")
             ev("([gx, gy]) => PE_ROAM.go(gx, gy + 6)", [pair["b"]["gx"], pair["b"]["gy"]])
             mid_shot = False; arrived = False
