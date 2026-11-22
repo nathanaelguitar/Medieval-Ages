@@ -83,8 +83,8 @@
     if (!on()) return []; var from = X.center(), k = kk(), set = X.deploy(), ap = X.armyPower(set, powerOf), rows = [], D = root.PE_DIPLO;
     if (root.PE_REALM && PE_REALM.active()) PE_REALM.targets(from).forEach(function (t) {
       var fp = PE_REALM.forcePower(t.id), st = D ? D.stance(t.realmId) : 'neutral';
-      rows.push({ id: t.id, kind: 'town', name: t.name, realm: t.realm, dist: t.dist, men: t.left, tier: t.tier, diff: X.difficulty(ap, fp, k), foe: fp, spoils: PE_REALM.purseFor(t.id), tribute: t.tribute,
-        hint: st === 'ally' ? 'ally' : st === 'enemy' ? '' : 'surprise', gx: t.gx, gy: t.gy });
+      rows.push({ id: t.id, kind: 'town', name: t.name, realm: t.realm, dist: t.dist, men: t.left, tier: t.tier, diff: X.difficulty(ap, fp, k), foe: fp, spoils: PE_REALM.purseFor(t.id), plunder: t.plunderText, tribute: t.tribute,
+        hint: t.hostile ? '' : (st === 'ally' && !t.own) ? 'ally' : 'surprise', gx: t.gx, gy: t.gy });
     });
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.targets(from).forEach(function (c) {
       var ros = root.PE_ENC.banditForce(c.tier, null), fp = 0, u; for (u in ros) fp += ros[u] * powerOf(u);
@@ -146,7 +146,7 @@
     rows.slice(0, k.attackRows + 0).forEach(function (r) {
       var hint = r.hint === 'surprise' ? ' <span class="atkHint">' + esc(T('(surprise attack)')) + '</span>' : r.hint === 'ally' ? ' <span class="atkHint">' + esc(T('(breaks the alliance)')) + '</span>' : '';
       h += '<div class="atkRow" data-row="' + esc(r.id) + '"><div><b>' + esc(r.name) + '</b>' + (r.realm ? ' <span class="atkNo">' + esc(r.realm) + '</span>' : '') + '<span class="atkD ' + r.diff + '">' + esc(T(DL[r.diff])) + '</span>' + hint + '<br><span class="atkNo">' + esc(T('{0} km', Math.round(r.dist))) + '</span> · <span class="atkNo">' +
-        (r.men === 1 ? esc(T('1 man')) : esc(T('{0} men', r.men))) + '</span> · <span class="atkNo">' + esc(r.kind === 'town' ? T('Spoils {0} · Tribute {1}', r.spoils, r.tribute) : T('Loot {0}', r.spoils)) + '</span></div><button type="button" class="atkGo" data-id="' + esc(r.id) + '">' + esc(T('Attack')) + '</button></div>';
+        (r.men === 1 ? esc(T('1 man')) : esc(T('{0} men', r.men))) + '</span> · <span class="atkNo">' + esc(r.kind === 'town' ? T('Plunder: {0}', r.plunder || T('nothing')) + ' · ' + T('Tribute: {0} gold every {1} min', r.tribute, 5) : T('Loot {0}', r.spoils)) + '</span></div><button type="button" class="atkGo" data-id="' + esc(r.id) + '">' + esc(T('Attack')) + '</button></div>';
     });
     return h;
   }

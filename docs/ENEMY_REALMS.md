@@ -8,8 +8,7 @@ civ roster, Italy and Vikings plans), `docs/DIPLOMACY.md` (stances; a realm = a 
 Code: `ios/WebGame/realm.js` (`PE_REALM`, new, everything below). Tests: `tests/unit/realm.test.cjs` (pure rules), `tests/test_roam_realms.py` (the whole feature in the browser).
 
 ## The rules in one screen
-1. **Enemy towns.** Every settlement of a realm other than your own home region, at least `realmMinKm` (60 km) from your home town, holds a GARRISON. Your own region's towns and any town closer than 60 km
-   stay inert scenery (the home realm has nothing to attack). "Other Lands" (region 18) and ground with no region hold none. **Spain is one realm** (Castile + Aragon, region 13 folds into 12, see docs/DIPLOMACY.md): a Spanish player has no enemy towns in either, and every other civ finds one realm "Spain" (one stance, one Subdued flag, its capital the most populous town of both).
+1. **AI towns (owner, 2026-11-21: "you gotta fight for resources").** Every settlement of the baked world at least `realmMinKm` (18 km) from your home town holds a GARRISON and a STOCKPILE, in other realms AND in your own country. Towns of your own country are neutral AI city-states (default Neutral, attackable directly with the surprise rule, they never raid you while neutral, and attacking one declares war on that town only, never on your realm; the realm stays Neutral). Towns of another realm follow that realm's stance (the first hostile act flips the whole realm to Enemy). Your HOME site itself is unattackable. "Other Lands" (region 18) and ground with no region hold none. **Spain is one realm** (Castile + Aragon, region 13 folds into 12, see docs/DIPLOMACY.md).
 2. **Garrison = live team-1 soldiers**, spawned when the town's chunk wakes (the army came within the active window, about 56 tiles, the same approach rule as bandit camps), defensive stance, a leash
    (`realmLeash` 9 tiles) around the town centre, back to their posts after a fight. The town's own walls, gates and towers are the scenery that the city generator already builds (never targeted,
    they block the way in, the gates are open arches).
@@ -27,36 +26,38 @@ Code: `ios/WebGame/realm.js` (`PE_REALM`, new, everything below). Tests: `tests/
 5. **Targets.** Enemy towns appear in the Map's Targets list (nearest first, together with the bandit camps) once SEEN (the group's chunk woke) or DISCOVERED (the fog is lifted there): tier pips,
    town + realm name, distance, garrison size, tribute value and "Send group". Captured towns are listed below as "Tributary". The big map draws a red banner and tower on every seen enemy
    town (a gold flag on a tributary), with the realm name when zoomed in; its card says the realm, rank, garrison and tribute.
-6. **Conquest.** When the garrison is dead (toast "Garrison of <Town> destroyed") and a soldier of yours (not a villager) stands within `realmCaptureR` (3.5 tiles) of the town centre for
-   `realmCaptureSec` (20 s) while no garrison man lives, the town is CAPTURED. The timer pauses while you step out and RESETS if a hostile garrison man is alive again. Starting a capture is a hostile act (it flips the realm to Enemy if it was not).
-   Capture pays a one-time purse (`realmPurse` by rank, +25% per tier above 1, at most `realmPurseCap`), reveals the surroundings (`realmRevealR`) and plays the horn cue once; toast "You captured <Town>:
-   +N gold tribute every 5 min". Capturing the realm's CAPITAL marks the realm **Subdued**: it sends no more raids; its other towns stay hostile and attackable.
-7. **Tribute.** A tributary town pays, every `realmTributeIntervalMin` (5) GAME minutes, gold by rank (`realmTribute` hamlet 30, village 45, town 70, city 160, capital 360, +15% per tier above 1) and
-   a small trickle of conscripts (1 / 1 / 1 / 2 / 3 per payment, at most `realmConscriptCap` 8 waiting): the soldiers appear at the town the next time its chunk is awake (the civ's own men:
-   a Spanish army can hold French pikemen), only when the population cap allows. Game time only, so a closed Map or app earns nothing here; the app closed is the away rule below.
-8. **Away.** `PE_REALM.awayTribute` is a pure function like the other away earnings: seconds closed x `realmAwayScale` (0.2, the home village's offline scale), turned into whole payments, at most
-   `realmAwayCapPeriods` (12) payments per town, never negative. The gold goes into the treasury and one toast tells you.
-9. **Regrowth.** A town you attacked but did not capture regrows its garrison `realmRegrowMin` (120) wall-clock minutes after it was destroyed (like camps, never while your men are within 10 tiles).
-   While you HOLD a town nothing rebuilds it. AI rebuilding of a razed town is not simulated (the scenery town is never razed, see Limits).
-10. **New-player safety.** The nearest enemy town is 60 km or more from home (in practice 92 to 178 km, see below), tier 1 with 4 to 6 weak men; the default stays peaceful; defeat rules are unchanged.
+6. **Victory: ONE small card with THREE big buttons.** When the garrison is dead (toast "Garrison of <Town> destroyed") and a soldier of yours (not a villager) holds within `realmCaptureR` (3.5 tiles) of the town centre for `realmCaptureSec` (20 s), the card appears. Walking away chooses nothing (the card goes after 8 s, nothing is paid, the garrison regrows after `realmRegrowMin`). Each fall of a garrison can be settled once (no double reward).
+   - **Plunder**: take the stockpile now (gold, food, wood, stone; by rank: hamlet 100 gold + 100 food, village 200 + 170, town 420 + 350 + 140 wood + 70 stone, city 1000 + 700 + 350 + 200, capital 1750 + 1050 + 560 + 350; +20% per tier above 1). The town stays broken and regrows its garrison; a repeat plunder within `realmRegrowMin` yields 25% and the stockpile then recovers over `realmStockRecoverMin` (180 min).
+   - **Subjugate**: the town survives as your TRIBUTARY (capital of a realm: that realm is Subdued): a small one-time purse (25% of the old capture purse), a trickle of tribute (rule 7), its fields (every scenery farm of the town) become yours.
+   - **Raze**: starts a raze timer (`realmRazeSec` 45 s with `realmRazeMen` 8 soldiers within `realmRazeR` 8 tiles, halved with siege engines; fewer soldiers and it falls away at half speed; a hostile garrison man resets it; a red progress ring shows it). When it completes the town is RUINS: its houses, market, church and keep disappear (broken walls, towers and gates stay), you take the stockpile plus a small raze gold, there is NO tribute, its fields are yours, and its mines/woods stay as plain neutral resource nodes (nobody guards them any more: the real reward, which still needs villagers and camps). The AI re-founds a fresh weak settlement on the ruins after `realmRebuildMin` (90 game minutes): tier 1 hamlet garrison, neutral. Raze gold: each scenery part pays a flat 3 gold (a real building 4% of its cost), at most `realmRazeGoldCap` 120 per town.
+   Choosing the card pays at once; each fall can be settled once. Plunder and raze make the town hostile (the first hostile act), subjugation too.
+7. **Tribute is a TRICKLE (snowball control).** Per `realmTributeIntervalMin` (5) GAME minutes: hamlet 6, village 9, town 15, city 30, capital 60 gold (+15% per tier above 1), about 20% of the first numbers. The n-th tributary (richest first) pays 1/(1+0.3 (n-1)) of its base; the total is capped at `realmTributeCapGold` 120 per 5 min and at 25% of your own recent income (the last 10 minutes of gold you gathered or looted, with a floor of 15) so a player on a roll cannot skip the economy. At most 1 conscript per 3 payments (the town's own man, only below the population cap, appears the next time its chunk is awake). A tributary nobody guards (no soldier of yours within `realmGuardKm` 40 tiles) stops paying after half of `realmRevoltAfterMin` (20 min) and REVOLTS by a seeded roll per payment (`realmRevoltChance` 0.25): toast "<Town> rises against you", it turns Neutral again with a fresh garrison and you can subjugate it again. Game time only.
+8. **Away.** `PE_REALM.awayTribute` is a pure function like the other away earnings: seconds closed x `realmAwayScale` (0.2), whole payments, at most `realmAwayCapPeriods` (12) per town, with the same diminishing returns and the same hard cap per interval, never negative. Razed towns' rebuild clocks advance by the same scaled time. Revolt is not rolled while closed.
+9. **Regrowth.** A town whose garrison you destroyed but did not subjugate or raze regrows it `realmRegrowMin` (120) wall-clock minutes later (never while your men are within 10 tiles). While you hold a tributary nothing rebuilds it.
+10. **New-player safety.** The nearest AI town is 18 km or more from home, tier 1 with 4 to 6 weak men (a town 6), peaceful by default; defeat rules unchanged.
 
 ## Numbers
-Nearest enemy town (>= 60 km, another region than home), garrison at tier 1 (`Men = round(5 x mul)`, capped at 6):
-| civ (home) | nearest town | km | rank | tier | men |
-|---|---|---|---|---|---|
-| Scotland (Stirling) | Berwick (England) | 126 | hamlet | 1 | 4 |
-| England (Winchester) | Cardiff (Wales) | 140 | hamlet | 1 | 4 |
-| France (Tours) | Poitiers (Aquitaine) | 92 | town | 1 | 6 |
-| Spain (Burgos) | Pamplona (Navarre) | 178 | town | 1 | 6 |
+Nearest AI towns (own-country neutral city-states first; tier 1 for everyone near home; `Men = round(5 x mul)`, capped at 6):
+| civ (home) | nearest AI town | then |
+|---|---|---|
+| Scotland (Stirling) | Glasgow, 34 km, town, 6 men | Perth 46, Edinburgh 50, Isle of Bute 76 |
+| England (Winchester) | Portsmouth, 29 km, town, 6 men (Southampton at 17.9 km just misses the 18 km limit) | Salisbury 36, Farnborough 47, Oxford 76 |
+| France (Tours) | Chinon, 40 km, hamlet, 4 men | Blois 54, Le Mans 79, Le Blanc 89 |
+| Spain (Burgos) | Medina de Pomar, 68 km, hamlet, 4 men | Aranda de Duero 76, Reinosa 81, El Burgo de Osma 100 |
+The baked Iberian map is sparse around Burgos: 68 km is the nearest town there (the other three civs have one inside 40 km). Foreign towns follow (Scotland: Berwick 126 km, England: Cardiff 140 km, France: Poitiers 92 km, Spain: Pamplona 178 km).
 
-Garrison size by rank and tier (Scottish table; the mix of unit types follows the civ):
+Garrison size by rank and tier (the mix of unit types follows the civ):
 | rank | x | tier 1 | tier 2 | tier 3 | tier 4 |
 |---|---|---|---|---|---|
 | hamlet | 0.8 | 4 | 8 | 13 | 21 |
 | village | 1.0 | 5 | 10 | 16 | 26 |
 | town | 1.3 | 6 (cap) | 13 | 21 | 34 |
 | city | 2.0 | 6 (cap) | 20 | 32 | 40 (cap) |
-| capital | 3.0 | tier 2 min: 30 | 30 | 40 (cap) | 40 (cap) |
+| capital | 3.0 | tier 2 min for real cities: 30 | 30 | 40 (cap) | 40 (cap) |
+Tier by distance: 18 to 168 km is tier 1, then +1 every 150 km.
+
+## Snowball control (owner balance rule)
+"You shouldn't get too many resources from subjugating: a TRICKLE of gold, otherwise someone on a roll is unstoppable because they never have to focus on the economy; razing pays little too." So: tribute is about 20% of the first numbers, diminishing per tributary, hard-capped and tied to your own income (rule 7); raze gold is tiny and capped (the stockpile and the freed mines are the reward, rule 6); a repeat plunder yields a quarter; conscripts come 1 per 3 payments. All numbers are tunable `realm*` keys.
 
 ## The Attack sheet: one tap from the roam view to a marching army (owner, 2026-11-21)
 Code: `ios/WebGame/attack.js` (`PE_ATTACK`). Tests: `tests/unit/attack.test.cjs` (pure), `tests/test_roam_realms.py` (the sheet and the march).
@@ -80,11 +81,12 @@ Code: `ios/WebGame/attack.js` (`PE_ATTACK`). Tests: `tests/unit/attack.test.cjs`
 - Tuning keys: `PE_OW.econ.tune.attackEasy / attackFair / attackHard / attackHold / attackRows / attackMaxRows / attackEnabled`.
 
 ## Tuning keys (`PE_OW.econ.tune.realm<Key>`, defaults in `PE_REALM.K`)
-`realmEnabled` true, `realmMinKm` 60, `realmTierKm` 150, `realmCapitalMinTier` 2, `realmTier1Max` 6, `realmMaxMen` 40, `realmMulHamlet/Village/Town/City/Capital` 0.8 / 1 / 1.3 / 2 / 3, `realmLeash` 9, `realmSurpriseSec` 20,
-`realmCaptureSec` 20, `realmCaptureR` 3.5, `realmPurseHamlet/Village/Town/City/Capital` 60 / 90 / 140 / 320 / 650, `realmPurseTierMul` 0.25, `realmPurseCap` 900, `realmRevealR` 14,
-`realmTributeIntervalMin` 5, `realmTributeHamlet/Village/Town/City/Capital` 30 / 45 / 70 / 160 / 360, `realmTributeTierMul` 0.15, `realmConscriptHamlet/Village/Town/City/Capital` 1 / 1 / 1 / 2 / 3, `realmConscriptCap` 8,
-`realmAwayScale` 0.2, `realmAwayCapPeriods` 12, `realmRegrowMin` 120. The attack sheet has its own keys (above). A key of the wrong type is ignored. Everything is a pure function of the world, the home town and these keys: no `Math.random`, the
-same world gives the same garrisons on every device.
+`realmEnabled` true, `realmMinKm` 18, `realmTierKm` 150, `realmCapitalMinTier` 2, `realmTier1Max` 6, `realmMaxMen` 40, `realmMul<Rank>`, `realmLeash` 9, `realmSurpriseSec` 20, `realmCaptureSec` 20, `realmCaptureR` 3.5, `realmRevealR` 14,
+`realmPurse<Rank>` / `realmPurseTierMul` / `realmPurseCap` (the old capture purse), `realmSubjugatePurseMul` 0.25, `realmStockpile` (table by rank: g f w s), `realmStockpileTierMul` 0.2, `realmRepeatFrac` 0.25, `realmStockRecoverMin` 180,
+`realmTributeIntervalMin` 5, `realmTribute<Rank>` 6 / 9 / 15 / 30 / 60, `realmTributeTierMul` 0.15, `realmTributeDim` 0.3, `realmTributeCapGold` 120, `realmTributeIncomeShare` 0.25, `realmTributeIncomeFloor` 15, `realmConscript<Rank>` 1, `realmConscriptEvery` 3, `realmConscriptCap` 8,
+`realmRevoltChance` 0.25, `realmRevoltAfterMin` 20, `realmGuardKm` 40, `realmRazeSec` 45, `realmRazeMen` 8, `realmRazeR` 8, `realmRazeFrac` 0.04, `realmRazePartGold` 3, `realmRazeGoldCap` 120, `realmRebuildMin` 90, `realmMineR` 28 (Mines value in the rows),
+`realmAwayScale` 0.2, `realmAwayCapPeriods` 12, `realmRegrowMin` 120. The attack sheet has its own keys (above). A key of the wrong type is ignored. Everything is a pure function of the world, the home town and these keys: no `Math.random`.
+Targets rows and the Attack sheet show "Plunder: 420 gold, 350 food, ...", "Tribute: 15 gold every 5 min" and (when its ground is awake) "Mines: 2 gold, 1 stone".
 
 ## Storage and hooks
 - Roam sidecar `pe_roam_v1.rl` = `PE_REALM.exportState()`: `{v, rec: {townId: {sp, cl, cap, at, acc, pend}}, sub: {realm: 1}, st: {captured, destroyed, paid}}`. An old save has none: clean state. Garrison men are ordinary
@@ -96,7 +98,8 @@ same world gives the same garrisons on every device.
 ## Limits and deferred
 - **No AI armies marching across the world yet**, no human players. A realm at war only raids as `raid.js` already does (raiders appear at the window edge).
 - Scenery towns are never razed (a siege of walls is not in the engine); the "obliterated town rebuilds at a normal pace" rule is approximated by the garrison regrowing.
-- A tributary town cannot be raided by other realms yet; it cannot be lost; no revolt, no garrison to station.
+- A tributary town cannot be raided by other realms yet (it can revolt, see rule 7); you cannot station a garrison in it. Warring city-states (AI towns fighting each other, docs/OVERWORLD_DESIGN.md) are deferred.
+- A re-founded town's buildings return at the next window shift (the scenery is rebuilt by the generator), its garrison at once. The mines count in the rows is known only while the town's ground is in the window.
 - Garrison men of towns whose chunk is asleep are not simulated (they wait in their chunk record, like camp bandits); a half-fought garrison does not heal while asleep.
 - Capture and garrison work inside the active window only; sailing to a port town works like any other walk.
 - Conscripts appear at the town (not at your village); walk them home like any group.

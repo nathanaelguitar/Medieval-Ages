@@ -1231,3 +1231,13 @@ window.ES=Object.assign(window.ES||{},{
 "Knights strike archers 50% harder.":"Los caballeros golpean a los arqueros un 50% más fuerte.",
 "Knights strike archers 50% harder; Castilian voices.":"Los caballeros golpean a los arqueros un 50% más fuerte; voces castellanas."
 });
+/* plunder, subjugation, revolt, own-country towns (realm.js) */
+window.ES=Object.assign(window.ES||{},{
+"Plunder":"Saquear","Subjugate":"Subyugar","Plunder: {0}":"Saqueo: {0}","nothing":"nada","Tribute: {0} gold every {1} min":"Tributo: {0} de oro cada {1} min","You plundered {0}: {1}":"Has saqueado {0}: {1}",
+"{0} rises against you":"{0} se alza contra ti","Neutral town":"Pueblo neutral"
+});
+/* raze (realm.js) */
+window.ES=Object.assign(window.ES||{},{
+"Raze":"Arrasar","Razing {0}: keep 8 soldiers at its heart":"Arrasando {0}: mantén 8 soldados en su centro","Wipe it out: +{0} gold and the stockpile, no tribute":"Aniquilarlo: +{0} de oro y las reservas, sin tributo",
+"{0} is razed: +{1} gold":"{0} fue arrasado: +{1} de oro","{0} is rebuilt":"{0} fue reconstruido","Mines: {0}":"Minas: {0}"
+});

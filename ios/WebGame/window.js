@@ -300,7 +300,7 @@
     winChunks(st, ox, oy).forEach(function (c) {
       (st.siteB.get(c[1] * st.NC + c[0]) || []).forEach(function (s) {
         if (seen.has(s.idx)) return; seen.add(s.idx);
-        cityOf(st, s).parts.forEach(function (p) { if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) out.push(p); });
+        cityOf(st, s).parts.forEach(function (p) { if (root.PE_REALM && root.PE_REALM.keepPart && !root.PE_REALM.keepPart(s.id, p)) return; /* a razed town is ruins (realm.js) */ if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) out.push(p); });
       });
       if (root.PE_RENC && root.PE_RENC.parts) root.PE_RENC.parts(st, c[0], c[1]).forEach(function (p) { if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) out.push(p); });   /* encounter buildings and camp tents */
     });
