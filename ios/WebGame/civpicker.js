@@ -87,9 +87,10 @@
   }
 
   function colOf(c) { try { return typeof root.teamColour === 'function' ? root.teamColour(c, FOE_DEF[c] || 'eng') : 'blue'; } catch (_) { return 'blue'; } }   // the civ's default team colour (index.html DEF_COL): a red or blue edge on its card
+  function isLocked(c) { try { return !!(root.PE_CIVUNLOCK && PE_CIVUNLOCK.locked(c)); } catch (_) { return false; } }   /* civ_unlock.js: a paid civ shows a locked card but stays in the world */
   function cardHtml(c) {
-    var uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '';
-    return '<article class="cpCard" tabindex="0" data-civ="' + c + '" data-col="' + colOf(c) + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
+    var uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '', lk = isLocked(c);
+    return '<article class="cpCard' + (lk ? ' cpLocked' : '') + '" tabindex="0" data-civ="' + c + '"' + (lk ? ' data-locked="1"' : '') + ' data-col="' + colOf(c) + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
       (fl ? '<p class="cpFlav">' + esc(fl) + '</p>' : '') +
       (uni ? '<p class="cpUni">' + esc(T('Unique unit: {0}', uni)) + '</p>' : '') + '</div>' +
       '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div><button type="button" class="cpGo" data-civ="' + c + '">' + esc(lk ? T('Play as {0}: unlock', nameOf(c)) : T('Start here')) + '</button></div><p class="cpSoon" hidden></p></article>';
