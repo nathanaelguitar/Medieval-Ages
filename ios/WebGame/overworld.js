@@ -889,6 +889,8 @@
     // settlements
     if (S.army) { S.near = []; for (var ni = 0; ni < S.w.nodes.length; ni++) { var nn = S.w.nodes[ni]; if (S.disc[nn.id] && Math.abs(nn.x + 0.5 - S.army.x) < 10 && Math.abs(nn.y + 0.5 - S.army.y) < 10) S.near.push(nn.id); } }
     var nodes = S.w.nodes, drawn = [], boxes = [], sel = S.sel;
+    if (S.army) { var lax = (S.army.x - x0) * sc, lay = (S.army.y - y0) * sc; boxes.push([lax - 26, lay - 52, lax + 26, lay + 40]); }   // the army flag and its roster chip keep their room: no label is drawn over them
+    S.lbl = boxes;   // the label boxes already placed this frame: the places' labels (livingroad.js) avoid them through E.labelRoom
     c.font = '600 11px Palatino,Georgia,serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var order = [];
     for (var i = 0; i < nodes.length; i++) {
@@ -921,8 +923,6 @@
       c.lineWidth = 3; c.strokeStyle = 'rgba(14,18,10,.8)'; c.strokeText(n.n, bx, Y); c.fillStyle = '#f4ecd6'; c.fillText(n.n, bx, Y);
     }
     drawPlaces(c, x0, y0, sc, vw, vh);
-    if (S.army) { var lax = (S.army.x - x0) * sc, lay = (S.army.y - y0) * sc; boxes.push([lax - 26, lay - 52, lax + 26, lay + 40]); }   // the army flag and its roster chip keep their room: no label is drawn over them
-    S.lbl = boxes;   // the label boxes already placed this frame: the places' labels (livingroad.js) avoid them through E.labelRoom
     if (sel) {
       var sn = S.ids[sel]; if (sn) {
         X = (sn.x + 0.5 - x0) * sc; Y = (sn.y + 0.5 - y0) * sc;
