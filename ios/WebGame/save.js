@@ -252,7 +252,7 @@
       snap.meta = {
         game: (root.OE_VERSION !== undefined ? root.OE_VERSION : null), savedAt: Date.now(),
         civ: [TEAM_CIV[0], TEAM_CIV[1]], col: [TEAM_COL[0], TEAM_COL[1]], level: level,
-        age: [AGE[0], AGE[1]], res: [Object.assign({}, res[0]), Object.assign({}, res[1])], popCap: [popCap[0], popCap[1]],
+        age: [AGE[0], AGE[1]], imp: root.PE_IMP ? root.PE_IMP.exportState() : undefined, res: [Object.assign({}, res[0]), Object.assign({}, res[1])], popCap: [popCap[0], popCap[1]],
         time: time, uid: uid, map: MAP, ai: Object.assign({}, ai),
         /* reserved: the engine draws from Math.random today (rnd()); a seeded generator will put its algorithm and state here */
         rng: { algo: null, seed: null, state: null }
@@ -315,7 +315,7 @@
       if (!CIV_NAME[m.civ[0]] || !CIV_NAME[m.civ[1]]) return 'unknown civ';
       if (!(m.level >= 1 && m.level <= LEVELS.length)) return 'bad level';
       if (!isFinite(m.time) || !isFinite(m.uid) || m.uid < 1) return 'bad clock or id counter';
-      if (m.age[0] !== 2 && m.age[0] !== 3 || m.age[1] !== 2 && m.age[1] !== 3) return 'bad age';
+      if (!(m.age[0] >= 2 && m.age[0] <= 4 && m.age[0] % 1 === 0) || !(m.age[1] >= 2 && m.age[1] <= 4 && m.age[1] % 1 === 0)) return 'bad age';
       var n = MAP * MAP;
       ['tiles', 'decor', 'waterD', 'elev', 'grid', 'tileCol'].forEach(function (k) { unpackBytes(t[k], n); });
       if (!Array.isArray(t.palette)) return 'bad palette';
@@ -415,6 +415,7 @@
       setCivs(m.civ[0], m.civ[1]);
       level = m.level; LV = LEVELS[level - 1];
       AGE[0] = m.age[0]; AGE[1] = m.age[1];
+      if (root.PE_IMP) root.PE_IMP.load(m.imp);   /* the Imperial upgrades / techs researched (an old save has none) */
       res[0] = Object.assign({}, m.res[0]); res[1] = Object.assign({}, m.res[1]);
       time = m.time;
       Object.keys(ai).forEach(function (k) { delete ai[k]; });

@@ -127,9 +127,10 @@
         while (b.queue.length && dt > 1e-9) {
           var q = b.queue[0], need = Math.max(0, q.total - q.t);
           if (dt < need) { q.t += dt; break; }
-          if (q.type !== 'age' && !(popOf(0) < popCap[0])) { q.t = q.total; break; }          /* the house is full: it waits, as live */
+          if (q.type !== 'age' && !(root.PE_IMP && PE_IMP.isRes(q.type)) && !(popOf(0) < popCap[0])) { q.t = q.total; break; }          /* the house is full: it waits, as live */
           dt -= need; b.queue.shift();
           if (q.type === 'age') { try { advanceAge(0); } catch (_) {} continue; }
+          if (root.PE_IMP && PE_IMP.isRes(q.type)) { try { PE_IMP.done(b, q); } catch (_) {} continue; }   // an Imperial upgrade / tech finished while away
           rep.trained++;
           if (p.live) { try { spawnFrom(b, q.type); } catch (_) {} } else { var su = spawnSleeper(p, b, q.type, nodes); budget.set(su, dt); }
         }
@@ -146,7 +147,7 @@
     st.dp = null; try { recalcPop(); } catch (_) {}
     if (rq.length) {
       var seen = [], room = (popCap[0] || 0) - popOf(0);
-      function countQ(b) { if (b.dead || b.team !== 0 || !b.queue || seen.indexOf(b) >= 0) return; seen.push(b); b.queue.forEach(function (q) { if (q.type !== 'age') room--; }); }
+      function countQ(b) { if (b.dead || b.team !== 0 || !b.queue || seen.indexOf(b) >= 0) return; seen.push(b); b.queue.forEach(function (q) { if (q.type !== 'age' && !(root.PE_IMP && PE_IMP.isRes(q.type))) room--; }); }
       parts.forEach(function (p) { p.buildings.forEach(countQ); }); buildings.forEach(countQ);
       rq.forEach(function (e) {
         var b = e.b, dt = e.dt;

@@ -1,6 +1,6 @@
 # Imperial Age (IV): scoping document
 
-Status: SCOPE ONLY (2026-11-21, owner: "we can scope the Imperial Age"). Nothing here is built. No game code, no bakes and no Spark jobs
+Status: PHASE 0 BUILT 2026-11-21 (engine only, roam world, flag `IMPERIAL_ON`; see "PHASE 0 AS BUILT" in section 2); Phases 1-3 are scope only. The rest of the text below is the original scope (written before the build). No game code, no bakes and no Spark jobs
 were run to write it. Numbers come from the code in `ios/WebGame/index.html`, the run logs on the Spark (`~/medieval/art/out/*/`,
 `~/wt/condottiero`, `~/trellis2/*.log`, read 2026-11-21) and the sprite dirs. Starting stats below are proposals to tune, not decisions.
 
@@ -92,6 +92,39 @@ Goal: AGE 4 is reachable and meaningful using ONLY existing sprites, so the whol
 DONE when: a player can reach IV in a skirmish and in the open world; the pill, banner, build bar and toasts are right in EN and ES;
 TC cap 1/3/4 holds for player and AI; Italy gets the Condottiero at IV and nobody else does; all 7 techs change stats and survive save/load;
 all listed tests pass; `IMPERIAL_ON=false` leaves every existing test byte-for-byte unchanged.
+
+### PHASE 0 AS BUILT (2026-11-21): `ios/WebGame/imperial.js` + one-line hooks
+
+Built behind `PE_IMP.on()` (the flag `IMPERIAL_ON`): ON in the roam world and its village / battle instances, OFF in skirmish, campaign and the tutorial
+(`window.IMPERIAL_ON = true | false` overrides it; a campaign mission is never Imperial). With the flag off every hook returns the old value.
+All code is in `imperial.js` (loaded after the main script); index.html has only guarded hooks (`window.PE_IMP&&...`): `AGE` helpers (`ageR/ageN/ageMax/ageAdv`),
+`tryAge`, `advanceAge` (`AGE[team]=PE_IMP.nextAge(team)`), `ageBanner`, the HUD pill, the build-bar `acts`, `tryQueue/repQueue/startPlace/tryPlace`
+(generic Needs-the-Imperial-Age text, the Town Center cap, `unitOk`), the queue completion (`research:true` entries), `uatk / urng / mkUnit hp / shootR2 / uname`,
+`dirSet` (now keyed on the civ's base names, so a renamed unit still picks its set) and the badge call in `drawUnit`. Also `save.js` (accepts age 2..4, `imp` in the
+meta), `roam.js` (sidecar `imp`, merge on restore, reset on Start again) and `home.js` (a research finishing while the village sleeps).
+
+| Item | As built |
+|---|---|
+| Age 4 | Castle -> Imperial: queue entry `{type:'age', total:120, to:4}` at a finished Town Center or Castle (the Feudal -> Castle pattern: HUD progress, villagers wait). Cost **1000 food + 800 gold**. Needs a finished **Castle, or a Stable AND a Siege Workshop** (live and dormant chunks). Pill `IV` (class `iv`), title Imperial Age, banner + `victory` sting, window event `pe:age` (`PE_IMP.onAge(fn)`), ES "Edad IV". The T key (hotkey) advances too. |
+| Automatic at IV | The existing civ columns: Two-Handed Swordsman (`CIV._all.swords*` third value) and +1 range per age (`urng`). |
+| minAge 4 gating | Generic text by `minAge` ("Needs the Imperial Age"); the upgrades, techs and `DEFS.condottiero` carry `minAge:4`. |
+| TC cap | `PE_IMP.T.tcCap = {2:1, 3:3, 4:4}`; counts the starting Town Center, unfinished sites and the roam dormant chunks; toast `Town Center limit: N` in `startPlace` and `tryPlace`. Off with the flag (skirmish stays uncapped). |
+| Upgrades (research at existing buildings) | **Cavalier** (Stable, 300 f + 200 g, 60 s, knight +40 HP +2 atk), **Gendarme** (Stable, 1300 f + 700 g, 90 s, after the Cavalier, civs with `CIV.<civ>.gendarme` = France only, +50 HP +3 atk), **Halberdier** (Barracks, 300 f + 200 g, pike +15 HP +2 atk), **Plate Man-at-Arms** (Barracks, 400 f + 300 g, men-at-arms +25 HP +2 atk, name only, art = the Two-Handed set), **Arbalester** (Barracks, 250 f + 250 g, crossbowmen +5 HP +1 atk, not England). |
+| Techs (7, stat-only) | Imperial Castle (Castle, castle range 64 -> 90), Yeomen (Castle, England, +1 archer range), Warwolf (Castle, England, +12 trebuchet atk), Bodkin Point (Barracks, archers +1 atk), Tempered Steel (Barracks, men-at-arms +2, pikes +1), Plate Barding (Stable, knights +25 HP, hobelars +20), Couched Lances (Stable, knights +2, hobelars +1). Costs 200-350 f/g, 50-80 s. |
+| How stats change | A per-team layer `PE_IMP.eff[team][type] = {hp, atk, rng}`, never `DEFS` itself (the foe's and the AI's units keep their stats). Existing units (also the sleeping ones) get the HP at once, new units get it in `mkUnit`, attack and range are read by the hooks. Unit TYPES do not change (a Cavalier is still `knight`); `uname` gives the name. |
+| Badge | One gold pip beside the health bar for an upgraded unit, a second blue pip for the Gendarme (`PE_IMP.badge`, drawn after the sprite). |
+| Condottiero | `DEFS.condottiero` (HP 130, atk 14, 1.2 s, speed 2.2, 80 f + 60 g, 13 s, `minAge:4`, at the Castle), `BONUS.condottiero = x2 vs mhc / mhcf / cannon`, manifest tag `sprites/manifest_condottiero.js` added (86 KB; frames load lazily), `DIR_UNIT.condottiero`. It trains only for a civ listed in `PE_IMP.UNIQUE4` (`ita`, which does not exist yet): `unitOk` in `tryQueue` / `repQueue`, the Castle button the same. |
+| Save | SaveV1 meta `imp` (age 2..4 accepted by the validator) and roam sidecar `imp`; an old save has none and loads with nothing researched. A village / battle instance reads the sidecar and writes back what it researches. |
+| AI | No change (levels 1-10 never reach IV). |
+| Spanish | `ES` entries are in `imperial.js` itself (merged into `window.ES` at load); names, tooltips, toasts, the pill. |
+
+Tuning keys: `PE_IMP.T.age` (cost, t), `PE_IMP.T.tcCap`, `PE_IMP.T.condottiero`, `PE_IMP.UPG.<id>` and `PE_IMP.TECH.<id>` (`cost`, `t`, `eff` by unit type with `hp / atk / rng`, `req`, `civ`).
+
+Not built yet (stays as planned): sprites for the Cavalier / Gendarme / Halberdier / Plate / Arbalester (Phase 1: placeholders are the knight / pike / two-hander / crossbow
+sets with the pips), stone buildings (Phase 2: `buildingSprite` swap), a baked or even trained trebuchet (Phase 3: `DEFS.treb` is still `campOnly`; Warwolf already has its stat),
+AI ageing for levels 8-10, the Italy civ itself (the Condottiero hook waits for it), the PELoad age-up prefetch of the knight / pike / crossbow sets, Imperial in skirmish and
+campaign (flag off), the 3 optional economy techs. Tests: `tests/test_imperial.py` (plus test_town_center, test_tc_place, test_repeat_production, test_roam_world, test_roam_age,
+test_continue, test_errors, `node tests/unit/run_all.cjs` rerun).
 
 ## 3. PHASE 1: Imperial units (the baking cost)
 

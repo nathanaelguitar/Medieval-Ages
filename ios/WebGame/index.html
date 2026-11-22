@@ -840,6 +840,7 @@ const PET=(()=>{
 <script src="sprites/manifest_mlong.js"></script>
 <script src="sprites/manifest_pony.js"></script>
 <script src="sprites/manifest_jn.js"></script>
+<script src="sprites/manifest_condottiero.js"></script>
 <script src="sprites/manifest_villager_m.js"></script>
 <script src="sprites/manifest_villager_f.js"></script>
 <script src="sprites/manifest_buildings.js"></script>
@@ -1017,6 +1018,8 @@ const DEFS={
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
    The AI does not age up yet (docs/CASTLE_AGE.md, step 5). Campaign missions start both sides in the Castle Age (campSetup). */
 const AGE=[2,2];
+/* Imperial Age hooks (imperial.js, PE_IMP): the pill's numeral / name / progress text and the highest age this game can reach */
+const ageR=a=>window.PE_IMP?PE_IMP.roman(a):a>=3?'III':'II',ageN=a=>window.PE_IMP?PE_IMP.nm(a):tr(a>=3?'Castle Age':'Feudal Age'),ageMax=()=>window.PE_IMP?PE_IMP.maxAge():3,ageAdv=(a,p)=>window.PE_IMP?PE_IMP.adv(a,p):tr('Advancing to Castle Age ({0}%)',p);
 /* Civ bonuses, one row per civ and one value per age: [Feudal II, Castle III]. Rows are keyed by the team's civ
    (TEAM_CIV: sco, eng, fra), not its colour: the colour only picks the baked blue or red sprite set, and the
    France wears whichever colour its foe leaves free (setCivs).
@@ -1063,11 +1066,11 @@ function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
 /* ARCH: the archer line, whose shots take the civ's archer attack, reload and range (England's Longbowmen and Mounted Longbowmen,
    everyone else's Crossbowmen and Mounted Crossbowmen) */
 const ARCH={archer:1,mxbow:1,mlong:1,jn:1};
-function uatk(u){return u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0)}
+function uatk(u){return(u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0))+(window.PE_IMP?PE_IMP.dAtk(u):0)}
 function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0);
  return u.cdrMul?c*u.cdrMul:c}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
-function uname(type,team){return(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||DEFS[type].name}
+function uname(type,team){return(window.PE_IMP&&PE_IMP.uname(type,team))||(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||DEFS[type].name}
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
    archers beat infantry (England's Longbowmen are archers; villagers are not infantry), men-at-arms beat pikes
    (x1.5), pikes beat knights (x3, and braced pikes take x0.35 from horsemen), and knights beat archers on speed
@@ -1087,7 +1090,7 @@ const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
 const canRam=u=>u.type==='swords'||u.type==='pike'||u.type==='archer';
 /* Buildings that shoot: Town Center, Guard Tower and Castle. */
 const SHOOTS={tc:1,tower:1,castle:1};
-const shootR2=b=>DEFS[b.type].range||36;
+const shootR2=b=>(DEFS[b.type].range||36)+(window.PE_IMP?PE_IMP.dRange2(b):0);
 const KCT={tree:'w',berry:'f',gold:'g',stone:'s',farm:'f',boar:'f',sheep:'f'};
 const CTI={w:'🪵',f:'🍖',g:'🪙',s:'🪨'};
 const RESNAME={tree:tr('Wood'),berry:tr('Food'),gold:tr('Gold mine'),stone:tr('Stone mine'),boar:tr('Boar'),sheep:tr('Sheep')};
@@ -1562,7 +1565,7 @@ function genResources(){
 }
 
 /* ============ entities ============ */
-function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team,'archerHp',0):type==='swords'?swLine(team,'swordsHp',0):0);const u={kind:'unit',id:uid++,team,type,x,y,hp:hp0,maxhp:hp0,cd:rnd(0.3),order:{type:'idle'},lastTask:null,path:null,pi:0,dx:0,dy:0,carry:0,gt:0,gres:null,lastRes:null,face:1,anim:rnd(9),stuck:0,retries:0,lx:x,ly:y,flash:0,nT:0,fleeT:0,moving:false,engaged:-9,fire:-9};
+function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team,'archerHp',0):type==='swords'?swLine(team,'swordsHp',0):0)+(window.PE_IMP?PE_IMP.dHp(team,type):0);const u={kind:'unit',id:uid++,team,type,x,y,hp:hp0,maxhp:hp0,cd:rnd(0.3),order:{type:'idle'},lastTask:null,path:null,pi:0,dx:0,dy:0,carry:0,gt:0,gres:null,lastRes:null,face:1,anim:rnd(9),stuck:0,retries:0,lx:x,ly:y,flash:0,nT:0,fleeT:0,moving:false,engaged:-9,fire:-9};
  if(type==='vill')u.sex=Math.random()<0.5?'f':'m';
  if(d.gcap){u.garrison=[];u.gcap=d.gcap}   /* a ram carries foot soldiers (the building garrison code, with the ram as the holder) */
  units.push(u);return u}
@@ -2172,7 +2175,7 @@ function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.tea
    Castle tech "Yeomen" (the crown) a further +1. */
 function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return r;
  const g=campGround(u);
- return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)+(g&&g.rng||0)}
+ return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)+(g&&g.rng||0)+(window.PE_IMP?PE_IMP.dRng(u):0)}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
    and the stone leaves the sling 0.65 s after the arm starts to swing (u.tp, released in updUnit). The AI's
    trebuchets never chase a target out of range: they drop it and pick another. Auto-targeting ones re-pick
@@ -2474,29 +2477,33 @@ function ageStatus(team){
  return{ok:!miss.length,text:miss.length?tr('Needs {0}',miss.join(tr(' and '))):''}}
 const ageBusy=team=>buildings.some(b=>!b.dead&&b.team===team&&b.queue.some(q=>q.type==='age'));
 function tryAge(b){
- if(!b||b.kind!=='bld'||AGE[b.team]>=3)return;
+ if(!b||b.kind!=='bld')return;
+ if(AGE[b.team]>=3)return window.PE_IMP&&PE_IMP.tryAge(b);   /* the Imperial Age (imperial.js) */
  const st=ageStatus(b.team);
  if(ageBusy(b.team)){toast(tr('Already advancing to the Castle Age'));sfx('no');return}
  if(!st.ok){toast(st.text);sfx('no');return}
  const n=b.queue.length;tryQueue(b,'age');
  if(b.queue.length>n)toast(tr('Advancing to the Castle Age'))}
 function advanceAge(team){
- const hp0=civ(team,'archerHp',0),sh0=swLine(team,'swordsHp',0);AGE[team]=3;
+ const hp0=civ(team,'archerHp',0),sh0=swLine(team,'swordsHp',0);AGE[team]=window.PE_IMP?PE_IMP.nextAge(team):3;
  const dh=civ(team,'archerHp',0)-hp0;   /* archers become Longbowmen (England) or Crossbowmen (everyone else) on the spot: +hp now; range, attack, reload and name follow AGE */
  if(dh)units.forEach(u=>{if(!u.dead&&u.team===team&&u.type==='archer'){u.hp+=dh;u.maxhp+=dh}});
  const sh=swLine(team,'swordsHp',0)-sh0;   /* men-at-arms take up the two-handed sword on the spot: +hp now; attack, swing, speed, name and sprite follow AGE */
  if(sh)units.forEach(u=>{if(!u.dead&&u.team===team&&u.type==='swords'&&!u.hero){u.hp+=sh;u.maxhp+=sh}});
+ window.PE_IMP&&PE_IMP.aged(team);
  if(team===0){ageBanner();refreshPanel(true)}}
 let ageBannerT=0;
 function ageBanner(){
+ if(AGE[0]>=4&&window.PE_IMP){PE_IMP.banner();return}
  const e=$('ageBanner');if(!e)return;
  e.innerHTML=tr('Castle Age')+'<small>'+tr(civ(0,'archerName')===tr('Longbowman')?'Your archers are now Longbowmen':civ(0,'archerName')===tr('Crossbowman')?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')===tr('Long Swordsman')?'<br>'+tr('Your men-at-arms take up the longsword'):swLine(0,'swordsName')===tr('Two-Handed Swordsman')?'<br>'+tr('Your men-at-arms take up the two-handed sword'):'')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('victory')}
 function tryQueue(b,type){const d=DEFS[type];
  if(d.at&&(b.type!==d.at||!b.done)){if(b.team===0){toast(tr('Trained at a finished {0}',DEFS[d.at].name));sfx('no')}return}
- if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast(tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
- if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast(tr('Needs the Castle Age'));sfx('no')}return}
+ if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast(window.PE_IMP?PE_IMP.busyTxt(b.team):tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
+ if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no')}return}
+ if(window.PE_IMP&&!PE_IMP.unitOk(b.team,type))return;   /* a civ's Imperial unique unit (imperial.js) */
  if(b.queue.length>=5){if(b.team===0){toast(tr('Queue is full'));sfx('no')}return}
  if(!canAfford(b.team,d.cost)){if(b.team===0){toast(tr('Not enough resources'));sfx('no')}return}
  pay(b.team,d.cost);b.queue.push({type,t:0,total:d.t});if(b.team===0)sfx('ok')}
@@ -2509,8 +2516,8 @@ function setRepeat(b,t,on){if(!b||b.kind!=='bld')return;
  else if(b.rep){delete b.rep[t];if(!Object.keys(b.rep).length)delete b.rep;if(b._rw)delete b._rw[t]}}
 let repPopT=-99;   /* game time of the last 'Population limit' toast a repeating building raised: at most one per 20 s */
 function repQueue(b,t){const d=DEFS[t];
- if(!d||(d.at&&(b.type!==d.at||!b.done))||(t==='vill'&&b.queue.some(q=>q.type==='age'))||(d.minAge||2)>AGE[b.team]||b.queue.length>=5)return'no';
- let q=0;for(const o of buildings)if(!o.dead&&o.team===b.team)for(const x of o.queue)if(x.type!=='age')q++;
+ if(!d||(d.at&&(b.type!==d.at||!b.done))||(t==='vill'&&b.queue.some(q=>q.type==='age'))||(d.minAge||2)>AGE[b.team]||(window.PE_IMP&&!PE_IMP.unitOk(b.team,t))||b.queue.length>=5)return'no';
+ let q=0;for(const o of buildings)if(!o.dead&&o.team===b.team)for(const x of o.queue)if(x.type!=='age'&&!(DEFS[x.type]&&DEFS[x.type].research))q++;
  if(popOf(b.team)+q>=popCap[b.team]){if(time<repPopT)repPopT=-99;if(b.team===0&&time-repPopT>=20){repPopT=time;toast(tr('Population limit: build a House'))}return'pop'}
  if(!canAfford(b.team,d.cost))return'food';
  pay(b.team,d.cost);b.queue.push({type:t,t:0,total:d.t});return'ok'}
@@ -2771,7 +2778,8 @@ function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
  list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
- if((DEFS[type].minAge||2)>AGE[0]){toast(tr('Needs the Castle Age'));sfx('no');return}
+ if((DEFS[type].minAge||2)>AGE[0]){toast(window.PE_IMP?PE_IMP.needTxt(DEFS[type].minAge):tr('Needs the Castle Age'));sfx('no');return}
+ if(type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock())return;   /* Town Center cap by age (imperial.js) */
  if(!canAfford(0,DEFS[type].cost)){toast(tr('Not enough resources'));sfx('no');return}
  /* a wall line still pending when Gate is tapped is kept only to aim the gate along it */
  const wl=placing&&placing.line&&WALL_LINE[placing.type]?wallLine(placing.line[0],placing.line[1]):null;
@@ -2820,7 +2828,8 @@ function approveWall(){
 function redrawWall(){if(placing){placing.line=null;placing.pend=false}}
 function tryPlace(wx,wy){
  const d=DEFS[placing.type];
- if((d.minAge||2)>AGE[0]){placing=null;toast(tr('Needs the Castle Age'));sfx('no');refreshPanel(true);return}
+ if((d.minAge||2)>AGE[0]){placing=null;toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no');refreshPanel(true);return}
+ if(placing.type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock()){placing=null;refreshPanel(true);return}   /* Town Center cap by age (imperial.js) */
  /* snap inside the map so a tap on the last row still fits the whole footprint */
  const tx=clamp(Math.round(wx-d.size/2),0,MAP-d.size),ty=clamp(Math.round(wy-d.size/2),0,MAP-d.size);
  if(!canPlace(tx,ty,d.size)){toast(tr("Can't build there"));sfx('no');return}
@@ -3402,6 +3411,7 @@ function refreshPanel(force){
   if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Town Center',s:'Town Ctr',c:'275w 100s',t:'tc'},{l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'},{l:'Monastery',s:'Monastery',c:'175w 100g',t:'monastery'});
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
   if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
+  if(window.PE_IMP&&selection.length===1)acts.push(...PE_IMP.acts(first));   /* Imperial Age button + researches (imperial.js) */
   if(selection.length===1&&first.garrison&&first.garrison.length)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram */
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:tr('Sell 100 {0} for {1} gold',RESLABEL[k],mktSell(k)),s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
@@ -3493,10 +3503,10 @@ function updHUD(){
  if(g!==hudC.g){hudC.g=g;$('plg').innerHTML=ICO.g+'<b>'+g+'</b>'}
  if(s!==hudC.s){hudC.s=s;$('pls').innerHTML=ICO.s+'<b>'+s+'</b>'}
  if(p!==hudC.p){hudC.p=p;$('plp').innerHTML=ICO.p+'<b>'+p+'</b>'}
- if(AGE[0]!==hudC.a){hudC.a=AGE[0];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>'+tr('Age')+'</span><b>'+(AGE[0]>=3?'III':'II')+'</b><u id="plab"></u>';$('pla').title=tr(AGE[0]>=3?'Castle Age':'Feudal Age');$('pla').classList.toggle('iii',AGE[0]>=3)}
- {let aq=null;if(AGE[0]<3)for(const b of buildings)if(!b.dead&&b.team===0&&b.queue.length){const q=b.queue.find(x=>x.type==='age');if(q){aq=q;break}}
+ if(AGE[0]!==hudC.a){hudC.a=AGE[0];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>'+tr('Age')+'</span><b>'+ageR(AGE[0])+'</b><u id="plab"></u>';$('pla').title=ageN(AGE[0]);$('pla').classList.toggle('iii',AGE[0]>=3);$('pla').classList.toggle('iv',AGE[0]>=4)}
+ {let aq=null;if(AGE[0]<ageMax())for(const b of buildings)if(!b.dead&&b.team===0&&b.queue.length){const q=b.queue.find(x=>x.type==='age');if(q){aq=q;break}}
   const ap=aq?Math.min(100,Math.max(0,aq.t/aq.total*100)):-1;
-  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?tr('Advancing to Castle Age ({0}%)',Math.floor(ap)):tr(AGE[0]>=3?'Castle Age':'Feudal Age')}}
+  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?ageAdv(AGE[0],Math.floor(ap)):ageN(AGE[0])}}
  if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">'+tr('Idle')+'</span><b>'+i+'</b>';
   $('pli').classList.toggle('has',i>0)}}
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
@@ -3850,8 +3860,8 @@ const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
    do the Castle Age's Two-Handed Swordsmen (the men-at-arms' upgrade: a Zweihander, sallet, brigandine, team sleeves). */
 const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander,LSW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longsword;
 function dirSet(u){const s=DIR_UNIT[u.type];
- if(s==='archer'){const n=uname('archer',u.team);if(XBOW_SET&&n===tr('Crossbowman'))return 'crossbow';if(LBOW_SET&&n===tr('Longbowman'))return 'longbow'}
- if(s==='man_at_arms'){const n=uname('swords',u.team);if(TWOH_SET&&n===tr('Two-Handed Swordsman'))return 'two_hander';if(LSW_SET&&n===tr('Long Swordsman'))return 'longsword'}
+ if(s==='archer'){const n=civ(u.team,'archerName');if(XBOW_SET&&n===tr('Crossbowman'))return 'crossbow';if(LBOW_SET&&n===tr('Longbowman'))return 'longbow'}
+ if(s==='man_at_arms'){const n=swLine(u.team,'swordsName');if(TWOH_SET&&n===tr('Two-Handed Swordsman'))return 'two_hander';if(LSW_SET&&n===tr('Long Swordsman'))return 'longsword'}
  return s==='villager'?'villager_'+(u.sex||'m'):s}
 /* Siege engines (the Siege Workshop) switch from their canvas placeholders (drawEngine) to baked sets, engine and crew in one sprite
    (art/pipeline/rig_siege.py, run_siege_v1.sh), as soon as a set's manifest is loaded. */
@@ -4917,6 +4927,7 @@ function drawUnit(u){
  const ds=dirSprite(u);
  if(ds){
   drawDirFrame(ds,sx,sy,u.big||1);
+  if(window.PE_IMP)PE_IMP.badge(u,sx,sy);   /* the Imperial upgrade pip (imperial.js) */
   if(u.carry>=2){const cc=u.order.ctype==='w'?'#8a5a33':u.order.ctype==='g'?'#e9c352':u.order.ctype==='s'?'#aeb6bd':'#d0544a';
    ctx.fillStyle=cc;ctx.beginPath();ctx.arc(sx-4,sy-18,2.5,0,7);ctx.fill();
    ctx.strokeStyle='#1b140d';ctx.lineWidth=.85;ctx.stroke()}
@@ -5645,6 +5656,7 @@ function update(dt){
   if(b.queue.length){const q=b.queue[0];q.t+=dt;
    if(q.t>=q.total){
     if(q.type==='age'){b.queue.shift();advanceAge(b.team)}
+    else if(DEFS[q.type]&&DEFS[q.type].research){b.queue.shift();window.PE_IMP&&PE_IMP.done(b,q)}   /* an Imperial upgrade / tech (imperial.js) */
     else if(popOf(b.team)<popCap[b.team]){
      /* the unit steps out once its sprites are in (they were asked for when it was queued): never as the vector figure */
      if(!PELoad.typeReady(q.type,b.team)&&time-(q.hold??(q.hold=time))<6)q.t=q.total;
@@ -7192,5 +7204,6 @@ if(CAMP){if(CAMP_BOOT.direct)firstBattle();else{PELoad.clear();campBrief();PELoa
 else{PELoad.clear();setTimeout(PELoad.warm,300)}   /* menus: fetch the opening sprites behind them, so Begin passes straight through */
 if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
+<script src="imperial.js"></script>
 </body>
 </html>

@@ -101,6 +101,7 @@
           PW.importDormant(side.dormant); PW.state().shifts = side.shifts || 0;
           PW.spawnScenery(); PW.rebuildIndex(); recalcPop();
           R.home = side.home; restored = true;
+          if (root.PE_IMP) { try { PE_IMP.merge(side.imp); } catch (_) {} }   // the Imperial upgrades / techs researched (the slot snapshot has them too; an instance may have added more)
           AGE[0] = Math.max(AGE[0] | 0, side.ag | 0, 2);   // the player's age is the world's (sidecar 'ag'; an old save has none: the age the slot snapshot holds, at least Feudal); a village / battle instance may have taken it further
           if (root.PE_SCOUT) { try { PE_SCOUT.restore(side.sc); } catch (_) {} }   // the Hobelar's mission (exploring, returning, walking) is on the unit; the sidecar repeats it. An old save without a Hobelar gets none.
           if (root.PE_HOME) { try { PE_HOME.restore(side.hm); } catch (_) {} }   // the party that was away, and the wall-clock time the village earned while the app was closed
@@ -122,6 +123,7 @@
         if (hs) mkBuilding(0, 'house', hs[0], hs[1], true);
         ptc = tc; etc = null; recalcPop();
         res[0] = { w: 350, f: 600, g: 250, s: 100 }; level = 1; LV = LEVELS[0]; AGE[0] = 2; AGE[1] = 2; ai.t = 0; delete ai.siegeOn;
+        if (root.PE_IMP) PE_IMP.reset();   // a new world starts with no Imperial research
         R.home = { x: tc.cx + st0.ox, y: tc.cy + st0.oy };
         if (root.PE_SCOUT && !DEMO) PE_SCOUT.pend = true;                  // the start kit: ONE Hobelar beside the Town Center (made as soon as his sprite set is loaded: scout.js)
         var c = w2s(tc.cx, tc.cy); camX = c[0]; camY = c[1]; clampCam();
@@ -158,7 +160,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };
