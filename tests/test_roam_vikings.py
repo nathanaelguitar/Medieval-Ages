@@ -124,7 +124,12 @@ def main():
         ev("PE_DIPLO.close(); 0")
 
         # ================================================================== b. Pay
-        ev("res[0].g = 10; 0"); p.wait_for_timeout(700)
+        ev("res[0].g = 10; 0")
+        # the card refreshes on a timer: poll for the label instead of a fixed wait (flaked on a loaded machine)
+        try:
+            p.wait_for_function("(() => { const b = document.querySelector('#vkCard button[data-a=pay]'); return b && /^Need /.test(b.innerText); })()", timeout=8000)
+        except Exception:
+            pass
         btn = ev("document.querySelector('#vkCard button[data-a=pay]').innerText")
         check(btn == "Need %d gold" % th["amt"], "short of gold the button says %r" % btn)
         ev("document.querySelector('#vkCard button[data-a=pay]').click(); 0"); p.wait_for_timeout(200)   # aria-disabled: a real tap still reaches the handler
