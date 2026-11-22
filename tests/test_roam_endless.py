@@ -86,6 +86,12 @@ def main():
         check(0.0002 < info["fog"]["share"] < 0.02, "only the start region is discovered at the start (%.3f%% of the world)" % (100 * info["fog"]["share"]))
         check(info["mm"]["size"] >= 100, "the minimap is a square world map (%d px), not the old diamond" % info["mm"]["size"])
         ev("zoom = 0.85; PE_ROAM.snap()"); settle()
+        # a window shift moves a unit's whole frame of reference, its facing included: trackHeading keeps the last position (lpx), which has to shift with the unit or the unit turns toward the shift
+        hd = ev("""() => { const S = PE_WINDOW.state(), ox = S.ox, oy = S.oy, own = () => units.filter(u => u.team === 0); own().forEach(u => { u.hd = 2.5; });
+            const west = own().every(u => u.x < S.CH && u.x > 0) && ox - S.CH >= 0, east = own().every(u => u.x >= S.CH) && ox + S.CH + MAP <= S.G;   // a shift that keeps the whole village in the window
+            if (!west && !east) return { shifted: [], back: [], skip: true };
+            PE_WINDOW.shiftTo(west ? ox - S.CH : ox + S.CH, oy); render(); const shifted = own().map(u => u.hd); PE_WINDOW.shiftTo(ox, oy); render(); return { shifted, back: own().map(u => u.hd), skip: false }; }""")
+        check(not hd["skip"] and len(hd["shifted"]) >= 5 and all(h == 2.5 for h in hd["shifted"] + hd["back"]), "a window shift does not turn the units (facing %s after the shift, %s back)" % (hd["shifted"][:2], hd["back"][:2]))
 
         # ------------------------------------------------------------------ a. no visible window edge
         ev("PE_ENDLESS.K.hint = 1; PE_ENDLESS.K.dim = 0; PE_ENDLESS.refresh()")      # no mist: the raw ghost ground

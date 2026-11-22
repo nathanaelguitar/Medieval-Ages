@@ -336,6 +336,7 @@
     u.x += dx; u.y += dy; u.lx += dx; u.ly += dy; u.dx += dx; u.dy += dy;
     if (u.sax !== undefined) { u.sax += dx; u.say += dy; }
     if (u.px !== undefined && u.gar) { u.px += dx; u.py += dy; }   /* a garrison man's post (realm.js) */
+    if (u.lpx !== undefined) { u.lpx += dx; u.lpy += dy; }   /* trackHeading's last position: left behind, the next frame read the shift as a 28 tile move and turned every unit toward it for good */
     if (u.workAt) addPt(u.workAt, dx, dy);
     if (u.path) for (var i = 0; i < u.path.length; i++) addPt(u.path[i], dx, dy);
     var o = u.order; if (o) { if (o.x !== undefined) { o.x += dx; o.y += dy; } if (o.ax !== undefined) { o.ax += dx; o.ay += dy; } if (o.pt) { o.pt.x += dx; o.pt.y += dy; } }
