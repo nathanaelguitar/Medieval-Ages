@@ -62,6 +62,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cycles_device  # noqa: E402  (opt-in CYCLES_DEVICE=GPU switch)
+
 TEAM_PROP = "team_textures"
 ISO_YAW, ISO_PITCH, FILL, FPS = 45.0, 30.0, 0.86, 24
 
@@ -200,7 +203,9 @@ def setup_render(a):
     # OE_BAKE_CPU=1 forces CPU. The Spark's GPU is shared with the video jobs under the same
     # flock, so a bake that is queued behind a two-hour generation can be run on CPU instead of
     # waiting for the lock; it is slower but it does not contend for the device.
-    if os.environ.get("OE_BAKE_CPU"):
+    if cycles_device.wants_gpu() and cycles_device.configure(scene, bpy):
+        pass   # CYCLES_DEVICE=GPU, see docs/BAKE_GPU.md
+    elif os.environ.get("OE_BAKE_CPU"):
         print("   OE_BAKE_CPU set: Cycles on CPU")
     else:
         try:
