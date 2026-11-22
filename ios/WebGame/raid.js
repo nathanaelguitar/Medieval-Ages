@@ -283,9 +283,12 @@
   function withdraw(a, tc, rs) {   /* the raiders did not break through in time: they take a capped share of the gold and leave; the damage they did is already on the buildings */
     if (a.sx && root.PE_SARACEN) { var fl = false; try { fl = PE_SARACEN.flee(a, tc, rs); } catch (_) {} if (fl) return; }   /* hit and run: they ride away first (saracen.js) */
     var left = purge(a), d = X.defence(), o = H.raidResolve(d.def, { n: a.n, roster: left }, K());
-    if (o.outcome === 'repelled') { o.gold = 0; o.bounty = 0; }
+    if (o.outcome === 'repelled') {   /* the defence held: nothing stolen; the raiders it already killed are paid (a defence that killed 2 of 3 used to earn nothing when the last one stayed out of reach at the time limit) */
+      var k2 = K(), killed = Math.max(0, a.power - Math.round(H.raidRosterPower(left)));
+      o.gold = 0; o.bounty = Math.min(k2.bountyMax, Math.round(killed * k2.bountyPerPower));
+    }
     o.dmg = [];
-    res[0].g = Math.max(0, res[0].g - o.gold);
+    res[0].g = Math.max(0, res[0].g - o.gold); res[0].g += o.bounty;
     try { toast(o.gold ? T('The raiders withdrew with {0} gold', o.gold) : T('The raiders withdrew')); } catch (_) {}
     finish(a, o, 'home');
   }
