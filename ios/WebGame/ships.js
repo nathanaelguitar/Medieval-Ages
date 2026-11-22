@@ -103,16 +103,18 @@
     }
     return best || fallback;
   };
-  /* a footprint that may hold a Harbor: every tile land, at least one tile of its edge touching water (4 neighbours), water that a ship can leave by (the water tile has >= 3 wet neighbours) */
-  core.coastOk = function (water, W, H, tx, ty, size) {
-    function wet(x, y) { return x >= 0 && y >= 0 && x < W && y < H && water(x, y); }
-    var i, j, touch = false;
-    for (j = 0; j < size; j++) for (i = 0; i < size; i++) if (wet(tx + i, ty + j)) return false;
+  /* a DOCK footprint (the AoE-style Harbor): every tile water (raw sea, the tiles of other docks are the caller's business), at least one edge tile touching LAND (4 neighbours: land(x, y)),
+     and at least one more water tile beside it for the ships to leave by */
+  core.dockOk = function (water, land, W, H, tx, ty, size) {
+    function inb(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
+    var i, j, touch = false, exit = false;
+    for (j = 0; j < size; j++) for (i = 0; i < size; i++) if (!inb(tx + i, ty + j) || !water(tx + i, ty + j)) return false;
     for (i = -1; i <= size; i++) for (j = -1; j <= size; j++) {
-      if ((i >= 0 && i < size) === (j >= 0 && j < size)) continue;   /* the ring of tiles touching an edge, not the corners and not the inside */
-      if (wet(tx + i, ty + j)) { var n = 0; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if ((a || b) && wet(tx + i + a, ty + j + b)) n++; if (n >= 3) touch = true; }
+      if ((i >= 0 && i < size) === (j >= 0 && j < size)) continue;   /* the ring touching an edge, not the corners, not the inside */
+      var x = tx + i, y = ty + j; if (!inb(x, y)) continue;
+      if (land(x, y)) touch = true; else if (water(x, y)) exit = true;
     }
-    return touch;
+    return touch && exit;
   };
   /* land tiles around (x, y) nearest first (for unloading): land(x, y) true on a free walkable tile */
   core.landSpots = function (land, W, H, x, y, maxR, n) {
@@ -131,8 +133,15 @@
   function T(s) { return typeof tr === 'function' ? tr.apply(null, arguments) : s; }
   function Dof(type) { return SHIPS[type] || null; }
   function now() { return typeof time === 'number' ? time : 0; }
-  function water(x, y) { return tiles[y * MAP + x] === 2; }
-  function isW(x, y) { return x >= 0 && y >= 0 && x < MAP && y < MAP && tiles[Math.floor(y) * MAP + Math.floor(x)] === 2; }
+  var dc = { t: -9, n: -1, list: [] };
+  function docks() {   /* the Harbors standing on the water: their tiles are water that is not sailable */
+    if (dc.n !== buildings.length || now() - dc.t > 0.2 || now() < dc.t) { dc.n = buildings.length; dc.t = now(); dc.list = buildings.filter(function (b) { return b.type === 'dock' && !b.dead; }); }
+    return dc.list;
+  }
+  function dockTile(x, y) { var l = docks(); for (var i = 0; i < l.length; i++) { var b = l[i]; if (x >= b.tx && x < b.tx + b.size && y >= b.ty && y < b.ty + b.size) return true; } return false; }
+  function rawWater(x, y) { return tiles[y * MAP + x] === 2; }
+  function water(x, y) { return tiles[y * MAP + x] === 2 && !dockTile(x, y); }   /* sailable water: the sea minus the docks' tiles */
+  function isW(x, y) { return x >= 0 && y >= 0 && x < MAP && y < MAP && water(Math.floor(x), Math.floor(y)); }
   X.isWater = isW;
   function hasWater() { if (!E()) return false; var n = 0; for (var k = 0; k < tiles.length; k++) if (tiles[k] === 2 && ++n >= 12) return true; return false; }
   X.hasWater = hasWater;
@@ -170,30 +179,56 @@
   /* mkUnit hook: a ship carries its own state */
   X.init = function (u) { u.ship = true; if (!u.sh) u.sh = { h: 0.8, cd: 0, fc: 0 }; };
 
-  /* the Harbor needs a coast footprint */
-  X.coastOk = function (tx, ty, size) { return core.coastOk(water, MAP, MAP, tx, ty, size); };
-  X.waterSide = function (b) {   /* the side of a Harbor where the water is: [dx, dy] unit step (4 ways), cached */
-    if (b._ws) return b._ws;
+  /* the Harbor stands ON the water, touching the shore */
+  function landTile(x, y) { return x >= 0 && y >= 0 && x < MAP && y < MAP && tiles[y * MAP + x] !== 2 && walk(x, y); }
+  X.dockOk = function (tx, ty, size) {
+    if (!core.dockOk(rawWater, landTile, MAP, MAP, tx, ty, size)) return false;
+    var i, j;
+    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (tx < b.tx + b.size && tx + size > b.tx && ty < b.ty + b.size && ty + size > b.ty) return false; }
+    for (j = 0; j < size; j++) for (i = 0; i < size; i++) if (resMap.has((ty + j) * MAP + tx + i)) return false;
+    for (i = 0; i < units.length; i++) { var u = units[i]; if (!u.dead && !u.garrisoned && u.x >= tx - 0.5 && u.x < tx + size + 0.5 && u.y >= ty - 0.5 && u.y < ty + size + 0.5) return false; }   /* a ship in the way */
+    return true;
+  };
+  X.snap = function (tx, ty, size) {   /* the ghost snaps to the nearest valid shore-water pad within 3 tiles */
+    if (X.dockOk(tx, ty, size)) return [tx, ty];
+    var best = null, bd = 1e9;
+    for (var j = -3; j <= 3; j++) for (var i = -3; i <= 3; i++) { var x = tx + i, y = ty + j; if (x < 0 || y < 0 || x + size > MAP || y + size > MAP) continue; var d = i * i + j * j; if (d < bd && X.dockOk(x, y, size)) { bd = d; best = [x, y]; } }
+    return best || [tx, ty];
+  };
+  X.landSide = function (b) {   /* the side of the dock that touches the land: [dx, dy], cached */
+    if (b._ls) return b._ls;
     var best = null, bn = -1, sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     sides.forEach(function (s) {
-      var n = 0; for (var t = 0; t < b.size; t++) for (var d = 1; d <= 3; d++) {
-        var x = s[0] ? (s[0] > 0 ? b.tx + b.size - 1 + d : b.tx - d) : b.tx + t, y = s[1] ? (s[1] > 0 ? b.ty + b.size - 1 + d : b.ty - d) : b.ty + t;
-        if (isW(x, y)) n++;
+      var n = 0; for (var t = 0; t < b.size; t++) {
+        var x = s[0] ? (s[0] > 0 ? b.tx + b.size : b.tx - 1) : b.tx + t, y = s[1] ? (s[1] > 0 ? b.ty + b.size : b.ty - 1) : b.ty + t;
+        if (landTile(x, y)) n++;
       }
       if (n > bn) { bn = n; best = s; }
     });
-    return (b._ws = best || [1, 0]);
+    return (b._ls = best || [1, 0]);
   };
-  /* where a new ship starts: the open water tile nearest the Harbor's water side (a ship can leave it) */
+  X.accessTile = function (b, fx, fy) {   /* the land tile beside the footprint nearest (fx, fy): where the builders and the men stand */
+    var best = null, bd = 1e9, sz = b.size;
+    for (var i = -1; i <= sz; i++) for (var j = -1; j <= sz; j++) {
+      if ((i >= 0 && i < sz) === (j >= 0 && j < sz)) continue; var x = b.tx + i, y = b.ty + j;
+      if (!landTile(x, y)) continue; var d = Math.hypot(x + 0.5 - fx, y + 0.5 - fy); if (d < bd) { bd = d; best = [x, y]; }
+    }
+    return best;
+  };
+  /* where a new ship starts: the open water tile out from the dock, on the side away from the land */
   X.spawnTile = function (b) {
-    var s = X.waterSide(b), cx = b.cx + s[0] * (b.size / 2 + 1.5), cy = b.cy + s[1] * (b.size / 2 + 1.5);
-    var w = core.nearestWater(water, MAP, MAP, Math.min(MAP - 1, Math.max(0, cx)), Math.min(MAP - 1, Math.max(0, cy)), 14, true);
-    return w;
+    var s = X.landSide(b), r = b.size / 2 + 3.6, cx = b.cx - s[0] * r, cy = b.cy - s[1] * r;
+    return core.nearestWater(water, MAP, MAP, Math.min(MAP - 1, Math.max(0, cx)), Math.min(MAP - 1, Math.max(0, cy)), 14, true);
+  };
+  X.dockOf = function (u) {   /* your finished dock a ship lies against (its middle within 6.5 tiles of the footprint: a hull's half length plus the berth) */
+    var l = docks();
+    for (var i = 0; i < l.length; i++) { var b = l[i]; if (!b.done || b.team !== u.team) continue; var c = [Math.max(b.tx, Math.min(b.tx + b.size, u.x)), Math.max(b.ty, Math.min(b.ty + b.size, u.y))]; if (Math.hypot(c[0] - u.x, c[1] - u.y) <= 6.5) return b; }
+    return null;
   };
   X.spawn = function (b, type) {
     var w = X.spawnTile(b); if (!w) { if (b.team === 0) { toast(T('Needs water nearby')); sfx('no'); } for (var k in DEFS[type].cost) res[b.team][k] += DEFS[type].cost[k]; return null; }
-    var u = mkUnit(b.team, type, w[0] + 0.5, w[1] + 0.5), s = X.waterSide(b);
-    u.sh.h = Math.atan2(s[1], s[0]); u.order = { type: 'idle' };
+    var u = mkUnit(b.team, type, w[0] + 0.5, w[1] + 0.5), s = X.landSide(b);
+    u.sh.h = Math.atan2(-s[1], -s[0]); u.order = { type: 'idle' };
     var r = b.rally; if (r && isW(r.x, r.y)) X.move([u], r.x, r.y, true);
     return u;
   };
@@ -240,6 +275,7 @@
   X.upd = function (u, dt) {
     var S = u.sh || (u.sh = { h: 0, cd: 0, fc: 0 }), D = SHIPS[u.type] || { spd: 2, turn: 2 };
     u.moving = false;
+    if (!isW(u.x, u.y)) { var nw = core.nearestWater(water, MAP, MAP, u.x, u.y, 6, false); if (nw) { u.x = nw[0] + 0.5; u.y = nw[1] + 0.5; u.path = null; } }   /* a safety net: a ship that ended up on land goes back to the nearest water */
     if (u.order && u.order.type !== 'move') u.order = { type: 'idle' };   /* a ship takes no other order (a foe's blow sets 'attack' on it) */
     var wp = u.path && u.path[u.pi];
     if (wp && !isW(Math.floor(wp[0]), Math.floor(wp[1])) && u.path.length) { u.path = null; wp = null; }   /* a LAND path put there by a generic move order (setPath): a ship never follows it */
@@ -254,7 +290,8 @@
         if (seaOk(u, nx, ny, S.h)) { u.x = nx; u.y = ny; u.moving = true; S.blk = 0; }
         else {   /* a land tile ahead: re-plan from here, or stop at the shore */
           S.blk = (S.blk || 0) + 1;
-          if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
+          if (d < 1.3 && u.pi < u.path.length - 1) { u.pi++; S.blk = 0; }   /* the bow is over a corner just past this waypoint: it counts as reached (else the ship waits for a turn it cannot start) */
+          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
           else if (S.blk > 6) { S.blk = 0; var ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; u.order = { type: 'idle' }; } }
         }
       }
@@ -266,12 +303,17 @@
   X.trUnit = function (u, dx, dy) { if (u.sh && u.sh.gx !== undefined) { u.sh.gx += dx; u.sh.gy += dy; } };
 
   /* ---------------------------------------------------------------- boarding and unloading ---------------------------------------------------------------- */
-  function shorePoint(s) {   /* the land tile a man walks to: the walkable tile nearest the ship's middle, within the boarding reach */
+  function shorePoint(s) {   /* the land tile a man walks to: beside the dock the ship lies against, else the walkable tile nearest the ship's middle within the boarding reach */
+    var d = X.dockOf(s), a = d && X.accessTile(d, s.x, s.y);
+    if (a) return [a[0] + 0.5, a[1] + 0.5, Math.hypot(a[0] + 0.5 - s.x, a[1] + 0.5 - s.y)];
     var r = core.reach(hullTiles(s.type)), sp = core.landSpots(walk, MAP, MAP, s.x, s.y, r, 1);
     return sp.length ? [sp[0][0] + 0.5, sp[0][1] + 0.5, sp[0][2]] : null;
   }
   X.shorePoint = shorePoint;
-  function near(u, s) { return Math.hypot(u.x - s.x, u.y - s.y) <= core.reach(hullTiles(s.type)) + 0.2; }
+  function near(u, s) {
+    if (Math.hypot(u.x - s.x, u.y - s.y) <= core.reach(hullTiles(s.type)) + 0.2) return true;
+    var d = X.dockOf(s), a = d && X.accessTile(d, s.x, s.y); return !!(a && Math.hypot(u.x - (a[0] + 0.5), u.y - (a[1] + 0.5)) <= 1.7);   /* at the dock's shore end */
+  }
   function enter(u, s) { enterGarrison(u, s); u.order = { type: 'garrison', building: s }; }
   /* list: the men that want aboard; ship: your ship. Returns how many went (or are walking to it) */
   X.board = function (list, s) {
@@ -308,8 +350,9 @@
   /* all = everybody, else the last n boarded. The ship must be within 3 tiles of land. */
   X.unload = function (s, all, n) {
     if (!s || !s.garrison || !s.garrison.length) { toast(T('Nobody is aboard')); sfx('no'); return []; }
-    var spots = core.landSpots(function (x, y) { return walk(x, y) && !units.some(function (q) { return !q.dead && !q.garrisoned && Math.abs(q.x - (x + 0.5)) < 0.45 && Math.abs(q.y - (y + 0.5)) < 0.45; }); }, MAP, MAP, s.x, s.y, 6.5);
-    if (!spots.length || spots[0][2] > 3 + hullTiles(s.type) * 0.3) { toast(T('Bring the ship within 3 tiles of land')); sfx('no'); return []; }
+    var dk = X.dockOf(s), da = dk && X.accessTile(dk, s.x, s.y), uc = da ? [da[0] + 0.5, da[1] + 0.5] : [s.x, s.y];   /* at a dock the men step off onto the land beside it */
+    var spots = core.landSpots(function (x, y) { return walk(x, y) && !units.some(function (q) { return !q.dead && !q.garrisoned && Math.abs(q.x - (x + 0.5)) < 0.45 && Math.abs(q.y - (y + 0.5)) < 0.45; }); }, MAP, MAP, uc[0], uc[1], 6.5);
+    if (!spots.length || (!dk && spots[0][2] > 3 + hullTiles(s.type) * 0.3)) { toast(T('Bring the ship within 3 tiles of land')); sfx('no'); return []; }
     var list = all ? s.garrison.slice() : s.garrison.slice(-(n || 1)), out = [];
     list.forEach(function (u, i) {
       var sp = spots[Math.min(i, spots.length - 1)]; s.garrison.splice(s.garrison.indexOf(u), 1);   /* each man a tile of his own while there are tiles */
@@ -400,21 +443,49 @@
       ctx.fillStyle = 'rgba(20,16,10,.72)'; ctx.fillRect(sx - w / 2, sy - top - 14, w, 13); ctx.fillStyle = n >= u.gcap ? '#ffb070' : '#f0e6c8'; ctx.textAlign = 'center'; ctx.fillText(tx, sx, sy - top - 4); ctx.restore();
     }
   };
-  /* the Harbor: a pier of planks over the water side, drawn under the warehouse box the engine draws */
-  X.pier = function (b, ghost, A, B, C, Dd) {
-    var s = X.waterSide(b), len = 3, sz = b.size, cx = b.tx + sz / 2, cy = b.ty + sz / 2;
-    var ex = s[0] ? (s[0] > 0 ? b.tx + sz : b.tx) : cx, ey = s[1] ? (s[1] > 0 ? b.ty + sz : b.ty) : cy, wd = 1.0;
-    var px = -s[1], py = s[0];   /* across the pier */
-    var P = function (a, c) { return w2s(ex + s[0] * a + px * c, ey + s[1] * a + py * c); };
-    ctx.save(); if (ghost) ctx.globalAlpha = 0.55;
-    var p0 = P(0, -wd), p1 = P(len, -wd), p2 = P(len, wd), p3 = P(0, wd);
-    ctx.fillStyle = 'rgba(10,30,50,.28)'; ctx.beginPath(); [p0, p1, p2, p3].forEach(function (p, i) { i ? ctx.lineTo(p[0] + 3, p[1] + 5) : ctx.moveTo(p[0] + 3, p[1] + 5); }); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#9b7648'; ctx.strokeStyle = '#4f301e'; ctx.lineWidth = 1.1; ctx.beginPath(); [p0, p1, p2, p3].forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1] - 4) : ctx.moveTo(p[0], p[1] - 4); }); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(60,38,20,.55)'; ctx.lineWidth = 0.8;
-    for (var i = 1; i < len * 2; i++) { var a = P(i / 2, -wd), c = P(i / 2, wd); ctx.beginPath(); ctx.moveTo(a[0], a[1] - 4); ctx.lineTo(c[0], c[1] - 4); ctx.stroke(); }
-    ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = 2.2;
-    [[0.5, -wd], [0.5, wd], [1.75, -wd], [1.75, wd], [3, -wd], [3, wd]].forEach(function (q) { var p = P(q[0], q[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1] - 4); ctx.lineTo(p[0], p[1] + 5); ctx.stroke(); });
+  /* the Harbor drawn over the water (the engine draws nothing else for it): a deck of planks on posts covering the footprint, water showing in the gaps and between the posts, the land end touching the
+     shore, a small warehouse with a crane at the water end. Returns true (drawBuilding returns). */
+  X.pier = function (b, ghost) {
+    var s = X.landSide(b), sz = b.size, p = b.done ? 1 : Math.max(0.15, b.progress || 0), horiz = s[0] !== 0, i, k;
+    /* W(u, v): u counted from the LAND end (0) to the water end (sz), v across; a tile coordinate */
+    var W = function (u, v) { return horiz ? [b.tx + (s[0] > 0 ? sz - u : u), b.ty + v] : [b.tx + v, b.ty + (s[1] > 0 ? sz - u : u)]; };
+    var poly = function (pts, fill, stroke, lw) { ctx.beginPath(); pts.forEach(function (q, n) { n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } };
+    ctx.save(); ctx.globalAlpha = ghost ? 0.6 : (b.done ? 1 : 0.55 + 0.45 * p);
+    /* u runs from the LAND end (0) to the water end (sz): W() maps it onto the tiles */
+    var Wl = W;
+    var PL = function (u, v, z) { var q = Wl(u, v), a = w2s(q[0], q[1]); return [a[0], a[1] - z]; };
+    var Z = 6;
+    poly([PL(0, 0, 0), PL(sz, 0, 0), PL(sz, sz, 0), PL(0, sz, 0)], 'rgba(8,28,48,.30)');                       /* the shade under the deck */
+    /* posts: a grid through the footprint, dark, from the water to the deck */
+    ctx.lineCap = 'butt';
+    for (i = 0; i <= 2; i++) for (k = 0; k <= 2; k++) { var u = i * sz / 2, v = k * sz / 2, a0 = PL(u, v, -3), a1 = PL(u, v, Z); ctx.strokeStyle = '#3a2614'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke(); ctx.strokeStyle = 'rgba(210,235,250,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a0[0] - 3, a0[1]); ctx.lineTo(a0[0] + 3, a0[1]); ctx.stroke(); }
+    /* the deck: planks across, a gap of water between each */
+    var n = sz * 4, g = 0.09;
+    for (i = 0; i < n; i++) {
+      var v0 = i * sz / n + g / 2, v1 = (i + 1) * sz / n - g / 2, col = i % 2 ? '#a6804f' : '#9b7648';
+      poly([PL(0, v0, Z), PL(sz, v0, Z), PL(sz, v1, Z), PL(0, v1, Z)], col, 'rgba(60,38,20,.6)', 0.7);
+    }
+    /* the two camera-facing edges get a plank thickness */
+    [[sz, 0, sz, sz], [0, sz, sz, sz]].forEach(function (e) { var a = PL(e[0], e[1], Z), c = PL(e[2], e[3], Z), a2 = PL(e[0], e[1], Z - 4), c2 = PL(e[2], e[3], Z - 4); poly([a, c, c2, a2], '#5e3f22'); });
+    /* the land end: a stone-and-timber abutment on the shore */
+    var l0 = PL(0, 0, Z), l1 = PL(0, sz, Z); ctx.strokeStyle = '#6c5a44'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(l0[0], l0[1]); ctx.lineTo(l1[0], l1[1]); ctx.stroke();
+    if (p > 0.55 || ghost) {   /* the warehouse at the water end (one tile) and a crane */
+      var u0 = sz - 1.05, u1 = sz - 0.1, v0 = sz / 2 - 0.5, v1 = sz / 2 + 0.5, hh = 20, r0 = PL(u0, v0, Z), r1 = PL(u1, v0, Z), r2 = PL(u1, v1, Z), r3 = PL(u0, v1, Z);
+      var t0 = PL(u0, v0, Z + hh), t1 = PL(u1, v0, Z + hh), t2 = PL(u1, v1, Z + hh), t3 = PL(u0, v1, Z + hh);
+      var pal = (typeof BLD !== 'undefined' && BLD.dock) || { w1: '#b9915e', w2: '#8e673e', roof: '#6d4326', trim: '#4f301e' };
+      poly([r3, r2, t2, t3], pal.w2, 'rgba(26,20,12,.55)', 1); poly([r2, r1, t1, t2], pal.w1, 'rgba(26,20,12,.55)', 1);
+      var ap = [(t0[0] + t2[0]) / 2, (t0[1] + t2[1]) / 2 - 9];
+      poly([t0, t1, ap], '#5c3a20', 'rgba(26,20,12,.5)', 0.9); poly([t1, t2, ap], '#7a4f2c', 'rgba(26,20,12,.5)', 0.9); poly([t2, t3, ap], '#8d5c33', 'rgba(26,20,12,.5)', 0.9); poly([t3, t0, ap], '#6d4326', 'rgba(26,20,12,.5)', 0.9);
+      var door = PL((u0 + u1) / 2, v1, Z); ctx.fillStyle = '#2d2014'; ctx.fillRect(door[0] - 3, door[1] - 11, 6, 11);
+      var c0 = PL(sz - 0.4, 0.35, Z), c1 = PL(sz - 0.4, 0.35, Z + 30), c2 = PL(sz + 0.55, 0.35, Z + 27);   /* the crane: a mast, a boom over the water and a hanging rope */
+      ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke();
+      ctx.strokeStyle = '#d9c7a0'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(c2[0], c2[1]); ctx.lineTo(c2[0], c2[1] + 13); ctx.stroke();
+      if (b.done && !ghost) { var fl = PL(sz / 2 + 0.6, sz / 2, Z + hh + 14); try { drawBanner(b, fl[0], fl[1]); } catch (_) {} }
+    }
     ctx.restore();
+    if (!b.done && !ghost) { var bp = PL(sz / 2, sz / 2, Z + 30); drawBar(bp[0], bp[1] - 6, 30, p); }
+    if (!ghost && (selection.indexOf(b) >= 0 || b.hp < b.maxhp)) { var hp = PL(sz / 2, sz / 2, Z + 52); drawBar(hp[0], hp[1], 34, b.hp / b.maxhp); }
+    return true;
   };
 
   /* ---------------------------------------------------------------- the command card, taps ---------------------------------------------------------------- */

@@ -1615,7 +1615,8 @@ function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer
  units.push(u);return u}
 /* Farms are open ground: they claim their tiles (grid value 2) so nothing is built on them, but
    units walk across them. A blocking farm laid over a villager used to trap him inside it. */
-function gridBlock(b,on){const v=on?(b.type==='farm'||b.type==='palisade'?2:0):1;for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){grid[j*MAP+i]=v;
+function gridBlock(b,on){const v=on?(b.type==='farm'||b.type==='palisade'?2:0):(b.type==='dock'?0:1);   /* a dock on the water gives its tiles back as WATER (blocked for walkers) */
+ for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){grid[j*MAP+i]=v;
  if(b.type==='palisade'){if(on)stakeAt.set(j*MAP+i,b);else stakeAt.delete(j*MAP+i)}}}
 /* Archer Stakes (DEFS.palisade): tile -> stakes building, for the horseman check in updUnit. 12 HP per stake field crossed
    (a knight has 180, a hobelar 75): enough to think twice, not a wall. */
@@ -1757,8 +1758,10 @@ function tradeMarket(m,a){
 /* A building needs a level pad. A footprint that straddles a step would hang over the bank, so a
    slope is refused the way water is -- and the ghost greys out, so the player sees why before he
    taps (the placement rule the rest of the genre uses). One-tile pieces are unaffected. */
+/* a Harbor pad snaps to the nearest valid shore-water pad (ships.js) */
+function snapPad(type,tx,ty,s){return type==='dock'&&window.PE_SHIPS?PE_SHIPS.snap(tx,ty,s):[tx,ty]}
 function canPlace(tx,ty,size,type){const e0=elevAt(tx,ty);
- if(type==='dock'&&!(window.PE_SHIPS&&PE_SHIPS.coastOk(tx,ty,size)))return false;   /* a Harbor stands on a coast tile only (ships.js) */
+ if(type==='dock')return !!(window.PE_SHIPS&&PE_SHIPS.dockOk(tx,ty,size));   /* a Harbor stands ON the water, touching the shore (ships.js) */
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){const x=tx+i,y=ty+j;
   if(x<0||y<0||x>MAP-1||y>MAP-1)return false;const k=y*MAP+x;
   if(tiles[k]===2||grid[k]!==1||resMap.has(k)||gateAt.has(k)||elev[k]!==e0)return false}return true}
@@ -1860,8 +1863,8 @@ function followPath(u,dt){
   if(stepMove(u,wp[0],wp[1],dt)){u.pi++;continue}
   return false}}
 function separation(){
- for(let i=0;i<units.length;i++){const a=units[i];if(a.dead||a.garrisoned)continue;
-  for(let j=i+1;j<units.length;j++){const b=units[j];if(b.dead)continue;
+ for(let i=0;i<units.length;i++){const a=units[i];if(a.dead||a.garrisoned||a.ship)continue;   /* a ship is never pushed by the land crowd (it would slide onto the shore) */
+  for(let j=i+1;j<units.length;j++){const b=units[j];if(b.dead||b.ship)continue;
    if(b.garrisoned)continue;
    const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
    if(d2<0.2&&d2>1e-6){const d=Math.sqrt(d2),push=(0.45-d)*0.5,nx=dx/d,ny=dy/d;
@@ -3040,8 +3043,8 @@ function tryPlace(wx,wy){
  if((d.minAge||2)>AGE[0]){placing=null;toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no');refreshPanel(true);return}
  if(placing.type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock()){placing=null;refreshPanel(true);return}   /* Town Center cap by age (imperial.js) */
  /* snap inside the map so a tap on the last row still fits the whole footprint */
- const tx=clamp(Math.round(wx-d.size/2),0,MAP-d.size),ty=clamp(Math.round(wy-d.size/2),0,MAP-d.size);
- if(!canPlace(tx,ty,d.size,placing.type)){toast(tr(placing.type==='dock'?'Harbor: the coast only':"Can't build there"));sfx('no');return}
+ const[tx,ty]=snapPad(placing.type,clamp(Math.round(wx-d.size/2),0,MAP-d.size),clamp(Math.round(wy-d.size/2),0,MAP-d.size),d.size);
+ if(!canPlace(tx,ty,d.size,placing.type)){toast(tr(placing.type==='dock'?'Harbor: build it on the water, next to the shore':"Can't build there"));sfx('no');return}
  pay(0,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
  const b=mkBuilding(0,placing.type,tx,ty,false,d.cost);
@@ -5431,7 +5434,7 @@ function drawBuilding(b,ghost){
   if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='monastery'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
   if((selection.includes(b)||b.hp<b.maxhp)&&!b.use)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
   return}
- if(b.type==='dock'&&window.PE_SHIPS)PE_SHIPS.pier(b,ghost,A,B,C,D);   /* the Harbor's pier over the water side, under its warehouse */
+ if(b.type==='dock'&&window.PE_SHIPS){PE_SHIPS.pier(b,ghost);return}   /* the Harbor: a pier of planks on posts over the water, a warehouse and a crane at its water end (ships.js) */
  ctx.save();if(ghost)ctx.globalAlpha=0.55;
  if(b.type==='palisade'||b.type==='stonewall'||b.type==='gate'){
   if(!ghost){ctx.fillStyle='rgba(0,0,0,.2)';poly4(A,B,C,D);ctx.fill()}
@@ -5720,7 +5723,7 @@ function render(){
    if(ok)drawBuilding({tx,ty,size:1,hh:d.hh,type:placing.type,face:placing.type==='palisade'?stakeGhostFace():undefined,done:false,progress:1,id:0,flash:0,hp:1,maxhp:1,queue:[]},true)}}
  else if(placing&&placing.ghost){
   const d=DEFS[placing.type];
-  const tx=clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),ty=clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size);
+  const[tx,ty]=snapPad(placing.type,clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size),d.size);
   const ok=canPlace(tx,ty,d.size,placing.type);
   const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
   ctx.fillStyle=ok?'rgba(120,220,120,.4)':'rgba(230,90,80,.4)';poly4(A,B,C,D);ctx.fill();
@@ -5794,7 +5797,7 @@ function render(){
    ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(x+ux*5,y+uy*5);ctx.lineTo(x-uy*2.2,y+ux*2.2);ctx.lineTo(x+uy*2.2,y-ux*2.2);ctx.closePath();ctx.fill();
  /* an invalid placement shows its red footprint ABOVE the buildings and trees (it was depth-sorted behind the Town Center, so the player saw no warning) */
  if(placing&&!placing.line&&placing.ghost){
-  const d=DEFS[placing.type],tx=clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),ty=clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size);
+  const d=DEFS[placing.type],[tx,ty]=snapPad(placing.type,clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size),d.size);
   if(!canPlace(tx,ty,d.size,placing.type)){
    const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
    ctx.fillStyle='rgba(230,90,80,.38)';poly4(A,B,C,D);ctx.fill();

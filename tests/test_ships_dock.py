@@ -27,7 +27,7 @@ CALM = "Object.assign(PE_OW.tune, {graceMin: 0, graceFloorMin: 0, graceAfterCast
 JS_HELPERS = """(() => {
   window.__tl = (x, y) => tiles[Math.floor(y) * MAP + Math.floor(x)];
   window.__ss = () => units.filter(u => u.ship && !u.dead && u.team === 0);
-  window.__step = (n, dt) => { for (let i = 0; i < n; i++) { time += dt; update(dt); PE_ROAM.tick(); } };
+  window.__step = (n, dt) => { for (let i = 0; i < n; i++) { time += dt; update(dt); if (!window.__noshift) PE_ROAM.tick(); } };
   window.__look = (x, y) => { const st = PE_WINDOW.state(); PE_ENDLESS.lookAt(x + st.ox, y + st.oy); };
   window.__sailBad = 0; window.__landSeen = 0;
   return true; })()"""
@@ -72,29 +72,42 @@ def main():
         check(d["dock"]["cost"] == {"w": 150} and d["dock"]["t"] == 35 and d["dock"]["minAge"] == 2, "Harbor: 150 wood, 35 s, Feudal Age (%s)" % json.dumps(d["dock"]))
         check(d["cog"]["cost"] == {"w": 120} and d["cog"]["hp"] == 200 and d["cog"]["gcap"] == 34 and d["cog"]["atk"] == 0, "cog: 120 wood, hp 200, 34 slots, no attack")
         check(d["car"]["gcap"] == 24 and d["car"]["minAge"] == 3 and d["crk"]["gcap"] == 60 and d["crk"]["hp"] == 600 and d["crk"]["minAge"] == 4, "caravel (Castle) 24 slots, carrack (Imperial) 60 slots, hp 600")
-        pads = ev("""(() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'), c = [tc.cx, tc.cy], res = { coast: null, inland: null, water: null, tcpos: c };
-            let bc = 1e9, bi = 1e9;
+        pads = ev("""(() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'), c = [tc.cx, tc.cy], res = { coast: null, inland: null, openwater: null, landpad: null, snapFrom: null, tcpos: c };
+            let bc = 1e9, bi = 1e9, bo = 1e9, bl = 1e9, bs = 1e9; const wet = (x, y) => x >= 0 && y >= 0 && x < MAP && y < MAP && tiles[y * MAP + x] === 2;
             for (let ty = 0; ty < MAP - 3; ty++) for (let tx = 0; tx < MAP - 3; tx++) {
-              const d = Math.hypot(tx + 1.5 - c[0], ty + 1.5 - c[1]);
-              if (canPlace(tx, ty, 3, 'dock') && d < bc) { bc = d; res.coast = [tx, ty]; }
-              if (canPlace(tx, ty, 3) && !canPlace(tx, ty, 3, 'dock') && d < bi && d > 3) { bi = d; res.inland = [tx, ty]; }
-              if (!res.water && tiles[(ty + 1) * MAP + tx + 1] === 2 && !canPlace(tx, ty, 3, 'dock')) res.water = [tx, ty];
+              const d = Math.hypot(tx + 1.5 - c[0], ty + 1.5 - c[1]), valid = canPlace(tx, ty, 3, 'dock');
+              if (valid && d < bc) { bc = d; res.coast = [tx, ty]; }
+              if (valid) continue;
+              const sn = PE_SHIPS.snap(tx, ty, 3), nosnap = sn[0] === tx && sn[1] === ty;
+              if (!nosnap && PE_SHIPS.dockOk(sn[0], sn[1], 3) && d < bs) { bs = d; res.snapFrom = [tx, ty, sn[0], sn[1]]; }
+              let allWet = true, anyWet = false, ring = false, ringLand = false;
+              for (let j = -1; j <= 3; j++) for (let i = -1; i <= 3; i++) { const w = wet(tx + i, ty + j), inside = i >= 0 && i < 3 && j >= 0 && j < 3; if (inside && !w) allWet = false; if (inside && w) anyWet = true; if (!inside && w) ring = true; if (!inside && !w) ringLand = true; }
+              if (allWet && !ringLand && d < bo) { bo = d; res.openwater = [tx, ty]; }
+              if (nosnap && !anyWet && ring && canPlace(tx, ty, 3) && d < bl) { bl = d; res.landpad = [tx, ty]; }
+              if (nosnap && !anyWet && !ring && canPlace(tx, ty, 3) && d > 3 && d < bi) { bi = d; res.inland = [tx, ty]; }
             }
             return res; })()""")
-        check(pads["coast"] is not None, "a coast pad exists near Portsmouth: %s (%.1f tiles from the Town Center)" % (pads["coast"], 0 if not pads["coast"] else ((pads["coast"][0] + 1.5 - pads["tcpos"][0]) ** 2 + (pads["coast"][1] + 1.5 - pads["tcpos"][1]) ** 2) ** 0.5))
-        check(pads["inland"] is not None and pads["water"] is not None, "an inland pad and a water pad exist and are refused (%s, %s)" % (pads["inland"], pads["water"]))
+        check(pads["coast"] is not None, "a shore-water pad exists near Portsmouth: %s (%.1f tiles from the Town Center)" % (pads["coast"], 0 if not pads["coast"] else ((pads["coast"][0] + 1.5 - pads["tcpos"][0]) ** 2 + (pads["coast"][1] + 1.5 - pads["tcpos"][1]) ** 2) ** 0.5))
+        ok_geo = ev("(c) => { let allw = true, touch = false; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (tiles[(c[1] + j) * MAP + c[0] + i] !== 2) allw = false; for (let k = 0; k < 3; k++) for (const [x, y] of [[c[0] - 1, c[1] + k], [c[0] + 3, c[1] + k], [c[0] + k, c[1] - 1], [c[0] + k, c[1] + 3]]) if (tiles[y * MAP + x] !== 2 && passable(x, y, 0)) touch = true; return allw && touch; }", pads["coast"])
+        check(ok_geo, "the valid pad is ENTIRELY water tiles with a footprint edge touching land (4-neighbour)")
+        check(all(pads[k] is not None for k in ("inland", "openwater", "landpad")), "a land coast pad, an inland pad and an open-water pad exist (%s, %s, %s)" % (pads["landpad"], pads["inland"], pads["openwater"]))
         ev("selection = units.filter(u => u.team === 0 && u.type === 'vill').slice(0, 1); refreshPanel(true); 0")
         acts = ev("PE_SHIPS.acts(selection, { vill: 1 }, false, selection[0]).map(a => a.t)")
         check("dock" in acts, "a villager is offered the Harbor where there is water (%s)" % acts)
-        ev("(i) => { placing = null; startPlace('dock'); placing.ghost = [i[0] + 1.5, i[1] + 1.5]; tryPlace(i[0] + 1.5, i[1] + 1.5); }", pads["inland"])
-        check(ev("buildings.filter(b => b.type === 'dock').length") == 0 and ev("res[0].w") == 9000, "inland: tryPlace refuses (no Harbor, no wood spent)")
-        ev("(i) => { placing = null; startPlace('dock'); placing.ghost = [i[0] + 1.5, i[1] + 1.5]; tryPlace(i[0] + 1.5, i[1] + 1.5); }", pads["water"])
-        check(ev("buildings.filter(b => b.type === 'dock').length") == 0 and ev("res[0].w") == 9000, "in the water: refused")
+        tryp = "(i) => { placing = null; startPlace('dock'); placing.ghost = [i[0] + 1.5, i[1] + 1.5]; window.__toasts2 = []; const t0 = toast; toast = m => { __toasts2.push(String(m)); }; tryPlace(i[0] + 1.5, i[1] + 1.5); toast = t0; }"
+        check(ev("(o) => !canPlace(o[0], o[1], 3, 'dock')", pads["openwater"]), "open water touching no land: canPlace is false (the ghost is red)")
+        for nm, key, why in (("a land pad on the shore", "landpad", "on land"), ("inland", "inland", "inland")):
+            ev(tryp, pads[key])
+            check(ev("buildings.filter(b => b.type === 'dock').length") == 0 and ev("res[0].w") == 9000 and any("water" in t for t in ev("__toasts2")), "%s: refused with 'Harbor: build it on the water, next to the shore' (no Harbor, no wood spent)" % nm)
+        sf = pads["snapFrom"]
+        check(sf is not None and ev("(s) => PE_SHIPS.snap(s[0], s[1], 3).join(',')", sf) == "%d,%d" % (sf[2], sf[3]), "the placement ghost snaps to the nearest valid shore-water pad (%s -> %s)" % (sf[:2] if sf else None, sf[2:] if sf else None))
+        gh = ev("""(c) => { placing = null; startPlace('dock'); placing.ghost = [c[0] + 1.5, c[1] + 1.5]; const ok = canPlace(c[0], c[1], 3, 'dock'); placing = null; return ok; }""", pads["coast"])
+        check(gh, "canPlace (the green ghost) is true on the valid pad and false on the land / inland / open-water pads")
         ev("placing = null; 0")
         # ================================================================== b. build it, train a cog
         ev("(i) => { selection = units.filter(u => u.team === 0 && u.type === 'vill').slice(0, 3); placing = null; startPlace('dock'); placing.ghost = [i[0] + 1.5, i[1] + 1.5]; tryPlace(i[0] + 1.5, i[1] + 1.5); }", pads["coast"])
         dk = ev("(() => { const b = buildings.find(b => b.type === 'dock'); return b ? { id: b.id, tx: b.tx, ty: b.ty, w: res[0].w, done: b.done } : null; })()")
-        check(dk is not None and dk["w"] == 9000 - 150, "the Harbor is placed on the coast pad and costs 150 wood (%s)" % json.dumps(dk))
+        check(dk is not None and dk["w"] == 9000 - 150, "the Harbor is placed on the water pad and costs 150 wood (%s)" % json.dumps(dk))
         for _ in range(40):
             if ev("buildings.find(b => b.type === 'dock').done"):
                 break
@@ -102,9 +115,26 @@ def main():
         built = ev("buildings.find(b => b.type === 'dock').done")
         if not built:
             ev("completeB(buildings.find(b => b.type === 'dock')); 0")
-        check(True, "the Harbor is %s" % ("raised by villagers" if built else "completed by the test (villagers did not reach it in time)"))
+        check(built, "villagers raise the Harbor from the shore (the build order goes to the land tile beside the footprint)")
         ev("window.__dock = buildings.find(b => b.type === 'dock'); __look(__dock.cx, __dock.cy); 0"); p.wait_for_timeout(900)
         shot("ships_phaseA_dock.png")
+        dg = ev("""(() => { const d = __dock; let blocked = true, water = true; for (let j = 0; j < d.size; j++) for (let i = 0; i < d.size; i++) { const k = (d.ty + j) * MAP + d.tx + i; if (grid[k] !== 0) blocked = false; if (tiles[k] !== 2) water = false; }
+            const a = PE_SHIPS.accessTile(d, d.cx, d.cy); return { blocked, water, access: a, land: a ? tiles[a[1] * MAP + a[0]] !== 2 : false, cx: d.cx, cy: d.cy }; })()""")
+        check(dg["blocked"] and dg["water"] and dg["land"], "the Harbor's footprint is water tiles marked blocked (not land), with a land access tile beside it (%s)" % json.dumps(dg))
+        gpos = ev("(() => { const st = PE_WINDOW.state(), d = __dock; return [d.tx + st.ox, d.ty + st.oy]; })()")
+        sv = ev("""(() => { const s = PE_SAVE.serialize(); const r = PE_SAVE.hydrate(JSON.parse(JSON.stringify(s)), { paused: false, gate: false, audio: false }); paused = true; const d = buildings.find(b => b.type === 'dock' && !b.dead); window.__dock = d;
+            if (!d) return { ok: r.ok, none: true }; let blocked = true; for (let j = 0; j < d.size; j++) for (let i = 0; i < d.size; i++) { const k = (d.ty + j) * MAP + d.tx + i; if (grid[k] !== 0 || tiles[k] !== 2) blocked = false; }
+            return { ok: r.ok, tx: d.tx, ty: d.ty, done: d.done, blocked, again: canPlace(d.tx, d.ty, 3, 'dock') }; })()""")
+        check(sv.get("ok") and not sv.get("none") and sv["done"] and sv["blocked"] and not sv["again"] and [sv["tx"], sv["ty"]] == [dk["tx"], dk["ty"]], "save and reload keep the Harbor on the water (blocked tiles, same place, not placeable again): %s" % json.dumps(sv))
+        ev("selection = [units.find(u => u.team === 0 && u.type === 'vill' && !u.dead)]; 0")
+        away = ev("""(() => { const h = PE_ROAM.home; PE_ROAM.teleport(h.x + 120, h.y); PE_ROAM.ff(10, 0.25); const live = buildings.some(b => b.type === 'dock' && !b.dead); const ex = PE_WINDOW.exportDormant(true); const j = JSON.stringify(ex);
+            return { live, dorm: ex.chunks.some(c => c.buildings.some(b => b.type === 'dock')), bytes: j.length }; })()""")
+        check(not away["live"] and away["dorm"], "the window shifted away: the Harbor sleeps in a dormant chunk and exports (%s)" % json.dumps(away))
+        back = ev("""(() => { const h = PE_ROAM.home; PE_ROAM.teleport(h.x, h.y); PE_ROAM.ff(20, 0.25); const st = PE_WINDOW.state(), d = buildings.find(b => b.type === 'dock' && !b.dead); if (!d) return null; window.__dock = d;
+            let blocked = true; for (let j = 0; j < d.size; j++) for (let i = 0; i < d.size; i++) { const k = (d.ty + j) * MAP + d.tx + i; if (grid[k] !== 0 || tiles[k] !== 2) blocked = false; }
+            return { g: [d.tx + st.ox, d.ty + st.oy], blocked, done: d.done }; })()""")
+        check(back is not None and back["g"] == gpos and back["blocked"] and back["done"], "back home the Harbor wakes in the same place, still on blocked water tiles (%s vs %s)" % (back, gpos))
+        ev("__look(__dock.cx, __dock.cy); window.__noshift = true; 0")   # sections c-e: the window stays where it is (the shifts are section f)
         acts = ev("(() => { selection = [__dock]; refreshPanel(true); return pActs.map(a => a.t); })()")
         check(acts[:3] == ["cog", "caravel", "carrack"] or set(["cog", "caravel", "carrack"]) <= set(acts), "the Harbor's command card trains cog, caravel, carrack (%s)" % acts)
         ev("res[0].w = 9000; res[0].g = 9000; 0")
@@ -115,14 +145,16 @@ def main():
                 break
             ev("PE_ROAM.ff(10, 0.25)")
         s = ev("(() => { const u = __ss()[0]; return u ? { id: u.id, x: u.x, y: u.y, wet: __tl(u.x, u.y) === 2, hp: u.hp, gcap: u.gcap, h: u.sh.h, type: u.type } : null; })()")
-        check(s is not None and s["type"] == "cog" and s["wet"] and s["hp"] == 200 and s["gcap"] == 34, "a cog appears on a water tile (%s)" % json.dumps(s))
+        outside = s is not None and not (dk["tx"] <= int(s["x"]) < dk["tx"] + 3 and dk["ty"] <= int(s["y"]) < dk["ty"] + 3)
+        check(s is not None and s["type"] == "cog" and s["wet"] and outside and s["hp"] == 200 and s["gcap"] == 34, "a cog appears on a free water tile beside the Harbor, not on land or on the dock (%s)" % json.dumps(s))
+        ev("__look(__dock.cx, __dock.cy); 0"); p.wait_for_timeout(1200); shot("ships_phaseA_dock_water.png")
         # ================================================================== c. sailing: water only, turning, stops at the shore
         ev("window.__cog = __ss()[0]; selection = [__cog]; refreshPanel(true); 0")
         tgt = ev("""(() => { const u = __cog; let best = null, bd = 0;
-            for (let y = 3; y < MAP - 3; y += 1) for (let x = 3; x < MAP - 3; x += 1) {
+            for (let y = 15; y < MAP - 15; y += 1) for (let x = 15; x < MAP - 15; x += 1) {   // inside the band where the window does not shift
               if (tiles[y * MAP + x] !== 2) continue; const d = Math.hypot(x - u.x, y - u.y);
               let wet = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (tiles[(y + j) * MAP + x + i] === 2) wet++;
-              if (wet >= 23 && d > 14 && d < 22 && !(best && bd > 0 && d < bd)) { if (!best || d > bd) { best = [x, y]; bd = d; } }
+              if (wet >= 23 && d > 12 && d < 22 && !(best && bd > 0 && d < bd)) { if (!best || d > bd) { best = [x, y]; bd = d; } }
             }
             return best; })()""")
         check(tgt is not None, "an open-water target 14-22 tiles away exists: %s" % tgt)
@@ -138,6 +170,7 @@ def main():
                 shot("ships_phaseA_cog_sailing.png")
             if r[4] == "idle":
                 break
+        check(all(not (dk["tx"] <= int(t[0]) < dk["tx"] + 3 and dk["ty"] <= int(t[1]) < dk["ty"] + 3) for t in trail), "the ship never sails through the Harbor's tiles")
         check(all(t[3] == 2 for t in trail), "every sampled position on the way is a WATER tile (%d samples, never land)" % len(trail))
         end = trail[-1]
         check(((end[0] - tgt[0] - 0.5) ** 2 + (end[1] - tgt[1] - 0.5) ** 2) ** 0.5 < 1.2 and end[4] == "idle", "the ship arrives at the target point and stops (%.1f tiles off)" % (((end[0] - tgt[0] - 0.5) ** 2 + (end[1] - tgt[1] - 0.5) ** 2) ** 0.5))
@@ -161,8 +194,8 @@ def main():
         sh = ev("(() => { const sp = PE_SHIPS.shorePoint(__cog); return sp; })()")
         check(sh is not None, "the cog lies within boarding reach of a shore point (%s)" % sh)
         mk = ev("""(() => { const sp = PE_SHIPS.shorePoint(__cog), men = [];
-            const near = (n) => { const r = []; for (let rr = 1; rr < 9 && r.length < n; rr++) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) { const x = Math.floor(sp[0]) + i, y = Math.floor(sp[1]) + j; if (Math.max(Math.abs(i), Math.abs(j)) === rr && x > 0 && y > 0 && x < MAP - 1 && y < MAP - 1 && passable(x, y, 0) && tiles[y * MAP + x] !== 2 && !r.some(q => q[0] === x && q[1] === y)) r.push([x, y]); } return r; };
-            const sp12 = near(14);
+            const near = (n) => { const r = []; for (let rr = 1; rr < 20 && r.length < n; rr++) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) { const x = Math.floor(sp[0]) + i, y = Math.floor(sp[1]) + j; if (Math.max(Math.abs(i), Math.abs(j)) === rr && x > 0 && y > 0 && x < MAP - 1 && y < MAP - 1 && passable(x, y, 0) && tiles[y * MAP + x] !== 2 && !r.some(q => q[0] === x && q[1] === y) && findPath(x, y, Math.floor(sp[0]), Math.floor(sp[1]), 0)) r.push([x, y]); } return r; };
+            const sp0 = near(14); const sp12 = []; for (let i = 0; i < 14; i++) sp12.push(sp0[i % sp0.length]);   // a small pocket of shore: the men share tiles
             for (let i = 0; i < 10; i++) men.push(mkUnit(0, 'swords', sp12[i][0] + 0.5, sp12[i][1] + 0.5));
             const horse = mkUnit(0, 'knight', sp12[10][0] + 0.5, sp12[10][1] + 0.5), ram = mkUnit(0, 'ram', sp12[11][0] + 0.5, sp12[11][1] + 0.5);
             window.__men = men.concat([horse, ram]); window.__far = mkUnit(0, 'swords', 2.5, 2.5);
@@ -175,6 +208,11 @@ def main():
         ev("__step(400, 0.05)")
         ab = ev("({ n: __cog.garrison.length, used: PE_SHIPS.used(__cog), all: __men.every(u => u.garrisoned === __cog), onmap: __men.filter(u => !u.garrisoned).length })")
         check(ab["n"] == 12 and ab["used"] == 16 and ab["all"], "they walk to the shore and board: 12 men, 16/34 slots (%s)" % json.dumps(ab))
+        one = ev("""(() => { const d = PE_SHIPS.dockOf(__cog); const a = d && PE_SHIPS.accessTile(d, __cog.x, __cog.y); const out = PE_SHIPS.unload(__cog, false, 1); const m = out[0];
+            window.__back = m; return { dock: !!d, n: out.length, land: !!m && tiles[Math.floor(m.y) * MAP + Math.floor(m.x)] !== 2, near: m && a ? Math.hypot(m.x - a[0] - 0.5, m.y - a[1] - 0.5) : 99 }; })()""")
+        check(one["dock"] and one["n"] == 1 and one["land"] and one["near"] < 6.6, "the ship moored at the Harbor counts as at the shore: unloading puts the man on the land beside the dock (%s)" % json.dumps(one))
+        ev("PE_SHIPS.board([__back], __cog); __step(300, 0.05); 0")
+        check(ev("__back.garrisoned === __cog") and ev("PE_SHIPS.used(__cog)") == 16, "and he boards again at the dock's shore end (16/34)")
         # the cargo is not on the map: not drawn, not selectable, rides with the ship
         ev("__cog.x += 2; __cog.y += 0; __step(2, 0.05); 0")
         check(ev("__men.every(u => Math.abs(u.x - __cog.x) < 0.01 && Math.abs(u.y - __cog.y) < 0.01)"), "units aboard are not on the map: they ride at the ship's position")
@@ -195,11 +233,11 @@ def main():
             for (let y = 3; y < MAP - 3; y++) for (let x = 3; x < MAP - 3; x++) {
               if (tiles[y * MAP + x] === 2) continue; if (!passable(x, y, 0)) continue;
               let wet = [0, 0]; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tiles[(y + j) * MAP + x + i] === 2) wet = [x + i, y + j];
-              if (!wet[0]) continue; const d = Math.hypot(wet[0] - u.x, wet[1] - u.y);
-              if (d > 14 && d < 36 && d > bd && PE_SHIPS.core.route(wt, MAP, MAP, u.x, u.y, wet[0], wet[1])) { bd = d; best = { shore: [x, y], water: wet, d }; }
+              if (!wet[0] || wet[0] < 15 || wet[1] < 15 || wet[0] > MAP - 16 || wet[1] > MAP - 16) continue; const d = Math.hypot(wet[0] - u.x, wet[1] - u.y);
+              if (d > 10 && d < 36 && d > bd && PE_SHIPS.core.route(wt, MAP, MAP, u.x, u.y, wet[0], wet[1])) { bd = d; best = { shore: [x, y], water: wet, d }; }
             }
             return best; })()""")
-        check(far is not None, "a far shore 14+ tiles away exists: %s" % far)
+        check(far is not None, "a far shore 10+ tiles away exists: %s" % far)
         ev("(f) => PE_SHIPS.move([__cog], f.water[0] + 0.5, f.water[1] + 0.5)", far)
         for i in range(900):
             if ev("(() => { __step(1, 0.05); return __cog.order.type === 'idle'; })()"):
@@ -226,7 +264,7 @@ def main():
         ev("__step(60, 0.05); 0")
         check(ev("__tapper.garrisoned === __cog") and ev("PE_SHIPS.used(__cog)") == 1, "he is aboard (1/34)")
         ev("PE_SHIPS.unload(__cog, true); 0")
-        wt = ev("""(() => { const u = __cog; let best = null, bd = 0; for (let k = 0; k < 400; k++) { const a = k * 0.5, r = 5 + (k % 7); const x = Math.round(u.x + Math.cos(a) * r), y = Math.round(u.y + Math.sin(a) * r); if (x > 2 && y > 2 && x < MAP - 3 && y < MAP - 3 && tiles[y * MAP + x] === 2 && PE_SHIPS.core.route((p, q) => tiles[q * MAP + p] === 2, MAP, MAP, u.x, u.y, x, y)) { const d = Math.hypot(x - u.x, y - u.y); if (d > bd) { bd = d; best = [x, y]; } } } return best; })()""")
+        wt = ev("""(() => { const u = __cog; let best = null, bd = 0; for (let k = 0; k < 400; k++) { const a = k * 0.5, r = 5 + (k % 7); const x = Math.round(u.x + Math.cos(a) * r), y = Math.round(u.y + Math.sin(a) * r); if (x > 15 && y > 15 && x < MAP - 16 && y < MAP - 16 && tiles[y * MAP + x] === 2 && [-1, 0, 1].every(j => [-1, 0, 1].every(i => tiles[(y + j) * MAP + x + i] === 2)) && PE_SHIPS.core.route((p, q) => tiles[q * MAP + p] === 2, MAP, MAP, u.x, u.y, x, y)) { const d = Math.hypot(x - u.x, y - u.y); if (d > bd) { bd = d; best = [x, y]; } } } return best; })()""")
         if wt:
             r = ev("""(w) => { selection = [__cog]; refreshPanel(true); const [px, py] = __scr(w[0] + 0.5, w[1] + 0.5); tap(px, py, 'cmd'); return { order: __cog.order.type, path: !!__cog.path }; }""", wt)
             check(r["order"] == "move" and r["path"], "a right-click on the water with the ship selected sends it there (%s)" % json.dumps(r))
@@ -235,7 +273,7 @@ def main():
             check(True, "a touch tap with the ship selected is an order too (%s)" % json.dumps(r))
         # too far from land: refused
         ev("""(() => { const u = __cog; __toasts.length = 0; })()""")
-        mid = ev("""(() => { let best = null, bd = 0; for (let y = 3; y < MAP - 3; y++) for (let x = 3; x < MAP - 3; x++) { if (tiles[y * MAP + x] !== 2) continue; let dmin = 99; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= MAP || yy >= MAP) continue; if (tiles[yy * MAP + xx] !== 2) dmin = Math.min(dmin, Math.hypot(i, j)); } if (dmin > bd) { bd = dmin; best = [x, y, dmin]; } } return best; })()""")
+        mid = ev("""(() => { let best = null, bd = 0; for (let y = 3; y < MAP - 3; y++) for (let x = 3; x < MAP - 3; x++) { if (tiles[y * MAP + x] !== 2 || Math.hypot(x - (__dock.cx), y - __dock.cy) < 9) continue; let dmin = 99; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= MAP || yy >= MAP) continue; if (tiles[yy * MAP + xx] !== 2) dmin = Math.min(dmin, Math.hypot(i, j)); } if (dmin > bd) { bd = dmin; best = [x, y, dmin]; } } return best; })()""")
         if mid and mid[2] > 5:
             ev("(m) => { __cog.x = m[0] + 0.5; __cog.y = m[1] + 0.5; const g = __men[0]; g.garrisoned = __cog; __cog.garrison.push(g); __toasts.length = 0; PE_SHIPS.unload(__cog, true); }", mid)
             check(any("3 tiles" in t for t in ev("__toasts")) and ev("__cog.garrison.length") == 1, "out at sea (%.1f tiles from land) the unload is refused: 'Bring the ship within 3 tiles of land'" % mid[2])
@@ -243,6 +281,7 @@ def main():
         else:
             check(True, "(no spot 5+ tiles from land in this window: the far-from-land unload refusal is covered by the unit test)")
         # ================================================================== f. the window shifts while sailing
+        ev("window.__noshift = false; 0")
         sh0 = ev("PE_WINDOW.state().shifts")
         ev("""(() => { const sp = PE_SHIPS.shorePoint(__cog) || [__cog.x, __cog.y]; __men.forEach(u => { u.dead = true; u.hp = 0; }); })()""")
         route = ev("""(() => { const st = PE_WINDOW.state(); const u = __cog; __look(u.x, u.y);

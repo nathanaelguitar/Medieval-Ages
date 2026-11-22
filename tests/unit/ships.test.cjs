@@ -84,13 +84,14 @@ test('nearestWater: a land point sails to the nearest water (the ship stops at t
   t.eq(P.nearestWater(G.water, G.W, G.H, 1, 1, 1, false), null, 'nothing within the radius');
 });
 
-test('the Harbor needs a coast: all land, one edge on water that can be left, never inland or in the water', function (t) {
-  var P = load().core, G = grid(['.........', '.........', '..#######', '..#######', '..#######', '..#######', '..#######']);
-  var ok = function (x, y, s) { return P.coastOk(G.water, G.W, G.H, x, y, s); };
-  t.eq(ok(2, 2, 3), true, 'a 3x3 pad on the shore'); t.eq(ok(5, 2, 3), true, 'the top edge touches the sea');
-  t.eq(ok(5, 4, 3), false, 'inland: no water touches'); t.eq(ok(1, 2, 3), false, 'a footprint in the water');
-  var thin = grid(['.#######', '.#######', '.#######', '########']); t.eq(P.coastOk(thin.water, thin.W, thin.H, 1, 0, 2), false, 'a single-column stream is not water a ship can leave by');
-  var lake = grid(['..####', '..####', '..####', '######']); t.eq(P.coastOk(lake.water, lake.W, lake.H, 2, 0, 2), true, 'a lake shore with water tiles around');
+test('the Harbor is a DOCK on the water: all water, one edge touching land, water beside it for the ships; never on land, in open water or in a closed pond', function (t) {
+  var P = load().core, G = grid(['#########', '#........', '#........', '#........', '#........', '#........']);
+  var ok = function (x, y, s) { return P.dockOk(G.water, function (a, b) { return !G.water(a, b); }, G.W, G.H, x, y, s); };
+  t.eq(ok(1, 1, 3), true, 'on the water against the western shore'); t.eq(ok(1, 3, 3), true, 'the footprint may touch the map edge');
+  t.eq(ok(4, 2, 3), false, 'open water that touches no land: refused'); t.eq(ok(0, 1, 3), false, 'a footprint on land: refused'); t.eq(ok(1, 0, 3), false, 'a footprint partly on land: refused');
+  var pond = grid(['#####', '#...#', '#...#', '#...#', '#####']);
+  t.eq(P.dockOk(pond.water, function (a, b) { return !pond.water(a, b); }, pond.W, pond.H, 1, 1, 3), false, 'no water beside it for a ship to leave by: refused');
+  var bay = grid(['#####', '#....', '#....', '#....', '#....']); t.eq(P.dockOk(bay.water, function (a, b) { return !bay.water(a, b); }, bay.W, bay.H, 1, 1, 3), true, 'a bay');
 });
 
 test('turning helper and boarding reach', function (t) {
