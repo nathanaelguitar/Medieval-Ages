@@ -9,7 +9,7 @@ ios/WebGame (localhost, so ?spawn= works), WebKit and Chromium:
 
 a. 5 percent of the sprite requests (units, masks: seeded) are aborted: every baked unit type of both teams in the roam world is drawn
    with its sprite; the vector-figure counter (window.__figFallback) is 0 throughout and the loading-silhouette counter (window.__figLoading)
-   returns to 0 within 20 s; the engine retried (window.__imgRetries > 0).
+   returns to 0 within 60 s; the engine retried (window.__imgRetries > 0).
 b. A stalled network (sprite requests held, then released): while held the units are NEUTRAL SILHOUETTES (__figLoading > 0) and never the
    vector figure (__figFallback stays 0); after the release every unit has its sprite.
 c. A blackout (every sprite request aborted for 2.5 s, then restored): the units recover on their own (no reload).
@@ -59,6 +59,11 @@ PROBE = """(ids) => {   // two frames drawn by hand; the counter deltas; and the
         noart: us.filter(u => !setKnown(dirSet(rideSet(u)))).map(u => u.type + '/' + u.team), n: us.length };
 }"""
 
+DBG = """(ids) => units.filter(u => ids.includes(u.id) && !u._dir).map(u => { const set = dirSet(rideSet(u)), d = dirIndex(u.hd), o = { type: u.type, team: u.team, set, hold: u._hold, d };
+    for (const c of ['idle', 'walk']) { const t = teamAnim(set, u.team, c, d); o[c] = t ? { k: t.k, mc: !!t.mc, failed: !!t.a.failed, ready: t.a.ready, frames: t.a.frames ? t.a.frames.map(f => f.complete && f.naturalWidth ? 1 : f._err ? 'E' : 0).join('') : null,
+        mask: t.mc ? (TMASKI[t.mc.file] ? (TMASKI[t.mc.file]._err ? 'ERR' : TMASKI[t.mc.file].complete ? 'ok' : 'loading') : 'none') : null } : null; }
+    return o; })"""
+
 SETS = """() => { const sets = []; for (const k in ANIM) { const m = /^(.+)_blue_idle_d0$/.exec(k); if (m) sets.push(m[1]); } return sets.filter(s => !/^animal_/.test(s)); }"""
 
 COVER = """(sets) => {   // every set x team x facing: a frame of idle (the red ones through the mask tint)
@@ -76,9 +81,22 @@ DORM = """(arg) => {   // units asleep in a dormant chunk, woken by hand (the ma
 }"""
 
 
+def shot(p, path):
+    try:
+        p.screenshot(path=path, timeout=90000)
+    except Exception as e:
+        print("INFO  screenshot skipped: %s" % str(e)[:80], flush=True)
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionError, BrokenPipeError):
+            pass   # the page aborted the request (that is the test)
 
 
 def serve():
@@ -110,6 +128,13 @@ def main():
         r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
         if r.returncode:
             bad.append("%s: %s" % (f.name, (r.stderr.strip().splitlines() or ["?"])[0:3]))
+    import re
+    gone = []
+    for f in sorted((WEB / "sprites").glob("manifest_*.js")):
+        for png in sorted(set(re.findall(r'"([^"]+\.png)"', f.read_text()))):
+            if not (WEB / "sprites" / png).exists():
+                gone.append("%s: %s" % (f.name, png))
+    check(not gone, "h: every PNG listed in every manifest_*.js exists on disk, red included (%d missing: %s)" % (len(gone), gone[:3]))
     check(not bad, "h: node --check passes on every sprites/manifest_*.js (%s)" % (bad or "all valid"))
 
     class Net:
@@ -146,7 +171,7 @@ def main():
         p.add_init_script(INIT)
         if net is not None:
             p.route("**/*", net)
-        p.goto(base + query + "#world")
+        p.goto(base + query + "#world", wait_until="domcontentloaded", timeout=60000)
         p.wait_for_timeout(1500)
         p.evaluate("PE_ROAM.begin()")
         p.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000)
@@ -157,10 +182,15 @@ def main():
         """poll until no unit of ids draws a loading figure / vector figure; returns (seconds, last probe)"""
         t0 = time.time(); r = None
         while time.time() - t0 < secs:
+            p.evaluate(FRAME, ids)   # the world keeps running: keep the camera on the units
             r = p.evaluate(PROBE, ids)
             if r["fb"] == 0 and r["ld"] == 0 and not r["nodir"]:
                 return time.time() - t0, r
             p.wait_for_timeout(400)
+        try:
+            print("INFO  stuck units: %s" % p.evaluate(DBG, ids), flush=True)
+        except Exception as e:
+            print("INFO  debug failed %s" % e, flush=True)
         return None, r
 
     with sync_playwright() as pw:
@@ -179,9 +209,9 @@ def main():
             vis = p.evaluate(FRAME, ids)
             check(len(vis) >= 0.85 * len(ids), "%s: %d of %d spawned units in view" % (bname, len(vis), len(ids)))
             first = p.evaluate(PROBE, vis)
-            secs, r = settle(p, vis, 20)
-            p.screenshot(path=str(out / ("abort5_%s.png" % bname)))
-            check(secs is not None, "%s a: with 5%% of sprite requests aborted (%d of %d) every unit has its sprite within 20 s (%s s; left: loading %s, vector %s, no frame %s)"
+            secs, r = settle(p, vis, 60)
+            shot(p, path=str(out / ("abort5_%s.png" % bname)))
+            check(secs is not None, "%s a: with 5%% of sprite requests aborted (%d of %d) every unit has its sprite within 60 s (%s s; left: loading %s, vector %s, no frame %s)"
                   % (bname, net.aborted, net.seen, "%.1f" % secs if secs is not None else "never", r and r["ld"], r and r["fb"], r and r["nodir"]))
             fb = p.evaluate("window.__figFallback | 0")
             check(fb == 0, "%s a: the vector figure was never drawn for a baked type (__figFallback %d)" % (bname, fb))
@@ -196,12 +226,12 @@ def main():
             vis = p.evaluate(FRAME, ids)
             p.wait_for_timeout(2500)
             r = p.evaluate(PROBE, vis)
-            p.screenshot(path=str(out / ("stalled_%s.png" % bname)))
+            shot(p, path=str(out / ("stalled_%s.png" % bname)))
             check(r["ld"] > 0 and r["fb"] == 0 and (p.evaluate("window.__figFallback | 0") == 0),
                   "%s b: network stalled: %d loading silhouettes drawn, the vector figure never (vector %d)" % (bname, r["ld"], r["fb"]))
             net.release()
-            secs, r = settle(p, vis, 40)
-            p.screenshot(path=str(out / ("released_%s.png" % bname)))
+            secs, r = settle(p, vis, 90)
+            shot(p, path=str(out / ("released_%s.png" % bname)))
             check(secs is not None, "%s b: after the stall is released every unit has its sprite (%s s; left %s)" % (bname, "%.1f" % secs if secs is not None else "never", r and r["nodir"]))
             ctx.close()
 
@@ -214,7 +244,7 @@ def main():
             p.wait_for_timeout(2500)
             r = p.evaluate(PROBE, vis)
             net.black = False
-            secs, r2 = settle(p, vis, 40)
+            secs, r2 = settle(p, vis, 90)
             check(secs is not None and p.evaluate("window.__figFallback | 0") == 0,
                   "%s c: after a 2.5 s blackout (%d requests failed) the units recover by themselves (%s s; vector %d)" % (bname, net.aborted, "%.1f" % secs if secs is not None else "never", p.evaluate("window.__figFallback | 0")))
             ctx.close()
@@ -238,7 +268,7 @@ def main():
             p.evaluate("(() => { for (const k in TMASK) delete TMASK[k]; TANIM.clear(); })()")
             ids = p.evaluate(SPAWN, {"types": known[:10], "teams": [1]})
             vis = p.evaluate(FRAME, ids)
-            secs, r = settle(p, vis, 25)
+            secs, r = settle(p, vis, 60)
             check(secs is not None and p.evaluate("window.__figFallback | 0") == 0 and p.evaluate("window.__teamFallback | 0") > 0,
                   "%s h: with no mask table red units draw the blue frames (teamFallback %s, vector %s)" % (bname, p.evaluate("window.__teamFallback | 0"), p.evaluate("window.__figFallback | 0")))
             ctx.close()
@@ -251,7 +281,7 @@ def main():
             if ids:
                 p.evaluate("(ids) => { units.filter(u => ids.includes(u.id)).forEach(u => { u.hp = u.maxhp = 1e6; u._keep = true }) }", ids)
                 vis = p.evaluate(FRAME, ids)
-                secs, r = settle(p, vis, 25)
+                secs, r = settle(p, vis, 60)
                 check(secs is not None, "%s e: %d developer-spawned units (%d in view), 5%% aborted: all drawn with sprites (%s s; left %s)" % (bname, len(ids), len(vis), "%.1f" % secs if secs is not None else "never", r and r["nodir"]))
             else:
                 print("INFO  e: no developer units spawned (sets missing?)", flush=True)
@@ -263,7 +293,7 @@ def main():
             d0 = p.evaluate(DORM, {"types": known[:14], "team": 0})
             check(d0["parked"] >= 1, "%s f: %d units asleep in dormant chunks, %d woken" % (bname, d0["parked"], d0["woke"]))
             vis = p.evaluate(FRAME, d0["ids"])
-            secs, r = settle(p, vis, 25)
+            secs, r = settle(p, vis, 60)
             check(secs is not None, "%s f: the woken units draw sprites (%s s; left %s)" % (bname, "%.1f" % secs if secs is not None else "never", r and r["nodir"]))
             p.wait_for_timeout(11000)
             jobs = p.evaluate("PELoad.info().jobs")

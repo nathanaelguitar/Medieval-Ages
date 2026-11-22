@@ -869,6 +869,7 @@ const PET=(()=>{
 <script src="sprites/manifest_springald.js"></script>
 <script src="sprites/manifest_bombard.js"></script>
 <script src="sprites/manifest_masks.js"></script>
+<script src="sprites/manifest_masks_mhcf.js"></script>
 <script src="window.js"></script>
 <script src="cities.js"></script>
 <script src="campaign_hyw.js"></script>
@@ -3821,6 +3822,24 @@ const SPRA={};
 const SPR={};
 /* Animation groups, loaded from SPRA. Each is a list of frames baked across one clip. */
 const ANIM={};
+/* Sprite loading that heals (owner's "figure bug", 2026-11-21): a PNG that fails once (an aborted or timed-out request on a slow or busy
+   connection) used to leave its clip failed for good and every unit of that set on the vector figure until a reload. An Image that errors
+   is now REPLACED by a fresh one the next time something wants it (healImg, called from the draw path, so only sprites in use are retried):
+   after 0.3 s, 1 s, 3 s, then every 15 s, with no upper limit. window.__imgRetries counts them. */
+const IMG_RETRY=[300,1000,3000],IMG_SLOW=15000;
+const IMG_STALL=8000;   /* a request that never reports an error (a dropped connection) counts as failed: pending 30 s, or 8 s while no image anywhere has loaded in that time */
+let IMG_LASTOK=0;
+function imgStalled(im){if(im.complete)return false;const n=performance.now();return n-im._t0>30000||n-im._t0>IMG_STALL&&n-IMG_LASTOK>IMG_STALL}
+function artImg(src,onFail){const im=new Image();im._src=src;im._t0=performance.now();
+ im.onerror=()=>{im._err=1;im._t=performance.now();if(onFail)onFail(im)};
+ im.onload=()=>{IMG_LASTOK=performance.now()};
+ im.src=src;return im}
+function healImg(im,onFail){
+ if(!im._err)return im;
+ const n=im._tries||0,wait=n<IMG_RETRY.length?IMG_RETRY[n]:IMG_SLOW;
+ if(performance.now()-im._t<wait)return im;
+ window.__imgRetries=(window.__imgRetries|0)+1;
+ const f=artImg(im._src,onFail);f._tries=n+1;return f}
 function loadArt(){
  if(!ART)return;
  for(const k in SPRM){SPR[k]=artImg('sprites/'+SPRM[k][0])}
@@ -3845,21 +3864,7 @@ function loadArt(){
  }
 }
 /* Only draw a sprite once the browser has actually decoded it. */
-function spr(k){const i=SPR[k];if(!ART||!i)return null;if(i.complete&&i.naturalWidth)return i;if(i._err){const n=healImg(i);if(n!==i)SPR[k]=n}return null}
-/* Sprite loading that heals (owner's "figure bug", 2026-11-21): a PNG that fails once (an aborted or timed-out request on a slow or busy
-   connection) used to leave its clip failed for good and every unit of that set on the vector figure until a reload. An Image that errors
-   is now REPLACED by a fresh one the next time something wants it (healImg, called from the draw path, so only sprites in use are retried):
-   after 0.3 s, 1 s, 3 s, then every 15 s, with no upper limit. window.__imgRetries counts them. */
-const IMG_RETRY=[300,1000,3000],IMG_SLOW=15000;
-function artImg(src,onFail){const im=new Image();im._src=src;
- im.onerror=()=>{im._err=1;im._t=performance.now();if(onFail)onFail(im)};
- im.src=src;return im}
-function healImg(im,onFail){
- if(!im._err)return im;
- const n=im._tries||0,wait=n<IMG_RETRY.length?IMG_RETRY[n]:IMG_SLOW;
- if(performance.now()-im._t<wait)return im;
- window.__imgRetries=(window.__imgRetries|0)+1;
- const f=artImg(im._src,onFail);f._tries=n+1;return f}
+function spr(k){const i=SPR[k];if(!ART||!i)return null;if(i.complete&&i.naturalWidth)return i;if(!i._err&&imgStalled(i)){i._err=1;i._t=performance.now()}if(i._err){const n=healImg(i);if(n!==i)SPR[k]=n}return null}
 /* Draw sprite k with its ground footprint centred on screen point (sx,sy), scaled so that the
    footprint measures targetW pixels across. */
 function drawSpr(k,sx,sy,targetW){
@@ -4012,6 +4017,7 @@ function clipFrame(k,ph){
  if(!a.ready){if(!a.frames.length)return null;
   let ok=true,bad=false;
   for(let i=0;i<a.frames.length;i++){const im=a.frames[i];if(im.complete&&im.naturalWidth)continue;ok=false;
+   if(!im._err&&imgStalled(im)){im._err=1;im._t=performance.now()}
    if(im._err){bad=true;const n=healImg(im,()=>{a.failed=true});if(n!==im){a.frames[i]=n;SPR[a.keys[i]]=n}}}
   a.failed=bad;   /* failed only while an image of the clip is in the error state: a retry that lands clears it */
   if(!ok)return null;a.ready=true}
@@ -4045,15 +4051,18 @@ const TSTAT={tints:0,ms:0,peak:0,bytes:0,evicted:0};
 let TSO=null,tbT=0,tbMs=0;
 function teamAnim(set,team,clip,d){
  const col=TEAM_COL[team]||'blue',ck=set+'|'+col+'|'+clip+'|'+d;
- let r=TANIM.get(ck);if(r)return r;
+ let r=TANIM.get(ck),dead=false;
+ /* a baked red clip the manifest lists but whose PNGs keep failing (404: mhcf_red_* were never installed) is given up after 3 retries: blue instead */
+ if(r){if(!(r.own&&r.a.failed&&r.a.frames&&r.a.frames.some(f=>f._err&&(f._tries|0)>=3)))return r;dead=true}
  const own=`${set}_${col}_${clip}_d${d}`,base=`${set}_blue_${clip}_d${d}`,m=TMASK[set];
  const mc=col!=='blue'&&TINT_ON&&m&&m.clips&&m.clips[`${clip}_d${d}`];
- r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:ANIM[own]?{k:own,a:ANIM[own],mc:null}:null;
+ r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:!dead&&ANIM[own]?{k:own,a:ANIM[own],mc:null,own:true}:null;
  /* No mask table for this set (manifest_masks.js failed to load or lacks it) and no baked red frames: the blue frames, untinted, rather than the
     vector figure (a red unit used to turn into the cartoon puppet when the masks file was broken, 2026-11-21). Counted: window.__teamFallback. */
  if(!r&&col!=='blue'&&ANIM[base]){r={k:base,a:ANIM[base],mc:null,blueFb:true};window.__teamFallback=(window.__teamFallback|0)+1}
  if(r)TANIM.set(ck,r);return r}
 function maskImg(file){let i=TMASKI[file];if(!i){i=artImg('sprites/'+file);TMASKI[file]=i}
+ if(!i._err&&imgStalled(i)){i._err=1;i._t=performance.now()}
  if(i._err){const n=healImg(i);if(n!==i)TMASKI[file]=i=n}   /* a mask that failed once is fetched again: red units wait for it, never draw the wrong art */
  return i.complete&&i.naturalWidth?i:null}
 function makePatch(img,bb,mi,rc,cut=true){
