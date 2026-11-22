@@ -44,6 +44,7 @@
       var r = seen[s.k]; if (!r) { var ri = regionInfo(s.k); if (!ri) return; r = seen[s.k] = { id: s.k, name: ri.name, color: ri.color, towns: 0, yours: s.k === home }; out.push(r); }
       r.towns++;
     });
+    if (root.PE_VIKING && PE_VIKING.realmRow) PE_VIKING.realmRow(out);   /* the Vikings, once a threat or a longboat has revealed them (viking.js) */
     out.sort(function (a, b) { return (b.yours - a.yours) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
     return out;
   };
@@ -127,7 +128,7 @@
   function html() {
     var rs = X.realms(), others = 0, h = '<h4>' + esc(T('Diplomacy')) + '</h4>';
     rs.forEach(function (r) {
-      var cnt = r.towns === 1 ? T('1 town') : T('{0} towns', r.towns);
+      var cnt = r.viking && !r.towns ? T('Longboats') : r.towns === 1 ? T('1 town') : T('{0} towns', r.towns);
       h += '<div class="dipRow" data-realm="' + r.id + '"><div class="dipHd">' + (r.yours && root.PE_BANNER && PE_BANNER.isCustom() ? '<img class="dipBn" alt="" width="14" height="20" src="' + PE_BANNER.dataUrl(14, 20) + '">' : '<span class="dipSw" style="background:' + esc(r.color) + '"></span>') + '<span class="dipNm">' + esc(r.name) + '</span>' +
         (r.yours ? '<span class="dipYours">' + esc(T('Yours')) + '</span>' : '<span class="dipCt">' + esc(cnt) + '</span>') + '</div>';
       if (r.yours) h += '<div class="dipNote no" style="color:#bdb59f">' + esc(cnt) + '</div>';

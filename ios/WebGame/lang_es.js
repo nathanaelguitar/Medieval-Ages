@@ -1143,3 +1143,16 @@ window.ES=Object.assign(window.ES||{},{
 "Spoils {0} · Tribute {1}":"Botín {0} · Tributo {1}","Loot {0}":"Botín {0}","Close":"Cerrar",
 "Heal":"Curar","Heals wounded soldiers":"Cura a los soldados heridos","btn::Monk":"Monje","btn::Monastery":"Monasterio"
 });
+
+/* Vikings (slice D3, ios/WebGame/viking.js, docs/VIKINGS.md) */
+window.ES=Object.assign(window.ES||{},{
+"Viking Axeman":"Hachero vikingo","Berserker":"Berserker","Vikings":"Vikingos","Longboats":"Drakkars","Vikings of the North":"Vikingos del Norte",
+"Pay {0} gold within":"Paga {0} de oro en",", or their longboats will raid your village.":", o sus drakkars asaltar\u00e1n tu aldea.",
+"Need {0} gold":"Necesitas {0} de oro","Pay {0} gold":"Pagar {0} de oro","Refuse":"Rechazar","Vikings: {0}":"Vikingos: {0}","Longboats in {0}":"Drakkars en {0}",
+"Vikings of the North: pay {0} gold within {1} minutes or their longboats will raid you.":"Vikingos del Norte: paga {0} de oro en {1} minutos o sus drakkars te asaltar\u00e1n.",
+"The Vikings are done waiting: longboats sail!":"Los vikingos se cansaron de esperar: \u00a1los drakkars zarpan!",
+"You paid {0} gold. The Vikings will leave you in peace for a while.":"Pagaste {0} de oro. Los vikingos te dejar\u00e1n en paz por un tiempo.",
+"You refuse. The longboats will come at the deadline.":"Rechazaste. Los drakkars llegar\u00e1n al vencerse el plazo.",
+"Longboats sail in from the {0}, about {1}":"Los drakkars llegan desde el {0}, en unos {1}",
+"Longboats sail in from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.":"Los drakkars llegan desde el {0}, en unos {1}. Tu ej\u00e9rcito est\u00e1 a {2} km de casa: toca \u00bb para enviarlo a casa."
+});
