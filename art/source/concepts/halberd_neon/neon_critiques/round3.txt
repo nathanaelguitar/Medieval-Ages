@@ -1,0 +1,36 @@
+/Users/nathanaelguitar/.openclaw/completions/openclaw.zsh:3686: command not found: compdef
+### Comparison: Round 3 vs. Museum Photo & v6 Procedural Head
+
+* **vs. [halberdier_headtest_v6.png](file:///tmp/ow_preview/halberdier_headtest_v6.png):** Round 3 ([halberd_neon_round3.png](file:///tmp/ow_preview/halberd_neon_round3.png)) is a night-and-day improvement. `v6` reads as a cartoonish fantasy cleaver—its axe blade is massively oversized, its spike is stubby, and its flat, chalky light-grey surface looks like matte cardboard/plastic. Round 3 decisively wins on authenticity and should completely replace `v6`.
+* **vs. [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg):** The overall Swiss halberd silhouette and proportions are now very close to the museum piece, **but the material, edge crispness, and haft fittings still fall short**—making the head read too dark, muddy, and clay-soft at game scale.
+
+---
+
+### Halberd Head Critique
+
+* **Proportions against the man (Reads as realistic):** At `0.37` of haft length including the long spike, the head looks genuinely historical next to the soldier—comparable to a real ~45–50 cm late-15th-century Swiss head on a ~2 m haft. In the thrust and chop frames (rows 3–6 of [halberd_neon_round3.png](file:///tmp/ow_preview/halberd_neon_round3.png)), the scale reads as a real martial polearm rather than a fantasy prop.
+* **Silhouette (Mostly realistic, minor softness):**
+  * *Reads well:* Long, slender tapering spike and compact trapezoidal axe blade with an angled straight cutting edge read clearly in 3/4 and profile headings.
+  * *Needs work:* In [halberd_neon_round3_zoom.png](file:///tmp/ow_preview/halberd_neon_round3_zoom.png), the concave scalloped back cutouts of the axe blade look shallow and soft rather than crisply forged; the rear fluke points slightly too straight/horizontal instead of hooking sharply downward like the museum photo's beak, and its tip looks slightly blunt.
+* **Steel material (Does NOT read as realistic):** This is the biggest remaining issue. Baking vertex colours at `x0.7` gain into `metallic 0.8` / `roughness 0.38` starves the metallic shader of specular reflectance. The head reads as **too dark, flat, slightly slate-blue-tinted, and matte/clay-like** (closer to soot-blackened cast iron or rubbery stone than brushed forged steel). Worse, it sits noticeably darker and deader than the soldier's own steel helmet and cuirass directly below it, and nearly disappears in edge-on headings (cols 3 & 7).
+* **Edge bevel & cutting-edge highlight (Does NOT read as realistic):** In [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg), bright silver glints along the ground axe bevel, the spike's square-section ridges, and the fluke's outer bevel immediately sell "sharp forged steel." In [halberd_neon_round3_zoom.png](file:///tmp/ow_preview/halberd_neon_round3_zoom.png), the cutting edge is dark/blunt and blends into the blade cheek, and blanket smooth shading makes the TRELLIS blade look slightly pillowy/puffy instead of crisply faceted.
+* **Socket collar (Borderline):** The socket junction reads as a soft, slightly indistinct dark bulge rather than a crisp forged faceted socket with a bright central ridge catching the light (as seen on the museum piece and [v4_swiss.png](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/gen/v4_swiss.png)).
+* **Langets & rivets (Does NOT read as realistic):** Below the head, the iron langets are virtually invisible—blurring into dark outlines on a comparatively light tan-brown wooden haft—and **zero rivets read** even at 4x zoom. On the museum halberd, the mid-grey forged straps and domed steel rivets stand out cleanly against dark weathered wood.
+
+---
+
+### Concrete Fixes (Max 5)
+
+1. **Fix the forged steel response:** Raise the baked vertex-colour gain from `0.7` to **`1.0–1.05`** (targeting neutral mid-steel linear albedo **`0.42–0.52`**), desaturate any cool/blue tint by **`60%`**, raise metallic to **`0.88`**, and drop roughness from `0.38` to **`0.26–0.28`** so the head matches the metallic punch of the soldier's armour.
+2. **Add crisp cutting-edge & facet bevel highlights:** Mask a **`12–15%`**-wide strip along the axe cutting edge, the spike's longitudinal ridges, and the rear fluke bevels; push that mask's albedo **`+35%`** (toward `~0.75`) and lower its roughness to **`0.15–0.18`** so sharp steel glints read at 72 px game scale and in edge-on headings.
+3. **Replace blanket smooth shading with hard-surface creases & thinner edges:** Apply split/auto-smooth normals at a **`35°–40°`** crease angle to restore crisp blade/socket facets, thin the cutting edge and fluke tip by **`35%`**, and deepen the upper/lower rear axe scallops by **`15–20%`** to remove the puffy TRELLIS softness.
+4. **Make langets and rivets clearly readable:** Run bright-forged steel langets **`22–25%`** down the haft at **`0.65`** of haft width (albedo `~0.40`, roughness `0.28`), darken the wooden haft albedo by **`30%`** toward weathered dark walnut/ash (matching the museum photo), and place **`4–5`** slightly oversized domed steel rivets (`1.5x` real projection) so they catch specular dots.
+5. **Refine the rear fluke hook & socket ridge:** Curve the rear fluke downward by an extra **`15–20°`** to match the museum halberd's steeper downward beak, and crisp/narrow the socket transition by **`10–15%`** with a distinct central forged ridge catching specular highlight.
+
+---
+
+### Ready to Show the Owner?
+
+**No — not quite yet.** The silhouette and proportions are already owner-ready (and vastly better than `v6`), but because the steel currently reads too dark, muddy, and soft-edged with invisible langets, the owner will likely still say it doesn't look like real forged steel. One focused shader/bevel/langet pass using the 5 fixes above should get it over the line.
+
+VERDICT: close

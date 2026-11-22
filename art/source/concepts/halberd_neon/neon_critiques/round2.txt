@@ -1,0 +1,42 @@
+/Users/nathanaelguitar/.openclaw/completions/openclaw.zsh:3686: command not found: compdef
+### Round 2 Assessment & Comparison
+
+Compared against the museum target ([owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg)), concept sheet ([v4_swiss.png](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/gen/v4_swiss.png)), and the competing v6 head ([halberdier_headtest_v6.png](file:///tmp/ow_preview/halberdier_headtest_v6.png)):
+
+* **What Round 1 → Round 2 fixed (and why this beats v6):**
+  * **Proportions & silhouette are dramatically more realistic than v6.** In [halberdier_headtest_v6.png](file:///tmp/ow_preview/halberdier_headtest_v6.png), the head is heavily oversized—an exaggerated fantasy cleaver with a massive blade, droopy beak, and stubby spike. Round 2 ([halberd_neon_round2.png](file:///tmp/ow_preview/halberd_neon_round2.png)) nails authentic Swiss halberd proportions (~35–40 cm spike + compact angled axe blade + crisp rear fluke on a ~2 m haft).
+  * **Langets and blade width worked.** Slimming the langets by 45% and widening the blade by 15% cleaned up the silhouette; the straps no longer bloat the haft, and the axe-to-fluke balance reads believably at game scale.
+* **Why the owner still says it doesn't look realistic:**
+  * **The steel still reads as flat, matte grey-blue plastic/clay.** Look at [halberd_neon_round2_zoom.png](file:///tmp/ow_preview/halberd_neon_round2_zoom.png) right next to the halberdier's own helmet and cuirass: the armour has deep dark steel shadows and bright white-silver specular glints, so it reads as metal. Directly above it, the halberd head is an almost uniform, chalky mid-grey (`~55–60%` value) with a cool grey-blue tint on the shadow-side headings (cols 4–6).
+  * **Round 1's `metallic 0.45` and full smooth shading backfired.** At `metallic 0.45`, over half the shading is flat diffuse grey, which absorbs cool ambient fill and kills metallic contrast. Meanwhile, applying uniform smooth shading across the head erased the hard planar transitions—turning a faceted, forged weapon into a soft, grey resin cutout. Ironically, while v6's *shape* is fantasy, v6's *blade facets and dark-to-bright metallic contrast* read more like steel at 1x scale.
+
+---
+
+### Detailed Critique (Halberd Head Only)
+
+* **Silhouette (spike, axe, scallops, fluke):**
+  * *Reads realistically:* Overall Swiss profile—long tapering thrusting spike, angled trapezoid axe blade, recessed top/bottom scallops, and hooked rear fluke with its inner cusp—matches [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg) very closely.
+  * *Does not read well yet:* Because of smooth shading, the **spike** reads like a smooth cylindrical rod instead of a stiff 4-sided diamond-section armour-piercing spike. The **axe blade tips** (upper and lower corners) look slightly blunt/rounded in [halberd_neon_round2_zoom.png](file:///tmp/ow_preview/halberd_neon_round2_zoom.png) compared to the razor-crisp corners in the photo, and the scalloped neck cutouts look slightly shallow.
+* **Edge bevel & cutting-edge highlight:**
+  * *Not visible.* On lit headings (cols 1, 8), the cutting edge merges seamlessly into the flat of the blade. On side/away headings (cols 4, 5), only the top shoulder catches a faint rim line while the actual cutting edge stays dull grey. There is no visible ground bevel along the axe edge, fluke edge, or spike ridge.
+* **Socket collar & central spine:**
+  * *Lost in shading.* In both [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg) and [v4_swiss.png](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/gen/v4_swiss.png), the thick forged central socket spine catches a bright vertical specular strip flanked by dark crevice shadows where the blade and fluke meet the socket. In Round 2, the socket blurs flatly into the blade and fluke with almost no collar definition above the wood haft.
+* **Rivets & langets:**
+  * *Proportions read well, material is too muted.* The slimmer langets hug the octagonal haft cleanly without bulking it out, but they blend too darkly into the brown wood and the shrunken rivets vanish even at 4x zoom. Subtle metallic specular catches on the strap edges and domed rivet heads are needed so they read as pinned iron.
+* **Proportions against the man:**
+  * *Realistic at game scale.* Especially across the attack rows in [halberd_neon_round2.png](file:///tmp/ow_preview/halberd_neon_round2.png), the weapon looks authentically lethal and well-proportioned against the ~72 px soldier. It only looks slightly thin/faint in the idle/walk rows because the flat grey material lacks contrast against the green backdrop—not because the geometry needs v6-style inflation.
+* **Steel material (tonal variation & forged surface):**
+  * *Fails realism.* Zero hammered/forged tonal variation, no darkened forge scale in recesses, too flat/matte (`metallic 0.45`), and visibly cool grey-blue in shadow frames.
+
+---
+
+### Concrete Fixes (Max 6)
+
+1. **Move PBR steel out of the plastic diffuse zone:** Raise `Metallic` from `0.45` to `0.85` (0.82–0.90), darken the forged-iron base colour from `0.20/0.19/0.18` down to warm dark charcoal `0.11/0.105/0.10` (eliminating the cool grey-blue diffuse wash), and set base roughness on the forged flats to `0.38` so specular reflections carry the metallic read just like the soldier's helmet/cuirass.
+2. **Replace full smooth shading with crisp faceted normals/bevels:** Set Auto-Smooth / sharp edges at `35°` (or add a `1.5 mm` 1-segment bevel with weighted normals) on the **4 diamond spike ridges**, the **square socket spine**, the **blade/fluke perimeters**, and the **cutting-edge bevel break** so the spike catches a crisp central specular line and the socket separates cleanly from the flats.
+3. **Add a dedicated bright cutting-edge & ridge highlight:** Mask a `12–15%` blade-width ground bevel strip along the axe cutting edge, fluke cutting edge, and spike tip/ridges (via vertex colour or second material slot) with brighter albedo `0.42/0.41/0.40` and lower roughness `0.18` so the sharpened steel visibly glints at 1x game scale.
+4. **Bake forged hammered breakup & dark cavities into vertex colours:** Project/bake mottled tonal variation from [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg) (or multi-scale procedural noise) with `±25%` value variation across the blade faces, and darken cavities by `×0.45` (down to `~0.05` albedo) in the scalloped neck cutouts, socket-to-blade crevices, and inner fluke cusps.
+5. **Crisp up the axe corners and socket collar transition:** Pull the upper and lower axe blade corners into sharper points (removing the rounded silhouette), deepen the upper/lower neck scallops by `10–15%`, and add a defined socket collar lip (`+15%` collar thickness with a dark AO groove underneath) where the steel meets the haft.
+6. **Add specular readability to rivets/langets + tiny scale nudge:** Keep the slim Round 2 langet width, brighten rivet caps to `0.28` albedo / `0.25` roughness so they catch tiny iron glints down the haft, and scale the entire head up by a modest `×1.08` (staying strictly historical—nowhere near v6) to sharpen readability across all 8 headings at 72 px.
+
+VERDICT: close

@@ -1,0 +1,56 @@
+/Users/nathanaelguitar/.openclaw/completions/openclaw.zsh:3686: command not found: compdef
+### Halberd Head Critique — Round 4
+
+Reviewed against [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg), [v4_swiss.png](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/gen/v4_swiss.png), [halberd_neon_round4.png](file:///tmp/ow_preview/halberd_neon_round4.png), [halberd_neon_round4_zoom.png](file:///tmp/ow_preview/halberd_neon_round4_zoom.png), and [halberdier_headtest_v6.png](file:///tmp/ow_preview/halberdier_headtest_v6.png).
+
+#### 1. Silhouette (Spike, Axe Blade, Scalloped Back, Rear Fluke)
+- **Spike:** Good historical length and taper; reads straight and purposeful in motion. However, its four-sided diamond section does not read crisply on upright idle/walk frames—it flattens into a thin, uniform dark sliver without the museum piece's bright central ridge.
+- **Axe blade:** The compact, canted Swiss trapezoidal shape is a major win and immediately evokes the museum halberd rather than a fantasy axe. At 4× zoom, though, the upper and lower blade tips are slightly blunted/rounded and the semicircular neck cutouts above and below the blade are too shallow/softened.
+- **Notched/scalloped back & rear fluke:** The downward-curving fluke reads clearly in broadside poses, but the sharp stepped cusps/scallops at its base (prominent in both the museum photo and [v4_swiss.png](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/gen/v4_swiss.png)) have mostly blurred into a slightly stubby, smoothed beak.
+
+#### 2. Edge Bevel & Cutting-Edge Highlight
+- **Biggest remaining miss.** In [halberd_neon_round4_zoom.png](file:///tmp/ow_preview/halberd_neon_round4_zoom.png), the vertical cutting edge of the axe blade is dull mid-dark grey with virtually no sharpened bevel glint, making the blade look thick and blunt rather than ground steel. Meanwhile, the non-cutting upper shoulder edge clips near-white in column 4, drawing the eye to the wrong edge.
+
+#### 3. Rivets & Langets
+- **Langets:** The lighter steel straps against the darker walnut haft are a clear improvement—they read convincingly in angled attack frames and cleanly separate steel from wood without looking painted on.
+- **Rivets:** Enlarging and brightening the rivets went slightly too far in silhouette: in [halberd_neon_round4_zoom.png](file:///tmp/ow_preview/halberd_neon_round4_zoom.png) (columns 1, 4, 5, 8), they protrude *past* the edges of the haft like tiny bright pins or teeth rather than low-profile domed heads seated cleanly within the strap width.
+
+#### 4. Socket Collar
+- The junction between head, central spine, and langets reads slightly soft and indistinct. Unlike the crisp forged square block/ridge in [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg) (or the molded collar band in [v4_swiss.png](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/gen/v4_swiss.png)), there is no sharp facet break or specular step anchoring the head onto the shaft.
+
+#### 5. Proportions Against the Man
+- **Historically spot-on.** On the ~72 px soldier, the ~2 m haft and compact ~50–55 cm head (blade height roughly matching the helmeted head, spike ~1.6× blade height) look genuinely lethal and grounded in both idle and attack frames. In edge-on headings (columns 2, 3, 7), a realistic thin blade naturally narrows down, and at game scale a modest ~10% head scale bump could help broadside readability without breaking realism.
+
+#### 6. Steel Material
+- **What's fixed:** No sky-blue tint, no pale whiteout across the blade flats, and far better tonal integration with the halberdier's own steel armour. The mid-dark forged iron value is in the right family for the museum photo.
+- **What still misses:** On upright idle/walk frames, the blade faces read slightly **flat, matte, and softly pillowy (closer to cast pewter or clay than forged steel)**. The 45° crease-angle smoothing softened facet transitions across the blade, spike, and socket, and the lack of sharp specular highlights along the bevel and central ridge leaves the upright frames lower-contrast than the man's polished cuirass (whereas the angled attack frames catch realistic metallic glints nicely).
+
+---
+
+### Game-Scale Readability ([halberd_neon_round4.png](file:///tmp/ow_preview/halberd_neon_round4.png))
+- **Reads as realistic:** Overall Swiss halberd silhouette, historical head-to-haft-to-man proportions, mid-dark forged iron value harmony with the armour, darker walnut haft, and metallic langet gleam during swings/thrusts.
+- **Does not quite read as realistic:** The dull, un-beveled cutting edge (looks slightly blunt/matte on upright frames), the missing bright ridge down the spike/central spine, and the softly smoothed blade/fluke corners (plus slightly proud rivet dots visible on close inspection).
+
+---
+
+### Round 4 Honest Assessment vs. Museum Photo & v6
+- **Preference over v6:** The owner will **overwhelmingly prefer Round 4 over [halberdier_headtest_v6.png](file:///tmp/ow_preview/halberdier_headtest_v6.png)**. `v6` reads as an oversized fantasy battle-axe made of flat, pale, cool-grey sheet plates with a spindly needle spike and zero historical Swiss character. Round 4 immediately reads as a real 15th/16th-century museum weapon at game scale.
+- **Ready to show the owner now?** **Yes.** At actual 72 px game scale, Round 4 looks credible, grounded, and faithful to [owner_museum_halberd.jpeg](file:///Users/nathanaelguitar/ma-telemetry/art/source/concepts/halberd_neon/refs/owner_museum_halberd.jpeg). It is realistic enough to put in front of the owner as a strong result; the remaining issues below are polish items that mostly surface under 4× zoom or close scrutiny of upright idle frames.
+
+#### Remaining Defects (Priority Order)
+1. **No sharpened cutting-edge bevel highlight** — the axe edge looks dull/blunt on idle/walk frames while the non-cutting upper shoulder occasionally clips near-white.
+2. **Slightly flat/pillowy shading on upright poses** — 45° crease smoothing blurs the crisp forged facets of the blade, diamond spike ridge, and central socket block into soft pewter-like gradients.
+3. **Rivets poke outside the haft silhouette** — visibly sticking out like tiny bright nubs/pins in [halberd_neon_round4_zoom.png](file:///tmp/ow_preview/halberd_neon_round4_zoom.png) instead of sitting flush on the langets.
+4. **Softened Swiss cutouts and fluke cusps** — the sharp blade corners, deep semicircular neck scallops, and stepped rear fluke notches are slightly blunted/shallow.
+
+---
+
+### Concrete Fixes (If Doing One Final Polish Pass)
+1. **Add a honed cutting-edge bevel highlight:** Paint/boost vertex brightness along the outer `12%` of the axe cutting edge and fluke tip by `+0.25` (with roughness lowered to `0.18` on the bevel) so a crisp steel gleam reads even at 72 px.
+2. **Tighten crease-angle smoothing from `45°` to `25°`:** Restores sharp forged facet breaks along the diamond spike ridge, central socket spine, blade bevel, and fluke ridge while keeping curved surfaces smooth.
+3. **Recess and trim rivets by `40%` in protrusion (and `20%` in diameter):** Keep them readable on the langet face without breaking the outer wooden haft silhouette like tiny pins.
+4. **Deepen neck scallops and sharpen blade/fluke corners by `15–20%`:** Crisp up the trapezoidal blade corners, deepen the upper/lower semicircular neck cutouts, and accentuate the two rear fluke cusps so they survive 2× downsampling.
+5. **Drop blade-flat base roughness from `0.28` to `0.22` and add `15%` forge-scale contrast:** Give the flat cheeks darker patinated pockets against brighter forged ridges/socket shoulders so upright idle frames match the metallic crispness of the soldier's cuirass (and clamp/angle the upper non-cutting shoulder bevel so it stops clipping white in heading 4).
+6. **Scale the head assembly by `1.08×` (and thicken the spike base by `15%`):** Gives the Swiss silhouette and faceted spike a slight readability boost at 72 px while staying well within authentic 35–40 cm historical proportions.
+
+VERDICT: realistic enough
