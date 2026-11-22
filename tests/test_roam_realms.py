@@ -146,9 +146,8 @@ def main():
         p.wait_for_timeout(300)
         rws = ev("PE_ATTACK.rows()")
         bw = [r for r in rws if r["id"] == town["id"]]
-        check(len(rws) >= 1 and bw and bw[0]["kind"] == "town" and bw[0]["hint"] == "surprise", "the sheet lists Berwick with the surprise hint: %s" % json.dumps([(r["name"], r["diff"], r["hint"], round(r["dist"])) for r in rws[:3]]))
-        camps = [r for r in rws if r["kind"] == "camp"]
-        check(not camps or (rws[0]["kind"] == "camp") == (camps[0]["dist"] < bw[0]["dist"]), "camps and towns share one distance order (%d camp rows)" % len(camps))
+        check(len(rws) >= 2 and bw and bw[0]["kind"] == "town" and bw[0]["hint"] == "surprise", "the sheet lists Berwick with the surprise hint: %s" % json.dumps([(r["name"], r["diff"], r["hint"], round(r["dist"])) for r in rws[:3]]))
+        check(rws[0]["kind"] == "camp" and rws[0]["dist"] < bw[0]["dist"], "the nearer bandit camp is listed first (distance order)")
         check(all(rws[i]["dist"] <= rws[i + 1]["dist"] for i in range(len(rws) - 1)), "rows are in distance order")
         check(bw[0]["diff"] in ("easy", "fair"), "6 knights against 4 men is %s" % bw[0]["diff"])
         txt = ev("document.getElementById('atkSheet').innerText")

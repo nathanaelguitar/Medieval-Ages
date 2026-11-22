@@ -108,16 +108,11 @@ def main():
         if not ok: fails.append(msg)
 
     def open_page(ctx, flags, hash_="#menu", catalog=None, extra="", wait=1800, api_=None):
-        # a fresh browser context per page: file:// pages share one localStorage, so scenarios must not leak state into each other
-        c = br.new_context(viewport={"width": 844, "height": 390}, **({"user_agent": ANDROID} if ctx == "android" else {}))
-        page = c.new_page()
-        page.on("pageerror", lambda e, h=hash_: None if ("EncodingError: Decoding failed" in str(e) or "due to access control checks" in str(e)) else errors.append(f"[{h} {flags}] {e!r}"[:300]))
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: None if "EncodingError: Decoding failed" in str(e) else errors.append(str(e)))
         page.add_init_script(init_script(api_ or api, flags, catalog, extra))
         page.goto(url + hash_)
         page.wait_for_timeout(wait)
-        if flags and flags.get("referral_ui") and "#menu" in hash_:       # a loaded Spark is slow: wait for the title screen instead of trusting a fixed delay
-            try: page.wait_for_selector("#rcBtn", state="visible", timeout=20000)
-            except Exception: pass
         return page
 
     def vis(page, sel):
@@ -131,7 +126,7 @@ def main():
 
     with sync_playwright() as pw:
         br = getattr(pw, a.browser).launch()
-        ctx = "android"
+        ctx = br.new_context(viewport={"width": 844, "height": 390}, user_agent=ANDROID)
 
         # ---- 1. flag OFF ----
         mock.reset()
@@ -331,15 +326,15 @@ def main():
         page = open_page(ctx, FLAGS, "#menu", extra="localStorage.setItem('pe_lang','es');", wait=1800)
         page.click("#rcBtn"); page.click("#rcYes"); page.wait_for_timeout(1000)
         t = card_text(page)
-        check("recluta a tu ejército" in t.lower() and "2 / 5 reclutados" in t, f"Spanish strings ({t[:60]!r})")
+        check("Recluta a tu ejército" in t and "2 / 5 reclutados" in t, f"Spanish strings ({t[:60]!r})")
         page.close()
-        web = "web"
+        web = br.new_context(viewport={"width": 844, "height": 390})
         mock.reset()
         page = open_page(web, FLAGS, "#menu")
         page.click("#rcBtn"); page.wait_for_timeout(600)
         check("mobile app" in card_text(page) and mock.log == [] and page.evaluate("localStorage.getItem('pe_ref_cred')") is None, "web: no id, no request, an honest message")
-        page.close()
-        check(not errors, f"no page errors {errors[:3]}")
+        page.close(); web.close()
+        check(not errors, f"no page errors {errors[:2]}")
         br.close()
 
     srv.shutdown()

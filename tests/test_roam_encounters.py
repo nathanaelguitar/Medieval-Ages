@@ -185,6 +185,7 @@ def main():
         check(len(pn) == 3 and all(t["t"].startswith("Hire 4 ") for t in pn), "the normal command panel offers Hire <squad>: %s" % [t["t"] for t in pn])
         check([t["cost"].strip() for t in pn] == [str(o["price"]) for o in offers], "prices are the economy's (squad x DEFS cost x markup): %s" % [o["price"] for o in offers])
         cheap = min(range(3), key=lambda i: offers[i]["price"])
+        ev("recalcPop = () => { popCap[0] = 99; popCap[1] = 99; }; recalcPop(); 0")   # hiring respects the population cap (tests/test_roam_content_fixes.py): this test is about the hire itself
         ev("res[0].g = 5"); g0 = gold(); n0 = ev("units.filter(u => u.team === 0).length")
         press(pn[cheap]["t"]); check(gold() == g0 and ev("units.filter(u => u.team === 0).length") == n0, "too poor: nothing is hired and no gold is taken (%s)" % toast())
         ev("res[0].g = 3000"); p.wait_for_timeout(700)
@@ -313,9 +314,8 @@ def main():
         opened = ev("PE_ROAM.openMap()")
         p.wait_for_function("PE_OW.isOpen() && document.getElementById('rtTargets') && document.querySelectorAll('#rtTargets .rtRow').length > 0", timeout=20000)
         rows = ev("[...document.querySelectorAll('#rtTargets .rtRow')].map(r => ({ id: r.getAttribute('data-row'), t: r.textContent }))")
-        camp_ids = [t["id"] for t in tl]; crow = [r for r in rows if r["id"] in camp_ids]   # enemy realm towns share the list (docs/ENEMY_REALMS.md): the camps keep their order
-        check([r["id"] for r in crow] == camp_ids[:len(crow)] and len(crow) >= 1, "the Map's Targets panel shows them in that order, each with a Send group button: %s" % [r["t"][:40] for r in rows[:2]])
-        check(all("●" in r["t"] for r in rows) and all(("km" in r["t"] and ("Loot" in r["t"] or "Tribute" in r["t"])) for r in rows), "rows carry tier pips, the distance and the loot (towns: the tribute)")
+        check([r["id"] for r in rows] == [t["id"] for t in tl[:6]], "the Map's Targets panel shows them in that order, each with a Send group button: %s" % [r["t"][:40] for r in rows[:2]])
+        check(all("●" in r["t"] for r in rows) and all(("Loot" in r["t"] and "km" in r["t"]) for r in rows), "rows carry tier pips, the distance and the loot")
         p.wait_for_timeout(400); p.screenshot(path=str(out / "enc_targets.png"))
         gp0 = ev("PE_ROAM.info().group"); tgt = tl[0]
         p.click('#rtTargets button[data-id="%s"]' % tgt["id"]); p.wait_for_timeout(300)

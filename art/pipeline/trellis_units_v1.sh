@@ -17,7 +17,7 @@ SRC_OF() { case $1 in archer) echo $M/art/source/archer/gen;; pike) echo $M/art/
 PFX_OF() { case $1 in archer|pike|crossbow|hcrider) echo "";; rider|hobrider) echo "rider_";; xbrider) echo "xb_";; lbrider) echo "lb_";; jnrider) echo "jn_";; villager_m) echo "male_";; villager_f) echo "female_";; esac; }
 # Castle Age infantry (run_longbow_v1.sh, run_maa_v5.sh, run_two_hander_v1.sh): the Longbowman, the 12th-century man-at-arms
 # (Feudal) and the Two-Handed Swordsman; no prefix
-INF_SRC() { case $1 in longbow) echo $M/art/source/longbow/gen;; maa5) echo $M/art/source/man_at_arms_v5/gen;; twohand) echo $M/art/source/two_hander/gen;; longsword) echo $M/art/source/longsword/gen;; monk) echo $M/art/source/monk/gen;; esac; }
+INF_SRC() { case $1 in longbow) echo $M/art/source/longbow/gen;; maa5) echo $M/art/source/man_at_arms_v5/gen;; twohand) echo $M/art/source/two_hander/gen;; longsword) echo $M/art/source/longsword/gen;; esac; }
 for U in "$@"; do
     SRC=$(INF_SRC $U); [ -n "$SRC" ] || SRC=$(SRC_OF $U); PFX=$(PFX_OF $U); W=/trellis2/work/$U; P=$W/prep
     mkdir -p $T/work/$U/prep $M/art/models/${U}_v1

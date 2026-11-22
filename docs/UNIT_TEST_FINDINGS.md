@@ -25,9 +25,8 @@ All reproductions run from the repo root with plain `node` (Node 22).
 `docs/OPEN_WORLD_DATA.md` "Mountain passes": the corridors stay open. 14 cells carried the pass bit (`nav & 4`) with the walk bit cleared: Brenner (478,370..372),
 St Gotthard (424,381..382 / 423,383 and 427..429,391..393), Roncesvalles (224,492), Perthus (316,499..500). The routes still connected; it was a flag inconsistency.
 **Fix:** `world_decode.js` `build()` sets the walk bit on every cell with the pass bit (and no sail bit) right after the layers are inflated, with the 14 cells listed in a
-comment. The baked bundle (`world_inline.js`, `art/source/world_out`) is NOT rebaked, so the data stays as it is. `w.nav` / `isWalk` (the overview map, armies, the component
-flood) see the patched layer; `w.navBake` keeps the layer as baked and `encounters.js` seeds the places from it (`navOf`), because 14 more walkable mountain cells would
-shift the candidate lists and move or renumber camps, ruins and shrines (and every saved cleared / visited flag). Test: `world_decode.test.cjs` "every carved pass cell (nav & 4) is walkable (nav & 1)" (plain test now). Follow-up for the bake: clear/keep bit 4 consistently in `world_bake.py` (the decoder patch then becomes a no-op).
+comment. The baked bundle (`world_inline.js`, `art/source/world_out`) is NOT rebaked, so the data stays as it is and every consumer (`isWalk`, `nav`, the game) sees the patched
+layer. Test: `world_decode.test.cjs` "every carved pass cell (nav & 4) is walkable (nav & 1)" (plain test now). Follow-up for the bake: clear/keep bit 4 consistently in `world_bake.py` (the decoder patch then becomes a no-op).
 
 ## F2: east/west harbours faced the land (`cities.js`): FIXED
 
@@ -49,8 +48,6 @@ layout probe sees the new land, so the centre, the gates and the roads between t
 Tests: `window.test.cjs` "every settlement site tile is dry land" (plain), new "river towns: centre and gates on land, every gate reachable from the centre over walkable ground",
 and the seed-independence test now allows seed-dependent tiles on a town's cross streets (the town bridges depend on where the fords fall).
 Scenery is regenerated from the world seed (not saved), old saves keep working (verified by the unit tests, which regenerate everything from the world + seed).
-Known limit, not fixed here: a group dropped INSIDE Paris (river through the walls, bridges only on the two cross streets) stalls the roam hop steering on the way out (it gives up at the first dead end);
-`tests/test_roam_world.py` therefore leaves Paris out of its city-to-city walk (and picks a pair with no bandit camp within 16 tiles of the line).
 
 ## F4: `importFog` trusts the run list (`endless.js`)
 
