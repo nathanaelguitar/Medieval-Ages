@@ -8,7 +8,7 @@ M=${M:-$HOME/wt/halberd_neon}; cd $M
 GLB=${GLB:-art/models/halberdier_v1/halberd_head_swiss.glb}
 V=art/models/halberdier_v1; OUT=art/out/halberdier_headtest; OUTR=${OUTR:-$OUT}
 MAA=art/out/man_at_arms_v4/motion
-B="flock $HOME/fasth3_promo.lock docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -e HALBERD_TRELLIS_GLB=/work/$GLB -e HALBERD_METAL=${METAL:-0.88} -e HALBERD_ROUGH=${ROUGH:-0.28} -e HALBERD_TEX_GAIN=${GAIN:-1.0} -e HALBERD_BLADE_W=${BLADEW:-1.15} -e HALBERD_HLEN_FRAC=${HLEN:-0.34} -e OE_BAKE_CPU=${OE_BAKE_CPU:-0} -v $M:/work medieval-blender nice -n 10 blender --background"
+B="flock $HOME/fasth3_promo.lock docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -e OE_BAKE_CPU=${OE_BAKE_CPU:-0} -v $M:/work medieval-blender nice -n 10 blender --background"
 [ -n "$PROCEDURAL" ] && B=${B/-e HALBERD_TRELLIS_GLB=\/work\/$GLB /}
 LIGHT="--sun-elev 52 --sun-energy 5.0 --sun-color 1.0,0.9,0.78 --sun-angle 9 --world-strength 0.55 --world-color 0.6,0.72,0.95 --shadow-pass --shadow-samples 16 --shadow-opacity 0.4"
 HEIGHT=4.2; BODY=$V/halberdier

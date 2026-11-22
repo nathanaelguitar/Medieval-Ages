@@ -12,6 +12,8 @@ Options (all in rig units, 2.4 units = 1 m): size= overall length, butt= length 
 
 import os
 
+DEFAULT_GLB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "concepts", "halberd_neon", "halberd_head_swiss_tex.glb")
+
 
 def install_materials(g):
     pm = g["PROP_MATS"]
@@ -96,7 +98,7 @@ def _trellis_head(g, bm, glb, y1, L, o):
     sa = 1.0 if cen[ia] < (mn[ia] + mx[ia]) / 2 else -1.0   # mass low (blade) -> tip is the other end
     sw = 1.0 if cen[iw] >= (mn[iw] + mx[iw]) / 2 else -1.0  # blade side = +X
     sd = sa * sw                                            # keep a right-handed mapping (no mirroring)
-    hlen = float(o.get("hlen", float(os.environ.get("HALBERD_HLEN_FRAC", "0.24")) * L))
+    hlen = float(o.get("hlen", float(os.environ.get("HALBERD_HLEN_FRAC", "0.37")) * L))
     k = hlen / ext[ia]
     sock = float(o.get("sock", 0.3))
     depth = float(o.get("depth", 1.0))
@@ -106,8 +108,16 @@ def _trellis_head(g, bm, glb, y1, L, o):
     xs = sorted(p[iw] for p in top)
     wc = xs[len(xs) // 2]
     dc = (mn[idp] + mx[idp]) / 2
-    bw = float(o.get("bladew", os.environ.get("HALBERD_BLADE_W", "1.0")))      # widen the blade side only (+X)
+    bw = float(o.get("bladew", os.environ.get("HALBERD_BLADE_W", "1.15")))      # widen the blade side only (+X)
     verts = [bm.verts.new((sw * (p[iw] - wc) * k * (bw if sw * (p[iw] - wc) > 0 else 1.0), y1 - sock + sa * (p[ia] - lo) * k, sd * (p[idp] - dc) * k * depth)) for p in pts]
+    if cols and not os.environ.get("HALBERD_NO_BEVEL"):    # Neon round-4: a honed edge glint: brighten the outer 12% of the blade, the fluke tip and the spike tip
+        vx = [v.co.x for v in verts]
+        vy = [v.co.y for v in verts]
+        xmax, xmin, ymax = max(vx), min(vx), max(vy)
+        for i in list(cols):
+            x, y = vx[i], vy[i]
+            if x > 0.88 * xmax or x < 0.88 * xmin or y > ymax - 0.08 * (ymax - (y1 - sock)):
+                cols[i] = tuple(min(1.0, c + 0.22) for c in cols[i])
     lay = bm.loops.layers.color.new("Col") if cols else None
     for a, b, c in tris:
         try:
@@ -128,7 +138,10 @@ def build(g, kind, name, size=None, opts=None):
     _tube, _box, _prop_object = g["_tube"], g["_box"], g["_prop_object"]
     o = opts or {}
     hl = kind == "lochaber"
-    glb = None if hl else (o.get("trellis") or os.environ.get("HALBERD_TRELLIS_GLB") or None)   # OPT-IN: default stays the procedural head
+    # The owner picked the Neon-directed TRELLIS head (2026-11-22): it is the DEFAULT; HALBERD_PROCEDURAL=1 selects the old procedural head
+    glb = None if (hl or os.environ.get("HALBERD_PROCEDURAL")) else (o.get("trellis") or os.environ.get("HALBERD_TRELLIS_GLB") or DEFAULT_GLB)
+    if glb and not os.path.exists(glb):
+        glb = None
     L = size or (4.0 if hl else 5.5)
     butt = float(o.get("butt", 0.85 if hl else 1.6))
     hk = float(o.get("head", 0.75 if hl else 0.7))
@@ -138,7 +151,7 @@ def build(g, kind, name, size=None, opts=None):
     lg = 1.0                                                   # langet / rivet scale
     if glb:       # Neon round-1 critique: neutral dark forged steel (no blue tint), slimmer langets, darker small rivets
         pm = g["PROP_MATS"]
-        pm["steel_ax"] = (tuple(float(c) for c in os.environ.get("HALBERD_STEEL", "0.20,0.19,0.18").split(",")) + (1,), float(os.environ.get("HALBERD_METAL", "0.45")), float(os.environ.get("HALBERD_ROUGH", "0.30")))
+        pm["steel_ax"] = (tuple(float(c) for c in os.environ.get("HALBERD_STEEL", "0.20,0.19,0.18").split(",")) + (1,), float(os.environ.get("HALBERD_METAL", "0.88")), float(os.environ.get("HALBERD_ROUGH", "0.28")))
         pm["iron_ax"] = ((0.30, 0.30, 0.31, 1), 0.7, 0.30)            # round 3: langets must read as steel straps on the wood
         pm["edge_ax"] = ((0.55, 0.55, 0.55, 1), 0.8, 0.25)            # round 3: domed rivet heads catch a glint
         pm["ash_ax"] = ((0.14, 0.08, 0.035, 1), 0.0, 0.75)            # round 3: weathered dark walnut / ash like the museum haft
@@ -154,7 +167,7 @@ def build(g, kind, name, size=None, opts=None):
         _box(bm, sx * (r * 1.1 + 0.012), y1 - 0.75, 0, 0.034 * lg, 1.5, 0.075 * lg, 3)
         _box(bm, 0, y1 - 0.75, sx * (r * 1.1 + 0.012), 0.075 * lg, 1.5, 0.034 * lg, 3)
         for k in range(4):
-            _box(bm, sx * (r * 1.1 + 0.03), y1 - 0.25 - k * 0.32, 0, 0.03 * (1.2 if glb else 1.0), 0.045 * (1.2 if glb else 1.0), 0.045 * (1.2 if glb else 1.0), 2)   # rivet heads
+            _box(bm, sx * (r * 1.1 + (0.02 if glb else 0.03)), y1 - 0.25 - k * 0.32, 0, 0.03 * (1.2 if glb else 1.0), 0.045 * (1.2 if glb else 1.0), 0.045 * (1.2 if glb else 1.0), 2)   # rivet heads
     if glb:
         _tex = _trellis_head(g, bm, glb, y1, L, o)[1]
         edge = []
@@ -197,7 +210,7 @@ def build(g, kind, name, size=None, opts=None):
                 pl.use_smooth = True
         try:                                  # crisp facets: smooth only below a crease angle (Blender <= 4.0)
             obj.data.use_auto_smooth = True
-            obj.data.auto_smooth_angle = 0.78 if "HALBERD_CREASE" not in os.environ else float(os.environ["HALBERD_CREASE"])
+            obj.data.auto_smooth_angle = 0.44 if "HALBERD_CREASE" not in os.environ else float(os.environ["HALBERD_CREASE"])
         except Exception:
             pass
         if _tex:                              # steel base colour = the baked photo colour (vertex colours) x a gain, so the forged breakup shows
