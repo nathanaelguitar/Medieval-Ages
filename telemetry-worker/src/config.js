@@ -1,0 +1,32 @@
+// Remote config (phase 1): GET /v1/config. Every new feature is OFF here until the owner turns it on, so a build that ships the
+// UI can be switched on (or killed) without a release. The game caches the answer and falls back to the SAME defaults offline
+// (ios/WebGame/remoteconfig.js; tests/test_remote_config.py asserts both maps are identical).
+// Two flags are ON by default because they are existing behaviour, not new features: updates_ui (the Settings "Updates" card)
+// and review_prompt (the guarded native rating request that already shipped); they exist here as kill switches.
+export const CONFIG_DEFAULTS = {
+  updates_ui: true,            // Settings "Updates" card: email announcements, Rate link
+  review_prompt: true,         // kill switch for the native rating request
+  referral_ui: false,          // Recruit Your Army button and screen (phase 5)
+  referral_promo_card: false,  // one-time dismissible invite card (phase 5)
+  notify_prompt: false,        // proactive "get announcements" card (not built yet)
+  push_ui: false,              // notifications toggle (phase 3; also needs the native push bridge)
+  store_ui: false,             // store (phase 7)
+  review_min_sessions: 3,      // review request needs this many launches ...
+  review_min_days: 2,          // ... or this many days since the first launch
+  review_min_gap_days: 30,     // minimum days between two of our requests
+  review_max_per_year: 3,      // Apple shows at most three a year
+};
+// D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).
+// Only keys in CONFIG_DEFAULTS count, and a value must have the default's type; anything else is ignored.
+export function buildConfig(rows) {
+  const out = { ...CONFIG_DEFAULTS };
+  for (const r of rows || []) {
+    if (!r || !(r.k in CONFIG_DEFAULTS)) continue;
+    const t = typeof CONFIG_DEFAULTS[r.k];
+    let v = r.v;
+    if (t === 'boolean') { v = v === 1 || v === '1' || v === 'true' || v === true ? true : v === 0 || v === '0' || v === 'false' || v === false ? false : null; }
+    else if (t === 'number') { v = Number(v); v = Number.isFinite(v) && v >= 0 && v <= 3650 ? v : null; }
+    if (v !== null) out[r.k] = v;
+  }
+  return out;
+}

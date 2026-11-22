@@ -19,5 +19,9 @@ CREATE INDEX IF NOT EXISTS fb_at ON feedback(at);
 CREATE TABLE IF NOT EXISTS subscribers (
   email TEXT PRIMARY KEY,
   at INTEGER NOT NULL DEFAULT (unixepoch()),
-  plat TEXT, lang TEXT
+  plat TEXT, lang TEXT,
+  consent_v TEXT, consent_at INTEGER, src TEXT   -- phase 1: which consent wording, when, from where
 );
+
+-- Phase 1 (fresh databases get the final shape; the live one takes migrations/0002_phase1.sql)
+CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT, updated_at INTEGER NOT NULL DEFAULT (unixepoch()));

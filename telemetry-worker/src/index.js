@@ -1,8 +1,10 @@
 // Anonymous gameplay-funnel collector. Stores nothing about the sender's network: the request IP and
 // headers are never read or logged. Body is text/plain JSON from navigator.sendBeacon (no CORS preflight).
 import { admin } from './admin.js';
+import { RETENTION_EVENTS, cleanRetention } from './events.js';
+import { buildConfig } from './config.js';
 const MAX_BODY = 8192, MAX_EVENTS = 40;
-const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order']);
+const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order', ...Object.keys(RETENTION_EVENTS)]);
 const TAGS = new Set(['Intro too long', 'Too slow to start', 'Confusing', 'Too hard', 'Too easy', 'Boring', 'Bugs or crashes', 'Looks off']);
 const str = (v, n) => String(v ?? '').slice(0, n);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -14,6 +16,9 @@ export function toRows(b) {
   for (const x of (Array.isArray(b.ev) ? b.ev : []).slice(0, MAX_EVENTS)) {
     if (!x || !NAMES.has(x.e)) continue;
     const p = x.p && typeof x.p === 'object' ? x.p : {};
+    const rc = cleanRetention(x.e, p);   // retention/referral events: validated enums only (events.js); an invalid payload drops the event
+    if (rc === null) continue;
+    if (rc) { out.push([iid, sid, str(b.plat, 8), str(b.v, 16), num(b.day), x.e, num(x.t), rc.st, rc.x, rc.lv, rc.t, 0, num(b.w), num(b.h), num(b.dpr)]); continue; }
     out.push([iid, sid, str(b.plat, 8), str(b.v, 16), num(b.day), x.e, num(x.t),
       // st: step index / end state / civ / mission; x: second detail (foe, camp, skip flag)
       // an error keeps its whole message (and line): 24 characters could not locate one
@@ -37,16 +42,23 @@ const FB_SQL = 'INSERT INTO feedback (iid,plat,ver,day,rating,tags,msg,src,lv,st
 export function toNotify(b) {
   const email = str(b.email, 120).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return null;
-  return { email, on: b.on ? 1 : 0, plat: str(b.plat, 8), lang: str(b.lang, 5) };
+  // consent: the wording version the player agreed to ('legacy-v1' = the v1.1 card, which sends none) and where they signed up
+  const consent = /^[a-z0-9-]{1,24}$/.test(str(b.consent, 24)) ? str(b.consent, 24) : 'legacy-v1';
+  return { email, on: b.on ? 1 : 0, plat: str(b.plat, 8), lang: str(b.lang, 5), consent, src: ['settings', 'menu'].includes(b.src) ? b.src : '' };
 }
 const SQL = 'INSERT INTO events (iid,sid,plat,ver,day,e,ms,st,x,lv,gt,dwell,w,h,dpr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
 
 export default {
   async fetch(req, env) {
     const cors = { 'access-control-allow-origin': '*' };
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' } });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' } });
     const pth = new URL(req.url).pathname;
     if (pth.startsWith('/admin')) { const a = await admin(req, env, pth); if (a) return a; }
+    if (pth === '/v1/config' && req.method === 'GET') {
+      // remote config: static defaults, overridden by the D1 config table when it exists; never fails (offline defaults are the same map)
+      let rows = []; try { rows = (await env.DB.prepare('SELECT k, v FROM config').all()).results; } catch { /* table not migrated yet */ }
+      return new Response(JSON.stringify(buildConfig(rows)), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
+    }
     if (req.method !== 'POST') return new Response('ok', { status: 200, headers: cors });
     const text = await req.text();
     if (text.length > MAX_BODY) return new Response('too large', { status: 413, headers: cors });
@@ -55,7 +67,11 @@ export default {
     if (new URL(req.url).pathname === '/notify') {
       const r = toNotify(body);
       if (!r) return new Response('bad', { status: 400, headers: cors });
-      if (r.on) await env.DB.prepare('INSERT OR IGNORE INTO subscribers (email,plat,lang) VALUES (?,?,?)').bind(r.email, r.plat, r.lang).run();
+      if (r.on) {
+        // consent record (version, time, source); a database that has not run migrations/0002_phase1.sql yet takes the old insert
+        try { await env.DB.prepare('INSERT OR IGNORE INTO subscribers (email,plat,lang,consent_v,consent_at,src) VALUES (?,?,?,?,unixepoch(),?)').bind(r.email, r.plat, r.lang, r.consent, r.src).run(); }
+        catch { await env.DB.prepare('INSERT OR IGNORE INTO subscribers (email,plat,lang) VALUES (?,?,?)').bind(r.email, r.plat, r.lang).run(); }
+      }
       else await env.DB.prepare('DELETE FROM subscribers WHERE email = ?').bind(r.email).run();
       return new Response(null, { status: 204, headers: cors });
     }

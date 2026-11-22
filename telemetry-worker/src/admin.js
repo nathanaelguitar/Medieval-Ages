@@ -1,5 +1,7 @@
 // Private owner dashboard. GET /admin serves the page (no data); POST /admin/data returns the numbers
 // only when the x-key header equals the ADMIN_KEY secret. Nothing here is linked from the game.
+import { RETENTION_EVENTS } from './events.js';
+const RET_LIST = Object.keys(RETENTION_EVENTS).map((e) => "'" + e + "'").join(',');   // constants from events.js, never user input
 const Q = {
   daily: "SELECT date(at,'unixepoch') d, COUNT(DISTINCT iid) users, COUNT(DISTINCT CASE WHEN day=0 THEN iid END) fresh FROM events GROUP BY d ORDER BY d DESC LIMIT 21",
   funnel: "SELECT e, COUNT(DISTINCT iid) n FROM events GROUP BY e ORDER BY n DESC",
@@ -15,6 +17,8 @@ const Q = {
   errs: "SELECT st m, x l, COUNT(*) n, COUNT(DISTINCT iid) users, MAX(datetime(at,'unixepoch')) last FROM events WHERE e='err' GROUP BY st, x ORDER BY n DESC LIMIT 15",
   subs: "SELECT datetime(at,'unixepoch') at, email, plat, lang FROM subscribers ORDER BY at DESC LIMIT 50",
   subN: "SELECT COUNT(*) n FROM subscribers",
+  // retention/referral events (docs/TELEMETRY_EVENTS.md): players and counts per event and value
+  retEv: "SELECT e, st, x, COUNT(*) n, COUNT(DISTINCT iid) users FROM events WHERE e IN (" + RET_LIST + ") GROUP BY e, st, x ORDER BY e, n DESC",
 };
 const same = (a, b) => { // constant-time compare
   if (a.length !== b.length) return false;
@@ -48,12 +52,14 @@ h1{font-size:20px;color:var(--gold);margin:0 0 12px}h2{font-size:13px;letter-spa
 <div class="g" id="kpi"></div>
 <div class="c"><h2>First-session funnel (players who reached each step)</h2><div id="fun"></div></div>
 <div class="c"><h2>New and active players per day</h2><div id="day"></div></div>
+<div class="c"><h2>Retention events (players per event, every defined name)</h2><div id="ret"></div></div>
 <div class="c"><h2>Feedback</h2><div id="fbs"></div></div>
 <div class="c"><h2>Errors</h2><div id="errs"></div></div>
 <div class="c"><h2>Email list</h2><div id="subs"></div></div>
 <div class="c"><h2>Platforms &amp; versions</h2><div id="plat"></div></div>
 <p class="sm"><button id="re">Refresh</button> &nbsp; <button id="out">Lock</button></p></div>
 <script>
+window.RET_NAMES=${JSON.stringify(Object.keys(RETENTION_EVENTS))};
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let key='';try{key=sessionStorage.getItem('k')||''}catch(_){}
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'n/a';
@@ -70,6 +76,8 @@ async function load(){$('err').textContent='';
  $('fun').innerHTML=steps.map(([e,l])=>{const n=F[e]||0;return '<div style="margin:6px 0"><div class="sm">'+l+' &middot; '+n+' ('+pct(n,top)+')</div><div class="bar" style="width:'+Math.round(100*n/top)+'%"></div></div>'}).join('');
  const mx=Math.max(1,...d.daily.map(x=>x.users));
  $('day').innerHTML=tbl(['Day','Active','New',''],d.daily.map(x=>[x.d,x.users,x.fresh,'<div class="bar" style="width:'+Math.round(100*x.users/mx)+'%"></div>']));
+ const RN=window.RET_NAMES,rb={};d.retEv.forEach(x=>{(rb[x.e]=rb[x.e]||[]).push(x)});
+ $('ret').innerHTML=tbl(['Event','Players','Events','Values'],RN.map(n=>{const r=rb[n]||[];return [esc(n),r.reduce((a,x)=>Math.max(a,x.users),0),r.reduce((a,x)=>a+x.n,0),esc(r.filter(x=>x.st||x.x).map(x=>[x.st,x.x].filter(Boolean).join('/')+' '+x.n).join(', '))]}));
  $('fbs').innerHTML=d.fb.length?tbl(['When (UTC)','Stars','Reasons','Note','Where'],d.fb.map(x=>[esc(x.at),x.rating||'-',esc((x.tags||'').split('|').join(', ')),esc(x.msg),esc(x.plat+' '+x.ver+' / '+x.src+' / lv'+x.lv)])):'<span class="sm">No feedback yet.</span>';
  $('errs').innerHTML=d.errs.length?tbl(['Message','Line','Times','Players','Last'],d.errs.map(x=>[esc(x.m),esc(x.l),x.n,x.users,esc(x.last)])):'<span class="sm">None.</span>';
  $('subs').innerHTML=d.subs.length?tbl(['When (UTC)','Email','Platform','Language'],d.subs.map(x=>[esc(x.at),esc(x.email),esc(x.plat),esc(x.lang)])):'<span class="sm">Nobody yet.</span>';

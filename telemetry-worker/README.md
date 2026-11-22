@@ -1,6 +1,6 @@
-# medieval-ages-stats (NOT deployed)
+# medieval-ages-stats
 
-Anonymous first-session funnel collector. The client side is `PET` in `ios/WebGame/index.html`; it is inert while `PET_URL` is empty.
+Anonymous first-session funnel collector (D1, live; the old "NOT deployed" and Analytics Engine notes below are stale). Phase 1 additions (retention events, `GET /v1/config`, consent record) are described in `docs/RETENTION_PHASE1.md` and `docs/TELEMETRY_EVENTS.md`; run `node test.mjs` for the Worker tests. The client side is `PET` in `ios/WebGame/index.html`; it is inert while `PET_URL` is empty.
 
 ## Before turning it on (outward-facing, needs the owner)
 1. `wrangler deploy` (Cloudflare account iamrapidrocket), then put the Worker URL in `PET_URL`.
