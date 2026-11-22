@@ -84,6 +84,14 @@
   };
 
   /* ---- spawning ---- */
+  /* the Genoese Crossbowman's manifest is loaded lazily by the game (imperial.js loadGcb, when Italy has a Castle): a dev spawn of him alone would draw the vector figure.
+     Ask unitOk the way the game does (as Italy in the Castle Age) and wait for the set to be wired. */
+  Q.preload = function () {
+    return new Promise(function (res) {
+      try { var a0 = AGE[0], c0 = TEAM_CIV[0]; AGE[0] = Math.max(a0, 3); TEAM_CIV[0] = 'ita'; try { PE_IMP.unitOk(0, 'gcb'); } finally { AGE[0] = a0; TEAM_CIV[0] = c0; } } catch (e) {}
+      var n = 0; (function w() { if ((window.DIR_UNIT || DIR_UNIT).gcb || n++ > 50) return res(!!DIR_UNIT.gcb); setTimeout(w, 100); })();
+    });
+  };
   Q.ids = [];
   Q.clear = function () {
     units.forEach(function (u) { if (Q.ids.indexOf(u.id) >= 0 || u._dev) { u.hp = 0; u.dead = true; } });

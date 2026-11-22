@@ -7,10 +7,10 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HOST=${SPARK_HOST:-spark}
-ONLY=""; BROWSERS="webkit,chromium"; TAG=""; NEON=1; RUNID="r$(date +%m%d-%H%M%S)"; REVIEW_ONLY=""; MAXCALLS=60
+ONLY=""; BROWSERS="webkit,chromium"; TAG=""; NEON=1; RUNID="r$(date +%m%d-%H%M%S)"; REVIEW_ONLY=""; MAXCALLS=60; WORKERS=1
 while [ $# -gt 0 ]; do case $1 in
   --only) ONLY=$2; shift 2;; --browsers) BROWSERS=$2; shift 2;; --tag) TAG=$2; shift 2;; --no-neon) NEON=0; shift;;
-  --run-id) RUNID=$2; shift 2;; --review-only) REVIEW_ONLY=$2; shift 2;; --max-calls) MAXCALLS=$2; shift 2;;
+  --run-id) RUNID=$2; shift 2;; --review-only) REVIEW_ONLY=$2; shift 2;; --max-calls) MAXCALLS=$2; shift 2;; --workers) WORKERS=$2; shift 2;;
   *) echo "unknown arg $1"; exit 64;; esac; done
 LOCAL=/tmp/neon_qa_runs/${REVIEW_ONLY:-$RUNID}
 if [ -z "$REVIEW_ONLY" ]; then
@@ -23,6 +23,6 @@ if [ -z "$REVIEW_ONLY" ]; then
   echo "results pulled to $LOCAL"
 fi
 if [ "$NEON" = 1 ]; then
-  python3 "$ROOT/tools/neon_qa/neon_review.py" --results "$LOCAL" --max-calls "$MAXCALLS" || { rc=$?; [ $rc = 3 ] && echo "agy quota hit: rerun with --review-only $(basename $LOCAL) later" ; true; }
+  python3 "$ROOT/tools/neon_qa/neon_review.py" --results "$LOCAL" --max-calls "$MAXCALLS" --workers "$WORKERS" || { rc=$?; [ $rc = 3 ] && echo "agy quota hit: rerun with --review-only $(basename $LOCAL) later" ; true; }
 fi
 python3 "$ROOT/tools/neon_qa/aggregate.py" --results "$LOCAL" --docs "$ROOT/docs"

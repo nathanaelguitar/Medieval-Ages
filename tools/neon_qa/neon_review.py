@@ -94,6 +94,7 @@ def main():
     ap.add_argument("--cache", default="", help="default RESULTS/neon_cache")
     ap.add_argument("--only", default="")
     ap.add_argument("--max-calls", type=int, default=60, help="stop after this many agy calls in this invocation (quota guard)")
+    ap.add_argument("--workers", type=int, default=1, help="parallel agy calls (each is its own process; mind the quota)")
     ap.add_argument("--dry", action="store_true", help="build the prompts, do not call agy")
     a = ap.parse_args()
     res = Path(a.results).resolve()
@@ -103,7 +104,6 @@ def main():
     logd = Path("/tmp/agy_qa") / runid
     logd.mkdir(parents=True, exist_ok=True)
     only = [x for x in a.only.split(",") if x]
-    calls = 0
     jobs = []
     for rf in sorted(res.glob("*/*/result.json")):
         R = json.loads(rf.read_text())
@@ -113,12 +113,14 @@ def main():
             continue
         jobs.append((rf.parent, R))
     print("%d scenarios with images" % len(jobs), flush=True)
-    for rdir, R in jobs:
+    import threading, concurrent.futures as cf_
+    lock = threading.Lock(); stop = threading.Event(); st = {'calls': 0, 'rc': 0}
+    def process(rdir, R):
         key = "%s__%s" % (R["browser"], R["id"])
         cf = cache / (key + ".json")
         if cf.exists() and json.loads(cf.read_text()).get("status") == "ok":
             print("cached  %s" % key, flush=True)
-            continue
+            return
         imgs = pick_images(R, rdir)
         chunks = [imgs[i:i + MAX_IMAGES] for i in range(0, len(imgs), MAX_IMAGES)][:2]      # at most 2 calls per scenario
         hints = []
@@ -135,12 +137,14 @@ def main():
             if a.dry:
                 print("---- prompt for %s chunk %d ----\n%s" % (key, ci, prompt[:1500]))
                 continue
-            if calls >= a.max_calls:
-                print("max-calls reached (%d): stopping; rerun to continue" % a.max_calls)
-                return 0
+            with lock:
+                over = st['calls'] >= a.max_calls
+            if over or stop.is_set():
+                if over: print("max-calls reached (%d): stopping; rerun to continue" % a.max_calls, flush=True)
+                return
             for attempt in range(len(BACKOFF) + 1):
                 log = logd / ("%s_%d_try%d.log" % (key, ci, attempt))
-                calls += 1
+                with lock: st['calls'] += 1
                 rc, text = agy_call(prompt, str(log), key)
                 merged["raw_logs"].append(str(log))
                 blocked = bool(QUOTA_RE.search(text[-1500:])) and parse(text) is None
@@ -152,7 +156,8 @@ def main():
             else:
                 (cache / "BLOCKED.json").write_text(json.dumps({"at": time.strftime("%FT%T"), "scenario": key, "last_log": str(log), "tail": text[-600:]}, indent=1))
                 print("BLOCKED by agy quota / error at %s. NOT switching to the API key. State in %s. Rerun later." % (key, cache / "BLOCKED.json"), flush=True)
-                return 3
+                stop.set(); st['rc'] = 3
+                return
             j = parse(text)
             if j is None:
                 merged["status"] = "unparsed"
@@ -167,6 +172,12 @@ def main():
         if not a.dry:
             merged["answered_at"] = time.strftime("%FT%T")
             cf.write_text(json.dumps(merged, indent=1))
+
+
+    with cf_.ThreadPoolExecutor(max_workers=max(1, a.workers)) as ex:
+        list(ex.map(lambda j: process(*j), jobs))
+    if st['rc']:
+        return st['rc']
     if (cache / "BLOCKED.json").exists() and not a.dry:
         (cache / "BLOCKED.json").unlink()
     return 0

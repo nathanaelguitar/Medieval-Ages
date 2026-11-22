@@ -206,7 +206,7 @@ class Runner:
         p.add_init_script(init)
         if s.get("calm", self.sc.get("calm", True)):
             p.add_init_script("window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0;PE_OW.econ.tune.raidEnabled=false}catch(_){}});")
-            p.add_init_script("setInterval(function(){try{units.forEach(function(u){if(u.team===1&&!u.dead&&!u.scenery&&!u._dev&&!u._keep){u.hp=0;u.dead=true}})}catch(_){}},200)")
+            p.add_init_script("setInterval(function(){try{units.forEach(function(u){if(u.team===1&&!u.dead&&!u.scenery&&!u._dev&&!u._keep&&!u.gar){u.hp=0;u.dead=true}})}catch(_){}},200)")
         q = "?fresh"
         if s.get("cheat", True):
             q += "&cheat"
@@ -228,6 +228,10 @@ class Runner:
             raise RuntimeError("roam start error: %s" % err)
         p.wait_for_timeout(1500)
         self.ev(self.helpers)
+        try:
+            self.ev("__qa.preload()")
+        except Exception as e:
+            self.R["notes"].append("preload: %s" % str(e)[:120])
         got = self.ev("myCiv")
         self.assertion("civ_started", got == civ, "asked %s, game says %s" % (civ, got), "major")
         self.ev("(() => { if (window.__qa) __qa.clear(); })()") if s.get("clear_dev", True) else None
