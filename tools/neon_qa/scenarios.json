@@ -1,0 +1,2106 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "id": "dry_start_fra_units",
+   "tags": [
+    "dry"
+   ],
+   "desc": "Start the roam world as France, spawn Man-at-Arms, Archer, Pikeman for BOTH teams.",
+   "expect": "Both teams visible, correct team colours (blue left, red right), baked sprites, no vector puppets, HUD readable.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra",
+     "cheat": true
+    },
+    {
+     "op": "shot",
+     "name": "start",
+     "caption": "start as France, frame 1 after settling"
+    },
+    {
+     "op": "fps",
+     "ms": 2000
+    },
+    {
+     "op": "spawn",
+     "types": [
+      "swords",
+      "archer",
+      "pike"
+     ],
+     "teams": [
+      0,
+      1
+     ],
+     "name": "dry"
+    },
+    {
+     "op": "counters",
+     "at": "after_spawn"
+    }
+   ]
+  },
+  {
+   "id": "dry_fight_maa_archer",
+   "tags": [
+    "dry"
+   ],
+   "desc": "Fight: 5 Men-at-Arms (team 0) against 5 Archers (team 1).",
+   "expect": "Archers shoot, men-at-arms charge; attack animations play; nobody stands idle in reach; deaths animate.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "swords",
+      "n": 5
+     },
+     "b": {
+      "type": "archer",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 16,
+     "frame_secs": 4
+    }
+   ]
+  },
+  {
+   "id": "dry_resize",
+   "tags": [
+    "dry"
+   ],
+   "desc": "Start as France then resize landscape phone -> portrait phone -> desktop.",
+   "expect": "HUD re-lays out at each size: nothing clipped, minimap round, panel readable.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra",
+     "dev": false
+    },
+    {
+     "op": "shot",
+     "name": "land"
+    },
+    {
+     "op": "ui_audit",
+     "at": "land"
+    },
+    {
+     "op": "resize",
+     "to": "phone_port"
+    },
+    {
+     "op": "shot",
+     "name": "port"
+    },
+    {
+     "op": "ui_audit",
+     "at": "port"
+    },
+    {
+     "op": "resize",
+     "to": "desktop"
+    },
+    {
+     "op": "shot",
+     "name": "desktop"
+    },
+    {
+     "op": "ui_audit",
+     "at": "desktop"
+    }
+   ]
+  },
+  {
+   "id": "start_{civ}",
+   "foreach": {
+    "civ": "@civs"
+   },
+   "tags": [
+    "smoke"
+   ],
+   "desc": "Start a roam world as {civ}; first frame, FPS, HUD audit.",
+   "expect": "Town Center + villagers + scout, civ banner/tint right, no overlap or clipped HUD, labels in English.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "dev": false,
+     "cheat": false
+    },
+    {
+     "op": "shot",
+     "name": "frame1",
+     "caption": "first frame as {civ}"
+    },
+    {
+     "op": "ff",
+     "secs": 6
+    },
+    {
+     "op": "shot",
+     "name": "settled"
+    },
+    {
+     "op": "ui_audit",
+     "at": "start"
+    },
+    {
+     "op": "fps",
+     "ms": 2500
+    },
+    {
+     "op": "counters",
+     "at": "start"
+    }
+   ]
+  },
+  {
+   "id": "start_{civ}_es",
+   "foreach": {
+    "civ": [
+     "fra",
+     "spa"
+    ]
+   },
+   "requires": {
+    "civs": [
+     "{civ}"
+    ]
+   },
+   "lang": "es",
+   "tags": [
+    "full"
+   ],
+   "desc": "Start as {civ} in Spanish (pe_lang=es).",
+   "expect": "All UI text Spanish, no English leftovers, no clipped text.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "dev": false
+    },
+    {
+     "op": "shot",
+     "name": "es_start"
+    },
+    {
+     "op": "ui_audit",
+     "at": "es"
+    }
+   ]
+  },
+  {
+   "id": "units_{civ}_age{age}",
+   "foreach": {
+    "civ": "@civs",
+    "age": [
+     2,
+     3,
+     4
+    ]
+   },
+   "tags": [
+    "full"
+   ],
+   "desc": "{civ}, age {age}: EVERY unit type of this build spawned for both teams, in batches of 6; per-type assertion that no unit draws the vector fallback.",
+   "expect": "Every unit is a baked sprite in the right team colour (blue left, red right), correct weapon/armour for its type, no two units fused, none floating.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}"
+    },
+    {
+     "op": "age",
+     "to": "{age}"
+    },
+    {
+     "op": "spawn",
+     "types": "@units",
+     "teams": [
+      0,
+      1
+     ],
+     "batch": 6,
+     "name": "u"
+    },
+    {
+     "op": "counters",
+     "at": "after_units"
+    }
+   ]
+  },
+  {
+   "id": "fight_halberdier_vs_archer",
+   "tags": [
+    "full"
+   ],
+   "desc": "Halberdiers (pike + Halberdier research) vs archers.",
+   "expect": "Halberdier look differs from a pikeman; closes on archers and wins at reach.",
+   "requires": {
+    "units": [
+     "pike",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "pike",
+      "n": 6,
+      "research": [
+       "halberdier"
+      ]
+     },
+     "b": {
+      "type": "archer",
+      "n": 6
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_halberdier_vs_knight",
+   "tags": [
+    "full"
+   ],
+   "desc": "Halberdiers vs mounted knights.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "pike",
+     "knight"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "pike",
+      "n": 6,
+      "research": [
+       "halberdier"
+      ]
+     },
+     "b": {
+      "type": "knight",
+      "n": 4
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_halberdier_vs_maa",
+   "tags": [
+    "full"
+   ],
+   "desc": "Halberdiers vs men-at-arms.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "pike",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "pike",
+      "n": 6,
+      "research": [
+       "halberdier"
+      ]
+     },
+     "b": {
+      "type": "swords",
+      "n": 6
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_pike_vs_knight",
+   "tags": [
+    "full"
+   ],
+   "desc": "Pikemen vs knights (brace stops the charge).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "pike",
+     "knight"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "pike",
+      "n": 8
+     },
+     "b": {
+      "type": "knight",
+      "n": 4
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_pike_vs_gendarme",
+   "tags": [
+    "full"
+   ],
+   "desc": "Pikemen vs French Gendarmes (knight + Cavalier + Gendarme research on team 1).",
+   "expect": "Gendarme looks different from the plain knight; pikes brace.",
+   "requires": {
+    "units": [
+     "pike",
+     "knight"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng",
+     "foe": "fra"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "pike",
+      "n": 8
+     },
+     "b": {
+      "type": "knight",
+      "n": 4,
+      "research": [
+       "cavalier",
+       "gendarme"
+      ]
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_arquebusier_vs_infantry",
+   "tags": [
+    "full"
+   ],
+   "desc": "Arquebusiers vs a mass of 12 men-at-arms.",
+   "expect": "Ignite then shot animation, smoke, ball hits; line holds or breaks plausibly.",
+   "requires": {
+    "units": [
+     "arquebusier",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "spa"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "arquebusier",
+      "n": 6
+     },
+     "b": {
+      "type": "swords",
+      "n": 12
+     },
+     "gap": 9,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_hcn_vs_infantry",
+   "tags": [
+    "full"
+   ],
+   "desc": "HRE hand cannoneers vs 10 men-at-arms.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "hcn",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "hre"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "hcn",
+      "n": 6
+     },
+     "b": {
+      "type": "swords",
+      "n": 10
+     },
+     "gap": 9,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_dop_vs_archers",
+   "tags": [
+    "full"
+   ],
+   "desc": "Doppelsoldner vs archers.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "dop",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "hre"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "dop",
+      "n": 5
+     },
+     "b": {
+      "type": "archer",
+      "n": 6
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_condottiero_vs_maa",
+   "tags": [
+    "full"
+   ],
+   "desc": "Condottieri vs men-at-arms.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "condottiero",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "condottiero",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_gcb_pavise_vs_archers",
+   "tags": [
+    "full"
+   ],
+   "desc": "Genoese crossbowmen (pavise) vs archers.",
+   "expect": "Pavise held up while shooting; archers' arrows reduced.",
+   "requires": {
+    "units": [
+     "gcb",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "gcb",
+      "n": 6
+     },
+     "b": {
+      "type": "archer",
+      "n": 6
+     },
+     "gap": 8,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_monk_heal",
+   "tags": [
+    "full"
+   ],
+   "desc": "Two monks heal 4 wounded men-at-arms (no enemy).",
+   "expect": "Monks walk to the wounded, a heal animation/effect plays, hp bars rise.",
+   "requires": {
+    "units": [
+     "swords",
+     "monk"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "swords",
+      "n": 4
+     },
+     "b": {
+      "type": "swords",
+      "n": 0
+     },
+     "gap": 7,
+     "secs": 18,
+     "wound": 0.4,
+     "expect_heal": true,
+     "extra": [
+      {
+       "type": "monk",
+       "n": 2,
+       "team": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fight_berserker_vs_swords",
+   "tags": [
+    "full"
+   ],
+   "desc": "berserker vs swords.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "berserker",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "berserker",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_berserker_vs_archer",
+   "tags": [
+    "full"
+   ],
+   "desc": "berserker vs archer.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "berserker",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "berserker",
+      "n": 5
+     },
+     "b": {
+      "type": "archer",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_berserker_vs_knight",
+   "tags": [
+    "full"
+   ],
+   "desc": "berserker vs knight.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "berserker",
+     "knight"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "berserker",
+      "n": 5
+     },
+     "b": {
+      "type": "knight",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_berserker_vs_pike",
+   "tags": [
+    "full"
+   ],
+   "desc": "berserker vs pike.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "berserker",
+     "pike"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "berserker",
+      "n": 5
+     },
+     "b": {
+      "type": "pike",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_berserker_vs_mxbow",
+   "tags": [
+    "full"
+   ],
+   "desc": "berserker vs mxbow.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "berserker",
+     "mxbow"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "berserker",
+      "n": 5
+     },
+     "b": {
+      "type": "mxbow",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_highlander_vs_swords",
+   "tags": [
+    "full"
+   ],
+   "desc": "highlander vs swords.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "highlander",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "highlander",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_highlander_vs_archer",
+   "tags": [
+    "full"
+   ],
+   "desc": "highlander vs archer.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "highlander",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "highlander",
+      "n": 5
+     },
+     "b": {
+      "type": "archer",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_highlander_vs_knight",
+   "tags": [
+    "full"
+   ],
+   "desc": "highlander vs knight.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "highlander",
+     "knight"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "highlander",
+      "n": 5
+     },
+     "b": {
+      "type": "knight",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_highlander_vs_pike",
+   "tags": [
+    "full"
+   ],
+   "desc": "highlander vs pike.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "highlander",
+     "pike"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "highlander",
+      "n": 5
+     },
+     "b": {
+      "type": "pike",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_highlander_vs_mxbow",
+   "tags": [
+    "full"
+   ],
+   "desc": "highlander vs mxbow.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "highlander",
+     "mxbow"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "highlander",
+      "n": 5
+     },
+     "b": {
+      "type": "mxbow",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_knight_vs_archer",
+   "tags": [
+    "full"
+   ],
+   "desc": "knight vs archer (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "knight",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "knight",
+      "n": 5
+     },
+     "b": {
+      "type": "archer",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_knight_vs_pike",
+   "tags": [
+    "full"
+   ],
+   "desc": "knight vs pike (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "knight",
+     "pike"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "knight",
+      "n": 5
+     },
+     "b": {
+      "type": "pike",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_hob_vs_archer",
+   "tags": [
+    "full"
+   ],
+   "desc": "hob vs archer (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "hob",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "sco"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "hob",
+      "n": 5
+     },
+     "b": {
+      "type": "archer",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_mxbow_vs_swords",
+   "tags": [
+    "full"
+   ],
+   "desc": "mxbow vs swords (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "mxbow",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "mxbow",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_mlong_vs_swords",
+   "tags": [
+    "full"
+   ],
+   "desc": "mlong vs swords (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "mlong",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "mlong",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_mhc_vs_swords",
+   "tags": [
+    "full"
+   ],
+   "desc": "mhc vs swords (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "mhc",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "spa"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "mhc",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_jn_vs_swords",
+   "tags": [
+    "full"
+   ],
+   "desc": "jn vs swords (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "jn",
+     "swords"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "jn",
+      "n": 5
+     },
+     "b": {
+      "type": "swords",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_archer_vs_knight",
+   "tags": [
+    "full"
+   ],
+   "desc": "archer vs knight (cavalry / ranged pairing).",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "archer",
+     "knight"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "archer",
+      "n": 5
+     },
+     "b": {
+      "type": "knight",
+      "n": 5
+     },
+     "gap": 7,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_ram_vs_barracks",
+   "tags": [
+    "full"
+   ],
+   "desc": "Siege: ram vs a hostile barracks.",
+   "expect": "Siege fires/ramming animation plays, building hp drops, damage numbers/effects readable.",
+   "requires": {
+    "units": [
+     "ram"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "ram",
+      "n": 2
+     },
+     "b": {
+      "building": "barracks"
+     },
+     "gap": 8,
+     "secs": 36
+    }
+   ]
+  },
+  {
+   "id": "fight_ram_vs_tower",
+   "tags": [
+    "full"
+   ],
+   "desc": "Siege: ram vs a hostile tower.",
+   "expect": "Siege fires/ramming animation plays, building hp drops, damage numbers/effects readable.",
+   "requires": {
+    "units": [
+     "ram"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "ram",
+      "n": 2
+     },
+     "b": {
+      "building": "tower"
+     },
+     "gap": 8,
+     "secs": 36
+    }
+   ]
+  },
+  {
+   "id": "fight_mangonel_vs_tower",
+   "tags": [
+    "full"
+   ],
+   "desc": "Siege: mangonel vs a hostile tower.",
+   "expect": "Siege fires/ramming animation plays, building hp drops, damage numbers/effects readable.",
+   "requires": {
+    "units": [
+     "mangonel"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "mangonel",
+      "n": 2
+     },
+     "b": {
+      "building": "tower"
+     },
+     "gap": 8,
+     "secs": 36
+    }
+   ]
+  },
+  {
+   "id": "fight_springald_vs_archer",
+   "tags": [
+    "full"
+   ],
+   "desc": "springald vs archers.",
+   "expect": "Both sides engage on their own with attack animations; counters behave (see the pairing); deaths animate; no idle units in reach.",
+   "requires": {
+    "units": [
+     "springald",
+     "archer"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "springald",
+      "n": 2
+     },
+     "b": {
+      "type": "archer",
+      "n": 6
+     },
+     "gap": 9,
+     "secs": 26
+    }
+   ]
+  },
+  {
+   "id": "fight_cannon_vs_castle",
+   "tags": [
+    "full"
+   ],
+   "desc": "Siege: cannon vs a hostile castle.",
+   "expect": "Siege fires/ramming animation plays, building hp drops, damage numbers/effects readable.",
+   "requires": {
+    "units": [
+     "cannon"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "spa"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "cannon",
+      "n": 2
+     },
+     "b": {
+      "building": "castle"
+     },
+     "gap": 12,
+     "secs": 36
+    }
+   ]
+  },
+  {
+   "id": "fight_treb_vs_castle",
+   "tags": [
+    "full"
+   ],
+   "desc": "Siege: treb vs a hostile castle.",
+   "expect": "Siege fires/ramming animation plays, building hp drops, damage numbers/effects readable.",
+   "requires": {
+    "units": [
+     "treb"
+    ]
+   },
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "fight",
+     "a": {
+      "type": "treb",
+      "n": 2
+     },
+     "b": {
+      "building": "castle"
+     },
+     "gap": 12,
+     "secs": 36
+    }
+   ]
+  },
+  {
+   "id": "mercenaries_{civ}",
+   "foreach": {
+    "civ": [
+     "fra"
+    ]
+   },
+   "tags": [
+    "experimental"
+   ],
+   "calm": false,
+   "desc": "Walk to a mercenary camp, hire every offer.",
+   "expect": "Hire buttons say what/how many/price; toast grammar right; hired units appear and are selectable; pop cap not broken.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "calm": false
+    },
+    {
+     "op": "js",
+     "code": "res[0].g = 9999; 0"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const l = PE_RENC.list('merc').filter(q => PE_RENC.place(q.id)).sort((a, b) => a.d - b.d); if (!l[0]) return false; const P = PE_RENC.place(l[0].id); PE_ROAM.teleport(P.gx, P.gy + 5); window.__campId = l[0].id; for (let i = 0; i < 12; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); } PE_ROAM.snap(); return true })()",
+     "assert": "merc_camp_found",
+     "severity": "minor"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const b = buildings.find(q => q.enc === window.__campId && q.use); if (!b) return false; selection = [b]; refreshPanel(true); return true })()",
+     "assert": "merc_camp_selectable",
+     "severity": "minor"
+    },
+    {
+     "op": "shot",
+     "name": "camp_panel",
+     "caption": "mercenary camp selected: hire list"
+    },
+    {
+     "op": "js",
+     "code": "[...document.querySelectorAll('#panel .abtn[data-a=\"enc\"]')].map(b => b.getAttribute('data-t'))",
+     "note": "hire buttons"
+    },
+    {
+     "op": "click",
+     "selector": "#panel .abtn[data-a=\"enc\"] >> nth=0",
+     "optional": true
+    },
+    {
+     "op": "shot",
+     "name": "hired",
+     "caption": "after hiring the first offer"
+    },
+    {
+     "op": "counters",
+     "at": "merc"
+    }
+   ]
+  },
+  {
+   "id": "viking_raid",
+   "tags": [
+    "experimental"
+   ],
+   "calm": false,
+   "desc": "Trigger a Viking raid with longboats and watch the landing.",
+   "expect": "Longboats sail in, raiders land and fight, report card shows; no stuck boats.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "eng",
+     "calm": false
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { PE_VIKING.reset(); PE_RAID.reset(); res[0].g = 1000; PE_VIKING.launch(); return true } catch (e) { return String(e) } })()",
+     "note": "launch raid"
+    },
+    {
+     "op": "ff",
+     "secs": 25
+    },
+    {
+     "op": "shot",
+     "name": "sailing"
+    },
+    {
+     "op": "ff",
+     "secs": 30
+    },
+    {
+     "op": "shot",
+     "name": "landing"
+    },
+    {
+     "op": "frames",
+     "name": "raid",
+     "every": 1,
+     "secs": 8,
+     "optional": true
+    },
+    {
+     "op": "shot",
+     "name": "after"
+    },
+    {
+     "op": "counters",
+     "at": "raid"
+    }
+   ]
+  },
+  {
+   "id": "attack_sheet",
+   "tags": [
+    "experimental"
+   ],
+   "desc": "Open the Attack sheet and launch the first target (realm conquest: plunder / subjugate / raze).",
+   "expect": "Rows list name, men, plunder/tribute, readable; Attack starts a march; result toast/card sensible.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { PE_ATTACK.open(); return true } catch (e) { return String(e) } })()",
+     "note": "open attack sheet"
+    },
+    {
+     "op": "wait",
+     "ms": 800
+    },
+    {
+     "op": "shot",
+     "name": "sheet"
+    },
+    {
+     "op": "js",
+     "code": "[...document.querySelectorAll('.atkGo')].length",
+     "note": "attack rows"
+    },
+    {
+     "op": "click",
+     "selector": ".atkGo >> nth=0",
+     "optional": true
+    },
+    {
+     "op": "ff",
+     "secs": 20
+    },
+    {
+     "op": "shot",
+     "name": "after_go"
+    },
+    {
+     "op": "counters",
+     "at": "attack"
+    }
+   ]
+  },
+  {
+   "id": "diplomacy_panel",
+   "tags": [
+    "experimental"
+   ],
+   "desc": "Open the Diplomacy panel and cycle a stance.",
+   "expect": "Panel lists realms with stance buttons, text fits, stance change shows feedback.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra",
+     "dev": false
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { return PE_DIPLO.open() } catch (e) { return String(e) } })()",
+     "note": "open diplomacy"
+    },
+    {
+     "op": "wait",
+     "ms": 700
+    },
+    {
+     "op": "shot",
+     "name": "panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "diplo"
+    }
+   ]
+  },
+  {
+   "id": "monastery_castle",
+   "tags": [
+    "experimental"
+   ],
+   "desc": "Castle Age: place a Monastery and train a Monk.",
+   "expect": "Monastery builds; Monk button visible; monk appears.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "fra"
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "js",
+     "code": "(() => { const t = buildings.find(b => b.type === 'tc' && b.team === 0 && !b.scenery); for (let r = 4; r < 14; r++) for (let a = 0; a < 16; a++) { const tx = Math.floor(t.cx + Math.cos(a/16*6.283)*r), ty = Math.floor(t.cy + Math.sin(a/16*6.283)*r); if (canPlace(tx, ty, 3)) { const b = mkBuilding(0, 'monastery', tx, ty, true); selection = [b]; refreshPanel(true); return true } } return false })()",
+     "assert": "monastery_placed",
+     "severity": "minor"
+    },
+    {
+     "op": "shot",
+     "name": "monastery",
+     "caption": "monastery selected, panel"
+    },
+    {
+     "op": "click",
+     "selector": "#panel .abtn >> nth=0",
+     "optional": true
+    },
+    {
+     "op": "ff",
+     "secs": 16
+    },
+    {
+     "op": "shot",
+     "name": "monk"
+    }
+   ]
+  },
+  {
+   "id": "imperial_research_{civ}",
+   "foreach": {
+    "civ": [
+     "fra",
+     "eng"
+    ]
+   },
+   "tags": [
+    "experimental"
+   ],
+   "desc": "Imperial Age: open barracks/stable/castle panels and look at the research buttons.",
+   "expect": "Research buttons: names, costs, info readable; no untranslated or truncated labels.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "js",
+     "code": "(() => { const t = buildings.find(b => b.type === 'tc' && b.team === 0 && !b.scenery); selection = [t]; refreshPanel(true); return true })()"
+    },
+    {
+     "op": "shot",
+     "name": "tc_imperial"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const ty=['barracks','stable','castle','siege']; const out=[]; const t = buildings.find(b => b.type === 'tc' && b.team === 0); ty.forEach(k => { for (let r = 4; r < 16; r++) for (let a = 0; a < 16; a++) { if (out.indexOf(k) >= 0) return; const tx = Math.floor(t.cx + Math.cos(a/16*6.283)*r), ty2 = Math.floor(t.cy + Math.sin(a/16*6.283)*r); if (canPlace(tx, ty2, DEFS[k].size)) { const b = mkBuilding(0, k, tx, ty2, true); out.push(k); } } }); const b = buildings.find(x => x.team===0 && x.type==='barracks'); if (b) { selection=[b]; refreshPanel(true) } return out })()",
+     "note": "built"
+    },
+    {
+     "op": "shot",
+     "name": "barracks_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "imperial"
+    }
+   ]
+  },
+  {
+   "id": "save_reload_{civ}",
+   "foreach": {
+    "civ": [
+     "sco",
+     "fra"
+    ]
+   },
+   "tags": [
+    "full"
+   ],
+   "desc": "Castle Age, build a house, save, reload the page, re-enter the world.",
+   "expect": "Same civ, age, buildings, research after reload.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "dev": false
+    },
+    {
+     "op": "age",
+     "to": 3
+    },
+    {
+     "op": "js",
+     "code": "(() => { const t = buildings.find(b => b.type === 'tc' && b.team === 0 && !b.scenery); for (let r = 4; r < 12; r++) for (let a = 0; a < 16; a++) { const tx = Math.floor(t.cx + Math.cos(a/16*6.283)*r), ty = Math.floor(t.cy + Math.sin(a/16*6.283)*r); if (canPlace(tx, ty, 2)) { mkBuilding(0, 'house', tx, ty, true); return true } } return false })()"
+    },
+    {
+     "op": "ff",
+     "secs": 3
+    },
+    {
+     "op": "reload"
+    },
+    {
+     "op": "counters",
+     "at": "reload"
+    }
+   ]
+  },
+  {
+   "id": "layout_phone_land_{civ}",
+   "foreach": {
+    "civ": [
+     "sco",
+     "fra"
+    ]
+   },
+   "tags": [
+    "full"
+   ],
+   "viewport": "phone_land",
+   "desc": "HUD layout at phone_land ({civ}): start, select Town Center, select villagers, open Map.",
+   "expect": "Panel not squashed, minimap round, buttons readable, nothing clipped off-screen.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "dev": false
+    },
+    {
+     "op": "shot",
+     "name": "start"
+    },
+    {
+     "op": "ui_audit",
+     "at": "start"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const t = buildings.find(b => b.type === 'tc' && b.team === 0 && !b.scenery); selection = [t]; refreshPanel(true); return true })()"
+    },
+    {
+     "op": "wait",
+     "ms": 400
+    },
+    {
+     "op": "shot",
+     "name": "tc_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "tc"
+    },
+    {
+     "op": "js",
+     "code": "(() => { selection = units.filter(u => u.team === 0 && u.type === 'vill' && !u.dead); refreshPanel(true); return selection.length })()"
+    },
+    {
+     "op": "wait",
+     "ms": 400
+    },
+    {
+     "op": "shot",
+     "name": "vill_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "vill"
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { PE_ROAM.openMap(); return true } catch (e) { return String(e) } })()",
+     "note": "open map"
+    },
+    {
+     "op": "wait",
+     "ms": 900
+    },
+    {
+     "op": "shot",
+     "name": "map"
+    },
+    {
+     "op": "ui_audit",
+     "at": "map"
+    }
+   ]
+  },
+  {
+   "id": "layout_phone_port_{civ}",
+   "foreach": {
+    "civ": [
+     "sco",
+     "fra"
+    ]
+   },
+   "tags": [
+    "full"
+   ],
+   "viewport": "phone_port",
+   "desc": "HUD layout at phone_port ({civ}): start, select Town Center, select villagers, open Map.",
+   "expect": "Panel not squashed, minimap round, buttons readable, nothing clipped off-screen.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "dev": false
+    },
+    {
+     "op": "shot",
+     "name": "start"
+    },
+    {
+     "op": "ui_audit",
+     "at": "start"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const t = buildings.find(b => b.type === 'tc' && b.team === 0 && !b.scenery); selection = [t]; refreshPanel(true); return true })()"
+    },
+    {
+     "op": "wait",
+     "ms": 400
+    },
+    {
+     "op": "shot",
+     "name": "tc_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "tc"
+    },
+    {
+     "op": "js",
+     "code": "(() => { selection = units.filter(u => u.team === 0 && u.type === 'vill' && !u.dead); refreshPanel(true); return selection.length })()"
+    },
+    {
+     "op": "wait",
+     "ms": 400
+    },
+    {
+     "op": "shot",
+     "name": "vill_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "vill"
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { PE_ROAM.openMap(); return true } catch (e) { return String(e) } })()",
+     "note": "open map"
+    },
+    {
+     "op": "wait",
+     "ms": 900
+    },
+    {
+     "op": "shot",
+     "name": "map"
+    },
+    {
+     "op": "ui_audit",
+     "at": "map"
+    }
+   ]
+  },
+  {
+   "id": "layout_desktop_{civ}",
+   "foreach": {
+    "civ": [
+     "sco",
+     "fra"
+    ]
+   },
+   "tags": [
+    "full"
+   ],
+   "viewport": "desktop",
+   "desc": "HUD layout at desktop ({civ}): start, select Town Center, select villagers, open Map.",
+   "expect": "Panel not squashed, minimap round, buttons readable, nothing clipped off-screen.",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "{civ}",
+     "dev": false
+    },
+    {
+     "op": "shot",
+     "name": "start"
+    },
+    {
+     "op": "ui_audit",
+     "at": "start"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const t = buildings.find(b => b.type === 'tc' && b.team === 0 && !b.scenery); selection = [t]; refreshPanel(true); return true })()"
+    },
+    {
+     "op": "wait",
+     "ms": 400
+    },
+    {
+     "op": "shot",
+     "name": "tc_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "tc"
+    },
+    {
+     "op": "js",
+     "code": "(() => { selection = units.filter(u => u.team === 0 && u.type === 'vill' && !u.dead); refreshPanel(true); return selection.length })()"
+    },
+    {
+     "op": "wait",
+     "ms": 400
+    },
+    {
+     "op": "shot",
+     "name": "vill_panel"
+    },
+    {
+     "op": "ui_audit",
+     "at": "vill"
+    },
+    {
+     "op": "js",
+     "code": "(() => { try { PE_ROAM.openMap(); return true } catch (e) { return String(e) } })()",
+     "note": "open map"
+    },
+    {
+     "op": "wait",
+     "ms": 900
+    },
+    {
+     "op": "shot",
+     "name": "map"
+    },
+    {
+     "op": "ui_audit",
+     "at": "map"
+    }
+   ]
+  }
+ ]
+}
