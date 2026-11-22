@@ -60,3 +60,9 @@ DEFS ships on a separate `naval` layer of the overworld only; port and Harbor; s
 ## Viking longboat art (2026-11-21, first ship)
 The Viking longboat is baked (procedural Blender model, 8 headings x `sail` / `row` / `beached`, team stripes tinted by mask): set key `longboat`,
 hull 6.9 tiles, see art/source/longboat/README.md for keys, anchors, draw scale and anim names. Wake foam is left to the engine.
+
+## Hanseatic cog art (2026-11-21)
+The cog is baked (procedural Blender model after the Bremen cog of 1380 and the Stralsund and Winchelsea seals): set key `cog`, 8 headings x `sail` (8 frames) / `moored` (1 frame),
+team colour in the sail bands, castle banners and pennants (tinted from masks). Hull 6.6 tiles (the whole ship with the raked posts is about 7.6), baked EMPTY: the manifest header
+`cog.platforms` gives the sprite-px offsets of 20 open-deck slots, 6 forecastle, 6 sterncastle and 2 top-castle slots per heading for the live passengers. Details, keys and anchors:
+art/source/cog/README.md.
