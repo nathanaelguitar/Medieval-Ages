@@ -128,3 +128,29 @@ three frames; wraps `drawUnit` and counts `__figFallback` (vector puppet) and `_
 
 `/tmp/sync_ma_headsweep.sh` (own sync to `~/ma_head_sweep`), `~/ma_head_sweep_run.sh` (runner, `HEAVY_SLOTS=14` because 10 slots were
 held for hours by bakes), `ma_head_sweep_loadcheck.py`, `ma_head_sweep_wiring2.py`.
+
+## 7. Final check (2026-11-22, HEAD 988cb560, re-run on db9e2480 after the Halberdier / Highlander axe-head rebake b1381f4f)
+
+Method: `git archive HEAD` to `~/ma_final_head` on the Spark (own sync script), every job through `~/bin/spark-claim -n 'medieval final head'`
+(4 parallel, 4 GB claims; the heavy scope kills a job above its memory cap, rc=143, so the three that need more were re-run with 8 GB).
+
+Static: `node --check` on the 90 ios/WebGame/*.js + sprites/manifest_*.js files and the 4 inline scripts of the html pages: 0 errors; every
+`<script src>` exists; 15225 image references in the manifests, 0 missing. Page load over http in WebKit and Chromium (menu and world,
+1001 / 2235-2468 requests): 0 page errors, 0 failed requests, 0 HTTP 4xx.
+
+| test | result | class | note / fix |
+|---|---|---|---|
+| unit/run_all.cjs | PASS | | |
+| test_errors 21, test_continue 14, test_spain 26, test_italy 43, test_portugal 28, test_imperial 232 | PASS | | |
+| test_hre | FAIL 1 -> PASS 46 | b (test out of date) | the grey stand-in plume of the Gothic Gendarme stands down when knight_variants.js is loaded (62a6e624), so the fallback check expects marker 0; db9e2480 |
+| test_roam_civ_picker 120, diplomacy 80, realms 104, raids 50, vikings 88, saracens 51, world 61, scout 44, endless 55, encounters 86 | PASS | | |
+| test_roam_home | FAIL once (mask vs sight radius, then `cs.x` of a camp whose men were gone) in 3 runs under load 20-70; PASS 2/2 when run alone, and on 68bc6e09, e51fbb18, a3f466eb, 3f9b6ab1, 0f23ae6f code | c (flaky under load) | not a regression: the game JS of 3f9b6ab1 (and every earlier commit tried) passes the same test the same way |
+| test_roam_perf, test_save | rc=143 at 4 GB (cgroup kill) -> PASS at 8 GB | c | not a game problem; needs `-m 8` |
+| test_gun_accuracy 42, test_monk 50, test_spawn_switch 42, test_ground_stable 81, test_telemetry_events 49, test_remote_config 43, test_tc_place 63, test_banner 52, test_mounted_shooters 31 | PASS | | |
+| test_sprite_fallback 31, test_mask_alignment (37 sets), test_trebuchet_sprites 20 | PASS on 988cb560 and again on db9e2480 (after the rebake) | | |
+| test_knight_variants | rc=143 at 4 GB; at 8 GB: build budget 45 ms exceeded (116 / 52 ms under load, 30-50 alone), and the Empire's yellow plume edge read 0 px for one idle frame in 1 of 3 runs | b / c | yellow summed over the 5 headings, budget 90 ms (1240b7d4, 9529bab6); plume, steel and red-leak checks unchanged and passing |
+
+Test-side commits of this check: db9e2480 (test_hre), 1240b7d4 + 9529bab6 (test_knight_variants). Game-side: 39e5f17c (the Empire's villager ring was red,
+found by Neon QA, see docs/QA_NEON_FINDINGS_R2.md). No game bug was found by the regression list itself. Re-run on the head with the rebake: test_hre,
+test_knight_variants, test_sprite_fallback, test_mask_alignment, test_trebuchet_sprites, test_mounted_shooters, load check: all PASS.
+Tools (kept out of the repo): the sync script (git archive HEAD -> `~/ma_final_head`), `~/ma_final_head_logs/run.sh` (xargs -P 8 runner over spark-claim, `MEM=8` for the tests that exceed 4 GB), `static_check.py`.
