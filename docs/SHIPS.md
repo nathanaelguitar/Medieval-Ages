@@ -57,9 +57,30 @@ Five ship sets (nef, galley, cog, caravel, carrack) baked as 8-direction sprites
 ## Engine work
 DEFS ships on a separate `naval` layer of the overworld only; port and Harbor; sea-lane pathing on the graph; embark and disembark; a fleet-vs-fleet comparison; persistence in SaveV1/overworld save; AI fleets for AI kingdoms.
 
-## Viking longboat art (2026-11-21, first ship)
+## Viking longboat art (2026-11-21, first ship; version 2 the same day)
 The Viking longboat is baked (procedural Blender model, 8 headings x `sail` / `row` / `beached`, team stripes tinted by mask): set key `longboat`,
 hull 6.9 tiles, see art/source/longboat/README.md for keys, anchors, draw scale and anim names. Wake foam is left to the engine.
+Version 2 replaced the first model under the same keys and anchors (nothing to change in viking.js): a carved dragon-head prow and spiral
+stern, raked clinker hull with riveted laps and tar, a sail braced round and twisted so it reads from every heading, full rigging,
+24 oarsmen who pull the oars, a helmsman and lookout, painted shields, sea chests. The crew is drawn into the hull (no passengers baked).
+Version 1 sources are in art/source/longboat/v1/; the rollback command is in the README.
+
+## Naval guns per civ (owner, 2026-11-21; placeholder numbers, no ship code yet)
+England and Scotland have no hand guns, but both have artillery and ship guns (flags `handGuns` / `artillery` / `shipGuns`), but they are NOT the best. The best naval guns are the Atlantic and Mediterranean powers and world superpowers. Tuning table `GUNACC.T.SHIP_GUN_ACC` (base accuracy at range vs a stationary target; x0.75 vs a moving ship or target):
+
+| tier | civ | base |
+|---|---|---|
+| S / A | Portugal | 0.80 |
+| S / A | Spain | 0.78 |
+| A- | Italy (Venetian / Genoese galleys and galleasses) | 0.72 |
+| standard | France (same as England) | 0.60 |
+| B- | Holy Roman Empire (Hanse cogs and later gunned ships; they can have cannon ships, but the open world rarely needs them unless crossing the North Sea / Channel to England: low priority) | 0.58 |
+| standard | England | 0.60 |
+| standard- | Scotland: the CANNON GALLEON (the Great Michael, 1511) | 0.55 |
+
+Misses follow the same lane rule as land guns and artillery (docs/OVERWORLD_DESIGN.md "Gun accuracy": the shot ploughs on along its line and can hit a ship behind). The land tiers (Portugal S, the Empire A, Spain / France / Italy B, England and Scotland no hand guns (artillery for all)) are in "Gunpowder tiers per civ".
+
+**Scottish cannon galleon (roster note, owner 2026-11-21)**: Scotland gets a unique gunned ship, the cannon galleon, historically the Great Michael (1511, the largest ship of its day, a gunned carrack / galleon; fits the pre-1600 cutoff). Its guns use `SHIP_GUN_ACC.sco` (0.55). Scotland still has no hand guns (it has artillery: Mons Meg). Art and stats later.
 
 ## Hanseatic cog art (2026-11-21)
 The cog is baked (procedural Blender model after the Bremen cog of 1380 and the Stralsund and Winchelsea seals): set key `cog`, 8 headings x `sail` (8 frames) / `moored` (1 frame),

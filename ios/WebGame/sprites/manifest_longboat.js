@@ -40,12 +40,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d0_0": {
   "file": "longboat_blue_beached_d0_0.png",
-  "fill": 0.2316,
-  "fp_cx": 218.91,
-  "fp_cy": 259.34,
+  "fill": 0.2498,
+  "fp_cx": 236.52,
+  "fp_cy": 256.73,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 449
+  "h": 346,
+  "w": 480
  },
  "longboat_blue_beached_d1": {
   "clip": "beached",
@@ -62,12 +62,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d1_0": {
   "file": "longboat_blue_beached_d1_0.png",
-  "fill": 0.2337,
-  "fp_cx": 290.18,
-  "fp_cy": 246.56,
+  "fill": 0.2549,
+  "fp_cx": 315.81,
+  "fp_cy": 264.45,
   "fp_w": 440.0,
-  "h": 312,
-  "w": 600
+  "h": 319,
+  "w": 622
  },
  "longboat_blue_beached_d2": {
   "clip": "beached",
@@ -84,12 +84,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d2_0": {
   "file": "longboat_blue_beached_d2_0.png",
-  "fill": 0.223,
-  "fp_cx": 220.14,
-  "fp_cy": 271.19,
+  "fill": 0.2181,
+  "fp_cx": 248.17,
+  "fp_cy": 281.89,
   "fp_w": 440.0,
-  "h": 378,
-  "w": 446
+  "h": 394,
+  "w": 480
  },
  "longboat_blue_beached_d3": {
   "clip": "beached",
@@ -106,11 +106,11 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d3_0": {
   "file": "longboat_blue_beached_d3_0.png",
-  "fill": 0.1938,
-  "fp_cx": 199.72,
-  "fp_cy": 314.92,
+  "fill": 0.1854,
+  "fp_cx": 192.29,
+  "fp_cy": 322.18,
   "fp_w": 440.0,
-  "h": 447,
+  "h": 463,
   "w": 339
  },
  "longboat_blue_beached_d4": {
@@ -128,12 +128,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d4_0": {
   "file": "longboat_blue_beached_d4_0.png",
-  "fill": 0.1969,
-  "fp_cx": 295.13,
-  "fp_cy": 270.83,
+  "fill": 0.2124,
+  "fp_cx": 302.36,
+  "fp_cy": 276.55,
   "fp_w": 440.0,
-  "h": 375,
-  "w": 510
+  "h": 381,
+  "w": 507
  },
  "longboat_blue_beached_d5": {
   "clip": "beached",
@@ -150,12 +150,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d5_0": {
   "file": "longboat_blue_beached_d5_0.png",
-  "fill": 0.2178,
-  "fp_cx": 384.01,
-  "fp_cy": 246.48,
+  "fill": 0.2409,
+  "fp_cx": 383.99,
+  "fp_cy": 250.62,
   "fp_w": 440.0,
-  "h": 309,
-  "w": 646
+  "h": 308,
+  "w": 664
  },
  "longboat_blue_beached_d6": {
   "clip": "beached",
@@ -172,12 +172,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d6_0": {
   "file": "longboat_blue_beached_d6_0.png",
-  "fill": 0.2052,
-  "fp_cx": 296.12,
-  "fp_cy": 253.28,
+  "fill": 0.2317,
+  "fp_cx": 293.63,
+  "fp_cy": 247.44,
   "fp_w": 440.0,
-  "h": 350,
-  "w": 509
+  "h": 336,
+  "w": 503
  },
  "longboat_blue_beached_d7": {
   "clip": "beached",
@@ -194,12 +194,12 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_beached_d7_0": {
   "file": "longboat_blue_beached_d7_0.png",
-  "fill": 0.1761,
-  "fp_cx": 199.72,
-  "fp_cy": 266.79,
+  "fill": 0.1939,
+  "fp_cx": 188.52,
+  "fp_cy": 256.37,
   "fp_w": 440.0,
-  "h": 395,
-  "w": 339
+  "h": 379,
+  "w": 337
  },
  "longboat_blue_row_d0": {
   "clip": "row",
@@ -222,75 +222,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d0_0": {
   "file": "longboat_blue_row_d0_0.png",
-  "fill": 0.2403,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2454,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_1": {
   "file": "longboat_blue_row_d0_1.png",
-  "fill": 0.2352,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2428,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_2": {
   "file": "longboat_blue_row_d0_2.png",
-  "fill": 0.2359,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.243,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_3": {
   "file": "longboat_blue_row_d0_3.png",
-  "fill": 0.2407,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2434,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_4": {
   "file": "longboat_blue_row_d0_4.png",
-  "fill": 0.2469,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2463,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_5": {
   "file": "longboat_blue_row_d0_5.png",
-  "fill": 0.2461,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2506,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_6": {
   "file": "longboat_blue_row_d0_6.png",
-  "fill": 0.2424,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2479,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d0_7": {
   "file": "longboat_blue_row_d0_7.png",
-  "fill": 0.2405,
-  "fp_cx": 250.2,
-  "fp_cy": 238.67,
+  "fill": 0.2487,
+  "fp_cx": 234.64,
+  "fp_cy": 244.58,
   "fp_w": 440.0,
-  "h": 357,
-  "w": 490
+  "h": 366,
+  "w": 475
  },
  "longboat_blue_row_d1": {
   "clip": "row",
@@ -313,75 +313,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d1_0": {
   "file": "longboat_blue_row_d1_0.png",
-  "fill": 0.2385,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2418,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_1": {
   "file": "longboat_blue_row_d1_1.png",
-  "fill": 0.2363,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2436,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_2": {
   "file": "longboat_blue_row_d1_2.png",
-  "fill": 0.2342,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2446,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_3": {
   "file": "longboat_blue_row_d1_3.png",
-  "fill": 0.2384,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2442,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_4": {
   "file": "longboat_blue_row_d1_4.png",
-  "fill": 0.2419,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2425,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_5": {
   "file": "longboat_blue_row_d1_5.png",
-  "fill": 0.2377,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2418,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_6": {
   "file": "longboat_blue_row_d1_6.png",
-  "fill": 0.2285,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.237,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d1_7": {
   "file": "longboat_blue_row_d1_7.png",
-  "fill": 0.236,
-  "fp_cx": 283.48,
-  "fp_cy": 230.34,
+  "fill": 0.2404,
+  "fp_cx": 305.22,
+  "fp_cy": 238.26,
   "fp_w": 440.0,
-  "h": 304,
-  "w": 604
+  "h": 316,
+  "w": 623
  },
  "longboat_blue_row_d2": {
   "clip": "row",
@@ -404,75 +404,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d2_0": {
   "file": "longboat_blue_row_d2_0.png",
-  "fill": 0.2404,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.2414,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_1": {
   "file": "longboat_blue_row_d2_1.png",
-  "fill": 0.2339,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.237,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_2": {
   "file": "longboat_blue_row_d2_2.png",
-  "fill": 0.2293,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.2351,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_3": {
   "file": "longboat_blue_row_d2_3.png",
-  "fill": 0.233,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.2365,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_4": {
   "file": "longboat_blue_row_d2_4.png",
-  "fill": 0.238,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.2403,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_5": {
   "file": "longboat_blue_row_d2_5.png",
-  "fill": 0.2401,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.244,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_6": {
   "file": "longboat_blue_row_d2_6.png",
-  "fill": 0.2418,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.2448,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d2_7": {
   "file": "longboat_blue_row_d2_7.png",
-  "fill": 0.2422,
-  "fp_cx": 251.5,
-  "fp_cy": 242.46,
+  "fill": 0.2457,
+  "fp_cx": 235.74,
+  "fp_cy": 250.06,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 491
+  "h": 367,
+  "w": 478
  },
  "longboat_blue_row_d3": {
   "clip": "row",
@@ -495,75 +495,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d3_0": {
   "file": "longboat_blue_row_d3_0.png",
-  "fill": 0.2598,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2363,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_1": {
   "file": "longboat_blue_row_d3_1.png",
-  "fill": 0.2467,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2246,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_2": {
   "file": "longboat_blue_row_d3_2.png",
-  "fill": 0.2472,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2257,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_3": {
   "file": "longboat_blue_row_d3_3.png",
-  "fill": 0.2597,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2307,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_4": {
   "file": "longboat_blue_row_d3_4.png",
-  "fill": 0.266,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2394,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_5": {
   "file": "longboat_blue_row_d3_5.png",
-  "fill": 0.2613,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2469,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_6": {
   "file": "longboat_blue_row_d3_6.png",
-  "fill": 0.266,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2506,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d3_7": {
   "file": "longboat_blue_row_d3_7.png",
-  "fill": 0.2653,
-  "fp_cx": 193.18,
-  "fp_cy": 287.44,
+  "fill": 0.2496,
+  "fp_cx": 179.16,
+  "fp_cy": 292.2,
   "fp_w": 440.0,
-  "h": 419,
-  "w": 339
+  "h": 428,
+  "w": 330
  },
  "longboat_blue_row_d4": {
   "clip": "row",
@@ -586,75 +586,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d4_0": {
   "file": "longboat_blue_row_d4_0.png",
-  "fill": 0.2253,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2216,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_1": {
   "file": "longboat_blue_row_d4_1.png",
-  "fill": 0.2155,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2184,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_2": {
   "file": "longboat_blue_row_d4_2.png",
-  "fill": 0.2133,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2177,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_3": {
   "file": "longboat_blue_row_d4_3.png",
-  "fill": 0.2159,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2192,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_4": {
   "file": "longboat_blue_row_d4_4.png",
-  "fill": 0.2189,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2217,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_5": {
   "file": "longboat_blue_row_d4_5.png",
-  "fill": 0.2216,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.226,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_6": {
   "file": "longboat_blue_row_d4_6.png",
-  "fill": 0.2235,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2251,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d4_7": {
   "file": "longboat_blue_row_d4_7.png",
-  "fill": 0.2252,
-  "fp_cx": 287.49,
-  "fp_cy": 242.6,
+  "fill": 0.2272,
+  "fp_cx": 289.36,
+  "fp_cy": 249.12,
   "fp_w": 440.0,
-  "h": 362,
-  "w": 529
+  "h": 367,
+  "w": 520
  },
  "longboat_blue_row_d5": {
   "clip": "row",
@@ -677,75 +677,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d5_0": {
   "file": "longboat_blue_row_d5_0.png",
-  "fill": 0.2311,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2302,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_1": {
   "file": "longboat_blue_row_d5_1.png",
-  "fill": 0.227,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2316,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_2": {
   "file": "longboat_blue_row_d5_2.png",
-  "fill": 0.2234,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2322,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_3": {
   "file": "longboat_blue_row_d5_3.png",
-  "fill": 0.2271,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2313,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_4": {
   "file": "longboat_blue_row_d5_4.png",
-  "fill": 0.2277,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2297,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_5": {
   "file": "longboat_blue_row_d5_5.png",
-  "fill": 0.2242,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2272,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_6": {
   "file": "longboat_blue_row_d5_6.png",
-  "fill": 0.2157,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2229,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d5_7": {
   "file": "longboat_blue_row_d5_7.png",
-  "fill": 0.2257,
-  "fp_cx": 375.92,
-  "fp_cy": 227.81,
+  "fill": 0.2283,
+  "fp_cx": 377.11,
+  "fp_cy": 235.86,
   "fp_w": 440.0,
-  "h": 299,
-  "w": 642
+  "h": 313,
+  "w": 656
  },
  "longboat_blue_row_d6": {
   "clip": "row",
@@ -768,75 +768,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d6_0": {
   "file": "longboat_blue_row_d6_0.png",
-  "fill": 0.2237,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2264,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_1": {
   "file": "longboat_blue_row_d6_1.png",
-  "fill": 0.2202,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2235,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_2": {
   "file": "longboat_blue_row_d6_2.png",
-  "fill": 0.2166,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2228,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_3": {
   "file": "longboat_blue_row_d6_3.png",
-  "fill": 0.2218,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.223,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_4": {
   "file": "longboat_blue_row_d6_4.png",
-  "fill": 0.2265,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2272,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_5": {
   "file": "longboat_blue_row_d6_5.png",
-  "fill": 0.226,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2298,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_6": {
   "file": "longboat_blue_row_d6_6.png",
-  "fill": 0.223,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2278,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d6_7": {
   "file": "longboat_blue_row_d6_7.png",
-  "fill": 0.2222,
-  "fp_cx": 288.11,
-  "fp_cy": 236.95,
+  "fill": 0.2283,
+  "fp_cx": 289.58,
+  "fp_cy": 238.34,
   "fp_w": 440.0,
-  "h": 356,
-  "w": 529
+  "h": 358,
+  "w": 522
  },
  "longboat_blue_row_d7": {
   "clip": "row",
@@ -859,75 +859,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_row_d7_0": {
   "file": "longboat_blue_row_d7_0.png",
-  "fill": 0.2631,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2531,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_1": {
   "file": "longboat_blue_row_d7_1.png",
-  "fill": 0.2544,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2467,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_2": {
   "file": "longboat_blue_row_d7_2.png",
-  "fill": 0.2435,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2416,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_3": {
   "file": "longboat_blue_row_d7_3.png",
-  "fill": 0.2517,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2409,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_4": {
   "file": "longboat_blue_row_d7_4.png",
-  "fill": 0.2614,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2506,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_5": {
   "file": "longboat_blue_row_d7_5.png",
-  "fill": 0.2635,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.262,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_6": {
   "file": "longboat_blue_row_d7_6.png",
-  "fill": 0.2628,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2599,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_row_d7_7": {
   "file": "longboat_blue_row_d7_7.png",
-  "fill": 0.258,
-  "fp_cx": 190.59,
-  "fp_cy": 245.34,
+  "fill": 0.2569,
+  "fp_cx": 182.05,
+  "fp_cy": 248.02,
   "fp_w": 440.0,
-  "h": 386,
-  "w": 336
+  "h": 385,
+  "w": 331
  },
  "longboat_blue_sail_d0": {
   "clip": "sail",
@@ -950,75 +950,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d0_0": {
   "file": "longboat_blue_sail_d0_0.png",
-  "fill": 0.3147,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3885,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_1": {
   "file": "longboat_blue_sail_d0_1.png",
-  "fill": 0.3155,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3909,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_2": {
   "file": "longboat_blue_sail_d0_2.png",
-  "fill": 0.3165,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3916,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_3": {
   "file": "longboat_blue_sail_d0_3.png",
-  "fill": 0.3155,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3881,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_4": {
   "file": "longboat_blue_sail_d0_4.png",
-  "fill": 0.3134,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3819,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_5": {
   "file": "longboat_blue_sail_d0_5.png",
-  "fill": 0.3129,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3788,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_6": {
   "file": "longboat_blue_sail_d0_6.png",
-  "fill": 0.3135,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3816,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d0_7": {
   "file": "longboat_blue_sail_d0_7.png",
-  "fill": 0.3155,
-  "fp_cx": 220.98,
-  "fp_cy": 239.0,
+  "fill": 0.3853,
+  "fp_cx": 238.0,
+  "fp_cy": 220.42,
   "fp_w": 440.0,
-  "h": 353,
-  "w": 453
+  "h": 324,
+  "w": 480
  },
  "longboat_blue_sail_d1": {
   "clip": "sail",
@@ -1041,75 +1041,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d1_0": {
   "file": "longboat_blue_sail_d1_0.png",
-  "fill": 0.2171,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2881,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_1": {
   "file": "longboat_blue_sail_d1_1.png",
-  "fill": 0.2205,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2908,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_2": {
   "file": "longboat_blue_sail_d1_2.png",
-  "fill": 0.2221,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2926,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_3": {
   "file": "longboat_blue_sail_d1_3.png",
-  "fill": 0.2215,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2911,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_4": {
   "file": "longboat_blue_sail_d1_4.png",
-  "fill": 0.2176,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2855,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_5": {
   "file": "longboat_blue_sail_d1_5.png",
-  "fill": 0.2143,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2819,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_6": {
   "file": "longboat_blue_sail_d1_6.png",
-  "fill": 0.2121,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.2832,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d1_7": {
   "file": "longboat_blue_sail_d1_7.png",
-  "fill": 0.2138,
-  "fp_cx": 283.48,
-  "fp_cy": 266.81,
+  "fill": 0.286,
+  "fp_cx": 305.68,
+  "fp_cy": 259.17,
   "fp_w": 440.0,
-  "h": 332,
-  "w": 604
+  "h": 317,
+  "w": 624
  },
  "longboat_blue_sail_d2": {
   "clip": "sail",
@@ -1132,75 +1132,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d2_0": {
   "file": "longboat_blue_sail_d2_0.png",
-  "fill": 0.3028,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2319,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_1": {
   "file": "longboat_blue_sail_d2_1.png",
-  "fill": 0.3062,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2342,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_2": {
   "file": "longboat_blue_sail_d2_2.png",
-  "fill": 0.3057,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2341,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_3": {
   "file": "longboat_blue_sail_d2_3.png",
-  "fill": 0.3026,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2331,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_4": {
   "file": "longboat_blue_sail_d2_4.png",
-  "fill": 0.3006,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2319,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_5": {
   "file": "longboat_blue_sail_d2_5.png",
-  "fill": 0.2993,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2299,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_6": {
   "file": "longboat_blue_sail_d2_6.png",
-  "fill": 0.2976,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.228,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d2_7": {
   "file": "longboat_blue_sail_d2_7.png",
-  "fill": 0.2991,
-  "fp_cx": 216.99,
-  "fp_cy": 259.46,
+  "fill": 0.2287,
+  "fp_cx": 232.55,
+  "fp_cy": 274.11,
   "fp_w": 440.0,
-  "h": 365,
-  "w": 454
+  "h": 386,
+  "w": 478
  },
  "longboat_blue_sail_d3": {
   "clip": "sail",
@@ -1223,75 +1223,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d3_0": {
   "file": "longboat_blue_sail_d3_0.png",
-  "fill": 0.3104,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2883,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_1": {
   "file": "longboat_blue_sail_d3_1.png",
-  "fill": 0.3106,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2866,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_2": {
   "file": "longboat_blue_sail_d3_2.png",
-  "fill": 0.3105,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.287,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_3": {
   "file": "longboat_blue_sail_d3_3.png",
-  "fill": 0.3102,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2892,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_4": {
   "file": "longboat_blue_sail_d3_4.png",
-  "fill": 0.3108,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2912,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_5": {
   "file": "longboat_blue_sail_d3_5.png",
-  "fill": 0.311,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2916,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_6": {
   "file": "longboat_blue_sail_d3_6.png",
-  "fill": 0.3105,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2911,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d3_7": {
   "file": "longboat_blue_sail_d3_7.png",
-  "fill": 0.3098,
-  "fp_cx": 235.18,
-  "fp_cy": 287.44,
+  "fill": 0.2899,
+  "fp_cx": 206.06,
+  "fp_cy": 291.79,
   "fp_w": 440.0,
-  "h": 420,
-  "w": 381
+  "h": 429,
+  "w": 372
  },
  "longboat_blue_sail_d4": {
   "clip": "sail",
@@ -1314,75 +1314,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d4_0": {
   "file": "longboat_blue_sail_d4_0.png",
-  "fill": 0.2711,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.3466,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_1": {
   "file": "longboat_blue_sail_d4_1.png",
-  "fill": 0.2724,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.3482,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_2": {
   "file": "longboat_blue_sail_d4_2.png",
-  "fill": 0.273,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.3484,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_3": {
   "file": "longboat_blue_sail_d4_3.png",
-  "fill": 0.2739,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.349,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_4": {
   "file": "longboat_blue_sail_d4_4.png",
-  "fill": 0.2744,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.35,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_5": {
   "file": "longboat_blue_sail_d4_5.png",
-  "fill": 0.2739,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.349,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_6": {
   "file": "longboat_blue_sail_d4_6.png",
-  "fill": 0.2711,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.3461,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d4_7": {
   "file": "longboat_blue_sail_d4_7.png",
-  "fill": 0.2696,
-  "fp_cx": 288.08,
-  "fp_cy": 261.09,
+  "fill": 0.3448,
+  "fp_cx": 282.33,
+  "fp_cy": 255.91,
   "fp_w": 440.0,
-  "h": 366,
-  "w": 500
+  "h": 359,
+  "w": 492
  },
  "longboat_blue_sail_d5": {
   "clip": "sail",
@@ -1405,75 +1405,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d5_0": {
   "file": "longboat_blue_sail_d5_0.png",
-  "fill": 0.2057,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2762,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_1": {
   "file": "longboat_blue_sail_d5_1.png",
-  "fill": 0.2091,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2805,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_2": {
   "file": "longboat_blue_sail_d5_2.png",
-  "fill": 0.2108,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2807,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_3": {
   "file": "longboat_blue_sail_d5_3.png",
-  "fill": 0.2093,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2791,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_4": {
   "file": "longboat_blue_sail_d5_4.png",
-  "fill": 0.206,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2768,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_5": {
   "file": "longboat_blue_sail_d5_5.png",
-  "fill": 0.2032,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2741,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_6": {
   "file": "longboat_blue_sail_d5_6.png",
-  "fill": 0.2013,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2709,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d5_7": {
   "file": "longboat_blue_sail_d5_7.png",
-  "fill": 0.2024,
-  "fp_cx": 376.42,
-  "fp_cy": 267.01,
+  "fill": 0.2717,
+  "fp_cx": 377.61,
+  "fp_cy": 266.6,
   "fp_w": 440.0,
-  "h": 330,
-  "w": 640
+  "h": 311,
+  "w": 656
  },
  "longboat_blue_sail_d6": {
   "clip": "sail",
@@ -1496,75 +1496,75 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d6_0": {
   "file": "longboat_blue_sail_d6_0.png",
-  "fill": 0.2855,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2555,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_1": {
   "file": "longboat_blue_sail_d6_1.png",
-  "fill": 0.2854,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2581,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_2": {
   "file": "longboat_blue_sail_d6_2.png",
-  "fill": 0.2864,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2605,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_3": {
   "file": "longboat_blue_sail_d6_3.png",
-  "fill": 0.2866,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2603,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_4": {
   "file": "longboat_blue_sail_d6_4.png",
-  "fill": 0.2853,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2574,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_5": {
   "file": "longboat_blue_sail_d6_5.png",
-  "fill": 0.2842,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2539,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_6": {
   "file": "longboat_blue_sail_d6_6.png",
-  "fill": 0.2857,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2517,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d6_7": {
   "file": "longboat_blue_sail_d6_7.png",
-  "fill": 0.2866,
-  "fp_cx": 287.96,
-  "fp_cy": 237.22,
+  "fill": 0.2528,
+  "fp_cx": 296.87,
+  "fp_cy": 250.38,
   "fp_w": 440.0,
-  "h": 351,
-  "w": 500
+  "h": 354,
+  "w": 498
  },
  "longboat_blue_sail_d7": {
   "clip": "sail",
@@ -1587,74 +1587,74 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
  },
  "longboat_blue_sail_d7_0": {
   "file": "longboat_blue_sail_d7_0.png",
-  "fill": 0.3017,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.3095,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_1": {
   "file": "longboat_blue_sail_d7_1.png",
-  "fill": 0.3018,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.3112,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_2": {
   "file": "longboat_blue_sail_d7_2.png",
-  "fill": 0.3019,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.311,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_3": {
   "file": "longboat_blue_sail_d7_3.png",
-  "fill": 0.3022,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.3092,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_4": {
   "file": "longboat_blue_sail_d7_4.png",
-  "fill": 0.3007,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.3073,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_5": {
   "file": "longboat_blue_sail_d7_5.png",
-  "fill": 0.3007,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.3063,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_6": {
   "file": "longboat_blue_sail_d7_6.png",
-  "fill": 0.3021,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.3066,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  },
  "longboat_blue_sail_d7_7": {
   "file": "longboat_blue_sail_d7_7.png",
-  "fill": 0.3032,
-  "fp_cx": 232.01,
-  "fp_cy": 245.34,
+  "fill": 0.308,
+  "fp_cx": 227.73,
+  "fp_cy": 245.26,
   "fp_w": 440.0,
-  "h": 385,
-  "w": 378
+  "h": 382,
+  "w": 361
  }
 });

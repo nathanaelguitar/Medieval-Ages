@@ -1,6 +1,6 @@
 """Bake the procedural Viking longboat (longboat_model.py) into 8-direction sprites at the game camera.
 
-    blender --background --python art/source/longboat/bake_longboat.py -- --out art/out/longboat --ppu 10 --ss 2 \
+    blender --background --python art/source/longboat/v1/bake_longboat.py -- --out art/out/longboat --ppu 10 --ss 2 \
         --states sail=8,row=8,beached=1 --teams blue,red
 
 Camera, light and direction convention are those of art/pipeline/bake_sprites.py (orthographic, camera yaw 45 deg and pitch 30 deg,

@@ -73,8 +73,11 @@ def main():
         for k in range(8):
             ang = 2 * math.pi * k / 8
             boats.append({"key": f"longboat_blue_sail_d{k}", "x": cx + 9 * math.cos(ang) * 1.0, "y": cy + 9 * math.sin(ang) * 1.0})
-        boats.append({"key": "longboat_red_row_d0", "x": cx, "y": cy})
+        boats.append({"key": "longboat_blue_row_d0", "x": cx, "y": cy})   # the red set is pruned (tinted at runtime from the masks)
         p.evaluate("(l) => { QAB.list = l }", boats)
+        p.evaluate("""(l) => { QAB.img = QAB.img || {}; for (const b of l) { const a = POCKET_EMPIRES_SPRITES[b.key]; if (!a) continue;
+            for (const f of a.files) { const k = f.replace('.png', ''); if (!QAB.img[k]) { QAB.img[k] = new Image(); QAB.img[k].src = 'sprites/' + f } } } }""", boats)
+        p.wait_for_function("Object.values(QAB.img).every(i => i.complete)", timeout=120000)
         p.wait_for_timeout(7000)
         p.evaluate("QAB.failed = []")
         p.wait_for_timeout(500)
@@ -87,8 +90,11 @@ def main():
         boats = [{"key": "longboat_blue_beached_d1", "x": cam["x"] + 2, "y": cam["y"] - 3},
                  {"key": "longboat_blue_beached_d7", "x": cam["x"] + 6, "y": cam["y"] + 8},
                  {"key": "longboat_blue_sail_d0", "x": cam["x"] - 9, "y": cam["y"] + 2},
-                 {"key": "longboat_red_sail_d5", "x": cam["x"] - 12, "y": cam["y"] - 9}]
+                 {"key": "longboat_blue_sail_d5", "x": cam["x"] - 12, "y": cam["y"] - 9}]
         p.evaluate("(l) => { QAB.list = l }", boats)
+        p.evaluate("""(l) => { QAB.img = QAB.img || {}; for (const b of l) { const a = POCKET_EMPIRES_SPRITES[b.key]; if (!a) continue;
+            for (const f of a.files) { const k = f.replace('.png', ''); if (!QAB.img[k]) { QAB.img[k] = new Image(); QAB.img[k].src = 'sprites/' + f } } } }""", boats)
+        p.wait_for_function("Object.values(QAB.img).every(i => i.complete)", timeout=120000)
         p.wait_for_timeout(7000)
         p.evaluate("QAB.failed = []")
         p.wait_for_timeout(500)

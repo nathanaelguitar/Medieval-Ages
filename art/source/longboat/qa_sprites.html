@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Longboat sprite QA</title>
+<!-- Standalone QA page for the longboat set: loads manifest_longboat.js and the team masks from a sprites folder (?sp=), draws
+     8 headings x (sail f0, sail f4, row f0, row f4, beached) in blue and three columns tinted red at runtime with the game's
+     makePatch recipe (grey 'color', optional 'screen' lift, 'overlay' fill, optional 'color-dodge', cut to the mask and the
+     sprite) at the game's draw scale (hull tiles * 64 * 0.7071 / fp_w). window.QA holds the result (loaded / failed images,
+     missing masks, anchors outside the frame) for the Playwright check (qa_sprites.py), which also loads EVERY frame. -->
+<style>body{margin:0;background:#2e6082;font:12px sans-serif;color:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const SP = (new URLSearchParams(location.search).get('sp')) || '../../../ios/WebGame/sprites/';
+function load(src) { return new Promise(r => { const s = document.createElement('script'); s.src = SP + src; s.onload = () => r(true); s.onerror = () => r(false); document.head.appendChild(s); }); }
+function img(file) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = SP + file; }); }
+function makePatch(im, bb, mi, rc) {
+  const [fx, fy, w, h] = bb, t = document.createElement('canvas'); t.width = w; t.height = h;
+  const o = t.getContext('2d');
+  for (let n = 0; n < 4; n++) o.drawImage(im, fx, fy, w, h, 0, 0, w, h);
+  o.globalCompositeOperation = 'color'; o.fillStyle = '#808080'; o.fillRect(0, 0, w, h);
+  if (rc.lift) { o.globalCompositeOperation = 'screen'; o.fillStyle = rc.lift; o.fillRect(0, 0, w, h); }
+  o.globalCompositeOperation = 'overlay'; o.fillStyle = rc.fill; o.fillRect(0, 0, w, h);
+  if (rc.dodge) { o.globalCompositeOperation = 'color-dodge'; o.fillStyle = rc.dodge; o.fillRect(0, 0, w, h); }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.drawImage(mi, bb[4], 0, w, h, 0, 0, w, h);
+  g.globalCompositeOperation = 'source-in'; g.drawImage(t, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(im, fx, fy, w, h, 0, 0, w, h);
+  return c;
+}
+(async () => {
+  const QA = window.QA = { manifest: false, masks: false, loaded: 0, failed: [], missingMask: [], badAnchor: [], frames: 0, all: 0, done: false };
+  QA.manifest = await load('manifest_longboat.js');
+  QA.masks = await load('manifest_masks.js');
+  const S = window.POCKET_EMPIRES_SPRITES || {}, M = (window.PE_TEAM_MASKS || {}).longboat, H = S.longboat;
+  if (!H) { QA.failed.push('no longboat set in the manifest'); QA.done = true; return; }
+  const cols = [['sail', 0], ['sail', 4], ['row', 0], ['row', 4], ['beached', 0]];
+  const redCols = [['sail', 0], ['row', 2], ['beached', 0]];
+  const k = H.hull_tiles * 64 * 0.7071 / H.fp_w, CW = 400, CH = 300, nc = cols.length + redCols.length;
+  const cv = document.getElementById('c'); cv.width = CW * nc + 40; cv.height = CH * 8 + 30;
+  const x = cv.getContext('2d'); x.fillStyle = '#2e6082'; x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#fff'; x.font = '12px sans-serif';
+  cols.map(c => 'blue ' + c.join(' f')).concat(redCols.map(c => 'RED (tinted) ' + c.join(' f'))).forEach((h, i) => x.fillText(h, 40 + i * CW + 4, 16));
+  const rc = { fill: (M && M.tint && M.tint.red) || '#e04a4a', lift: M && M.lift && M.lift.red, dodge: M && M.dodge && M.dodge.red };
+  const maskImgs = {};
+  async function frame(clip, d, f) {
+    const a = S[`longboat_blue_${clip}_d${d}`]; if (!a) { QA.failed.push(`longboat_blue_${clip}_d${d}`); return null; }
+    const i = Math.min(f, a.files.length - 1), key = a.files[i].replace('.png', ''), e = S[key];
+    const im = await img(e.file); if (!im) { QA.failed.push(e.file); return null; }
+    if (im.width !== e.w || im.height !== e.h || e.fp_cx < 0 || e.fp_cx > e.w || e.fp_cy < 0 || e.fp_cy > e.h || e.fp_w !== H.fp_w) QA.badAnchor.push(key);
+    QA.loaded++; return { im, e, i };
+  }
+  function put(fr, col, row, patch) {
+    const ox = 40 + col * CW + CW / 2, oy = 30 + row * CH + CH * 0.62, dx = ox - fr.e.fp_cx * k, dy = oy - fr.e.fp_cy * k;
+    x.drawImage(fr.im, dx, dy, fr.im.width * k, fr.im.height * k);
+    if (patch) x.drawImage(patch.c, dx + patch.bb[0] * k, dy + patch.bb[1] * k, patch.bb[2] * k, patch.bb[3] * k);
+    QA.frames++;
+  }
+  for (let d = 0; d < 8; d++) {
+    x.fillStyle = '#fff'; x.fillText('d' + d, 8, 30 + d * CH + CH / 2);
+    for (let i = 0; i < cols.length; i++) { const fr = await frame(cols[i][0], d, cols[i][1]); if (fr) put(fr, i, d); }
+    for (let j = 0; j < redCols.length; j++) {
+      const [clip, f] = redCols[j], fr = await frame(clip, d, f); if (!fr) continue;
+      const mc = M && M.clips && M.clips[`${clip}_d${d}`];
+      if (!mc) { QA.missingMask.push(`${clip}_d${d}`); put(fr, cols.length + j, d); continue; }
+      const mi = maskImgs[mc.file] || (maskImgs[mc.file] = await img(mc.file));
+      if (!mi) { QA.failed.push(mc.file); continue; }
+      const bb = mc.bb[fr.i]; put(fr, cols.length + j, d, bb && bb[2] ? { c: makePatch(fr.im, bb, mi, rc), bb } : null);
+    }
+  }
+  // every frame of every clip must load at its manifest size (not drawn)
+  for (const clip of H.clips) for (let d = 0; d < H.dirs; d++) {
+    const a = S[`longboat_blue_${clip}_d${d}`]; if (!a) { QA.failed.push(`longboat_blue_${clip}_d${d}`); continue; }
+    for (let f = 0; f < a.files.length; f++) { const fr = await frame(clip, d, f); if (fr) QA.all++; }
+  }
+  QA.done = true; document.title = 'QA ' + JSON.stringify({ loaded: QA.loaded, failed: QA.failed.length, missingMask: QA.missingMask.length });
+})();
+</script>
