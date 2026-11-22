@@ -143,6 +143,10 @@ def main():
         ff(60); check(ev("PE_SCOUT.info()[0].m") == "w", "a villager's build order does not cancel the Hobelar's long walk")
         # a villager group's walk is not cancelled by a build order given to ANOTHER villager, nor by the scout
         ev("PE_SCOUT.stop(PE_SCOUT.units()[0]); 0")
+        # The Hobelar was the only selected unit on his 'Go there' walk, so the window followed him (a 28 tile shift) and the villagers who stood west of the new window sleep in
+        # their chunk (by design: the window follows the selected group). Bring the window back to the village so the villagers are live again before the next checks.
+        ev("() => { selection = [PE_SCOUT.units()[0]]; const h = PE_ROAM.info().home; PE_ROAM.teleport(h.x, h.y); }")
+        p.wait_for_function("units.filter(u => u.team === 0 && u.type === 'vill' && u.order.type === 'idle').length >= 2", timeout=10000)
         ev("""() => { const vs = units.filter(u => u.team === 0 && u.type === 'vill' && u.order.type === 'idle'); window.__w = vs.slice(0, 1).map(u => u.id); selection = vs.slice(0, 1); const g = PE_ROAM.info().group; PE_ROAM.go(g.gx + 30, g.gy + 6); }""")
         check(ev("!!PE_ROAM.info().goal") and len(ev("PE_ROAM.walkers || []")) == 1, "a long walk of one villager has exactly one walker")
         ev("""() => { const o = units.find(u => u.team === 0 && u.type === 'vill' && !window.__w.includes(u.id)); const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); const r = resources.find(q => !q.dead && q.kind === 'tree'); if (r) setGather(o, r); }""")
