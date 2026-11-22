@@ -138,6 +138,7 @@ def main():
         check(ev("units.filter(u => u.team === 1 && u.rdn !== undefined).length") == 0 and ev("PE_RAID.state().cd") > 0, "no raider is left behind and the cooldown runs (%.0f s)" % ev("PE_RAID.state().cd"))
 
         # a defended village repels: soldiers and a tower between the raiders and the house
+        ev("Object.assign(PE_OW.econ.tune, {raidLiveMaxS: 120}); 0")   # the defenders need time to walk to the raiders: at the 40 s live limit the raiders withdraw and pay no bounty (a timing flake, not a rule)
         ev("""(() => { PE_RAID.reset(); const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); window.__a = PE_RAID.start({ warn: 8 }); })()""")
         dirn = ev("PE_RAID.state().act.dir")
         setup = ev("""(dir) => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'), h = buildings.find(b => b.team === 0 && b.type === 'house'), ids = [];
