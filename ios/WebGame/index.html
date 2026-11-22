@@ -3877,7 +3877,7 @@ function wallAxis(b){
  return xs?'x':ys?'y':b.axisHint||'x'}   /* alone: the way it was aimed when placed */
 function buildingSprite(b){
  if(!ART)return null;
- if(b.type==='house')return HOUSES[((Math.round(b.tx*7+b.ty*13)%HOUSES.length)+HOUSES.length)%HOUSES.length];   /* a ghost house outside the window has NEGATIVE local tiles: a plain % gave HOUSES[-1] = undefined and the house drew as the vector box (owner 2026-11-21) */
+ if(b.type==='house')return HOUSES[((Math.round((b.tx+GOX)*7+(b.ty+GOY)*13)%HOUSES.length)+HOUSES.length)%HOUSES.length];   /* a ghost house outside the window has NEGATIVE local tiles: a plain % gave HOUSES[-1] = undefined and the house drew as the vector box (owner 2026-11-21) */
  let k=BLDSPR[b.type];if(!k)return null;
  if(b.type==='monastery'&&!b.scenery&&!SPRM[k])k='med_barracks';   /* PLACEHOLDER until the real med_monastery sprite is in the manifest (monk.js work, docs/MONASTERY_RELICS.md) */
  if(b.type==='castle'&&!b.scenery&&TEAM_COL[b.team]!=='blue'&&!(TINT_ON&&TMASK.med_castle)&&SPRM['med_castle_'+TEAM_COL[b.team]])k='med_castle_'+TEAM_COL[b.team];   /* baked flags only without a mask: drawBuilding tints them (bldTinted) */
@@ -4485,7 +4485,26 @@ function groundPattern(n){
  tp.setTransform(new DOMMatrix([GROUND_R*TW2/W*GROUND_S,GROUND_R*TH2/W*GROUND_S,-GROUND_R*TW2/W*GROUND_S,GROUND_R*TH2/W*GROUND_S,0,0]));
  g.fillStyle=tp;g.fillRect(0,0,pc.width,pc.height);
  const p=ctx.createPattern(pc,'repeat');p.setTransform(new DOMMatrix([1/GROUND_S,0,0,1/GROUND_S,0,0]));
- return groundPats[n]=p}
+ groundPc[n]=pc;return groundPats[n]=p}
+/* ROAM: the engine's window slides over the world (window.js shiftTo), so a tile's LOCAL coordinates change every shift while the ground under the player does not. Everything the ground
+   draws that is keyed by position must therefore be keyed by the GLOBAL tile (local + GOX/GOY, the window origin; 0 in every other mode). The texture phase is the big one: a pattern is
+   anchored at the local origin, the window origin is a multiple of 28 tiles and the texture repeats every GROUND_R = 3, so every shift moved the whole meadow by 1-2 texture tiles (owner
+   2026-11-21: the ground in front of my eyes changes slightly). livePattern anchors the live tiles at the GLOBAL origin, which is also where the ghost ground paints its pattern
+   (endless.js), so the live ground, the ghost ground and the seam agree, before and after every shift. groundPattern itself stays origin-free for the ghost texture painter. */
+let GOX=0,GOY=0;
+const groundPc={},livePats={};
+function setGroundOrigin(ox,oy){
+ if(ox===GOX&&oy===GOY)return;
+ GOX=ox;GOY=oy;gnC.fill(NaN)}   /* the meadow-patch noise of every cached tile belonged to the old origin */
+function livePattern(n){
+ const base=groundPattern(n);if(!base)return null;
+ let lp=livePats[n];
+ if(!lp||lp.ox!==GOX||lp.oy!==GOY){
+  const a=((GOX%GROUND_R)+GROUND_R)%GROUND_R,b=((GOY%GROUND_R)+GROUND_R)%GROUND_R;   /* the texture repeats every GROUND_R tiles: only the remainder matters */
+  const p=ctx.createPattern(groundPc[n],'repeat');
+  p.setTransform(new DOMMatrix([1/GROUND_S,0,0,1/GROUND_S,(b-a)*TW2,-(a+b)*TH2]));   /* local tile (x,y) = global (x+GOX,y+GOY): the origin of the texture sits at local (-GOX,-GOY) */
+  lp=livePats[n]={p,ox:GOX,oy:GOY}}
+ return lp.p}
 /* One tile of ground: the diamond is drawn from its four CORNER heights, so it tiles the
    slope without seams or steps. The heights are passed ABSOLUTE, with no ctx.translate.
 
@@ -4506,21 +4525,21 @@ function drawTileTop(x,y,sx,sy){
  dPathL(sx,sy,r00,r10,r11,r01);
  if(t===2||t===4){
   // deeper water toward the middle of each pond, plus a moving sun-glint band
-  const d=waterD[k]/255,wp=groundPattern('water');
+  const d=waterD[k]/255,wp=livePattern('water');
   if(wp){ctx.fillStyle=wp;ctx.fill();
    ctx.globalAlpha=0.12+d*0.38;ctx.fillStyle='#0e2a3c';ctx.fill();ctx.globalAlpha=1}   /* deeper toward the middle */
   else{ctx.fillStyle=d>0.62?'#2b5686':d>0.32?'#356294':'#3f6ea2';ctx.fill()}
-  ctx.strokeStyle=`rgba(255,255,255,${0.07+0.07*Math.sin(time*1.8+x*7+y*13)})`;ctx.lineWidth=1.2;
+  ctx.strokeStyle=`rgba(255,255,255,${0.07+0.07*Math.sin(time*1.8+(x+GOX)*7+(y+GOY)*13)})`;ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(sx-14,sy+18);ctx.quadraticCurveTo(sx,sy+11,sx+14,sy+18);ctx.stroke();
   if(waterD[k]<70){ctx.strokeStyle='rgba(226,240,236,.34)';ctx.lineWidth=1.5;
    ctx.beginPath();ctx.moveTo(sx-13,sy+16);ctx.quadraticCurveTo(sx,sy+10,sx+13,sy+16);ctx.stroke()}
  }else{
   /* grass mixes the lush and the drier lawn in broad meadow patches: each tile draws one of the
      two, and only tiles on a patch edge blend the second on top */
-  const gn=t===0?(gnC[k]===gnC[k]?gnC[k]:(gnC[k]=vnoise(x*0.13,y*0.13,7))):0;   /* the meadow-patch noise is a pure function of the tile: computed once, not 2500 times a frame */
-  const pat=groundPattern(t===1||t===5||t===6?'dirt':t===3?'sand':gn>0.56?'grass_b':'grass_a');
+  const gn=t===0?(gnC[k]===gnC[k]?gnC[k]:(gnC[k]=vnoise((x+GOX)*0.13,(y+GOY)*0.13,7))):0;   /* the meadow-patch noise is a pure function of the tile: computed once, not 2500 times a frame */
+  const pat=livePattern(t===1||t===5||t===6?'dirt':t===3?'sand':gn>0.56?'grass_b':'grass_a');
   if(pat){ctx.fillStyle=pat;ctx.fill();
-   if(t===0&&gn>0.46&&gn<=0.56){const gb=groundPattern('grass_b');
+   if(t===0&&gn>0.46&&gn<=0.56){const gb=livePattern('grass_b');
     if(gb){ctx.globalAlpha=(gn-0.46)*10;ctx.fillStyle=gb;ctx.fill()}}
    /* a light wash of the old per-tile colour keeps the board's soft tile rhythm and shade */
    ctx.globalAlpha=0.16;ctx.fillStyle=tileCol[k];ctx.fill();ctx.globalAlpha=1}
@@ -4555,7 +4574,7 @@ function drawTileTop(x,y,sx,sy){
   /* Sand that meets water gets a foam edge, breathing slowly and phase-shifted per tile so the
      whole shore does not pulse in unison. */
   if(t===3&&touchesWater(x,y)){
-   const br=0.28+0.16*Math.sin(time*1.1+x*1.7+y*2.3);
+   const br=0.28+0.16*Math.sin(time*1.1+(x+GOX)*1.7+(y+GOY)*2.3);
    ctx.strokeStyle=`rgba(240,248,246,${br.toFixed(3)})`;ctx.lineWidth=1.6;
    ctx.beginPath();ctx.moveTo(sx-9,sy+12);ctx.quadraticCurveTo(sx,sy+7,sx+9,sy+12);ctx.stroke()}
   if(d===1){ctx.strokeStyle='rgba(30,60,25,.5)';ctx.lineWidth=1.2;ctx.beginPath();
@@ -4564,7 +4583,7 @@ function drawTileTop(x,y,sx,sy){
    ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(sx+3,sy+16,0.6,0,7);ctx.fill()}
   else if(d===3){ctx.fillStyle='#8b8b83';ctx.beginPath();ctx.arc(sx-2,sy+17,2,0,7);ctx.fill();
    ctx.fillStyle='#a9a9a0';ctx.beginPath();ctx.arc(sx-2.6,sy+16.4,0.9,0,7);ctx.fill()}
-  else if(d===4){const v=(x*7+y*13)%2;ctx.fillStyle=['#3a6630','#33602c'][v];
+  else if(d===4){const v=((x+GOX)*7+(y+GOY)*13)%2;ctx.fillStyle=['#3a6630','#33602c'][v];
    ctx.beginPath();ctx.arc(sx+2,sy+15,3.4,0,7);ctx.arc(sx-2,sy+16.5,2.7,0,7);ctx.fill();
    ctx.fillStyle='rgba(150,200,140,.28)';ctx.beginPath();ctx.arc(sx+2.6,sy+13.8,1.5,0,7);ctx.fill()}
   else if(d===5){ctx.fillStyle='#e6e2f0';
@@ -4575,14 +4594,14 @@ function drawTileTop(x,y,sx,sy){
 function drawRes(r){
  const[sx,sy]=w2s(r.gx,r.gy);
  if(r.kind==='tree'){
-  const v=(r.tx*7+r.ty*13)%3;
+  const gtx=r.tx+GOX,gty=r.ty+GOY,v=(gtx*7+gty*13)%3;
   /* Canopies sway. The phase comes from the tile, so a stand of trees ripples through itself
      instead of swinging as one block, and the trunk stays put while the crown leans. */
-  const sway=Math.sin(time*0.9+r.tx*1.7+r.ty*2.3)*1.4;
+  const sway=Math.sin(time*0.9+gtx*1.7+gty*2.3)*1.4;
   /* Photoreal oak, oak, Scots pine and birch matching the medieval buildings, chosen and sized by
      tile hash so a wood reads as mixed growth. Their sprites map one tile to TW at full size
      (about three villagers tall); the vector tree below is the fallback. */
-  const h4=(r.tx*7+r.ty*13)%4,sz=0.58+((r.tx*31+r.ty*17)%7)*0.03;   /* kept low so woods don't hide units */
+  const h4=(gtx*7+gty*13)%4,sz=0.58+((gtx*31+gty*17)%7)*0.03;   /* kept low so woods don't hide units */
   if(drawSpr(['res_oak_a','res_oak_b','res_pine','res_birch'][h4],sx+sway*0.6,sy,TW*sz))return;
   ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(sx,sy+1,9,4,0,0,7);ctx.fill();
   ctx.fillStyle='#6b4a2b';ctx.fillRect(sx-1.8,sy-12,3.6,12);
@@ -5423,6 +5442,7 @@ function render(){
    const cur=o.type==='move'||o.type==='amove'?[u.dx,u.dy]:o.type==='gather'&&o.res?entPos(o.res):o.type==='build'&&o.b?entPos(o.b):o.type==='attack'&&o.target?entPos(o.target):null;
    (cur?[cur]:[]).concat(u.oq.map(ordPt)).forEach((p,i)=>{if(!p)return;const k=Math.round(p[0]*2)+','+Math.round(p[1]*2),f=flags.get(k);
     if(!f||i<f.n)flags.set(k,{x:p[0],y:p[1],n:i})})}
+ if(RE){const ws=PE_WINDOW.state();setGroundOrigin(ws.ox,ws.oy)}else setGroundOrigin(0,0);   /* position-keyed ground variation is GLOBAL (see livePattern) */
   ctx.font='bold 8px -apple-system,system-ui,sans-serif';ctx.textAlign='center';
   for(const f of flags.values()){const[sx,sy]=w2s(f.x,f.y);
    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(sx,sy,5,2.5,0,0,7);ctx.stroke();
