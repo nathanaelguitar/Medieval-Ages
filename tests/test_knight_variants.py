@@ -48,10 +48,11 @@ def plume_pixels(p, civ_of_team, lbl, check):
     want = {"fra": (("blue", lambda r, g, b: b > r + 45 and b > g + 25), ("white", lambda r, g, b: min(r, g, b) > 205)),
             "spa": (("red", lambda r, g, b: r > 150 and g < 90 and b < 90), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110)),
             "hre": (("black", lambda r, g, b: max(r, g, b) < 75), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110))}
-    MINS = {"fra": (25, 1), "spa": (12, 1), "hre": (8, 1)}
+    MINS = {"fra": (25, 1), "spa": (12, 1), "hre": (8, 0)}   # the Empire's yellow is a thin edge of the feather that one idle frame can lose: summed over the headings below
     for team in (0, 1):
         civ = civ_of_team[team]
         if civ not in want: continue
+        yel = [0, 0]   # (yellow pixels, headings measured) for the Empire
         for t_, i, ax, ay in [q for q in pts if q and q[0] == team]:
             if not (45 < ax < W - 45 and 80 < ay < H - 10): continue          # the unit is partly off screen
             cnt = {n: 0 for n, _ in want[civ]}; sx = sy = n_ = 0
@@ -62,6 +63,8 @@ def plume_pixels(p, civ_of_team, lbl, check):
                         if f(r, g, b): cnt[n] += 1; sx += x; sy += y; n_ += 1
             ok = all(cnt[n] >= m for (n, _), m in zip(want[civ], MINS[civ])) and n_ and abs(sx / n_ - ax) < 45 and abs(sy / n_ - ay) < 75
             check(ok, f"{lbl}: {civ} plume pixels above the head anchor of team {team} heading {i}: {cnt}, centre {(round(sx / n_ - ax), round(sy / n_ - ay)) if n_ else None} from the anchor")
+            if civ == "hre": yel[0] += cnt["yellow"]; yel[1] += 1
+        if civ == "hre" and yel[1]: check(yel[0] >= yel[1], f"{lbl}: hre yellow feather edge present on team {team} (%d px over %d headings)" % tuple(yel))
 
 
 PLACE = """(([x, y, team, d, dx, dy]) => { window.IMPERIAL_ON = true; for (const t of [0, 1]) { const q = PE_IMP.up()[t]; q.cavalier = 1; q.gendarme = 1; }
