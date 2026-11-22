@@ -1082,7 +1082,7 @@ function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
 const ARCH={archer:1,mxbow:1,mlong:1,jn:1};
 function uatk(u){return(u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0))+(window.PE_IMP?PE_IMP.dAtk(u):0)}
 function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0)+(window.PE_IMP?PE_IMP.dCdr(u):0);
- return u.cdrMul?c*u.cdrMul:c}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
+ return (u.cdrMul?c*u.cdrMul:c)*(window.GUNACC&&GUNACC.artMul?GUNACC.artMul(u,'cdr'):1)}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
 function uname(type,team){return(window.PE_IMP&&PE_IMP.uname(type,team))||(type==='archer'&&civ(team,'archerName'))||(type==='swords'&&swLine(team,'swordsName'))||(window.PE_IMP?PE_IMP.baseName(type):DEFS[type].name)}
 /* Bonus damage by attacker type, then target type (no armour classes). The counter loop (user, 2026-10-17):
@@ -1883,6 +1883,7 @@ function spawnArrow(src,target,dmg,kind){
  arrows.push({kind:jav?'jav':shot?'shot':undefined,x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:shot?19:9,dmg,team:src.team,life:3,dead:false,
   trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):jav?22:shot?19:20,h1:target.kind==='bld'?18:jav?12:shot?15:14,
   arc:shot?Math.min(5,1+d0*0.6):jav?Math.min(18,5+d0*1.8):Math.min(46,8+d0*3.6),trail:[]})}
+ if(window.GUNACC&&GUNACC.arrow&&GUNACC.arrow(src,target,dmg,kind))return;   /* roam: an archer's arrow may miss (gunacc.js) */
 /* Trebuchet stone. A lobbed shot to a ground point: it does not home, so a unit that walks out of the
    marked ring is missed, and it splashes where it lands. Everything within `splash` of the point takes the
    unit's damage (less toward the rim), buildings take it times `bld`, and a shot that lands on its own side
@@ -1925,12 +1926,13 @@ function gunIgnite(src,c){
  playS('hand_gonne_ignite',Math.min(1,0.5+zoom*0.35)*1.2,0.5)}
 function gunFire(u){const g=u.gl;u.gl=null;if(u.dead||u.garrisoned)return;
  const t=g.t&&!g.t.dead?g.t:null,c=t?closestPoint(t,u.x,u.y):g.c;
- if(t)spawnArrow(u,t,uatk(u),'shot');
+ if(t){if(window.GUNACC&&GUNACC.fire)GUNACC.fire(u,t);else spawnArrow(u,t,uatk(u),'shot')}   /* gunacc.js: the ball may miss and fly on along its lane */
  gunShot(u,c)}
 function spawnCannon(src,gx,gy){
- const d0=Math.hypot(gx-src.x,gy-src.y)||1,ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),D=DEFS[src.type];
- arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx:gx,ty:gy,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
-  trav:0,rem:L,h0:12,h1:0,arc:Math.min(12,2+d0*0.7),trail:[],R:D.splash,lane:D.lane||0.8,hit:new Set()});
+ const d0=Math.hypot(gx-src.x,gy-src.y)||1,D=DEFS[src.type];let ux=(gx-src.x)/d0,uy=(gy-src.y)/d0,L=Math.min(urng(src)+0.5,d0),tx=gx,ty=gy;
+ if(window.GUNACC&&GUNACC.cannon){const m=GUNACC.cannon(src,ux,uy,d0,L,gx,gy);ux=m.ux;uy=m.uy;L=m.L;tx=m.tx;ty=m.ty}   /* gunacc.js: artillery accuracy per civ; a miss ploughs on along its lane */
+ arrows.push({kind:'cannon',x:src.x+ux*0.5,y:src.y+uy*0.5,px:src.x,py:src.y,ux,uy,tx,ty,L,target:null,src,sp:20,dmg:D.atk,team:src.team,life:2,dead:false,
+  trav:0,rem:L,h0:12,h1:0,arc:Math.min(12,2+d0*0.7),trail:[],R:D.splash*(window.GUNACC&&GUNACC.artMul?GUNACC.artMul(src,'splash'):1),lane:D.lane||0.8,hit:new Set()});
  /* the bombard's report: much heavier than the hand cannon's (the Formigny reference video), a fat plume of smoke and a long flash; the muzzle shakes the screen a touch */
  {const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);parts.push({x:sx+ux*10,y:sy-12,vx:Math.cos(a)*sp+ux*18,vy:Math.sin(a)*sp*0.5-rnd(4,14),g:-6,life:0,max:rnd(1,1.9),r:rnd(4,8),col:'rgba(214,210,200,.55)'})}
   parts.push({x:sx+ux*11,y:sy-12,vx:0,vy:0,g:0,life:0,max:0.14,r:8,col:'#ffd98a'});shake=Math.max(shake,0.9)}
@@ -1972,7 +1974,7 @@ function updStone(a,dt){
  else{a.x+=dx/d*st;a.y+=dy/d*st}
  a.life-=dt;if(a.life<=0)a.dead=true}
 function stoneLands(a){
- const D=DEFS[a.src.type],R=D.splash,x=a.tx,y=a.ty;
+ const D=DEFS[a.src.type],R=a.R||D.splash,x=a.tx,y=a.ty;
  burst(x,y,'#b9a47a',18,78);burst(x,y,'#8a7a5c',9,44);
  {const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.cos(an)*4,y:sy+Math.sin(an)*2,vx:Math.cos(an)*rnd(10,34),vy:-rnd(2,12),g:-6,life:0,max:rnd(0.6,1.1),r:rnd(3.5,6),col:'rgba(176,160,128,.5)'})}}
  ping(x,y,'rgba(220,200,150,.8)');shake=Math.max(shake,1.8);playAt('building_collapse',x,y,0.5);
@@ -2008,6 +2010,7 @@ function updArrow(a,dt){
  else{a.x+=dx/d*st;a.y+=dy/d*st}
  a.life-=dt;if(a.life<=0)a.dead=true}
 /* How far a unit fighting on its own initiative may stray from its post. */
+ if(a.miss){if(window.GUNACC&&GUNACC.upd)return GUNACC.upd(a,dt);a.dead=true;return}
 const leash=u=>u.leash||(u.type==='treb'?40:u.team===0?4.5:9);
 function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_REALM.provoked(t);   /* the first blow on a neutral realm's garrison flips the realm to Enemy (realm.js) */
  if(!PET_F.hit&&started&&!over&&time>1){PET_F.hit=1;PET.ev('contact',{t:Math.round(time),m:CAMP?CAMP.m:0,c:CAMP?CAMP.camp:'sk'})}
@@ -2189,7 +2192,7 @@ function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.tea
 /* Range. Every age adds +1 to every ranged unit (user, 2026-10-19), siege engines excepted; England's archers add their own
    civ bonus on top (+1). Castle Age: Crossbowman 6.5, Longbowman 7.5. Imperial will add another +1 for all, and England's
    Castle tech "Yeomen" (the crown) a further +1. */
-function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return(window.PE_IMP?PE_IMP.dRng(u):0)+r;
+function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u.type==='treb')return(window.PE_IMP?PE_IMP.dRng(u):0)+r+(window.GUNACC&&GUNACC.artAdd?GUNACC.artAdd(u,'rng'):0);
  const g=campGround(u);
  return r+(ARCH[u.type]?civ(u.team,'archerRng',0):0)+Math.max(0,AGE[u.team]-2)+(g&&g.rng||0)+(window.PE_IMP?PE_IMP.dRng(u):0)}
 /* A trebuchet's fight. Inside its minimum range it cannot fire and backs away; inside its range it sets up,
@@ -7245,3 +7248,4 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 <script src="imperial.js"></script>
 </body>
 </html>
+<script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
