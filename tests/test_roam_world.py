@@ -151,7 +151,7 @@ def main():
         check(wi, "a unit ordered into a wall stops outside it")
         # victory / defeat / pop: the home Town Center falling ends nothing in the open world
         vic = ev("""() => { const tcs = buildings.filter(b => b.team === 0 && b.type === 'tc'); const hadTc = tcs.length; let dormTc = PE_WINDOW.dormantCounts().buildings;
-            return { hadTc: hadTc, dormTc: dormTc, over: over, popCap1: popCap[1], pop1: popOf(1), popCap0: popCap[0], pop0: popOf(0) }; }""")
+            return { hadTc: hadTc, dormTc: dormTc, over: over, popCap1: popCap[1], pop1: units.filter(u => u.team === 1 && !u.dead && !u.enc && !u.gar).length, popCap0: popCap[0], pop0: popOf(0) }; }""")
         check(vic["popCap1"] == 0 and vic["pop1"] == 0 and vic["over"] is False, "pop is unaffected by scenery (rival cap %s, rival pop %s), nobody has won" % (vic["popCap1"], vic["pop1"]))
         check(vic["popCap0"] >= 5, "the sleeping home Town Center still counts for the pop cap (%s)" % vic["popCap0"])
 

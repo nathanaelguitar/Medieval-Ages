@@ -314,8 +314,9 @@ def main():
         opened = ev("PE_ROAM.openMap()")
         p.wait_for_function("PE_OW.isOpen() && document.getElementById('rtTargets') && document.querySelectorAll('#rtTargets .rtRow').length > 0", timeout=20000)
         rows = ev("[...document.querySelectorAll('#rtTargets .rtRow')].map(r => ({ id: r.getAttribute('data-row'), t: r.textContent }))")
-        check([r["id"] for r in rows] == [t["id"] for t in tl[:6]], "the Map's Targets panel shows them in that order, each with a Send group button: %s" % [r["t"][:40] for r in rows[:2]])
-        check(all("●" in r["t"] for r in rows) and all(("Loot" in r["t"] and "km" in r["t"]) for r in rows), "rows carry tier pips, the distance and the loot")
+        camp_ids = [t["id"] for t in tl]; crow = [r for r in rows if r["id"] in camp_ids]   # enemy realm towns share the list (docs/ENEMY_REALMS.md): the camps keep their order
+        check([r["id"] for r in crow] == camp_ids[:len(crow)] and len(crow) >= 1, "the Map's Targets panel shows them in that order, each with a Send group button: %s" % [r["t"][:40] for r in rows[:2]])
+        check(all("●" in r["t"] for r in rows) and all(("km" in r["t"] and ("Loot" in r["t"] or "Tribute" in r["t"])) for r in rows), "rows carry tier pips, the distance and the loot (towns: the tribute)")
         p.wait_for_timeout(400); p.screenshot(path=str(out / "enc_targets.png"))
         gp0 = ev("PE_ROAM.info().group"); tgt = tl[0]
         p.click('#rtTargets button[data-id="%s"]' % tgt["id"]); p.wait_for_timeout(300)
