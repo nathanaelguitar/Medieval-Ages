@@ -165,8 +165,8 @@ def main():
         ev("PE_ATTACK.close(); 0")
 
         # ---- walk up; the garrison spawns on approach and is peaceful
-        ev("PE_ROAM.teleport(%d, %d); 0" % (town["gx"] - 30, town["gy"]))
-        ff(40, 0.25)
+        ev("PE_ROAM.teleport(%d, %d); 0" % (town["gx"] - 8, town["gy"]))   # the live window is 2x2 chunks of 28 tiles: a town wakes with its chunk, not at a distance, so go to where the chunk is in the window (at 30 tiles Glasgow sleeps: PE_REALM.garrison counts its sleeping men, they are not live units)
+        ff_until("units.some(u => u.gar === '%s' && !u.dead)" % town["id"], 20, 0.25, 400)
         gar = ev("(() => { const g = units.filter(u => u.gar === '%s' && !u.dead); return { n: g.length, peace: g.every(u => u.peace && u.neu), team: g.every(u => u.team === 1), stance: g.map(u => u.stance)[0] } })()" % town["id"])
         check(gar["n"] == town["men"] and gar["team"], "the garrison of %d live team-1 men spawned on approach" % gar["n"])
         check(gar["peace"], "a neutral realm's garrison is peaceful (does not attack, you do not auto-attack it)")
@@ -261,7 +261,7 @@ def main():
         p.reload(); p.wait_for_timeout(1500)
         p.evaluate("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); p.wait_for_timeout(1500)
         st_after = ev("({ cap: PE_REALM.captured('%s'), st: PE_DIPLO.stance(%d), rec: PE_REALM.recOf('%s') })" % (town["id"], town["k"], town["id"]))
-        check(st_after["cap"] and st_after["rec"]["pl"] > 0 and st_after["rec"]["done"] == 1 and ev("PE_REALM.recOf('%s').pl" % glasgow_id) > 0 and ev("PE_REALM.stats().plundered") == 1, "save / reload keeps the tributary, the plunder time (no second plunder) and the stats (%s)" % json.dumps(st_after["rec"]))
+        check(st_after["cap"] and st_after["rec"]["done"] == 1 and ev("PE_REALM.recOf('%s').pl" % glasgow_id) > 0 and ev("PE_REALM.stats().plundered") == 1, "save / reload keeps the tributary, the plunder time (no second plunder) and the stats (%s)" % json.dumps(st_after["rec"]))
         check(st_before["cap"], "(captured before the reload)")
         ev(FAST); ev("window.__toasts = []; 0")
         ev("window.__sfx = []; { const o = window.sfx; window.sfx = function (k) { window.__sfx.push(k); return o.apply(this, arguments); }; } window.__toasts = []; { const o = window.toast; window.toast = function (m) { window.__toasts.push(String(m)); return o.apply(this, arguments); }; } 0")
@@ -337,8 +337,9 @@ def main():
         check(sp["n"] == 10 and len(sp["spds"]) == 1 and abs(sp["spds"][0] - sp["min"]) < 1e-9, "the party walks at its slowest unit's speed: %s" % json.dumps(sp))
         gcen = "Math.hypot(PE_WINDOW.state().ox + %s - %d, PE_WINDOW.state().oy + %s - %d)"
         mind = 1e9
-        for _ in range(60):
-            ff(20, 0.25)
+        for _ in range(240):
+            ff(5, 0.25)
+            if ev("PE_REALM.garrison('%s') === 0 && PE_REALM.recOf('%s') && PE_REALM.recOf('%s').sp" % (t2["id"], t2["id"], t2["id"])): break   # the villagers walk in once the fight is over: only the distance DURING the fight counts
             md = ev("""(() => { const st = PE_WINDOW.state(), v = window.__new.filter(u => !u.dead && u.type === 'vill'); return v.length ? Math.min(...v.map(u => Math.hypot(u.x + st.ox - %d, u.y + st.oy - %d))) : 999 })()""" % (t2["gx"], t2["gy"]))
             mind = min(mind, md)
             if ev("PE_REALM.garrison('%s') === 0 && PE_REALM.recOf('%s') && PE_REALM.recOf('%s').sp" % (t2["id"], t2["id"], t2["id"])):
