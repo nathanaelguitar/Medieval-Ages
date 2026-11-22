@@ -1,8 +1,9 @@
 /* The kingdom picker of the open world (owner 2026-11-21: "when you go into open world, you should be able to pick your civ before getting thrown into the map").
  *
- *   PE_CIVPICK.open()     what the main menu's World card calls (overworld.js) unless window.PE_SKIP_CIVPICK is set (tests and dev switches call PE_ROAM.begin() directly).
- *                         With a saved world: a small "Continue your world / New world" choice first; New world opens the picker and, once a kingdom is chosen,
- *                         asks a second time (Keep my world / Start a new world) before the saved world is replaced. Without one: the picker straight away.
+ *   PE_CIVPICK.open(o)    what the main menu's World card calls (overworld.js) unless window.PE_SKIP_CIVPICK is set (tests and dev switches call PE_ROAM.begin() directly).
+ *                         Owner rule: no new worlds unless you die or resign. A saved world opens at once (Continue only: no picker, no New world). The picker shows
+ *                         (a) on the very first World start (nothing saved) and (b) after the world ENDS: roam.js's defeat card (defeat / resign / stranded) calls
+ *                         open({restart: true, back: fn}); the saved world is already gone then. Back / Escape return to the menu (or to the defeat card via back()).
  *   PE_CIVPICK.close()    back to the menu (also Escape and the Back button)
  *   PE_CIVPICK.civs()     the civs offered: every key of CIV (index.html) that has a home settlement, so a civ added to CIV appears by itself
  *   PE_CIVPICK.isOpen()
@@ -14,7 +15,7 @@
 (function (root) {
   'use strict';
   if (typeof document === 'undefined') return;
-  var doc = document, ov = null, open = false, saved = null, mode = 'pick', world = null, worldP = null, onKey = null;
+  var doc = document, ov = null, open = false, saved = null, opts = {}, mode = 'pick', world = null, worldP = null, onKey = null;
   var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra' };
   /* one line of flavour per civ (its CIV bonus in words); a civ added later without one just shows its unique unit */
   var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Knights strike archers 50% harder; Castilian voices.' };
@@ -97,8 +98,6 @@
       '.cpFoot{grid-column:1/3;display:flex;align-items:center;gap:10px}.cpBn{display:flex;align-items:center;gap:6px;font-size:11px;color:#bdb59f;line-height:1.1}.cpBn canvas{width:26px;height:38px}.cpBn[hidden]{display:none}' +
       '.cpGo,.cpBtn{flex:1;min-height:46px;padding:0 16px;border-radius:11px;border:1px solid #c9a253;background:#6b5a34;color:#fff3d0;font:700 17px Palatino,Georgia,serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}' +
       '.cpGo:active,.cpBtn:active{transform:scale(.98)}.cpBtn.cpSec{background:rgba(255,255,255,.06);font-size:15px;font-weight:600}' +
-      '#cpChoice{margin:auto;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}#cpChoice p{margin:0;font-size:15px;color:#d9d1bd}#cpChoice .cpArms{margin:0 auto}' +
-      '#cpAsk{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,10,5,.8);padding:16px}#cpAsk div{width:min(380px,100%);padding:16px;border-radius:14px;background:rgba(14,18,11,.98);border:1px solid #c9a253;text-align:center}#cpAsk h3{margin:0 0 8px;color:#ecd29a;font-size:19px}#cpAsk p{margin:0 0 14px;font-size:14px;color:#d9d1bd}#cpAsk .cpAct{display:flex;gap:10px}' +
       '@media (min-width:900px) and (min-height:560px){#cpRow{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;align-content:start;max-width:980px;width:100%;margin:0 auto;padding-bottom:12px}.cpCard{flex:none;max-height:none}.cpArms{width:84px;height:112px}.cpCard{grid-template-columns:84px 1fr}}' +
       '@media (max-height:460px){#cpHead{margin-bottom:4px}#cpHead h2{font-size:17px}#cpBack{height:34px}.cpCard{flex-basis:min(62vw,380px);padding:9px 11px;gap:4px 10px}.cpArms{width:60px;height:80px}.cpCard{grid-template-columns:60px 1fr}.cpTx h3{font-size:17px}.cpTx p{font-size:12px;margin-top:1px}.cpGo{min-height:40px;font-size:16px}.cpBn canvas{width:20px;height:30px}}';
     doc.head.appendChild(s);
@@ -106,14 +105,11 @@
   function build() {
     if (ov) return; css();
     ov = doc.createElement('div'); ov.id = 'cpOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    ov.innerHTML = '<div id="cpHead"><button type="button" id="cpBack">' + esc(T('Back')) + '</button><h2 id="cpTitle"></h2><i></i></div><div id="cpBody"></div><div id="cpAsk" role="alertdialog"><div><h3>' + esc(T('Leave this world?')) + '</h3><p>' + esc(T('Starting a new world erases your saved one.')) + '</p><div class="cpAct"><button type="button" class="cpBtn cpSec" id="cpKeep">' + esc(T('Keep my world')) + '</button><button type="button" class="cpBtn" id="cpNew">' + esc(T('Start a new world')) + '</button></div></div></div>';
+    ov.innerHTML = '<div id="cpHead"><button type="button" id="cpBack">' + esc(T('Back')) + '</button><h2 id="cpTitle"></h2><i></i></div><div id="cpBody"></div>';
     ((doc.getElementById('startOv') || {}).parentNode || doc.body).appendChild(ov);
     ['pointerdown', 'mousedown', 'touchstart', 'click', 'wheel'].forEach(function (n) { ov.addEventListener(n, function (e) { e.stopPropagation(); }); });
     ov.querySelector('#cpBack').addEventListener('click', back);
-    ov.querySelector('#cpKeep').addEventListener('click', function () { ask(false); });
-    ov.querySelector('#cpNew').addEventListener('click', function () { var c = ov.querySelector('#cpAsk').getAttribute('data-civ'); ask(false); go(c, true); });
   }
-  function ask(on, civ) { var a = ov.querySelector('#cpAsk'); a.style.display = on ? 'flex' : 'none'; if (civ) a.setAttribute('data-civ', civ); if (on) ov.querySelector('#cpKeep').focus(); }
 
   function cardHtml(c) {
     var id = homeId(c), uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '';
@@ -147,15 +143,6 @@
     paintBanners(); if (world) fillWorld(world); else loadWorld().then(fillWorld);
     var f = row.querySelector('.cpCard.on') || row.querySelector('.cpCard'); if (f) f.focus({ preventScroll: true });
   }
-  function showChoice() {
-    mode = 'choice'; ov.querySelector('#cpTitle').textContent = T('Your world');
-    var c = saved.civ, ar = armsOf(c);
-    ov.querySelector('#cpBody').innerHTML = '<div id="cpChoice">' + (ar ? '<img class="cpArms" alt="" src="' + esc(ar) + '">' : '') + '<p>' + esc(nameOf(c)) + '</p><button type="button" class="cpBtn" id="cpCont">' + esc(T('Continue your world')) + '</button><button type="button" class="cpBtn cpSec" id="cpNewW">' + esc(T('New world')) + '</button></div>';
-    ov.querySelector('#cpCont').addEventListener('click', function () { cont(); });
-    ov.querySelector('#cpNewW').addEventListener('click', function () { showPick(); });
-    ov.querySelector('#cpCont').focus();
-  }
-
   /* ---- actions ---- */
   function setCiv(c) {   // the same bookkeeping as the skirmish civ picker (pickCivs): colours, herald and voice keys through setCivs, and the stored choice
     var foe = FOE_DEF[c] || (civs().filter(function (x) { return x !== c; })[0]) || 'eng';
@@ -163,20 +150,17 @@
     try { root.localStorage.setItem('pe_civ', c); root.localStorage.setItem('pe_foe', foe); root.localStorage.setItem('pe_side', c === 'eng' ? '1' : '0'); } catch (_) {}
   }
   function launch(c, fresh) {
-    setCiv(c); close(); try { if (root.PE_ROAM && PE_ROAM.begin) PE_ROAM.begin({ civ: c, fresh: !!fresh }); } catch (_) {}
+    var rs = opts.restart; setCiv(c); close(); try { if (rs && root.PE_ROAM && PE_ROAM.restart) PE_ROAM.restart(c); else if (root.PE_ROAM && PE_ROAM.begin) PE_ROAM.begin({ civ: c, fresh: !!fresh }); } catch (_) {}
   }
-  function start(c) { if (saved) ask(true, c); else launch(c, true); }   // a saved world is only replaced after the second tap
-  function go(c, fresh) { launch(c, fresh); }
-  function cont() { launch(saved && saved.civ || storedCiv() || civs()[0], false); }
-  function back() { close(); }
-  function close() { if (!ov) return; ask(false); ov.style.display = 'none'; open = false; if (onKey) { doc.removeEventListener('keydown', onKey, true); doc.removeEventListener('keyup', swallowUp, true); onKey = null; } }
+  function start(c) { launch(c, true); }
+  function back() { var f = opts.back; close(); if (typeof f === 'function') { try { f(); } catch (_) {} } }
+  function close() { if (!ov) return; ov.style.display = 'none'; open = false; if (onKey) { doc.removeEventListener('keydown', onKey, true); doc.removeEventListener('keyup', swallowUp, true); onKey = null; } }
   function swallowUp(e) { if (open) e.stopPropagation(); }
   function keys(e) {
     if (!open) return;
-    var k = e.key, asking = ov.querySelector('#cpAsk').style.display === 'flex';
-    if (k === 'Escape' || k === 'Esc') { e.stopPropagation(); e.preventDefault(); if (asking) ask(false); else close(); return; }
+    var k = e.key;
+    if (k === 'Escape' || k === 'Esc') { e.stopPropagation(); e.preventDefault(); back(); return; }
     e.stopPropagation();
-    if (asking) { if (k === 'Tab') { var a = [ov.querySelector('#cpKeep'), ov.querySelector('#cpNew')], i = a.indexOf(doc.activeElement); a[(i + 1) % 2].focus(); e.preventDefault(); } return; }
     if (mode !== 'pick') return;
     var cards = [].slice.call(ov.querySelectorAll('.cpCard')), cur = cards.indexOf(doc.activeElement.closest && doc.activeElement.closest('.cpCard')), n = cards.length;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp') {
@@ -184,10 +168,12 @@
       var c = cards[(cur + d + n) % n]; if (c) { select(c.getAttribute('data-civ'), true); } e.preventDefault();
     } else if ((k === 'Enter' || k === ' ') && doc.activeElement && doc.activeElement.classList.contains('cpCard')) { start(doc.activeElement.getAttribute('data-civ')); e.preventDefault(); }
   }
-  function openPicker() {
-    build(); saved = savedWorld(); ov.style.display = 'flex'; open = true;
+  function openPicker(o) {
+    opts = o || {}; saved = opts.restart ? null : savedWorld();
+    if (saved) { launch(saved.civ, false); return; }   // a saved world: Continue only
+    build(); ov.style.display = 'flex'; open = true;
     if (!onKey) { onKey = keys; doc.addEventListener('keydown', onKey, true); doc.addEventListener('keyup', swallowUp, true); }
-    if (saved && civs().indexOf(saved.civ) >= 0) showChoice(); else { saved = saved && civs().indexOf(saved.civ) >= 0 ? saved : null; showPick(); }
+    showPick();
   }
   root.PE_CIVPICK = { open: openPicker, close: close, civs: civs, isOpen: function () { return open; }, savedWorld: savedWorld };
 })(typeof self !== 'undefined' ? self : this);

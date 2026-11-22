@@ -71,6 +71,15 @@
 - Decided (owner): when you start again, your old realm stays on the map as an AI realm. Any of its towns that were conquered keep paying tribute
   to their conqueror (the conqueror may be you in an earlier run's world, another AI, or a human).
 
+## Picking your kingdom, and no new worlds (owner, 2026-11-21)
+- The World card shows a kingdom picker (ios/WebGame/civpicker.js) before the map: one card per civ in CIV (herald, name, home city, region, flavour / unique unit,
+  nearest rival realm, "Start here"; phones scroll the cards sideways with snap, desktop shows two columns). `pe_civ` is only a preselection.
+- Owner rule: **no starting new worlds unless you die or resign.** A saved world is opened directly by the World card (Continue only: no "New world", no confirm).
+  The picker shows (a) on the very first World start (nothing saved) and (b) after the world ENDS: the defeat card (lost / stranded) or Resign (pause menu "Resign" with
+  its two-step confirm; roam routes it to `PE_ROAM.defeat('resigned')`). Both clear the saved world; "Want to try a different civ?" -> "Choose a civ" opens the picker
+  (Back / Escape returns to the defeat card), "Start again as X" keeps the civ.
+- Dev / test paths are unchanged: `?fresh`, `PE_ROAM.begin({civ})` and `window.PE_SKIP_CIVPICK` bypass the picker (tests/test_overworld.py INIT sets the flag).
+
 ## Sieges leave ruins; AI towns rebuild (owner, 2026-11-19)
 - A siege can destroy a town completely (buildings razed). Nothing is permanently deleted: the town stays on the map as a ruin.
 - AI realms rebuild their towns on their own at a normal pace (same build times and costs a player would pay, no cheats), so a razed AI town

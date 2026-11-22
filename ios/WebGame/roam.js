@@ -449,7 +449,7 @@
       civEl.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
       civEl.addEventListener('click', function (ev) {
         var id = ev.target.id, c = ev.target.getAttribute && ev.target.getAttribute('data-civ');
-        if (id === 'rdAgain') R.restart(R.civ); else if (id === 'rdPick') doc.getElementById('rdCivs').hidden = false; else if (c) R.restart(c);
+        if (id === 'rdAgain') R.restart(R.civ); else if (id === 'rdPick') { if (root.PE_CIVPICK && !root.PE_SKIP_CIVPICK) { civEl.style.display = 'none'; root.PE_CIVPICK.open({ restart: true, back: function () { if (R.defeated) showDefeat(); } }); } else doc.getElementById('rdCivs').hidden = false; } else if (c) R.restart(c);
       });
     }
     var why = R.defeated, msg = why === 'resigned' ? 'You laid down your arms.' : why === 'destroyed' ? 'Every villager and every building of yours has fallen.' : why === 'stranded' ? 'Nothing is left to rebuild with.' : 'Your village has fallen.';

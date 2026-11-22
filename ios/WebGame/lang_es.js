@@ -1229,7 +1229,5 @@ window.ES=Object.assign(window.ES||{},{
 "Swift infantry; pikemen from the Castle Age.":"Infantería veloz; piqueros desde la Edad de los Castillos.",
 "Tougher archers with a longer reach: the Longbowman.":"Arqueros más duros y de mayor alcance: el arquero de arco largo.",
 "Knights strike archers 50% harder.":"Los caballeros golpean a los arqueros un 50% más fuerte.",
-"Knights strike archers 50% harder; Castilian voices.":"Los caballeros golpean a los arqueros un 50% más fuerte; voces castellanas.",
-"Your world":"Tu mundo","Continue your world":"Continuar tu mundo","New world":"Mundo nuevo","Leave this world?":"¿Abandonar este mundo?",
-"Starting a new world erases your saved one.":"Empezar un mundo nuevo borra el que tienes guardado.","Keep my world":"Conservar mi mundo","Start a new world":"Empezar un mundo nuevo"
+"Knights strike archers 50% harder; Castilian voices.":"Los caballeros golpean a los arqueros un 50% más fuerte; voces castellanas."
 });

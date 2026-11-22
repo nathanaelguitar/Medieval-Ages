@@ -7,8 +7,8 @@ a. Tapping World shows the picker (never straight into the map) listing exactly 
    no pe_civ stored: nothing is highlighted; pe_civ stored: that civ is preselected.
 b. Start here for EACH civ begins the roam at that civ's home settlement (PE_ROAM.site.id, the Town Center near the home), with the civ's colours / herald / voice key
    (myCiv, TEAM_CIV, ARMS, civ(0,'voice')) and pe_civ stored.
-c. A saved world: World shows Continue / New world first; Continue resumes it (even if pe_civ now names another civ); New world opens the picker and Start here asks
-   a second time; Keep my world leaves the save alone, Start a new world replaces it.
+c. A saved world: World opens it directly (its own civ, even if pe_civ names another); there is no New world and no 'Leave this world?'. Resign (pause menu, two-step
+   confirm) and defeat clear the save and lead, through 'Want to try a different civ?', to the picker; Escape there returns to the defeat card; picking starts fresh.
 d. Escape (and Back) return to the menu without starting anything; Escape closes the confirm first.
 e. Layout at 390x844, 844x390 and 1280x720: no page overflow, every Start here button can be scrolled fully into view. Screenshots civpicker_<size>.png in --out.
 f. Direct begin() still works: PE_ROAM.begin({civ}) and the World card with window.PE_SKIP_CIVPICK skip the picker. Spanish strings. No page errors.
@@ -95,27 +95,32 @@ def main():
             if c == "spa": p.screenshot(path=str(out / "civpicker_started_spa.png"))
             p.context.close()
 
-        # ---------------------------------------------------------------- c. saved world
+        # ---------------------------------------------------------------- c. a saved world: Continue only (owner: no new worlds unless you die or resign)
         p = page(844, 390); tap_world(p); p.click('.cpCard[data-civ="spa"] .cpGo'); ready(p)
-        p.evaluate("buildings.push && 0"); p.evaluate("PE_ROAM.save()"); sv = p.evaluate("[PE_CIVPICK.savedWorld(), !!localStorage.getItem('pe_roam_v1')]")
+        p.evaluate("PE_ROAM.save()"); sv = p.evaluate("[PE_CIVPICK.savedWorld(), !!localStorage.getItem('pe_roam_v1')]")
         check(bool(sv[0]) and sv[0]["civ"] == "spa" and sv[1], "(setup) a saved Spanish world exists")
-        p.evaluate("localStorage.setItem('pe_civ','sco')"); p.reload(); p.wait_for_timeout(1500); tap_world(p)
-        check(p.evaluate("!!document.getElementById('cpCont') && !!document.getElementById('cpNewW')") and not p.evaluate("!!document.querySelector('.cpCard')"), "a saved world: Continue / New world first, no picker yet")
-        p.screenshot(path=str(out / "civpicker_continue.png"))
-        p.click("#cpCont"); ready(p)
-        check(p.evaluate("PE_ROAM.restored") is True and p.evaluate("PE_ROAM.civ") == "spa" and p.evaluate("localStorage.getItem('pe_civ')") == "spa", "Continue resumes the saved world (its own civ, even though pe_civ said sco)")
-        p.reload(); p.wait_for_timeout(1500); tap_world(p); p.click("#cpNewW"); p.wait_for_timeout(300)
-        check(p.evaluate("document.querySelectorAll('.cpCard').length") == len(civs), "New world opens the picker")
-        p.click('.cpCard[data-civ="fra"] .cpGo'); p.wait_for_timeout(300)
-        ask = p.evaluate("getComputedStyle(document.getElementById('cpAsk')).display")
-        check(ask == "flex" and p.evaluate("!PE_ROAM.active && !PE_ROAM.starting") and p.evaluate("!!localStorage.getItem('pe_roam_v1')"), "Start here asks 'Leave this world?' and nothing is lost yet")
-        p.screenshot(path=str(out / "civpicker_confirm.png"))
-        p.keyboard.press("Escape"); p.wait_for_timeout(150)
-        check(p.evaluate("getComputedStyle(document.getElementById('cpAsk')).display") == "none" and picker_open(p), "Escape closes the question first, the picker stays")
-        p.click('.cpCard[data-civ="fra"] .cpGo'); p.click("#cpKeep"); p.wait_for_timeout(200)
-        check(p.evaluate("!PE_ROAM.active") and p.evaluate("PE_CIVPICK.savedWorld() && PE_CIVPICK.savedWorld().civ") == "spa", "Keep my world: the saved world is untouched")
-        p.click('.cpCard[data-civ="fra"] .cpGo'); p.click("#cpNew"); ready(p)
-        check(p.evaluate("PE_ROAM.civ") == "fra" and p.evaluate("PE_ROAM.restored") is False and p.evaluate("PE_ROAM.site.id") == "fr-tours", "Start a new world: a fresh French world at Tours")
+        p.evaluate("localStorage.setItem('pe_civ','sco')"); p.reload(); p.wait_for_timeout(1500); p.click("#mmWorld"); ready(p)
+        check(p.evaluate("PE_ROAM.restored") is True and p.evaluate("PE_ROAM.civ") == "spa" and p.evaluate("localStorage.getItem('pe_civ')") == "spa", "a saved world: World opens it directly (its own civ, even though pe_civ said sco)")
+        check(not p.evaluate("!!document.querySelector('.cpCard') && PE_CIVPICK.isOpen()") and p.evaluate("!document.getElementById('cpNewW') && !document.getElementById('cpAsk') && !document.getElementById('cpCont')"), "no picker, no New world, no 'Leave this world?' while a world is saved")
+
+        # ---------------------------------------------------------------- c2. resign: the existing pause-menu button, two-step confirm, then the picker
+        p.evaluate("setPaused(true)"); p.evaluate("document.getElementById('pmResign').click()")
+        check(p.evaluate("getComputedStyle(document.getElementById('pmConfirm')).display") != "none" and p.evaluate("!PE_ROAM.defeated"), "Resign asks for confirmation first")
+        p.evaluate("document.getElementById('pmResignNo').click()")
+        check(p.evaluate("!PE_ROAM.defeated && PE_ROAM.active"), "Keep fighting: the world goes on")
+        p.evaluate("document.getElementById('pmResign').click(); document.getElementById('pmResignYes').click()"); p.wait_for_timeout(400)
+        check(p.evaluate("PE_ROAM.defeated") == "resigned" and p.evaluate("getComputedStyle(document.getElementById('roamDefeat')).display") == "flex" and p.evaluate("PE_CIVPICK.savedWorld()") is None and p.evaluate("localStorage.getItem('pe_roam_v1')") is None, "Resign ends the world: defeat card up, saved world cleared")
+        check(p.evaluate("document.getElementById('rdQ').textContent") == "Want to try a different civ?", "the card asks 'Want to try a different civ?'")
+        p.screenshot(path=str(out / "civpicker_defeat.png"))
+        p.click("#rdPick"); p.wait_for_timeout(400)
+        check(picker_open(p) and p.evaluate("document.querySelectorAll('.cpCard').length") == len(civs) and p.evaluate("getComputedStyle(document.getElementById('roamDefeat')).display") == "none", "the defeat card's 'Choose a civ' opens the picker")
+        p.keyboard.press("Escape"); p.wait_for_timeout(200)
+        check(not picker_open(p) and p.evaluate("getComputedStyle(document.getElementById('roamDefeat')).display") == "flex", "Escape in that picker returns to the defeat card")
+        p.click("#rdPick"); p.wait_for_timeout(300); p.click('.cpCard[data-civ="fra"] .cpGo'); p.wait_for_function("PE_ROAM.ready && PE_ROAM.active && !PE_ROAM.defeated && PE_ROAM.civ === 'fra'", timeout=120000); p.wait_for_timeout(500)
+        check(p.evaluate("PE_ROAM.site.id") == "fr-tours" and p.evaluate("PE_ROAM.restored") is False, "after resign, picking France starts a fresh world at Tours")
+        # defeat (all lost) leads to the same picker
+        p.evaluate("PE_ROAM.defeat('lost')"); p.wait_for_timeout(300); p.click("#rdPick"); p.wait_for_timeout(300)
+        check(picker_open(p) and p.evaluate("PE_CIVPICK.savedWorld()") is None, "defeat: the same picker, no saved world")
         p.context.close()
 
         # ---------------------------------------------------------------- e. layout
