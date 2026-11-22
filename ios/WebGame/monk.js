@@ -21,6 +21,7 @@
     fleeStep: 5,           // tiles: how far one run goes
     calmS: 3,              // seconds after a run before he follows anybody again
     scanS: 0.3,            // seconds between the monk's looks around (the heal itself runs every tick)
+    playerMonastery: false, // owner 2026-11-22: players cannot build a Monastery (no build entry, no hotkey, no AI Monastery, no Monk to train); flip to true to bring the building back (skirmish and campaign too)
     beam: false            // draw the healing light line (owner 2026-11-21: no line between the monk and the unit he heals; the heal clip is enough)
   };
 

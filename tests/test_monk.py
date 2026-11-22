@@ -71,6 +71,8 @@ def main():
         vid = ev("units.find(u => u.team === 0 && u.type === 'vill').id")
         sel("[" + U(vid) + "]")
         ev("if (DESK) { bPage = 'mil'; refreshPanel(true) } 0")
+        check(ev("PE_MONK.K.playerMonastery") is False and ev("!document.querySelector('#panel .abtn[data-a=\"monastery\"]')"), "owner 2026-11-22: K.playerMonastery is off by default and the build bar offers no Monastery (tests/test_monastery_stations.py covers the open world)")
+        ev("PE_MONK.K.playerMonastery = true; refreshPanel(true); 0")   # the switch is flipped for the rest of this file: the building and its Monk still work when it is on
         bar = ev("""(() => { const b = document.querySelector('#panel .abtn[data-a="monastery"]'); const keys = pActs.map(a => a.hk).filter(Boolean);
             return { has: !!b, cost: b ? b.textContent : '', desk: DESK, hk: (pActs.find(a => a.t === 'monastery') || {}).hk, dup: keys.length - new Set(keys).size, all: pActs.map(a => a.t + ':' + a.hk) }; })()""")
         check(bar["has"], "the villager's bar offers the Monastery from the Castle Age (%s)" % ("desktop military page" if bar["desk"] else "touch bar"))

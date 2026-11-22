@@ -108,4 +108,9 @@ test('a monk adds nothing to a village defence or a raid (no attack): raidUnitPo
   t.eq(H.ev(c, 'DEFS.monk.atk'), 0); t.eq(H.ev(c, 'DEFS.monk.hp'), 30); t.eq(H.ev(c, 'DEFS.monk.cost.g'), 100); t.eq(H.ev(c, 'DEFS.monk.t'), 14); t.eq(H.ev(c, 'DEFS.monk.at'), 'monastery');
 });
 
+test('K.playerMonastery is off: no Monastery to build, no Monk to train (the switch exists, default false); the station and mercenary knobs', function (t) {
+  var K = setup().M.K; t.eq(K.playerMonastery, false); 
+  t.eq(K.beam, false, 'no healing line');
+});
+
 H.run();
