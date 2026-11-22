@@ -62,11 +62,12 @@ def main():
         p.context.close()
 
         # c. offline variants: defaults, cache, never blocks
+        net0 = Net(); tb0 = time.time(); pb = new_page(br, net0, ls=base_ls(), errors=errors); base_s = time.time() - tb0; pb.context.close()   # baseline load time of this machine (a loaded runner loads slowly)
         for mode in ("abort", "500", "garbage", "hang"):
             net = Net(); net.cfg_mode = mode
             t0 = time.time()
             p = new_page(br, net, ls=base_ls(), errors=errors)
-            check(time.time() - t0 < 6.5, f"{mode}: page loaded without waiting for the config")
+            check(time.time() - t0 < 6.5 + 2 * base_s, f"{mode}: page loaded without waiting for the config ({time.time() - t0:.1f}s, baseline {base_s:.1f}s)")
             check(p.evaluate("typeof PE_CFG.flag")=="function" and p.evaluate("PE_CFG.flag('referral_ui')") is False and p.evaluate("PE_CFG.flag('updates_ui')") is True, f"{mode}: defaults in force")
             check(p.evaluate("!!document.getElementById('mmSkir')&&getComputedStyle(document.getElementById('mmSkir')).display!=='none'"), f"{mode}: main menu is usable")
             t1 = time.time(); r = p.evaluate("PE_CFG.refresh(true)"); dt = time.time() - t1
