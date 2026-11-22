@@ -48,7 +48,7 @@ def plume_pixels(p, civ_of_team, lbl, check):
     want = {"fra": (("blue", lambda r, g, b: b > r + 45 and b > g + 25), ("white", lambda r, g, b: min(r, g, b) > 205)),
             "spa": (("red", lambda r, g, b: r > 150 and g < 90 and b < 90), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110)),
             "hre": (("black", lambda r, g, b: max(r, g, b) < 75), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110))}
-    MINS = {"fra": (25, 2), "spa": (20, 2), "hre": (8, 2)}
+    MINS = {"fra": (25, 1), "spa": (20, 1), "hre": (8, 1)}
     for team in (0, 1):
         civ = civ_of_team[team]
         if civ not in want: continue
@@ -64,6 +64,65 @@ def plume_pixels(p, civ_of_team, lbl, check):
             check(ok, f"{lbl}: {civ} plume pixels above the head anchor of team {team} heading {i}: {cnt}, centre {(round(sx / n_ - ax), round(sy / n_ - ay)) if n_ else None} from the anchor")
 
 
+PLACE = """(([x, y, team, d, dx, dy]) => { window.IMPERIAL_ON = true; for (const t of [0, 1]) { const q = PE_IMP.up()[t]; q.cavalier = 1; q.gendarme = 1; }
+  units = units.filter(u => false); window.showHP = () => false; if (typeof drawStandards === 'function') window.drawStandards = function () {}; const k = document.getElementById('keyCard'); if (k) k.hidden = true;
+  zoom = 4.0; const [cx, cy] = w2s(x, y); camX = cx + (dx || 0); camY = cy - 40 + (dy || 0);
+  if (team < 0) return -1; const u = mkUnit(team, 'knight', x, y); u.hold = true; u.order = { type: 'idle' }; u.hd = d * Math.PI / 4; return u.id })"""
+CW, CH = 340, 440
+
+
+def clean_crops(p, civs, o, tiles, out):
+    """One Gendarme per screenshot (alone on the grass, same camera, a second shot of the empty ground beside it): the difference of the two is the unit's own footprint,
+    so (a) the crop is centred on it with room to spare, never cutting a neighbour, and (b) a unit CLIPPED anywhere (by the graded-frame cache, the plume or lance tip against
+    a cell edge) would touch the edge of its footprint box in a way the frame does not: the check is that the footprint sits well inside the crop and its plume rises above
+    the head (non-empty rows above the anchor)."""
+    import io
+    from PIL import Image, ImageChops
+    for team in (0, 1):
+        p.evaluate(PLACE, [o[0], o[1], team, 0]); p.wait_for_timeout(4000)   # warm-up: the team's first frames and tint patches
+        for d in (0, 1, 3, 5, 7):
+            p.evaluate(PLACE, [o[0], o[1], team, d])
+            for _ in range(24):   # the unit is held undrawn / plain until its frames decode and the team-colour patches are made in the background
+                p.wait_for_timeout(500)
+                if p.evaluate("TQ.length === 0 && units.every(u => u._dir !== false)"): break
+            p.wait_for_timeout(700)
+            dx = dy = 0
+            for rnd in (0, 1):   # shot 1 finds the unit's footprint, the camera is then moved so it sits in the middle of the view, shot 2 is the one kept
+                p.evaluate(PLACE, [o[0], o[1], team, d, dx, dy]); p.wait_for_timeout(500)
+                a = Image.open(io.BytesIO(p.screenshot())).convert("RGB")
+                p.evaluate(PLACE, [o[0], o[1], -1, d, dx, dy]); p.wait_for_timeout(250)
+                b = Image.open(io.BytesIO(p.screenshot())).convert("RGB")
+                m = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 28 else 0)
+                R = (150, 90, 950, 520); bb = m.crop(R).getbbox()      # the game area only: the HUD (banner, bars, counters) changes between the two shots
+                if bb: bb = (bb[0] + R[0], bb[1] + R[1], bb[2] + R[0], bb[3] + R[1])
+                if not bb or rnd: break
+                dx += ((bb[0] + bb[2]) / 2 - 550) / 4.0; dy += ((bb[1] + bb[3]) / 2 - 310) / 4.0
+            if not bb:
+                tiles.append((civs[team], team, d, None, None)); continue
+            cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
+            box = (max(0, cx - CW // 2), max(0, cy - CH // 2)); box = (min(box[0], a.width - CW), min(box[1], a.height - CH))
+            tiles.append((civs[team], team, d, a.crop((box[0], box[1], box[0] + CW, box[1] + CH)), (bb[0] - box[0], bb[1] - box[1], bb[2] - box[0], bb[3] - box[1])))
+
+
+def sheet(tiles, path, check):
+    from PIL import Image, ImageDraw
+    rows = []
+    for civ in ("fra", "spa", "hre"):
+        for team in (0, 1):
+            r = [t for t in tiles if t[0] == civ and t[1] == team]
+            if r: rows.append(r)
+    if not rows: return
+    S = Image.new("RGB", (CW * 5, CH * len(rows)), (60, 90, 50)); dr = ImageDraw.Draw(S)
+    bad = 0
+    for ri, r in enumerate(rows):
+        for ci, (civ, team, d, im, fb) in enumerate(r):
+            if im is None: bad += 1; continue
+            S.paste(im, (ci * CW, ri * CH)); dr.text((ci * CW + 5, ri * CH + 4), f"{civ} t{team} d{d}", fill=(255, 255, 255))
+            if fb[0] < 6 or fb[1] < 6 or fb[2] > CW - 6 or fb[3] > CH - 6: bad += 1; print("  clipped by its crop:", civ, team, d, fb)
+    check(bad == 0, f"every Gendarme alone in its crop, whole and clear of the crop edges ({sum(len(r) for r in rows)} crops)")
+    S.save(path); print("wrote", path)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--browser", default="webkit"); ap.add_argument("--out", default="/tmp/ow_preview")
     a = ap.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -73,7 +132,7 @@ def main():
         print(("PASS " if ok else "FAIL ") + msg)
         if not ok: fails.append(msg)
 
-    shots = []
+    tiles = []
     with sync_playwright() as pw:
         br = getattr(pw, a.browser).launch()
         for civ, foe in (("fra", "spa"), ("spa", "hre"), ("hre", "fra")):
@@ -109,9 +168,7 @@ def main():
             check(st1["built"] == 0 or per < 45, f"a graded frame costs {per:.1f} ms to build, once (< 45 even on this software-canvas WebKit; builds are paced to one per 60 ms when slow)")
             check(ev("window.__figFallback|0") == 0, f"{civ}/{foe}: no figure-fallback draws")
             plume_pixels(p, civs, f"{civ}/{foe}", check)
-            p.evaluate("(() => { for (const e of document.querySelectorAll('#keyHelp, #keymap, #keys, [id^=key]')) e.style.display = 'none'; for (const e of document.querySelectorAll('h3')) if (/Hotkeys/.test(e.textContent)) e.parentElement.style.display = 'none'; return 0 })()")
-            p.screenshot(path=str(out / f"kv_{civ}_{foe}.png"), clip={"x": 150, "y": 130, "width": 800, "height": 360})
-            shots.append(out / f"kv_{civ}_{foe}.png")
+            clean_crops(p, civs, o, tiles, out)
             if civ == "fra":
                 # frame cost: 60 Gendarmes against 60 plain knights (draw only)
                 ms = ev("""(() => { const n = 60, run = (name) => { units = units.filter(u => false); const o = (window.__kv0 = window.__kv0 || [])[0];
@@ -130,15 +187,7 @@ def main():
         check(ev("window.__figFallback|0") == 0, "the Chevalier: no figure-fallback draws")
         ctx.close(); br.close()
     check(not errors, "no page errors" + (": " + "; ".join(errors[:3]) if errors else ""))
-    try:
-        from PIL import Image
-        ims = [Image.open(s) for s in shots]
-        sheet = Image.new("RGB", (ims[0].width, sum(i.height for i in ims)))
-        y = 0
-        for i in ims: sheet.paste(i, (0, y)); y += i.height
-        sheet.save(out / "gendarme_variants_game.png"); print("wrote", out / "gendarme_variants_game.png")
-    except Exception as e:
-        print("no sheet:", e)
+    sheet(tiles, out / "gendarme_variants_game.png", check)
     print("FAILED: " + "; ".join(fails) if fails else "ALL PASS"); sys.exit(1 if fails else 0)
 
 

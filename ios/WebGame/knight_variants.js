@@ -156,6 +156,7 @@
     g.drawImage(im, 0, 0);
     var cm = strip(G, set, 'cloth', clip, d), mt = strip(G, set, 'metal', clip, d);
     if ((cm && cm.wait) || (mt && mt.wait)) return null;                               /* a mask still loading: draw the plain frame and try again */
+    if (v.cloth === 'team' && col !== 'blue' && !(f.p && f.p.width) && cm && cm.bb[f.i] && cm.bb[f.i][2]) return null;   /* the team-colour patch of this frame is not made yet: never cache the blue velvet under a red / gold unit */
     var grade = GRADE[v.metal];
     if (grade) layer(g, mt, f.i, grade, 'multiply');
     if (v.cloth === 'team') { if (f.p && f.p.width) g.drawImage(f.p, f.pb[0], f.pb[1], f.pb[2], f.pb[3]); }
