@@ -35,6 +35,35 @@ LINEUP = """(([x, y]) => { window.IMPERIAL_ON = true; for (const t of [0, 1]) { 
   const [cx, cy] = w2s(x, y + 0.2); camX = cx; camY = cy; zoom = 2.6; window.__kv = ids; return ids.length })"""
 
 
+def plume_pixels(p, civ_of_team, lbl, check):
+    """The plume is really on the picture: in the box above each Gendarme's head anchor the screenshot holds the civ's feather colours (not a floating
+    blob elsewhere): France blue + white, Spain red + yellow, the Empire black + yellow; the colours' centre sits within 45 css px of the anchor."""
+    import io
+    from PIL import Image
+    p.evaluate("() => { window.showHP = () => false; const k = document.getElementById('keyCard'); if (k) k.hidden = true; for (const e of document.querySelectorAll('#keyCardBackdrop')) e.hidden = true; return 0 }")
+    p.wait_for_timeout(700)
+    pts = p.evaluate("""(() => { const c = ctx.canvas, r = c.getBoundingClientRect(), k = r.width / c.width;
+      return window.__kv.map((id, i) => { const q = PE_KNIGHTS.last[id]; const u = units.find(x => x.id === id); return q ? [u.team, i % 5, q.x * k + r.left, q.y * k + r.top] : null }) })()""")
+    im = Image.open(io.BytesIO(p.screenshot())).convert("RGB"); W, H = im.size
+    want = {"fra": (("blue", lambda r, g, b: b > r + 45 and b > g + 25), ("white", lambda r, g, b: min(r, g, b) > 205)),
+            "spa": (("red", lambda r, g, b: r > 150 and g < 90 and b < 90), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110)),
+            "hre": (("black", lambda r, g, b: max(r, g, b) < 75), ("yellow", lambda r, g, b: r > 190 and g > 150 and b < 110))}
+    MINS = {"fra": (25, 2), "spa": (20, 2), "hre": (8, 2)}
+    for team in (0, 1):
+        civ = civ_of_team[team]
+        if civ not in want: continue
+        for t_, i, ax, ay in [q for q in pts if q and q[0] == team]:
+            if not (45 < ax < W - 45 and 80 < ay < H - 10): continue          # the unit is partly off screen
+            cnt = {n: 0 for n, _ in want[civ]}; sx = sy = n_ = 0
+            for y in range(int(ay - 75), int(ay - 5)):
+                for x in range(int(ax - 55), int(ax + 55)):
+                    r, g, b = im.getpixel((x, y))
+                    for n, f in want[civ]:
+                        if f(r, g, b): cnt[n] += 1; sx += x; sy += y; n_ += 1
+            ok = all(cnt[n] >= m for (n, _), m in zip(want[civ], MINS[civ])) and n_ and abs(sx / n_ - ax) < 45 and abs(sy / n_ - ay) < 75
+            check(ok, f"{lbl}: {civ} plume pixels above the head anchor of team {team} heading {i}: {cnt}, centre {(round(sx / n_ - ax), round(sy / n_ - ay)) if n_ else None} from the anchor")
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--browser", default="webkit"); ap.add_argument("--out", default="/tmp/ow_preview")
     a = ap.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -60,7 +89,7 @@ def main():
                 v = ev("(() => ({ f: PE_KNIGHTS.variantFor('fra', 'gendarme'), s: PE_KNIGHTS.variantFor('spa', 'gendarme'), h: PE_KNIGHTS.variantFor('hre', 'gendarme'), k: PE_KNIGHTS.variantFor('fra', 'cavalier'), n: PE_KNIGHTS.variantFor('hre', 'knight') }))()")
                 check(v["f"]["plume"]["style"] == "fr" and "team" in v["f"]["plume"]["colors"], "France: ostrich plume in the team colour with white")
                 check(v["s"]["plume"]["style"] == "spa" and v["s"]["metal"] == "blued", "Spain: short red and gold plume, blued steel")
-                check(v["h"]["plume"]["style"] == "hre" and v["h"]["cloth"] == "steel" and v["h"]["metal"] == "polished", "the Empire: black and yellow plume, steel cloth, polished")
+                check(v["h"]["plume"]["style"] == "hre" and v["h"]["cloth"] == "team" and v["h"]["metal"] == "polished", "the Empire: black and yellow plume, its team colour on the cloth, polished steel")
                 check(v["k"]["plume"] is None and v["n"]["plume"] is None, "the Chevalier and the knight: no plume")
             o = ev(OPEN); ev(LINEUP, o)
             ev(STEP, 0.1)
@@ -79,6 +108,7 @@ def main():
             per = st1["ms"] / max(1, st1["built"])
             check(st1["built"] == 0 or per < 45, f"a graded frame costs {per:.1f} ms to build, once (< 45 even on this software-canvas WebKit; builds are paced to one per 60 ms when slow)")
             check(ev("window.__figFallback|0") == 0, f"{civ}/{foe}: no figure-fallback draws")
+            plume_pixels(p, civs, f"{civ}/{foe}", check)
             p.evaluate("(() => { for (const e of document.querySelectorAll('#keyHelp, #keymap, #keys, [id^=key]')) e.style.display = 'none'; for (const e of document.querySelectorAll('h3')) if (/Hotkeys/.test(e.textContent)) e.parentElement.style.display = 'none'; return 0 })()")
             p.screenshot(path=str(out / f"kv_{civ}_{foe}.png"), clip={"x": 150, "y": 130, "width": 800, "height": 360})
             shots.append(out / f"kv_{civ}_{foe}.png")

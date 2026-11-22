@@ -3,7 +3,8 @@
    PE_KNIGHTS.draw(...) after drawing the baked frame. Everything here is plain canvas 2D (no getImageData: file:// taints canvases on the phone).
 
    What a variant is (PE_KNIGHTS.variantFor(civ, unitType)):
-     cloth   'team' (the unit's team colour through the existing cloth mask, nothing extra to do) | '#rrggbb' (cloth recoloured through the same mask) | 'steel' (cloth turned steel grey: the bare fluted bard look)
+     cloth   'team' (the unit's team colour through the existing cloth mask, nothing extra to do) | '#rrggbb' (cloth recoloured through the same mask) | 'steel' (cloth turned steel grey: NOT used by any civ now:
+            the lance pennon is in the cloth mask too, and a steel-grey pennon read as a pale flat oval beside the health bar)
      metal   steel grade through the METAL mask strips (masks/<set>_metal_<clip>_d<dir>.png, art/pipeline/make_metal_masks.py): 'bright' | 'blued' | 'polished'
      plume   null | { style: 'fr' | 'spa' | 'hre', colors: [...] } ('team' = the unit's team colour); drawn at the baked per-frame head anchor (head_x / head_y in the frame's manifest entry)
      pattern 'none' | 'semy' (small gold motifs over the masked cloth; the French baked cloth already carries its fleurs-de-lis)
@@ -28,10 +29,10 @@
     fra: { cloth: 'team', metal: 'bright', plume: { style: 'fr', colors: ['team', '#f4f1ea', 'team'] }, pattern: 'none' },
     esp: { cloth: '#b3262e', metal: 'blued', plume: { style: 'spa', colors: ['#c02631', '#d8b04a'] }, pattern: 'semy' },
     spa: { cloth: '#b3262e', metal: 'blued', plume: { style: 'spa', colors: ['#c02631', '#d8b04a'] }, pattern: 'semy' },
-    hre: { cloth: 'steel', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230'] }, pattern: 'none' },
-    ger: { cloth: 'steel', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230'] }, pattern: 'none' }
+    hre: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' },   /* the Empire: its own team colour (gold) on the cloth and the pennon, black + yellow feathers */
+    ger: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' }
   };
-  var GRADE = { bright: null, blued: 'rgb(150,164,198)', polished: 'rgb(238,240,246)' };
+  var GRADE = { bright: null, blued: 'rgb(150,164,198)', polished: 'rgb(246,247,251)' };
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   K.variantFor = function (civ, type) {
@@ -66,9 +67,9 @@
     }
   }
   var STYLE = {   /* length and width in px of the @2x sprite frame (draw them with the frame's own scale), per-feather bend (rad) */
-    fr:  { n: 3, len: 40, wid: 9.5, bends: [-0.12, 0.32, 0.72] },
-    spa: { n: 2, len: 24, wid: 7.5, bends: [0.25, 0.85] },
-    hre: { n: 3, len: 46, wid: 8.5, bends: [-0.25, 0.2, 0.62] }
+    fr:  { n: 3, len: 44, wid: 13, bends: [-0.12, 0.32, 0.72] },
+    spa: { n: 2, len: 28, wid: 11, bends: [0.25, 0.85], lenf: [0.8, 1.05] },   /* the gold feather is the longer one, so it shows past the red */
+    hre: { n: 3, len: 50, wid: 12.5, bends: [-0.25, 0.2, 0.62] }
   };
   K.drawPlume = function (ctx, x, y, o) {
     var v = o.variant && o.variant.plume; if (!v) return;
@@ -80,7 +81,7 @@
     for (var i = st.n - 1; i >= 0; i--) {                      /* the rearmost feather first */
       var col = v.colors[i % v.colors.length]; if (col === 'team') col = o.teamColor || '#3060c0';
       var sway = Math.sin(t * 2.6 + i * 1.1) * 0.07 + Math.sin(t * 1.3 + i) * 0.04;
-      feather(ctx, x, y, bx, by, st.len * s * (1 - 0.1 * i), st.wid * s * (1 - 0.1 * i), st.bends[i], col, 'rgba(255,255,255,0.35)', sway);
+      feather(ctx, x, y, bx, by, st.len * s * (st.lenf ? st.lenf[i] : 1 - 0.1 * i), st.wid * s * (1 - 0.1 * i), st.bends[i], col, 'rgba(255,255,255,0.35)', sway);
     }
     ctx.restore();
   };
@@ -130,6 +131,7 @@
      Only the Gendarme set is varied (the knight and the Cavalier have nothing to add). G = {SPRM, DIR_K, TMASK, maskImg(file), TEAM_COL, TEAM_CIV, drawDirFrame, now()}
      handed over by index.html (the game keeps those in script scope). f = the game's frame {img, key, i, p, pb}. The steel grade and the cloth recolour are
      pre-rendered ONCE per (frame, civ, team) into an offscreen canvas (LRU, ~48 MB), never per draw; the plume is a handful of curves, drawn live. */
+  K.last = {};   /* unit id -> the canvas-pixel point its plume was last drawn at (tests) */
   var LASTB = 0, GC = new Map(), GBYTES = 0, GCAP = 48e6, GMS = 0, GT = 0, STAT = K.stat = { drawn: 0, plumes: 0, graded: 0, built: 0, ms: 0, skipped: 0 };
   var KEYRE = /^(.+)_(blue|red)_([a-z0-9]+)_d(\d)_(\d+)$/;
   var VC = {};
@@ -193,7 +195,7 @@
     if (src) ctx.drawImage(src, x, y, f.img.width * K0, f.img.height * K0); else G.drawDirFrame(f, sx, sy, big || 1);
     if (need && src) STAT.graded++;
     var hx = sm && sm[6] != null ? sm[6] : null;
-    if (v.plume && hx != null) { STAT.plumes++; K.drawPlume(ctx, x + hx * K0, y + sm[7] * K0 - 9 * K0, { variant: v, dir: d, scale: K0, t: G.now() + (u.id || 0) * 0.37, teamColor: col === 'red' ? '#c8323a' : '#2f56c8' }); }
+    if (v.plume && hx != null) { STAT.plumes++; K.drawPlume(ctx, x + hx * K0, y + sm[7] * K0 - 9 * K0, { variant: v, dir: d, scale: K0, t: G.now() + (u.id || 0) * 0.37, teamColor: col === 'red' ? '#c8323a' : col === 'gold' ? '#d9a627' : '#2f56c8' }); K.last[u.id] = ctx.getTransform().transformPoint({ x: x + hx * K0, y: y + sm[7] * K0 - 9 * K0 }); }
     return true;
   };
 })(typeof window !== 'undefined' ? window : this);

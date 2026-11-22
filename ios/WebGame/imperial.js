@@ -247,7 +247,7 @@
     ensure();
     var k = up[u.team];
     if (u.type === 'knight') {
-      var t = knightTier(u.team), gt = t > 1 && gothic(u.team); if (!t || (knightSet(u) && !(gt && knightSet(u) !== 'gendarme_gothic'))) return;   /* the Gothic Gendarme keeps a steel-grey plume until his own set is baked */
+      var t = knightTier(u.team), gt = t > 1 && gothic(u.team); if (!t || (root.PE_KNIGHTS && root.PE_KNIGHTS.unit && knightSet(u)) || (knightSet(u) && !(gt && knightSet(u) !== 'gendarme_gothic'))) return;   /* the Gothic Gendarme keeps a steel-grey plume until his own set is baked; with knight_variants.js loaded the baked Gendarme draws the civ's own plume (that file), so no overlay at all */
       var im = plumeImg(t, gt ? '#a9b0ba' : (TEAMC[u.team] && TEAMC[u.team].m) || '#d33'), hy = sy - HP_KNIGHT + 6;
       ctx.drawImage(im, sx - 2, hy - im.height + (t > 1 ? 4 : 2)); return;
     }
