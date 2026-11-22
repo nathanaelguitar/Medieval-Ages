@@ -4,7 +4,7 @@
     python3 tests/test_spain.py [--out art/out/spain] [--browser webkit|chromium]
 
 1. Colours: Spain is red against France and Scotland, blue against England; France is blue against Spain.
-2. The picker offers four banners; with Spain chosen the foe row offers the other three.
+2. The picker offers five banners (the Empire joined); with Spain chosen the foe row offers the other four.
 3. Spain's Castle offers the Conquistador (Q; the Stable keeps the Mounted Crossbowman); one is trained, shoots from the saddle with the
    hand cannon ('shot' projectile, 20 damage, never dismounts), and is screenshotted.
 4. Spain keeps France's civ bonus (knights x1.5 vs archers, and vs mounted shooters), and speaks the Castilian voice bank ('es').
@@ -51,8 +51,8 @@ def main():
 
         # 1. colours
         page = open_game(ctx, "sco", "eng", errors, "#menu")
-        cols = run(page, "(()=>[['spa','fra'],['spa','sco'],['spa','eng'],['fra','spa'],['fra','sco'],['fra','eng'],['sco','spa'],['eng','spa']].map(([a,b])=>a+'/'+b+':'+teamColour(a,b)+'/'+teamColour(b,a)))()")
-        want = {"spa/fra": "red/blue", "spa/sco": "red/blue", "spa/eng": "blue/red", "fra/spa": "blue/red", "fra/sco": "red/blue", "fra/eng": "blue/red", "sco/spa": "blue/red", "eng/spa": "red/blue"}
+        cols = run(page, "(()=>[['spa','fra'],['spa','sco'],['spa','eng'],['fra','spa'],['fra','sco'],['fra','eng'],['sco','spa'],['eng','spa']].map(([a,b])=>a+'/'+b+':'+teamColour(a,b)+'/'+teamColour(b,a,false)))()")
+        want = {"spa/fra": "blue/red", "spa/sco": "red/blue", "spa/eng": "blue/red", "fra/spa": "blue/red", "fra/sco": "red/blue", "fra/eng": "blue/red", "sco/spa": "blue/red", "eng/spa": "red/blue"}
         for c in cols:
             k, v = c.split(":")
             check(want[k] == v, f"colour {k} -> {v} (want {want[k]})")
@@ -65,15 +65,15 @@ def main():
         n = run(page, "document.querySelectorAll('.sideBtn').length")
         foes = run(page, "[...document.querySelectorAll('.foeBtn')].map(b=>b.dataset.civ)")
         on = run(page, "(document.querySelector('.sideBtn.on')||{dataset:{}}).dataset.civ")
-        check(n == 4, f"picker has {n} banners")
-        check(on == "spa" and sorted(foes) == ["eng", "fra", "sco"], f"Spain selected ({on}), foes {foes}")
+        check(n == 5, f"picker has {n} banners")
+        check(on == "spa" and sorted(foes) == ["eng", "fra", "hre", "sco"], f"Spain selected ({on}), foes {foes}")
         page.screenshot(path=os.path.join(a.out, "picker_spain.png"))
         page.close()
 
         # 3-4. the Stable and the Conquistador
         page = open_game(ctx, "spa", "fra", errors, "#menu")
         s = run(page, SETUP, ["spa", "fra", 6])
-        check(s["civ"] == "spa" and s["col"] == "red", f"spa v fra: civ {s['civ']} colour {s['col']}")
+        check(s["civ"] == "spa" and s["col"] == "blue", f"spa v fra: civ {s['civ']} colour {s['col']}")
         sid = run(page, PLACE, 0)
         acts = run(page, PANEL, sid)
         check("Mounted Crossbowman" in acts and "Conquistador" not in acts, f"spa: Stable buttons {acts}")

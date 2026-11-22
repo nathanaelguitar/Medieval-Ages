@@ -20,7 +20,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(root); else root.PE_HOMEPICK = factory(root);
 })(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
   'use strict';
-  var REGIONS = { sco: [3], eng: [1], fra: [5, 6, 7, 8, 9, 11], spa: [12, 13] };   // 3 Scotland; 1 England; 5-9, 11 France (Normandy, Brittany, Aquitaine, Burgundy, Languedoc); 12-13 Castile and Aragon (one civ, owner 2026-11-21; Navarre, Portugal and the Moorish south are other realms)
+  var REGIONS = { sco: [3], eng: [1], fra: [5, 6, 7, 8, 9, 11], spa: [12, 13], hre: [16] };   // 3 Scotland; 1 England; 5-9, 11 France (Normandy, Brittany, Aquitaine, Burgundy, Languedoc); 12-13 Castile and Aragon (one civ, owner 2026-11-21; Navarre, Portugal and the Moorish south are other realms); 16 the Holy Roman Empire (the German, Austrian and Swiss lands; Bohemia, 20, is the same realm in diplomacy but not a start region)
   var TUNE = { roamHomePool: ['hamlet', 'village', 'town'], roamHomeMinRivalKm: 18, roamHomeNearKm: 35, roamHomeRegionMin: 6, roamHomeEdgeCells: 6, roamHomeSpreadKm: 40, cellKm: 4, landRadius: 3, landMin: 0.5, roamHomeLandCells: 1500 };
   function tune(o) { var k = {}, n; o = o || {}; for (n in TUNE) k[n] = typeof o[n] === typeof TUNE[n] && (typeof TUNE[n] !== 'number' || isFinite(o[n])) ? o[n] : TUNE[n]; return k; }
   function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

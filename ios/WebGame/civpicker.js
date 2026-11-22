@@ -16,10 +16,10 @@
   'use strict';
   if (typeof document === 'undefined') return;
   var doc = document, ov = null, open = false, saved = null, opts = {}, mode = 'pick', onKey = null;
-  var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra' };
+  var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra' };
   /* one line of flavour per civ (its CIV bonus in words); a civ added later without one just shows its unique unit */
-  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.' };
-  var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png' };
+  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.', hre: 'Doppelsoldner swordsmen, hand cannons and the empire\'s gunsmiths.' };
+  var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png' };
 
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -66,7 +66,7 @@
       '#cpBody{flex:1;min-height:0;display:flex;flex-direction:column}' +
       '#cpRow{flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;align-items:center;overscroll-behavior:contain}' +
       '.cpCard{flex:0 0 min(86vw,340px);scroll-snap-align:center;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto;gap:6px 12px;padding:12px;border-radius:14px;border:1px solid rgba(227,194,122,.32);background:rgba(10,14,9,.78);box-shadow:0 6px 18px rgba(0,0,0,.45);max-height:100%;overflow-y:auto;outline:none}' +
-      '.cpCard:focus-visible{box-shadow:0 0 0 3px #e3c27a}.cpCard.on{border-color:#e3c27a;background:linear-gradient(rgba(60,44,14,.86),rgba(18,16,8,.86));box-shadow:0 0 0 2px #c9a253,0 6px 18px rgba(0,0,0,.45)}' +
+      '.cpCard[data-col=red]{border-left:4px solid #c4372d}.cpCard[data-col=blue]{border-left:4px solid #2f6fd0}.cpCard:focus-visible{box-shadow:0 0 0 3px #e3c27a}.cpCard.on{border-color:#e3c27a;background:linear-gradient(rgba(60,44,14,.86),rgba(18,16,8,.86));box-shadow:0 0 0 2px #c9a253,0 6px 18px rgba(0,0,0,.45)}' +
       '.cpArms{width:72px;height:96px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}.cpTx{min-width:0;text-align:left}' +
       '.cpTx h3{margin:0 0 2px;font-size:19px;letter-spacing:.05em;color:#ecd29a}.cpTx p{margin:2px 0 0;font-size:13px;line-height:1.28;color:#d9d1bd}.cpTx p[hidden]{display:none}.cpTx .cpUni{color:#f1cf7a;font-weight:700}' +
       '.cpFoot{grid-column:1/3;display:flex;align-items:center;gap:10px}.cpBn{display:flex;align-items:center;gap:6px;font-size:11px;color:#bdb59f;line-height:1.1}.cpBn canvas{width:26px;height:38px}.cpBn[hidden]{display:none}' +
@@ -85,9 +85,10 @@
     ov.querySelector('#cpBack').addEventListener('click', back);
   }
 
+  function colOf(c) { try { return typeof root.teamColour === 'function' ? root.teamColour(c, FOE_DEF[c] || 'eng') : 'blue'; } catch (_) { return 'blue'; } }   // the civ's default team colour (index.html DEF_COL): a red or blue edge on its card
   function cardHtml(c) {
     var uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '';
-    return '<article class="cpCard" tabindex="0" data-civ="' + c + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
+    return '<article class="cpCard" tabindex="0" data-civ="' + c + '" data-col="' + colOf(c) + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
       (fl ? '<p class="cpFlav">' + esc(fl) + '</p>' : '') +
       (uni ? '<p class="cpUni">' + esc(T('Unique unit: {0}', uni)) + '</p>' : '') + '</div>' +
       '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div><button type="button" class="cpGo" data-civ="' + c + '">' + esc(T('Start here')) + '</button></div></article>';

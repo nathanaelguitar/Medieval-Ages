@@ -71,8 +71,8 @@
   };
   var STATE_KEY = 'pe_world_v1';
   /* quiet start settlement per civ (small towns, away from the contested coasts) and the banner colour of the civ */
-  var HOME = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos' };
-  var CIVCOL = { sco: '#2f6fd0', eng: '#c4372d', fra: '#2a54b8', spa: '#b8322a' };
+  var HOME = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos', hre: 'de-ulm' };
+  var CIVCOL = { sco: '#2f6fd0', eng: '#c4372d', fra: '#2a54b8', spa: '#2a5cb8', hre: '#c4372d' };
 
   /* ---- zlib inflate fallback for WebViews without DecompressionStream (iOS 15 .. 16.3); world_decode.js picks up window.fflate ---- */
   function unzlibSync(src) {
@@ -437,7 +437,7 @@
   }
 
   /* ---- entering a settlement (slice 3): the village instance lives in village.js ---- */
-  var REALM = { sco: [3], eng: [1, 2, 4], fra: [5, 6, 7, 8, 9, 10, 11], spa: [12, 13, 14, 15] };   // regions held by a playable civ's realm; any other region is neutral ground
+  var REALM = { sco: [3], eng: [1, 2, 4], fra: [5, 6, 7, 8, 9, 10, 11], spa: [12, 13, 14, 15], hre: [16, 20] };   // regions held by a playable civ's realm; any other region is neutral ground
   function nearestSettlement() {          // the nearest discovered settlement within enterR of the army (not at sea)
     var a = S.army, best = null, bd = TUNE.enterR; if (!a || S.sailing || !S.w || ROAM) return null;   // in the roam world the settlements are real places on the ground: no Enter prompt
     for (var id in S.disc) { var n = S.ids[id]; if (!n) continue; var d = Math.hypot(n.x + 0.5 - a.x, n.y + 0.5 - a.y); if (d <= bd) { bd = d; best = n; } }

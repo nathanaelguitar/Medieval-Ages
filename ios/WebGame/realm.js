@@ -25,10 +25,10 @@
   var RANKS = ['hamlet', 'village', 'town', 'city', 'capital'];
   /* the civ whose roster a region fields (encounters.js REGION_CIV for the playable realms; the rest by cultural kin) */
   var REALM_CIV = { 1: 'eng', 2: 'eng', 3: 'sco', 4: 'eng', 5: 'fra', 6: 'fra', 7: 'fra', 8: 'fra', 9: 'fra', 10: 'fra', 11: 'fra', 12: 'spa', 13: 'spa', 14: 'spa', 15: 'spa',
-    16: 'fra', 17: 'fra', 19: 'fra', 20: 'sco', 21: 'fra', 22: 'spa', 23: 'fra', 24: 'sco', 25: 'spa', 26: 'eng' };
-  var MERGE = { 13: 12 };                                          /* Spain is ONE realm (Castile + Aragon, as in 1500): same fold as diplomacy.js */
+    16: 'hre', 17: 'fra', 19: 'fra', 20: 'hre', 21: 'fra', 22: 'spa', 23: 'fra', 24: 'sco', 25: 'spa', 26: 'eng' };
+  var MERGE = { 13: 12, 20: 16 };                                          /* Spain is ONE realm (Castile + Aragon, as in 1500): same fold as diplomacy.js */
   function realmOf(k) { return MERGE[k] || k; }
-  var CONSCRIPT = { sco: 'pike', eng: 'archer', fra: 'pike', spa: 'swords' };
+  var CONSCRIPT = { sco: 'pike', eng: 'archer', fra: 'pike', spa: 'swords', hre: 'pike' };
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }

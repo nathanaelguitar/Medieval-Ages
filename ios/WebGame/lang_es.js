@@ -1253,3 +1253,24 @@ window.ES=Object.assign(window.ES||{},{
 "Raze":"Arrasar","Razing {0}: keep 8 soldiers at its heart":"Arrasando {0}: mantén 8 soldados en su centro","Wipe it out: +{0} gold and the stockpile, no tribute":"Aniquilarlo: +{0} de oro y las reservas, sin tributo",
 "{0} is razed: +{1} gold":"{0} fue arrasado: +{1} de oro","{0} is rebuilt":"{0} fue reconstruido","Mines: {0}":"Minas: {0}"
 });
+
+/* Holy Roman Empire (hre.js, docs/OVERWORLD_DESIGN.md) */
+window.ES=Object.assign(window.ES||{},{
+"Holy Roman Empire":"Sacro Imperio Romano","Imperial Eagle":"Águila Imperial","Red · Imperial Eagle":"Rojo · Águila Imperial","Blue · Imperial Eagle":"Azul · Águila Imperial","Holy Roman Empire, Imperial Eagle":"Sacro Imperio Romano, Águila Imperial",
+"Doppelsoldner":"Doppelsöldner","Hand Cannoneer":"Cañonero de mano","Gothic Gendarme":"Gendarme gótico",
+"Doppelsoldner swordsmen, hand cannons and the empire's gunsmiths.":"Doppelsöldner con espadón, cañones de mano y los artilleros del imperio."
+});
+
+/* Portugal (portugal.js, docs/OVERWORLD_DESIGN.md): the Portuguese unit keeps its Portuguese name */
+window.ES=Object.assign(window.ES||{},{
+"Portugal":"Portugal","Royal Arms of Portugal":"Armas Reales de Portugal","Red · Royal Arms of Portugal":"Rojo · Armas Reales de Portugal","Blue · Royal Arms of Portugal":"Azul · Armas Reales de Portugal","Portugal, Royal Arms of Portugal":"Portugal, Armas Reales de Portugal",
+"Arcabuzeiro":"Arcabuzeiro",
+"Portuguese voices and the Arcabuzeiro, an arquebusier trained at the Castle a whole age early, with the best aim in the game.":"Voces portuguesas y el Arcabuzeiro, un arcabucero que se entrena en el Castillo una edad antes que nadie, con la mejor puntería del juego."
+});
+
+/* Italy (italy.js, civ_unlock.js, docs/OVERWORLD_DESIGN.md): the Italian units keep their Italian names */
+window.ES=Object.assign(window.ES||{},{
+"Italy":"Italia","Cross of St George":"Cruz de San Jorge","Red · Cross of St George":"Rojo · Cruz de San Jorge","Blue · Cross of St George":"Azul · Cruz de San Jorge","Italy, Cross of St George":"Italia, Cruz de San Jorge",
+"Genoese Crossbowman":"Ballestero genovés","Condottiero":"Condotiero","Play as {0}: unlock":"Jugar como {0}: desbloquear",
+"Genoese pavise crossbowmen, the Condottiero, and mercenaries hired 15% cheaper.":"Ballesteros genoveses con pavés, el Condotiero y mercenarios contratados un 15% más baratos."
+});

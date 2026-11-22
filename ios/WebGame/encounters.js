@@ -35,12 +35,13 @@
   var UNIT_IDS = ['swords', 'archer', 'pike', 'hob', 'knight', 'mxbow', 'mlong', 'mhc', 'jn'];
 
   /* Home settlement ids and kingdom region buckets matching overworld.js. */
-  var HOME_IDS = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos' };
+  var HOME_IDS = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos', hre: 'de-ulm' };
   var REGION_CIV = {
     1: 'eng', 2: 'eng', 4: 'eng',
     3: 'sco',
     5: 'fra', 6: 'fra', 7: 'fra', 8: 'fra', 9: 'fra', 10: 'fra', 11: 'fra',
-    12: 'spa', 13: 'spa', 14: 'spa', 15: 'spa'
+    12: 'spa', 13: 'spa', 14: 'spa', 15: 'spa',
+    16: 'hre', 20: 'hre'
   };
 
   /* Relic catalog from docs/MONASTERY_RELICS.md. */

@@ -450,3 +450,6 @@ Spain (`spa`) is the French civ in every number: knights x1.5 vs archers (and vs
 - Art: the Mounted Crossbowman's rider on the hobelar's garron with a procedural hand-cannon prop (`rig_body.py` kind `handcannon`, `art/pipeline/run_hand_cannoneer_v1.sh`), baked as `mhc`. Until `sprites/manifest_mhc.js` exists the unit wears the crossbowman's set (`DIR_UNIT.mhc`).
 - Banner: `img/herald_spain.png`, Castile and Leon quartered (castle on red, purple lion rampant on silver), built from the France banner's cloth and the Scotland lion recoloured.
 - Skirmish only: the campaigns stay Scotland / England and England / France. `tests/test_spain.py` covers colours, the picker, the Stable, the shot and the AI.
+
+## Holy Roman Empire at the Castle (2026-11-21; `ios/WebGame/hre.js`)
+- Castle buttons for an Empire player: the **Doppelsoldner** (Q; the civ's unique unit via `CIV.hre.unique`, 70 food 70 gold, hp 85, attack 14, reload 1.4, speed 1.9, x1.5 vs pikemen, the `two_hander` set) and the infantry **Hand Cannoneer** (W; 70 wood 90 gold, the dismounted Conquistador's gun on foot, the `mhcf` set; Spain keeps the mounted one). Colours: red unless it meets England or Spain. Details in `docs/OVERWORLD_DESIGN.md` "Holy Roman Empire". The Imperial Age gives it the Arquebusier and the Gothic Gendarme (`docs/IMPERIAL_AGE.md`).
