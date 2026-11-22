@@ -78,13 +78,22 @@ def build(g, kind, name, size=None, opts=None):
               [0.07, 0.055, 0.045, 0.035, 0.008], 1, sides=4)                                                  # the top hook / beak
     else:
         # Halberd: spike + axe blade (horns, convex edge, concave back) + a downturned rear fluke.
+        # v3 (owner's museum reference photo): a long square-section spike on a faceted shoulder, a squat notched axe blade (rising top horn,
+        # convex edge, a long lower beard, scalloped bites cut into the back by the haft) with a central rib, and a FLAT downcurved fluke
+        # with its own bite instead of the old tube.
         s = hk / 0.7
-        _tube(bm, [Vector((0, y1 + 0.02, 0)), Vector((0, y1 + 0.5 * s, 0)), Vector((0, y1 + 1.05 * s, 0))], [0.08, 0.06, 0.008], 1, sides=4)  # spike
-        outline = [(0.05, 0.20), (0.40, 0.34), (0.62, 0.40), (0.78, 0.20), (0.86, -0.12), (0.80, -0.46), (0.66, -0.90),      # 0-6 edge side (a long lower horn)
-                   (0.50, -0.70), (0.44, -0.42), (0.30, -0.28), (0.05, -0.20)]                                                                # 7-9 back
-        edge = _plate(g, bm, outline, 0.05 * s, 0.014, {2, 3, 4, 5, 6}, y1 - 0.05, 0.95 * s, 0.95 * s)
-        _tube(bm, [Vector((-0.02, y1 - 0.30 * s, 0)), Vector((-0.30 * s, y1 - 0.28 * s, 0)), Vector((-0.55 * s, y1 - 0.40 * s, 0)),
-                   Vector((-0.62 * s, y1 - 0.70 * s, 0))], [0.075, 0.065, 0.04, 0.008], 1, sides=4)                    # rear fluke
+        sc = 0.95 * s
+        _tube(bm, [Vector((0, y1 + 0.02, 0)), Vector((0, y1 + 0.55 * s, 0)), Vector((0, y1 + 1.22 * s, 0))], [0.092, 0.062, 0.008], 1, sides=4)  # long spike
+        _tube(bm, [Vector((0, y1 + 0.02, 0)), Vector((0, y1 + 0.16 * s, 0)), Vector((0, y1 + 0.24 * s, 0))], [0.12, 0.13, 0.092], 3, sides=4)    # faceted shoulder
+        outline = [(0.05, 0.30), (0.34, 0.34), (0.60, 0.50), (0.70, 0.20), (0.82, -0.08), (0.82, -0.40), (0.72, -0.74), (0.58, -1.04),       # 0-7 edge side (top horn, long lower beard)
+                   (0.50, -0.72), (0.40, -0.54), (0.32, -0.50), (0.24, -0.62), (0.16, -0.52), (0.14, -0.36), (0.05, -0.28)]                  # 8-14 back: two scalloped bites
+        edge = _plate(g, bm, outline, 0.05 * s, 0.014, {2, 3, 4, 5, 6, 7}, y1 - 0.05, sc, sc)
+        _box(bm, 0.34 * sc, y1 - 0.05 + 0.04 * sc, 0, 0.62 * sc, 0.075 * sc, 0.05 * s * 2 + 0.05, 1)                                   # central rib along the blade
+        fluke = [(-0.04, -0.10), (-0.30, -0.08), (-0.52, -0.16), (-0.64, -0.36), (-0.70, -0.70), (-0.58, -0.54), (-0.50, -0.42),       # 0-6 fluke, hooked tip at 4
+                 (-0.40, -0.44), (-0.32, -0.36), (-0.04, -0.34)]                                                                        # 7-9 its bite and root
+        edge2 = _plate(g, bm, fluke, 0.045 * s, 0.012, {2, 3, 4}, y1 - 0.05, sc, sc)
+        if len(edge2) >= 2:
+            _tube(bm, edge2, [0.018] * len(edge2), 2, sides=4)
     if len(edge) >= 2:                                                                                          # the bright edge highlight
         _tube(bm, edge, [0.02] * len(edge), 2, sides=4)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
