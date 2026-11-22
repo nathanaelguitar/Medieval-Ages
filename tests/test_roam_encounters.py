@@ -134,7 +134,7 @@ def main():
         check(c3["n"] == n_force and c3["rec"]["sp"] == 1, "back at the camp the same %d units wake, no duplicates (spawn is recorded once)" % c3["n"])
 
         # ------------------------------------------------------------------ c. defensive stance: leash, return to post, outside sight
-        goto_place(camp["id"], 16)           # the settlers wait well away from the camp (bandit sight is 6.5 tiles)
+        goto_place(camp["id"], 19)           # the settlers wait well away from the camp (bandit sight is 6.5 tiles; the camps spread over 8+ tiles now)
         setup = """(args) => { const id = args[0], dist = args[1]; const P = PE_RENC.place(id), S = PE_WINDOW.state(), us = units.filter(u => u.enc === id && !u.dead);
             window.__post = new Map(us.map(u => [u.id, { x: u.x, y: u.y }]));
             let s0 = us[0]; us.forEach(u => { if (u.y > s0.y) s0 = u; });                       // the southernmost bandit
@@ -142,6 +142,7 @@ def main():
             if (!spot) return { err: 'no spot' };
             let m = units.find(u => u.team === 0 && u.type === 'swords' && !u.dead); if (!m) m = mkUnit(0, 'swords', spot[0], spot[1]);
             m.x = m.lx = spot[0]; m.y = m.ly = spot[1]; m.hp = m.maxhp = 99999; m.order = { type: 'idle' }; m.path = null; selection = [m]; return { ok: true, near: Math.min.apply(null, us.map(u => Math.hypot(u.x - m.x, u.y - m.y))) }; }"""
+        ev("(id) => { for (let i = 0; i < 800; i++) { if (units.filter(u => u.enc === id && !u.dead).every(u => u.order.type === 'idle')) break; time += 0.05; update(0.05); PE_ROAM.tick(); } }", camp["id"])   # let the camp settle first (men still walking back to their posts from the earlier checks are not 'moved by a stranger')
         r = ev(setup, [camp["id"], 9.5])
         check(r.get("ok") and r["near"] >= 8.9, "a sturdy man of yours stands outside their sight (%.1f tiles from the nearest bandit)" % r.get("near", -1))
         r = ev("""(id) => { for (let i = 0; i < 160; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); }
@@ -364,7 +365,7 @@ def main():
         p.wait_for_selector("#roamDefeat .rdCard", state="visible", timeout=5000)
         card = ev("""() => ({ t: document.getElementById('rdT').textContent, q: document.getElementById('rdQ').textContent, again: document.getElementById('rdAgain').textContent, civs: document.getElementById('rdCivs').hidden, paused: paused, save: !!PE_SAVE.has('roam') })""")
         check(card["q"] == "Want to try a different civ?" and card["again"] == "Start again as Scotland" and card["civs"] and not card["save"], "the card asks 'Want to try a different civ?' with 'Start again as Scotland' as the default (%s)" % card)
-        p.click("#rdPick"); check(not ev("document.getElementById('rdCivs').hidden") and ev("document.querySelectorAll('#rdCivs button').length") == 3, "the civ picker is an option")
+        p.click("#rdPick"); check(not ev("document.getElementById('rdCivs').hidden") and ev("document.querySelectorAll('#rdCivs button').length") == 6, "the civ picker is an option")
         p.screenshot(path=str(out / "enc_defeat.png"))
         p.click("#rdAgain"); p.wait_for_function("PE_ROAM.ready && !PE_ROAM.defeated && PE_ROAM.info().units === 6", timeout=60000); p.wait_for_timeout(800)
         n = ev("({ vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => u.team === 0 && u.type !== 'vill' && u.type !== 'hob').length, hob: units.filter(u => u.team === 0 && u.type === 'hob').length, tc: buildings.filter(b => b.team === 0).map(b => b.type), res: res[0], civ: myCiv, card: document.getElementById('roamDefeat').style.display, paused: paused })")
