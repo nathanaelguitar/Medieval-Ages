@@ -233,6 +233,10 @@
   }
   function gothic(team) { var c = typeof TEAM_CIV !== 'undefined' ? TEAM_CIV[team] : ''; return !!(c && CIV[c] && CIV[c].gothic); }   /* the Empire's Gendarme wears Gothic armour (set 'gendarme_gothic' once baked) */
   function knightTier(team) { var k = up[team]; return k.gendarme ? 2 : k.cavalier ? 1 : 0; }
+  function pikeSet(u) {   /* pikemen of a team that researched the Halberdier draw the baked 'halberdier' set (a foe without it keeps 'pike') */
+    if (!on() || u.type !== 'pike') return null;
+    ensure(); return up[u.team] && up[u.team].halberdier && root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.halberdier ? 'halberdier' : null;
+  }
   function knightSet(u) {   /* the baked set for an upgraded knight, chosen by upgrade state; none until art/pipeline lands 'cavalier' / 'gendarme' (then the plume overlay stops) */
     if (!on() || u.type !== 'knight') return null;
     ensure(); var t = knightTier(u.team), S = root.POCKET_EMPIRES_SPRITES || {}, k = t > 1 ? (gothic(u.team) && S.gendarme_gothic ? 'gendarme_gothic' : 'gendarme') : t ? 'cavalier' : null;
@@ -474,7 +478,7 @@
     T: T, UPG: UPG, TECH: TECH, UNIQUE4: UNIQUE4, up: function () { return up; }, eff: function () { return eff; },
     on: on, has: has, avail: avail, research: research, done: done, isRes: isRes, unitOk: unitOk, status: status, tryAge: tryAge, banner: banner, aged: aged,
     maxAge: maxAge, roman: roman, nm: nm, adv: adv, nextAge: nextAge, needTxt: needTxt, busyTxt: busyTxt,
-    ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, plumeImg: plumeImg, dAtk: dAtk, paviseMul: paviseMul, UNIQUE3: UNIQUE3, UNIQUE_BARRACKS: UNIQUE_BARRACKS, bonusMul: bonusMul, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
+    ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, pikeSet: pikeSet, plumeImg: plumeImg, dAtk: dAtk, paviseMul: paviseMul, UNIQUE3: UNIQUE3, UNIQUE_BARRACKS: UNIQUE_BARRACKS, bonusMul: bonusMul, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
     baseName: function (ty) { return BASE[ty] || DEFS[ty].name; }, exportState: exportState, load: load, merge: merge, reset: reset, persist: persist, onAge: function (f) { if (typeof f === 'function') listeners.push(f); }
   };
 })(window);

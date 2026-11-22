@@ -3921,6 +3921,7 @@ const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
    do the Castle Age's Two-Handed Swordsmen (the men-at-arms' upgrade: a Zweihander, sallet, brigandine, team sleeves). */
 const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander,LSW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longsword;
 function dirSet(u){const s=DIR_UNIT[u.type];
+ if(s==='pike'&&window.PE_IMP){const k=PE_IMP.pikeSet(u);if(k)return k}   /* the Halberdier research: his own baked set */
  if(s==='knight'&&window.PE_IMP){const k=PE_IMP.knightSet(u);if(k)return k}   /* baked Cavalier / Gendarme sets, once they exist */
  if(s==='archer'){const n=civ(u.team,'archerName');if(XBOW_SET&&n===tr('Crossbowman'))return 'crossbow';if(LBOW_SET&&n===tr('Longbowman'))return 'longbow'}
  if(s==='man_at_arms'){const n=swLine(u.team,'swordsName');if(TWOH_SET&&n===tr('Two-Handed Swordsman'))return 'two_hander';if(LSW_SET&&n===tr('Long Swordsman'))return 'longsword'}
@@ -4346,13 +4347,13 @@ function dirSprite(u){
     the hit or the arrow does, and one cycle matches the unit's cooldown. */
  const atkClip=has('attack')?'attack':has('chop')?'chop':null;
  if(atkClip&&!u.moving&&time-u.engaged<0.9&&u.fire>=0&&time-u.fire<ucdr(u)*1.6){
-  const a=has(atkClip);
+  const ac=has('attack2')&&((u.fire*10|0)&1)?'attack2':atkClip,a=has(ac);   /* the Halberdier alternates the overhead chop and the thrust */
   /* A knight plays the whole couched-lance clip (horse half-rears, lance driven home) only for the charge
      (the charge blow, +14 once per 20 s, u.chargeT, damage()); every later blow in the melee loops the thrust frames around
      the hit as a short jab, at the same cooldown. Same frames, no extra sprite set. */
   if(u.type==='knight'&&Math.abs(u.fire-(u.chargeT??-9))>1e-6){const J=KNIGHT_JAB,i=J.indexOf(a.impact);
    f=dirFrame(set,u.team,atkClip,d,J[(((i+Math.floor((time-u.fire)/ucdr(u)*J.length))%J.length)+J.length)%J.length])}
-  else f=dirFrame(set,u.team,atkClip,d,Math.floor(a.impact+(time-u.fire)/ucdr(u)*a.keys.length))}
+  else f=dirFrame(set,u.team,ac,d,Math.floor(a.impact+(time-u.fire)/ucdr(u)*a.keys.length))}
  /* Working: the job's own loop, offset per unit so a crew does not swing in lockstep. */
  const wc=u.workClip&&(has(u.workClip)?u.workClip:u.workAlt&&has(u.workAlt)?u.workAlt:null);
  /* Hunting: the bow is drawn over the 1.1 s between shots (u.cd counts down to the next one), so

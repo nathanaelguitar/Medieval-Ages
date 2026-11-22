@@ -236,6 +236,20 @@ def main():
         check(st(p, "pike")[3] == "Halberdier" and st(p, "swords")[3] == "Plate Man-at-Arms" and st(p, "archer")[3] == "Arbalester", "names: Halberdier, Plate Man-at-Arms, Arbalester")
         check(st(p, "pike", 1)[3] == "Pikeman" and st(p, "swords", 1)[3] == "Long Swordsman" and st(p, "archer", 1)[3] == "Longbowman", "the foe's units keep their names")
         check(p.evaluate("dirSet({type: 'swords', team: 0}) === 'two_hander' && dirSet({type: 'archer', team: 0}) === 'crossbow'"), "the placeholder art: the Two-Handed and Crossbow sets still draw them")
+        # the Halberdier's baked set (halberdier_*): chosen by upgrade state, per team, no vector-figure fallback
+        hs = p.evaluate("""() => ({ own: dirSet({ type: 'pike', team: 0 }), foe: dirSet({ type: 'pike', team: 1 }), has: !!(POCKET_EMPIRES_SPRITES || {}).halberdier, other: dirSet({ type: 'swords', team: 0 }) })""")
+        check(hs["has"] and hs["own"] == "halberdier" and hs["foe"] == "pike", "after the research my pikemen draw the halberdier set, a foe without it keeps pike %s" % hs)
+        p.evaluate("PE_IMP.up()[1].halberdier = 1; 0")
+        check(p.evaluate("dirSet({ type: 'pike', team: 1 })") == "halberdier", "the red team's researched pikemen draw it too")
+        fb0 = p.evaluate("window.__figFallback | 0")
+        p.evaluate("""() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery); window.__hp = [0, 1].map(t => { const u = mkUnit(t, 'pike', tc.cx + 4 + t * 2, tc.cy + 4); u.hold = true; return u.id });
+          const q = w2s(tc.cx + 5, tc.cy + 4); camX = q[0]; camY = q[1]; zoom = 2; if (typeof clampCam === 'function') clampCam(); return 0 }""")
+        for _ in range(12):
+            p.evaluate("(() => { for (const t of [0, 1]) PELoad.typeReady('pike', t); render(); return 0 })()"); p.wait_for_timeout(350)
+        drawn = p.evaluate("(() => { render(); return window.__hp.map(id => { const u = units.find(x => x.id === id); return !!(u && dirSprite(u)) }) })()")
+        check(all(drawn), "both pikemen are drawn from the baked set %s" % drawn)
+        check((p.evaluate("window.__figFallback | 0") - fb0) == 0, "the vector-figure counter __figFallback did not move")
+        p.evaluate("PE_IMP.up()[1] = {}; (() => { for (const id of window.__hp) { const i = units.findIndex(x => x.id === id); if (i >= 0) units.splice(i, 1) } recalcPop(); return 0 })()")
         check(p.evaluate("PE_IMP.up()[1]") == {}, "the AI team has no upgrades")
         sh = p.evaluate("""() => { const P = (ty, team) => ({ kind: 'unit', type: ty, team }); const b = (a, t) => PE_IMP.bonusMul(P(a[0], a[1]), P(t[0], t[1]));
           return { kn: b(['pike', 0], ['knight', 1]), hob: b(['pike', 0], ['hob', 1]), arc: b(['pike', 0], ['archer', 1]), arq: b(['pike', 0], ['arquebusier', 1]), inf: b(['pike', 0], ['swords', 1]), sw: b(['swords', 1], ['pike', 0]), swOwn: b(['swords', 0], ['archer', 1]), foePk: b(['pike', 1], ['knight', 0]), swFoe: b(['swords', 0], ['pike', 1]) } }""")
