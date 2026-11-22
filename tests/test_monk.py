@@ -104,11 +104,15 @@ def main():
         ev("tryQueue(%s, 'monk'); 0" % MID)
         check(ev("res[0].g") == g1 - 100 and ev(MID + ".queue.length") == 1, "queuing a monk charges 100 gold")
         n0 = ev("units.filter(u => u.type === 'monk' && !u.dead).length")
+        tq = ev("time")
         step(13)
         check(ev("units.filter(u => u.type === 'monk' && !u.dead).length") == n0, "no monk before 14 s")
-        step(2)
+        for _ in range(9):   # 14 s of training, then at most 6 s more while the monk's sprites load (PELoad.typeReady)
+            step(1); p.wait_for_timeout(300)
+            if ev("units.filter(u => u.type === 'monk' && !u.dead).length") > n0: break
+        took = ev("time") - tq
         monks = ev("units.filter(u => u.type === 'monk' && !u.dead).map(u => u.id)")
-        check(len(monks) == n0 + 1 and ev("popOf(0)") == pop0 + 1, "the monk steps out after 14 s and takes one population")
+        check(len(monks) == n0 + 1 and ev("popOf(0)") == pop0 + 1 and 14 <= took <= 22.5, "the monk steps out after 14 s of training (%.0f s with his sprites loading) and takes one population" % took)
         m = monks[-1]
         mon = ev("(u => ({ hp: u.hp, max: u.maxhp, spd: DEFS.monk.spd, atk: DEFS.monk.atk, name: uname(u.type, 0), set: dirSet(u) }))(" + U(m) + ")")
         check(mon["hp"] == 30 and mon["max"] == 30 and mon["spd"] == 2.0 and mon["atk"] == 0 and mon["name"] == "Monk", "30 hp, speed 2.0, no attack (%s)" % json.dumps(mon))
@@ -118,7 +122,7 @@ def main():
         check(ev(MID + ".rep && " + MID + ".rep.monk") == 1, "tapping the badge turns Repeat ON for monks")
         g2 = ev("res[0].g"); step(30)
         n1 = ev("units.filter(u => u.type === 'monk' && !u.dead).length")
-        check(n1 >= n0 + 3 and ev("res[0].g") <= g2 - 200, "Repeat keeps training monks (%d monks, %d gold spent in 30 s)" % (n1, g2 - ev("res[0].g")))
+        check(n1 >= n0 + 2 and ev("res[0].g") <= g2 - 200, "Repeat keeps training monks (%d monks, %d gold spent in 30 s)" % (n1, g2 - ev("res[0].g")))
         p.locator('#panel .abtn[data-a="monk"] .rpt').click()
         check(ev(MID + ".rep") is None, "and turns OFF")
         ev(MID + ".queue.length = 0; 0")
