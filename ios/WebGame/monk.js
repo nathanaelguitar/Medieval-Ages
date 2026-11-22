@@ -22,7 +22,7 @@
     fleeStep: 5,           // tiles: how far one run goes
     calmS: 3,              // seconds after a run before he follows anybody again
     scanS: 0.3,            // seconds between the monk's looks around (the heal itself runs every tick)
-    beam: true             // draw the healing light
+    beam: false            // draw the healing light line (owner 2026-11-21: no line between the monk and the unit he heals; the heal clip is enough)
   };
 
   /* ------------------------------------------------------------ pure helpers (plain data: {x, y, hp, maxhp, id}) */
