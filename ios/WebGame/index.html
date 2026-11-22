@@ -614,7 +614,8 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 (function(){try{var L=location,q=L.search+L.hash;if(!/^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(L.href))return;
  if(/[?&#]fresh\b/.test(q)){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(pe_save_v1|pe_roam_v1)/.test(k))ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)});
   try{history.replaceState(null,'',L.pathname+L.search.replace(/([?&])fresh\b&?/,'$1').replace(/[?&]$/,'')+L.hash)}catch(_){}}
- if(/[?&#]cheat\b/.test(q))setInterval(function(){try{if(typeof res!=='undefined'&&res[0]&&window.PE_ROAM&&PE_ROAM.active)for(var c in{w:1,f:1,g:1,s:1})if(res[0][c]<99999)res[0][c]=99999}catch(_){}},400)}catch(_){}})();
+ if(/[?&#]cheat\b/.test(q))setInterval(function(){try{if(typeof res!=='undefined'&&res[0]&&window.PE_ROAM&&PE_ROAM.active)for(var c in{w:1,f:1,g:1,s:1})if(res[0][c]<99999)res[0][c]=99999}catch(_){}},400);
+ if(/[?&#]spawn(foe)?=/.test(q))document.write('<script src="devspawn.js"><\/script>')}catch(_){}})();   /* ?spawn= / ?spawnfoe=: devspawn.js, see docs/DEV_SWITCHES.md */
 </script>
 <script>
 /* Language (en | es). The English source string is the key: tr('Some text') returns the Spanish from the ES table (lang_es.js) or, when there is
@@ -2233,7 +2234,7 @@ function combat(u,t,dt){
     if(u.team===0&&time>(u.noAmmoT||0)){u.noAmmoT=time+8;texts.push({x:u.x,y:u.y,str:tr('Out of arrows'),plain:true,t:0,col:'#ffb070'})}
     return}
    u.cd=ucdr(u);u.anim+=2;u.fire=time;u.swung=false;
-   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){gunIgnite(u,c);u.gl={t,c:[c[0],c[1]],at:time+GUN_LAG};u.fire=time+GUN_LAG}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
+   if(def.ranged){if(u.ammo!==undefined)u.ammo--;if(u.type==='springald'){spawnBolt(u,t,uatk(u));playAt('bow_release',u.x,u.y,1)}else{if(def.gun){gunIgnite(u,c);u.gl={t,c:[c[0],c[1]],at:time+(def.gunLag||GUN_LAG)};u.fire=time+(def.gunLag||GUN_LAG)}else{spawnArrow(u,t,uatk(u),u.type==='jn'?'jav':undefined);playAt(u.type==='jn'?'javelin_throw':'bow_release',u.x,u.y,0.8)}}}
    else{damage(t,uatk(u),u.team,u);hitFx(c[0],c[1]);
     if(u.type==='vill')playAt('axe_chop',c[0],c[1],0.7);
     else if(u.type==='ram'){playAt('hammer_hit',c[0],c[1],1);playAt('building_collapse',c[0],c[1],0.25);shake=Math.max(shake,1.2)}
