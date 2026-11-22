@@ -1,0 +1,35 @@
+[a_monks_unison_logic] notes tracked 22/23
+  pitch error vs melody (median per note, cents): mean +0.2  mean|.| 3.9  p90|.| 7.5  max|.| 7.5   within 20c: 100%
+  vibrato amplitude 3.5-7 Hz on notes >1.2 s (cents): median 1.9 max 2.0
+  syllable/note lengths s: short(<0.7) mean 0.49, accented mean 1.15, final mean 2.30 (n=2);  phrase lengths [10.6, 6.3]
+  legato: deepest dip inside each phrase re median level (dB): [-9.9, -11.1]  (silence gaps would be < -20)
+  spectral centroid (active part, Hz): median 1280   short-term level range p95-p5: 8.5 dB   crest (peak/RMS): 14.8 dB
+  rest before loop point: level over last 2.2 s = -55 dBFS (active part -26)
+[b_drone_unison_logic] notes tracked 33/34
+  pitch error vs melody (median per note, cents): mean +2.7  mean|.| 5.1  p90|.| 7.5  max|.| 7.5   within 20c: 100%
+  vibrato amplitude 3.5-7 Hz on notes >1.2 s (cents): median 0.4 max 1.5
+  syllable/note lengths s: short(<0.7) mean 0.49, accented mean 1.11, final mean 2.36 (n=3);  phrase lengths [9.5, 9.2, 9.1]
+  legato: deepest dip inside each phrase re median level (dB): [-6.8, -8.8, -9.2]  (silence gaps would be < -20)
+  spectral centroid (active part, Hz): median 1307   short-term level range p95-p5: 9.8 dB   crest (peak/RMS): 14.7 dB
+  rest before loop point: level over last 2.3 s = -52 dBFS (active part -26)
+[c_muffled_far_logic] notes tracked 23/23
+  pitch error vs melody (median per note, cents): mean +3.2  mean|.| 5.3  p90|.| 7.5  max|.| 7.5   within 20c: 100%
+  vibrato amplitude 3.5-7 Hz on notes >1.2 s (cents): median 1.6 max 1.7
+  syllable/note lengths s: short(<0.7) mean 0.50, accented mean 1.19, final mean 2.39 (n=2);  phrase lengths [6.8, 10.6]
+  legato: deepest dip inside each phrase re median level (dB): [-7.6, -8.5]  (silence gaps would be < -20)
+  spectral centroid (active part, Hz): median 967   short-term level range p95-p5: 8.6 dB   crest (peak/RMS): 14.2 dB
+  rest before loop point: level over last 2.9 s = -43 dBFS (active part -26)
+[d_christ_erstanden_logic] notes tracked 32/32
+  pitch error vs melody (median per note, cents): mean +3.8  mean|.| 5.6  p90|.| 7.5  max|.| 7.5   within 20c: 100%
+  vibrato amplitude 3.5-7 Hz on notes >1.2 s (cents): median 0.0 max 0.0
+  syllable/note lengths s: short(<0.7) mean 0.54, accented mean 1.03, final mean 2.26 (n=3);  phrase lengths [9.6, 10.2, 5.0]
+  legato: deepest dip inside each phrase re median level (dB): [-14.0, -9.6, -8.0]  (silence gaps would be < -20)
+  spectral centroid (active part, Hz): median 1366   short-term level range p95-p5: 12.6 dB   crest (peak/RMS): 15.5 dB
+  rest before loop point: level over last 2.2 s = -54 dBFS (active part -26)
+[e_te_deum_logic] notes tracked 47/48
+  pitch error vs melody (median per note, cents): mean -0.0  mean|.| 3.7  p90|.| 7.5  max|.| 7.5   within 20c: 100%
+  vibrato amplitude 3.5-7 Hz on notes >1.2 s (cents): median 1.7 max 3.3
+  syllable/note lengths s: short(<0.7) mean 0.45, accented mean 0.95, final mean 2.26 (n=3);  phrase lengths [8.8, 8.8, 11.0]
+  legato: deepest dip inside each phrase re median level (dB): [-18.3, -8.2, -10.6]  (silence gaps would be < -20)
+  spectral centroid (active part, Hz): median 1305   short-term level range p95-p5: 12.0 dB   crest (peak/RMS): 15.1 dB
+  rest before loop point: level over last 2.7 s = -58 dBFS (active part -26)

@@ -149,3 +149,27 @@ copy of the Choir Male folders): 13 s wall, peak RSS 0.97 GB. Never run it on th
 
 MIDI: `art/source/chant/midi/*.mid` (from `art/pipeline/chant_midi.py`, same notes and tempos as `chant_synth.py`, lightly
 humanised, files named `<clip>_logic.mid`).
+
+### Second render (owner: first Logic render was too choral / pad-like), `chant_render_plain.py`
+
+Rules followed: free rhythm (syllables 0.35-0.6 s, accented 0.75-1.3 s, finals 1.6-2.8 s, 0.6-1.2 s breaths, short phrases
+merged to 5-11 s), six singers in unison as two half-choirs (+-13 % pan, 12 ms Haas), no octave layer, no vibrato added,
+each note is the sample's sustain loop (random loop offset, no re-triggered attack) joined by 80-150 ms power
+crossfades, 120 ms attack only at phrase starts, consonant noise at -32 dB, breath bed, +-6 cent detune per singer,
+slow drift, +-20 ms scatter, 2.3 kHz warm low-pass, church IR RT60 5.8/5.0/2.0 s, 30 ms pre-delay, 30 % wet; far clip
+mono, 2.5 kHz low-pass, 80 % wet, +-2 dB 0.1 Hz breathing; chant ends, then 3 s rest before the loop point; Kyrie has a
+-30 dB D drone. Loops: a 22 s, b 34 s, c 23 s, d 31 s, e 35 s.
+
+Measurements (`chant_check.py`, pyin on the dry render, numbers in `art/source/chant/neon_critiques/measurements_round1.txt`):
+pitch within 20 cents of the planned melody for 100 % of tracked notes (mean |error| 3.6-5.8 cents, pyin resolution about
+10 cents); vibrato 3.5-7 Hz median 0-2.5 cents (max 2.7); note lengths 0.45-0.54 s short, 0.95-1.19 s accented,
+2.3-2.4 s final; deepest dip inside phrases -7 to -18 dB (no silent gaps, the deepest are consonant gaps); centroid
+967-1366 Hz (target 700-1500); short-term level range 8.5-12.6 dB (target 6-10; d and e a little wide); -23 LUFS.
+
+NOT done / limits: the Gemini Neon listening loop (agy returned 429 quota, resets in about 2.4 h; log in
+`neon_critiques/neon_attempt_quota.log`, rerun with `art/pipeline/chant_neon_listen.sh`), so no Neon rating exists and
+no clip has been heard by anyone. The melodies are NOT verified against the Vatican edition (Salve Regina, Kyrie and the
+Te Deum recitation are our own arrangements; GregoBase's simple-tone score has no stated licence and was not used;
+the Solemn Te Deum was not transcribed). Christ ist erstanden is the EG 99 melody but spans a ninth, wider than an octave.
+The singer formant scale (+-3 %) was not implemented (needs a formant shifter); singer variety comes from different
+ensemble takes, loop offsets and detune. The samples are ensemble recordings, so a trace of choir blend remains.

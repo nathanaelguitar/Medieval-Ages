@@ -13,11 +13,11 @@ from pathlib import Path
 import chant_picker as cp
 
 ABOUT = {
-    "a_monks_unison": "Men's choir in unison with a second line an octave below, slow, big stone church. The plain default for walking up to any monastery.",
-    "b_drone_unison": "Two men's lines over a low D drone, long church tail. Fuller and more solemn; the drone keeps the loop from feeling empty.",
-    "c_muffled_far": "The same chant from outside the walls: dark, mono, distant, level slowly breathing. For the approach, before you are close.",
-    "d_christ_erstanden": "Men in unison, Middle High German. The Order sang it after Kaunas (1362) and before Grunwald (1410).",
-    "e_te_deum": "Men on a recitation formula, monastery interior. For a Teutonic army arriving at a monastery.",
+    "a_monks_unison": "Six men in unison (two half-choirs), free rhythm, one phrase of about 11 s and one of 6 s, then 3 s of rest in the stone church. The plain default for a monastery.",
+    "b_drone_unison": "Six men in unison over a very soft low D drone, three phrases of about 9 s. Kyrie text.",
+    "c_muffled_far": "The same kind of chant from outside the walls: mono, dark, distant, level slowly breathing. For the approach.",
+    "d_christ_erstanden": "Six men in unison, Middle High German, three phrases. The Order sang it after Kaunas (1362) and before Grunwald (1410).",
+    "e_te_deum": "Six men reciting on one note with the rising intonation, three long phrases. For a Teutonic army arriving at a monastery.",
 }
 
 
@@ -34,7 +34,7 @@ def main(src, out):
     t = t.replace("<h1>Monastery Chant Picker</h1>", "<h1>Logic Monastery Chants</h1>")
     t = t.replace("Five candidate loops for the monasteries.", "Five male-choir loops for the monasteries, rendered from the choir sounds in Logic Pro.")
     t = t.replace("Everything here is synthesised from scratch for the game, so there is no recording to license. The melodies are public domain.",
-                  "Men's voices only, from Logic's own male choir recordings, sung to public-domain melodies. A first render, so tell me what to change: the vowels follow the words, and the church tail is shared by all five.")
+                  "Second render. Men only, unison, free rhythm, legato, no vibrato added, from Logic's male choir recordings. Listen for: does it sound like monks reciting rather than a choir holding chords, and is the church tail right. The melodies are our own arrangements (not checked against the Vatican edition).")
     t = t.replace("chant-picks", "chant-logic-picks").replace("chant-notes", "chant-logic-notes").replace("chant-general", "chant-logic-general")
     html = t.replace("/*CLIPS*/", json.dumps(data))
     Path(out).write_text(html)
