@@ -421,6 +421,11 @@
   function buildFogBase() {            // dim layer (1 px per cell) with a light hole round every discovered settlement
     var w = S.w; if (!S.fogBase) { S.fogBase = doc.createElement('canvas'); S.fogBase.width = w.W; S.fogBase.height = w.H; S.fog = doc.createElement('canvas'); S.fog.width = w.W; S.fog.height = w.H; }
     var c = S.fogBase.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w.W, w.H);
+    if (S.gate) {                      // the roam Map: only what the player discovered shows (the home region and the sight of the units), the rest is near-opaque mist
+      var im = c.createImageData(w.W, w.H), d = im.data, X, Y, k;
+      for (Y = 0; Y < w.H; Y++) for (X = 0; X < w.W; X++) { k = (Y * w.W + X) * 4; d[k] = 12; d[k + 1] = 17; d[k + 2] = 14; d[k + 3] = S.gate(X + 0.5, Y + 0.5) ? 0 : 238; }
+      c.putImageData(im, 0, 0); return;
+    }
     c.fillStyle = 'rgba(8,12,8,.58)'; c.fillRect(0, 0, w.W, w.H); c.globalCompositeOperation = 'destination-out';
     for (var id in S.disc) { var n = S.ids[id]; if (n) holeAt(c, n.x + 0.5, n.y + 0.5, TUNE.sight * 0.8); }
   }
@@ -428,7 +433,7 @@
     var a = S.army; if (!S.fogBase) buildFogBase();
     if (S.fogAt && Math.hypot(S.fogAt[0] - a.x, S.fogAt[1] - a.y) < 0.5) return;
     var c = S.fog.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, S.w.W, S.w.H); c.drawImage(S.fogBase, 0, 0);
-    c.globalCompositeOperation = 'destination-out'; holeAt(c, a.x, a.y, TUNE.sight * 1.1); S.fogAt = [a.x, a.y];
+    if (!S.gate) { c.globalCompositeOperation = 'destination-out'; holeAt(c, a.x, a.y, TUNE.sight * 1.1); } S.fogAt = [a.x, a.y];
   }
 
   /* ---- entering a settlement (slice 3): the village instance lives in village.js ---- */
@@ -613,7 +618,7 @@
   }
   function litNode(n) { if (S.pb) nearPlaces(n.x + 0.5, n.y + 0.5, ECON.litR, function (p) { p.lit = true; }); }
   function litAll() { if (S.pb) for (var id in S.disc) if (S.ids[id]) litNode(S.ids[id]); }
-  function placeVisible(p) { return p.lit || !!(S.eco && S.eco.sn[p.id]); }   // discovered: lit by a discovered settlement, or seen by the army (saved)
+  function placeVisible(p) { return (p.lit || !!(S.eco && S.eco.sn[p.id])) && (!S.gate || S.gate(p.x + 0.5, p.y + 0.5)); }   // discovered: lit by a discovered settlement, or seen by the army (saved)
 
   function goldAvail(p) {
     var t = S.eco.tk[p.id]; if (!t) return true;
@@ -860,7 +865,7 @@
     c.font = '600 11px Palatino,Georgia,serif'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var order = [];
     for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i]; if (!S.disc[n.id] || !visible(n, sc)) continue;
+      var n = nodes[i]; if (!S.disc[n.id] || !visible(n, sc) || (S.gate && !S.gate(n.x + 0.5, n.y + 0.5))) continue;
       var X = (n.x + 0.5 - x0) * sc, Y = (n.y + 0.5 - y0) * sc;
       if (X < -20 || Y < -20 || X > vw + 20 || Y > vh + 20) continue;
       order.push([n, X, Y]);
@@ -1122,7 +1127,7 @@
     registerKind: function (name, def) { KINDS[name] = def; }, labelRoom: function (x, y, w) { var b = S.lbl; if (!b) return true; var bx = x - w / 2, by = y - 7; for (var q = 0; q < b.length; q++) { var o = b[q]; if (bx < o[2] && bx + w > o[0] && by < o[3] && by + 14 > o[1]) return false; } b.push([bx, by, bx + w, by + 14]); return true; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
   };
   root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
-                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
+                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, fogCv: function () { return S.fog; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
 
   /* ---- the menu card (only when enabled) ---- */
   /* a hidden switch for testing on a phone (no URL hash there): press and hold the game title for 2 seconds on the main menu to turn the World card on or off */
@@ -1147,3 +1152,4 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', addCard); else addCard();
 })(typeof self !== 'undefined' ? self : this);
+    setGate: function (fn) { S.gate = fn || null; S.knownV = (S.knownV || 0) + 1; if (S.w && S.fogBase) { S.fogAt = null; buildFogBase(); if (S.army) buildFog(); dirty(); } },   // roam.js: show on the Map only the ground the player discovered

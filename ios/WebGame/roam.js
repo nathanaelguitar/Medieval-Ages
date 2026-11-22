@@ -543,9 +543,10 @@
   function mapClosed() {
     if (!R.mapOpen) return; R.mapOpen = false;
     var OW = root.PE_OW, E = OW.econ, st = PW.state(), a = E.army();
-    OW.econ.roamMode(false); setPaused(false);
+    OW.econ.roamMode(false); try { OW.econ.setGate(null); } catch (_) {} setPaused(false);
     /* the army marker moved (tap + Send army): the group walks there */
     if (a && R.mapStart && Math.hypot(a.x - R.mapStart.x, a.y - R.mapStart.y) > 1.5) R.go((a.x - st.c0x) * st.F - 0.5, (a.y - st.c0y) * st.F - 0.5);
+    E.setGate(function (x, y) { var s2 = PW.state(); return !s2 || !root.PE_ENDLESS || PE_ENDLESS.discovered((x - s2.c0x) * s2.F, (y - s2.c0y) * s2.F); });   // F06: the Map shows only the discovered ground
     R.need = true;
   }
   if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.onClose) root.PE_OW.econ.onClose(mapClosed);
@@ -593,7 +594,7 @@
   function placeText(g) {                       // "Near Reims" / "In Reims" and the way back home ("12 km north-east of home")
     var st = PW.state(), n = PW.siteNear(g.gx, g.gy, 60), name = '';
     if (n && root.PE_ENDLESS && !PE_ENDLESS.discovered(n.site.gx, n.site.gy)) n = null;      // an undiscovered city is not named
-    if (n) { var c = PW.cityOf(st, n.site), inside = n.d <= Math.max(5, c.ext || 5); name = inside ? T('In {0}', n.site.name) : (n.d <= 34 ? T('Near {0}', n.site.name) : ''); }
+    if (n) { var c = PW.cityOf(st, n.site), inside = Math.max(Math.abs(n.site.gx - g.gx), Math.abs(n.site.gy - g.gy)) <= Math.max(5, c.r || 5);   /* F22: within the WALLS (the square of the wall's half size), not the suburbs' reach */ name = inside ? T('In {0}', n.site.name) : (n.d <= 34 ? T('Near {0}', n.site.name) : ''); }
     var dx = g.gx - R.home.x, dy = g.gy - R.home.y, d = Math.hypot(dx, dy), pos = '';
     if (d < 4) pos = T('At home');
     else { var a = Math.atan2(dy, dx), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; pos = T('{0} km {1} of home', Math.round(d), T(DIRS[k])); }
@@ -615,6 +616,7 @@
       else if (d === 'scout') { if (root.PE_SCOUT) PE_SCOUT.locate(); }
       else if (d === 'scoutx') { if (root.PE_SCOUT) PE_SCOUT.recall(); }
       if (root.PE_ENDLESS && !PE_ENDLESS.discovered(s.gx, s.gy)) return; if ((zoom < 0.55 && s.t > 2) || (zoom < 0.4 && s.t > 1)) return;
+  R.placeText = placeText;   // test hook: the caption's two lines for a global tile {gx, gy}
       var big = s.t <= 2, ce = PW.cityOf(st, s), lift = (big ? 34 : 24) + Math.min(46, (ce.r || 4) * 2.2 * zoom);
       ovc.font = '700 ' + (big ? 15 : 12) + 'px Palatino,Georgia,serif';
       ovc.fillStyle = '#fff3d0'; ovc.strokeStyle = 'rgba(0,0,0,.75)'; ovc.lineWidth = 3.5; ovc.strokeText(s.name, sx, sy - lift); ovc.fillText(s.name, sx, sy - lift);

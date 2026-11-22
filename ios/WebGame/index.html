@@ -4659,6 +4659,7 @@ function drawStandards(){
   ctx.closePath();
   const gr=ctx.createLinearGradient(bx-w,0,bx+w,0);gr.addColorStop(0,c.d);gr.addColorStop(0.45,c.m);gr.addColorStop(1,c.d);
   ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=1.1*k;ctx.stroke();
+  if(g[0].team!==0&&window.PE_ENDLESS&&g.every(m=>PE_ENDLESS.hides(m)))continue;   /* roam fog: a company out of sight flies no banner */
   /* the side's arms */
   const im=ARMS[u.team];
   if(im===CIV_ARMS.fra){if(im.complete&&im.naturalWidth){   /* three gold lis, two over one (the user's banner), on the team-colour cloth */
@@ -5326,6 +5327,7 @@ function render(){
   ctx.strokeStyle='#7fd4ff';ctx.lineWidth=1.6;
   ctx.beginPath();ctx.ellipse(sx,sy,9,4.5,0,0,7);ctx.stroke();
   ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy-15);ctx.stroke();
+ if(RE)PE_ENDLESS.drawSeam(ctx,L,R,T,B,zoom);   /* roam: the live ground melts into the ghost ground at the window's edge */
   ctx.fillStyle='#7fd4ff';ctx.beginPath();ctx.moveTo(sx,sy-15);ctx.lineTo(sx+8,sy-12.5);ctx.lineTo(sx,sy-10);ctx.closePath();ctx.fill()}
  /* Shift-queued orders of the selected units, as AoE2 shows them: a small waypoint flag at each queued stop, numbered in
     order, and no lines. Stops that several selected units share get one flag. */

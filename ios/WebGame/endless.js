@@ -34,6 +34,8 @@
     bldSight: { house: 4, farm: 4, mill: 5, woodyard: 5, mine: 5, market: 6, barracks: 6, stable: 6, siege: 6, tc: 8, castle: 9, tower: 8, gate: 3, stonewall: 2, palisade: 2 },   /* what a building of yours sees (engine tiles, plus half its size; times sightMul): awake or asleep, finished or a site. Owner 2026-11-21: 'anywhere I have buildings I should have line of sight' */
     sleepSight: true,   /* the player's SLEEPING units (dormant chunks, the Home-view ghosts, the marching party) see like live ones: the ground around them is clear (false = measurement switch) */
     fogN: 256, fogEvery: 0.25, fogTauVis: 0.10, fogTauDisc: 0.35,   /* fogEvery: how often the buildings' sight is re-checked; the Tau: ease times (s) of the sight edge and of a newly discovered cell */
+    seamTiles: 7, seamPasses: 7, seamMax: 0.9,   /* F14: width (tiles) of the band inside the window edge where the live ground melts into the ghost ground, the stacked passes, and the share of ghost at the very edge (0 tiles = off) */
+    ghostShow: 0.9,    /* ghost city buildings and scenery show only where the eased discovered value is at least this (F12) */
     mm: 128, mmRegion: 560
   };
   var E = root.PE_ENDLESS = { K: K, stats: { ghostMs: 0, chunks: 0, built: 0, buildMs: 0, missing: 0, fogMs: 0, fogRuns: 0, sprites: 0, cityMs: 0 } };
@@ -267,6 +269,41 @@
     E._list = list; var s = E.stats; s.chunks = list.length; s.missing = missing; s.ghostMs = now() - t0;
   };
 
+  /* F14: the seam between the live window and the ghost ground. The engine's tiles end on the window's diamond; here the ghost texture of the window's own chunks is laid back over a band
+     inside that edge, a few stacked passes whose alphas make the live ground melt into the ghost ground over K.seamTiles tiles (no razor line). Drawn right after the live tiles, before
+     any object, so buildings and units stay crisp. Only when the band is in view. */
+  E.drawSeam = function (c, L, R, T, B, zoom) {
+    if (K.off || !K.seamTiles || !E.on()) { E.stats.seamMs = 0; return; }
+    var t0 = now(), st = PW.state(), W = st.WIN, CH = st.CH, ox = st.ox, oy = st.oy, Bt = K.seamTiles, n = K.seamPasses, i, j, k;
+    var q = [tileOf(L, T), tileOf(R, T), tileOf(L, B), tileOf(R, B)], inner = true;
+    for (i = 0; i < 4; i++) { var qx = q[i][0], qy = q[i][1]; if (qx < Bt || qy < Bt || qx > W - Bt || qy > W - Bt) inner = false; }
+    if (inner) { E.stats.seamMs = 0; return; }
+    var mnx = Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), mxx = Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), mny = Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), mxy = Math.max(q[0][1], q[1][1], q[2][1], q[3][1]);
+    if (mxx < -2 || mnx > W + 2 || mxy < -2 || mny > W + 2) { E.stats.seamMs = 0; return; }
+    var hi = zoom >= K.sharpZoom, tex = [], built = 0, c0x = Math.floor(ox / CH), c0y = Math.floor(oy / CH), c1x = Math.floor((ox + W - 1) / CH), c1y = Math.floor((oy + W - 1) / CH);
+    for (j = c0y; j <= c1y; j++) for (i = c0x; i <= c1x; i++) {
+      var cx = i, cy = j;
+      if (cx < 0 || cy < 0 || cx >= st.NC || cy >= st.NC) continue;
+      var tx = getTex(st, cx, cy, built < 1 && now() - t0 < K.texBudgetMs, hi); if (!tx && hi) tx = getTex(st, cx, cy, false, false);
+      if (!tx) { tx = getTex(st, cx, cy, built < 1 && now() - t0 < K.texBudgetMs, false); if (tx) built++; } if (tx) tex.push({ cx: cx, cy: cy, t: tx });
+    }
+    if (!tex.length) return;
+    function sx(lx, ly) { return (lx - ly) * TW2; } function sy(lx, ly) { return (lx + ly) * TH2; }
+    function poly(d) { c.moveTo(sx(d, d), sy(d, d)); c.lineTo(sx(W - d, d), sy(W - d, d)); c.lineTo(sx(W - d, W - d), sy(W - d, W - d)); c.lineTo(sx(d, W - d), sy(d, W - d)); c.closePath(); }
+    var prev = 0;
+    c.save(); c.imageSmoothingEnabled = true;
+    for (k = 1; k <= n; k++) {
+      var cum = K.seamMax * k / n, a = 1 - (1 - cum) / (1 - prev); prev = cum;
+      c.save(); c.beginPath(); poly(0); poly(Bt * (n - k + 1) / n); c.clip('evenodd'); c.globalAlpha = a;
+      tex.forEach(function (e) {
+        var PX = e.t.px, lx0 = e.cx * CH - 1 - ox, ly0 = e.cy * CH - 1 - oy;
+        c.save(); c.transform(TW2 / PX, TH2 / PX, -TW2 / PX, TH2 / PX, (lx0 - ly0) * TW2, (lx0 + ly0) * TH2); c.drawImage(e.t.cv, 0, 0); c.restore();
+      });
+      c.restore();
+    }
+    c.restore(); E.stats.seamMs = now() - t0;
+  };
+
   /* ghost forests, ore and berries: the real resource art, from the very descriptors the window wakes a chunk with (or the survivors a visited chunk kept) */
   var RESC = new Map(), RESST = null, RESSH = -1, resList = [];
   function chunkDescs(st, cx, cy, mayBuild) {
@@ -309,7 +346,7 @@
   var fbList = [];
   E.ghostB = function (L, R, T, B, zoom) {
     fbList.length = 0; if (zoom < K.spriteZoom) { E.stats.sprites = 0; return fbList; }
-    var st = PW.state(), ox = st.ox, oy = st.oy, W = st.WIN, newCity = 0, tc = now();
+    var st = PW.state(), ox = st.ox, oy = st.oy, W = st.WIN, newCity = 0, tc = now(), fg = fogFor(st);
     for (var i = 0; i < st.sites.length; i++) {
       var s = st.sites[i], lx = s.gx - ox, ly = s.gy - oy, sx = (lx - ly) * TW2, sy = (lx + ly) * TH2, m = 30 * TW2;
       if (sx + m < L || sx - m > R || sy + 30 * TH2 < T || sy - 30 * TH2 > B) continue;
@@ -320,6 +357,7 @@
         if (p.x >= ox && p.y >= oy && p.x + p.size <= ox + W && p.y + p.size <= oy + W) continue;      /* whole inside the window: the engine's own scenery */
         var px = ((p.x - ox) - (p.y - oy)) * TW2, py = ((p.x - ox) + (p.y - oy)) * TH2;
         if (px < L - 90 || px > R + 90 || py < T - 90 || py > B + 160) continue;
+        if (fg.dd[clampn(p.y >> 1, 0, fg.CW - 1) * fg.CW + clampn(p.x >> 1, 0, fg.CW - 1)] < K.ghostShow) continue;   /* F12: ghost city art obeys the fog: hidden where undiscovered (the shown, eased value, so it never pops in front of the mist) */
         var f = p.fb || (p.fb = fake(p)); if (!f) continue;
         f.tx = p.x - ox; f.ty = p.y - oy; f.cx = f.tx + p.size / 2; f.cy = f.ty + p.size / 2; f.gx = f.cx; f.gy = f.cy; fbList.push(f);
       }
@@ -352,6 +390,8 @@
   function blurAll(f) { for (var j = 0; j < f.CW; j++) for (var i = 0; i < f.CW; i++) f.blur[j * f.CW + i] = blurAt(f, i, j); }
   var NOISE = (function () { var n = new Float32Array(4096); for (var i = 0; i < 4096; i++) n[i] = 0.94 + 0.06 * hash2(i & 63, i >> 6, 17); return n; })();
   function discAt(f, ci, cj) { return f.disc[clampn(cj, 0, f.CW - 1) * f.CW + clampn(ci, 0, f.CW - 1)]; }
+  /* F05: the camp's flag, banner and name need the ground to be SHOWN (discovered and the eased feather clear), so nothing is ever drawn over mist that still hides the ground */
+  E.shown = function (gx, gy) { var f = F; if (!f) return true; var i = clampn(Math.floor(gx / 2), 0, f.CW - 1), j = clampn(Math.floor(gy / 2), 0, f.CW - 1); return !!f.disc[j * f.CW + i] && f.dd[j * f.CW + i] >= K.ghostShow; };
   E.discovered = function (gx, gy) { var f = F; if (!f) return true; return !!discAt(f, Math.floor(gx / 2), Math.floor(gy / 2)); };
   /* reveal a disc (tiles) for good: the home region at the start, a scout's report */
   E.discoverDisc = function (gx, gy, r) {
@@ -684,7 +724,8 @@
     return true;
   };
   /* a short tap on the minimap opens the full map (Home is the house button on the rim) */
-  E.mmTap = function (px, py) { var R = root.PE_ROAM; if (R && R.openMap) R.openMap(); return true; };
+  E.mmTap = function (px, py) { if (typeof paused !== 'undefined' && paused) return true;   /* F08: a paused game (the pause card, the Map) ignores the minimap: closing the Map would unpause it */
+    var R = root.PE_ROAM; if (R && R.openMap) R.openMap(); return true; };
   E.mmNav = function (e, cv) { return E.on(); };                              /* index.html's own pointer handlers: the minimap handles its pointers itself (mmInit) */
   /* put the camera on a GLOBAL tile; the camera is then free of the army until the next order or the Army button */
   E.lookAt = function (gx, gy) {

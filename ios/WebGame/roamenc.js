@@ -407,11 +407,12 @@
   /* -------------------------------------------------- overlay: banners and names */
   X.draw = function (c, W, Hh) {
     if (!S || !X.on || typeof zoom === 'undefined') return; var st = PW.state(); if (!st) return;
-    var ox = st.ox / st.CH, oy = st.oy / st.CH, n = st.WIN / st.CH, z = zoom;
+    var ox = st.ox / st.CH, oy = st.oy / st.CH, n = st.WIN / st.CH, z = zoom, EN = root.PE_ENDLESS;
     c.textAlign = 'center';
     for (var cy = oy; cy < oy + n; cy++) for (var cx = ox; cx < ox + n; cx++) placedIn(st, cx, cy).forEach(function (P) {
       var lx = P.gx - st.ox + 0.5, ly = P.gy - st.oy + 0.5, p = w2s(lx, ly), sx = cw / 2 + (p[0] - camX) * z, sy = ch / 2 + (p[1] - camY) * z;
       if (sx < -80 || sy < -80 || sx > W + 80 || sy > Hh + 80) return;
+      if (EN && EN.shown && EN.on && EN.on() && !EN.shown(P.gx, P.gy)) return;   /* undiscovered ground keeps its camps, flags and names secret */
       var bandit = P.kind === 'bandits', gone = bandit ? !!(S.rec[P.id] && S.rec[P.id].cl) : (P.kind === 'ruin' || P.kind === 'relic' || P.kind === 'hunt') && X.cleared(P.id);
       if (bandit && !gone) {
         var h = 46 * z + 8; c.strokeStyle = '#1b1408'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(sx, sy - 4 * z); c.lineTo(sx, sy - h); c.stroke();
@@ -424,7 +425,7 @@
     });
     c.textAlign = 'start';
   };
-  function label(c, txt, X0, Y0) { c.font = '700 12px Palatino,Georgia,serif'; c.lineJoin = 'round'; c.lineWidth = 3.4; c.strokeStyle = 'rgba(14,10,4,.9)'; c.strokeText(txt, X0, Y0); c.fillStyle = '#f3e6c0'; c.fillText(txt, X0, Y0); }
+  function label(c, txt, X0, Y0) { c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.shadowColor = 'rgba(0,0,0,0)'; c.filter = 'none'; c.font = '700 12px Palatino,Georgia,serif'; c.lineJoin = 'round'; c.lineWidth = 3.4; c.strokeStyle = 'rgba(14,10,4,.9)'; c.strokeText(txt, X0, Y0); c.fillStyle = '#f3e6c0'; c.fillText(txt, X0, Y0); c.restore(); }   /* F22: the label sets its own state (a leaked alpha/composite/filter left some labels black-only in WebKit) */
 
   /* ------------------------------------------------------ raid targets (the Map) */
   function owPlace(id) {
@@ -437,7 +438,8 @@
     if (!S) return []; var st = PW.state(), e = OWE(), out = [];
     S.list.forEach(function (p) {
       if (p.kind !== 'bandits' || X.cleared(p.id)) return;
-      var op = owPlace(p.id); if (!S.seen[p.id] && !(op && e && e.visible(op))) return;
+      var EN = root.PE_ENDLESS, gx0 = Math.floor((p.cx - st.c0x) * st.F), gy0 = Math.floor((p.cy - st.c0y) * st.F);   // F06: only SEEN camps: the group saw them, or their ground is in the discovered fog
+      if (!S.seen[p.id] && !(EN && EN.discovered && EN.discovered(gx0, gy0))) return;
       var gx = Math.floor((p.cx - st.c0x) * st.F), gy = Math.floor((p.cy - st.c0y) * st.F), P = findP(p.id);
       if (P) { gx = P.gx; gy = P.gy; }
       out.push({ id: p.id, name: T(p.tier >= 3 ? NAME.fort : NAME.bandits), fort: p.tier >= 3, tier: p.tier, gx: gx, gy: gy, dist: Math.hypot(gx - from.gx, gy - from.gy), loot: ENC.banditLoot(p.tier, tune()), force: Object.keys(forceOf(p)).reduce(function (n, k) { return n + forceOf(p)[k]; }, 0) });
