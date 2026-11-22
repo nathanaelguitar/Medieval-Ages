@@ -234,6 +234,12 @@ normal commands), not as an abstract map you click around. Decision for the next
 ## Scotland: the Border Reivers (owner, 2026-11-21)
 - The Hobelar line is Scotland's cavalry. Scotland's light cavalry gets +1 attack in the Feudal Age and +1 more per later age (+1 / +2 / +3 at ages 2 / 3 / 4, `CIV.sco.lightCavAtk`, imperial.js), on top of the +10 HP per age every civ's light cavalry gets (docs/IMPERIAL_AGE.md). Roam world only for now (the Imperial flag).
 
+## Italy: unique units (owner, 2026-11-22)
+- The Genoese Crossbowman (pavise) is trained at the Italian Castle in the Castle Age; the Condottiero joins it at the Imperial Age. Numbers: docs/IMPERIAL_AGE.md.
+
+## Halberdier (owner, 2026-11-22)
+- Shock infantry, an optional Imperial Barracks research that converts pikemen (good against archers and cavalry, countered by the man-at-arms line; the Berserkers also grow by age). Numbers in docs/IMPERIAL_AGE.md.
+
 ## Italians (owner, 2026-11-20)
 - The Italian civ gets two signature units: the Condottiero (a mercenary captain: the hired-sword tradition; think heavy cavalry or armoured
   swordsman leading hired troops, discount or bonus when hiring mercenaries is a natural civ flavour) and the Genoese Crossbowman with a Pavise shield

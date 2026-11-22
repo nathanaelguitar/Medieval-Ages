@@ -29,6 +29,9 @@
   var T = {
     age: { cost: { f: 1000, g: 800 }, t: 120 },        /* Castle -> Imperial (owner 2026-11-21) */
     lightCav: { 3: { hp: 10 }, 4: { hp: 20 } },        /* the LIGHT CAVALRY line (Hobelar, Mounted Crossbowman / Longbowman, Jinete) gets tougher by age, automatically, cumulative (owner 2026-11-21); no research, per team, existing and new units */
+    berserker: { 3: { pct: 10, atk: 1 }, 4: { pct: 20, atk: 2 } },   /* Viking Berserkers (mercenaries and raiders both) grow with the WORLD's age (the player's): +10% HP +1 attack in the Castle Age, +20% +2 in the Imperial; no research, hire price unchanged */
+    gcb: { hp: 45, atk: 9, rng: 7.5, cdr: 2.6, spd: 1.8, cost: { f: 60, g: 75 }, t: 13, vsArmour: 1.3, pavise: 0.6 },   /* Genoese Crossbowman (Italy's Castle unique, owner 2026-11-22): bolt x1.3 vs armoured / cavalry classes; braced (still, not moving) he takes x0.6 from arrows and bolts from the FRONT; guns and artillery unaffected. rng gets the usual +1 per age in urng() */
+    highlander: { hp: 140, atk: 15, rng: 1.1, cdr: 0.95, spd: 2.8, cost: { f: 70, g: 60 }, t: 12 },   /* Scotland's trained Berserker (the Lochaber-axe shock infantry), Barracks, Castle Age; the same stats and per-age buff as the Viking Berserker (viking.js DEFS.berserker: 140 / 15); the others HIRE Berserkers as mercenaries (unchanged) */
     tcCap: { 2: 1, 3: Infinity, 4: Infinity },         /* Town Centers by age (owner 2026-11-21): Feudal 1 (the starting one), no limit from the Castle Age on (275 w + 100 s each; the 200 population limit is the practical cap) */
     condottiero: { hp: 130, atk: 14, rng: 1.1, cdr: 1.2, spd: 2.2, cost: { f: 80, g: 60 }, t: 13, vsGun: 2 }   /* Italy only (CIV unique at IV); x2 vs gunpowder (docs/OVERWORLD_DESIGN.md) */
   };
@@ -36,11 +39,11 @@
   var UPG = {
     cavalier:   { name: 'Chevalier', at: 'stable', cost: { f: 300, g: 200 }, t: 60, eff: { knight: { hp: 40, atk: 2 } }, info: '+40 HP, +2 attack for knights' },
     gendarme:   { name: 'Gendarme', at: 'stable', cost: { f: 1300, g: 700 }, t: 90, req: 'cavalier', civ: 'gendarme', eff: { knight: { hp: 50, atk: 3 } }, hpFr: 80, info: '+80 HP, +3 attack for knights (French Gendarmes are tougher)' },
-    halberdier: { name: 'Halberdier', at: 'barracks', cost: { f: 300, g: 200 }, t: 60, eff: { pike: { hp: 15, atk: 2 } }, info: '+15 HP, +2 attack for pikemen' },
     plate:      { name: 'Plate Man-at-Arms', at: 'barracks', cost: { f: 400, g: 300 }, t: 70, eff: { swords: { hp: 25, atk: 2 } }, info: '+25 HP, +2 attack for men-at-arms' },
     onager:     { name: 'Onager', at: 'siege', cost: { f: 700, g: 500 }, t: 60, eff: { mangonel: { hp: 15, rng: 1 } }, info: 'Mangonels become Onagers: six stones a shot, +15 HP, +1 range' },
     elite_springald: { name: 'Elite Springald', at: 'siege', cost: { f: 500, g: 400 }, t: 50, eff: { springald: { hp: 15, atk: 4, rng: 1, pierce: 0.1 } }, info: 'Springalds: +15 HP, +4 attack, the bolt pierces wider, +1 range' },
     armoured_ram: { name: 'Armoured Ram', at: 'siege', cost: { f: 1000 }, t: 60, eff: { ram: { hp: 160, arrow: 0.4, spd: 0.9 } }, info: 'Rams: +160 HP, arrows and bolts do 60% less, 10% slower' },
+    halberdier: { name: 'Halberdier', at: 'barracks', cost: { f: 300, g: 200 }, t: 60, eff: { pike: { hp: 30, atk: 5 } }, info: 'Shock infantry: +30 HP, +5 attack, good against archers and cavalry, weak against men-at-arms' },
     arbalester: { name: 'Arbalester', at: 'barracks', cost: { f: 250, g: 250 }, t: 60, noCiv: 'eng', eff: { archer: { hp: 5, atk: 1 } }, info: '+5 HP, +1 attack for crossbowmen' }
   };
   /* seven small stat-only techs (docs/CASTLE_AGE.md names; costs 200-350, 50-80 s) */
@@ -58,6 +61,8 @@
   /* the Arquebusier (owner 2026-11-21): an Imperial foot gunner trained at the Barracks by the continental civs (Spain today; Portugal, the Holy Roman Empire and Italy when they land), NOT France, England or Scotland.
      Stats derive from the hand cannoneer (mhc / mhcf, devspawn.js's dev copy) on foot: a slightly faster reload (cdr 3.0 against the Conquistador's 3.4), a quick ignite (gunLag 0.20). Accuracy comes from gunacc.js's per-civ table. */
   var ARQ = { civs: ['spa', 'por', 'hre', 'ita'], cost: { w: 60, g: 85 }, t: 14, cdr: 3.0, gunLag: 0.20, spd: 2.2 };
+  var UNIQUE3 = { ita: 'gcb' };   /* a civ's Castle Age unique unit (Italy: the Genoese Crossbowman; the Condottiero joins it in the Imperial Age) */
+  var UNIQUE_BARRACKS = { sco: 'highlander' };   /* a civ's Barracks unique infantry from the Castle Age: the Scots (the infantry civ) train the Highlander */
   var ALL = {}; Object.keys(UPG).forEach(function (k) { ALL[k] = UPG[k]; UPG[k].kind = 'upg'; }); Object.keys(TECH).forEach(function (k) { ALL[k] = TECH[k]; TECH[k].kind = 'tech'; });
   var ORDER = Object.keys(UPG).concat(Object.keys(TECH));
   UPG.onager.stones = 6; UPG.onager.stoneDmg = 0.45; UPG.onager.spread = 1.6; UPG.onager.scale = 1.2;   /* the Onager's volley (owner 2026-11-21): 6 stones within 1.6 tiles of the aim point, 45% of the mangonel's damage each (about 2.7x one stone), the mangonel's splash; drawn 1.2x with steel-rimmed wheels */
@@ -76,15 +81,15 @@
     'Needs the Imperial Age': 'Requiere la Edad Imperial', 'Town Center limit: {0}': 'Límite de Centros urbanos: {0}',
     'a Castle, or a Stable and a Siege Workshop': 'un Castillo, o un Establo y un Taller de asedio',
     '{0} researched': '{0} investigado', 'Researching {0}': 'Investigando {0}', 'Already researched': 'Ya investigado', 'Already researching': 'Ya investigando',
-    'Chevalier': 'Caballero pesado', 'Gendarme': 'Gendarme', 'Halberdier': 'Alabardero', 'Plate Man-at-Arms': 'Hombre de armas de placas', 'Arbalester': 'Ballestero experto',
+    'Chevalier': 'Caballero pesado', 'Gendarme': 'Gendarme', 'Gothic Gendarme': 'Gendarme gótico', 'Halberdier': 'Alabardero', 'Plate Man-at-Arms': 'Hombre de armas de placas', 'Shock infantry: +30 HP, +5 attack, good against archers and cavalry, weak against men-at-arms': 'Infantería de choque: +30 de vida y +5 de ataque, buena contra arqueros y caballería, débil contra los hombres de armas', 'Arbalester': 'Ballestero experto',
     'Imperial Castle': 'Castillo imperial', 'Yeomen': 'Yeomen', 'Warwolf': 'Warwolf', 'Bodkin Point': 'Punta de bodkin', 'Tempered Steel': 'Acero templado',
-    'Plate Barding': 'Barda de placas', 'Couched Lances': 'Lanzas en ristre', 'Condottiero': 'Condotiero', 'Arquebusier': 'Arcabucero', 'btn::Arquebusier': 'Arcabucero',
+    'Plate Barding': 'Barda de placas', 'Couched Lances': 'Lanzas en ristre', 'Condottiero': 'Condotiero', 'Arquebusier': 'Arcabucero', 'Highlander': 'Montañés de las Highlands', 'btn::Highlander': 'Highlander', 'Genoese Crossbowman': 'Ballestero genovés', 'btn::Genoese Crossbowman': 'Genovés', 'btn::Arquebusier': 'Arcabucero',
     'btn::Plate Man-at-Arms': 'Placas', 'btn::Imperial Castle': 'Imperial', 'btn::Tempered Steel': 'Templado', 'btn::Plate Barding': 'Barda', 'btn::Couched Lances': 'Lanzas', 'btn::Bodkin Point': 'Bodkin', 'btn::Arbalester': 'Ballestero', 'btn::Halberdier': 'Alabardero', 'btn::Chevalier': 'Caballero',
     '+40 HP, +2 attack for knights': '+40 de vida y +2 de ataque a los caballeros', '+80 HP, +3 attack for knights (French Gendarmes are tougher)': '+80 de vida y +3 de ataque a los caballeros (los gendarmes franceses son más duros)', 'Arquebus': 'Arcabuz', 'Onager': 'Onagro', 'Elite Springald': 'Springald de élite', 'Armoured Ram': 'Ariete blindado', 'btn::Onager': 'Onagro', 'btn::Elite Springald': 'Springald+', 'btn::Armoured Ram': 'Ariete+',
     'Mangonels become Onagers: six stones a shot, +15 HP, +1 range': 'Los mangoneles pasan a onagros: seis piedras por disparo, +15 de vida y +1 de alcance',
     'Springalds: +15 HP, +4 attack, the bolt pierces wider, +1 range': 'Springalds: +15 de vida, +4 de ataque, el virote atraviesa más ancho y +1 de alcance',
     'Rams: +160 HP, arrows and bolts do 60% less, 10% slower': 'Arietes: +160 de vida, flechas y virotes hacen un 60 % menos, un 10 % más lentos', 'btn::Arquebus': 'Arcabuz', 'Conquistadors carry arquebuses: quicker shot, faster reload, better aim (Spain)': 'Los conquistadores portan arcabuces: disparo más rápido, recarga más veloz y mejor puntería (España)',
-    '+15 HP, +2 attack for pikemen': '+15 de vida y +2 de ataque a los piqueros', '+25 HP, +2 attack for men-at-arms': '+25 de vida y +2 de ataque a los hombres de armas',
+    '+25 HP, +2 attack for men-at-arms': '+25 de vida y +2 de ataque a los hombres de armas',
     '+5 HP, +1 attack for crossbowmen': '+5 de vida y +1 de ataque a los ballesteros', 'Castles reach 1.5 tiles further': 'Los castillos alcanzan 1,5 casillas más lejos',
     '+1 range for archers (England)': '+1 de alcance a los arqueros (Inglaterra)', '+12 trebuchet attack (England)': '+12 de ataque al trabuquete (Inglaterra)',
     '+1 attack for archers': '+1 de ataque a los arqueros', '+2 attack for men-at-arms, +1 for pikemen': '+2 de ataque a los hombres de armas y +1 a los piqueros',
@@ -111,7 +116,7 @@
   var LIGHT = { hob: 1, mxbow: 1, mlong: 1, jn: 1 };
   if (typeof CIV !== 'undefined' && CIV.sco) CIV.sco.lightCavAtk = [1, 2, 3];   /* +1 attack in the Feudal Age, +1 more per later age (owner 2026-11-21) */
   var up = [{}, {}], eff = [{}, {}], loaded = false;
-  function hpOf(d, ty) { var s = d.eff[ty]; return (d.hpFr && s.hp ? d.hpFr : (s.hp || 0)); }   /* the French Gendarme (the only civ that buys it) is tougher: hpFr */
+  function hpOf(d, ty, team) { var s = d.eff[ty]; return (d.hpFr && s.hp && !(typeof TEAM_CIV !== 'undefined' && TEAM_CIV[team] === 'hre') ? d.hpFr : (s.hp || 0)); }   /* the French Gendarme is tougher: hpFr; the Empire's Gothic Gendarme has the standard HP */
   function rebuild() {
     eff = [{}, {}];
     for (var t = 0; t < 2; t++) Object.keys(up[t]).forEach(function (id) {
@@ -119,7 +124,7 @@
       Object.keys(d.eff).forEach(function (ty) {
         var e = eff[t][ty] || (eff[t][ty] = { hp: 0, atk: 0, rng: 0, cdr: 0, pierce: 0, arrow: 1, spd: 1 }), s = d.eff[ty];
         e.pierce += s.pierce || 0; e.arrow *= s.arrow || 1; e.spd *= s.spd || 1;
-        e.hp += hpOf(d, ty); e.atk += s.atk || 0; e.rng += s.rng || 0; e.cdr += s.cdr || 0;
+        e.hp += hpOf(d, ty, t); e.atk += s.atk || 0; e.rng += s.rng || 0; e.cdr += s.cdr || 0;
       });
     });
   }
@@ -155,7 +160,7 @@
     if (!LIGHT[type] || typeof TEAM_CIV === 'undefined') return 0;
     var c = CIV[TEAM_CIV[team]], r = c && c.lightCavAtk; return r ? (r[Math.max(0, Math.min(r.length - 1, (AGE[team] | 0) - 2))] || 0) : 0;
   }
-  function dAtk(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).atk + lcAtk(u.team, u.type); }
+  function dAtk(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).atk + lcAtk(u.team, u.type) + (BZ[u.type] && bzRow(AGE[0]) ? bzRow(AGE[0]).atk : 0); }
   function dPierce(src) { if (!src || !on()) return 0; return E(src.team, src.type).pierce; }
   function arrowMul(t) { if (!on() || !t || t.kind !== 'unit') return 1; return E(t.team, t.type).arrow; }
   function spdMul(u) { if (!on()) return 1; return E(u.team, u.type).spd; }
@@ -176,17 +181,36 @@
     else if (u.type === 'mangonel' && k.onager) { ctx.save(); ctx.fillStyle = '#aab3bb'; ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; [-9, 9].forEach(function (dx) { ctx.beginPath(); ctx.ellipse(sx + dx, sy + 1, 4, 5.5, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(sx + dx, sy + 1, 2.4, 3.4, 0, 0, 7); ctx.fill(); }); ctx.fillStyle = '#8b8378'; ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; [[-5, -3], [0, -4], [5, -3], [-2.5, -7], [2.5, -7]].forEach(function (p) { ctx.beginPath(); ctx.arc(sx + p[0], sy - 14 + p[1], 3, 0, 7); ctx.fill(); ctx.stroke(); }); ctx.restore(); }
     else if (u.type === 'springald' && k.elite_springald) { ctx.save(); ctx.fillStyle = '#f0c45a'; ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx + 9, sy - 14, 2.6, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
   }
+  /* The HALBERDIER is SHOCK infantry (owner 2026-11-22): once a team has researched it, its pikemen (the upgrade converts them) lose most of the anti-knight bonus (x3 -> x1.5), gain x1.5 against the other cavalry and the archer classes, and the man-at-arms line deals x1.4 more to them. */
+  var CAVLIKE = { hob: 1, jn: 1, mxbow: 1, mlong: 1, mhc: 1 }, ARCHLIKE = { archer: 1, arquebusier: 1, mhcf: 1 };
+  function bonusMul(src, t) {
+    if (!on() || !src || src.kind !== 'unit' || !t || t.kind !== 'unit') return 1;
+    if (src.type === 'pike' && has(src.team, 'halberdier')) return t.type === 'knight' ? 0.5 : (CAVLIKE[t.type] || ARCHLIKE[t.type]) ? 1.5 : 1;
+    if (src.type === 'swords' && t.type === 'pike' && has(t.team, 'halberdier')) return 1.4;
+    return 1;
+  }
+  function paviseMul(t, src) {   /* the pavise: braced (not moving) Genoese Crossbowmen take less from arrows and bolts that hit them from the front; guns and artillery do not care */
+    if (!t || t.type !== 'gcb' || t.kind !== 'unit' || t.moving || !src || t.hd === undefined) return 1;
+    if (src.kind === 'unit') { var D = DEFS[src.type]; if (!D || !D.ranged || D.gun || D.siege) return 1; }
+    else if (!(typeof SHOOTS !== 'undefined' && SHOOTS[src.type])) return 1;
+    var sx = src.x !== undefined ? src.x : src.cx, sy = src.y !== undefined ? src.y : src.cy, dx = sx - t.x, dy = sy - t.y;
+    var X = (dx - dy) * TW2, Y = (dx + dy) * TH2;
+    return (X * Math.cos(t.hd) + Y * Math.sin(t.hd)) > 0 ? T.gcb.pavise : 1;
+  }
   function dCdr(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).cdr; }
   function gunLag(u) { return (on() && u.type === 'mhc' && has(u.team, 'arq')) ? TECH.arq.gunLag : 0; }   /* the Spanish Arquebus research: a quicker ignite-to-shot lag */
   function lcHp(age, type) { if (!LIGHT[type]) return 0; var r = T.lightCav[Math.min(4, age | 0)]; return r ? r.hp : 0; }
-  function dHp(team, type) { if (!on()) return 0; return E(team, type).hp + lcHp(AGE[team], type); }
+  function bzRow(age) { return T.berserker[Math.min(4, age | 0)] || null; }
+  var BZ = { berserker: 1, highlander: 1 };
+  function bzHp(age, type) { var r = bzRow(age), D = DEFS[type || 'berserker']; return r && D ? Math.round(D.hp * r.pct / 100) : 0; }
+  function dHp(team, type) { if (!on()) return 0; return E(team, type).hp + lcHp(AGE[team], type) + (BZ[type] ? bzHp(AGE[0], type) : 0); }
   function dRng(u) { if (!on() || u.hero || u.leader) return 0; return E(u.team, u.type).rng; }
   function dRange2(b) { if (!on() || b.type !== 'castle') return 0; return has(b.team, 'imperial_castle') ? TECH.imperial_castle.castleR2 : 0; }
   function uname(type, team) {
     if (!on()) return null;
     ensure();
     var u = up[team];
-    if (type === 'knight') return u.gendarme ? tt('Gendarme') : u.cavalier ? tt('Chevalier') : null;
+    if (type === 'knight') return u.gendarme ? tt(gothic(team) ? 'Gothic Gendarme' : 'Gendarme') : u.cavalier ? tt('Chevalier') : null;
     if (type === 'mangonel') return u.onager ? tt('Onager') : null;
     if (type === 'springald') return u.elite_springald ? tt('Elite Springald') : null;
     if (type === 'ram') return u.armoured_ram ? tt('Armoured Ram') : null;
@@ -207,10 +231,11 @@
     x.closePath(); x.fill(); x.stroke();
     return plumeCache[k] = c;
   }
+  function gothic(team) { var c = typeof TEAM_CIV !== 'undefined' ? TEAM_CIV[team] : ''; return !!(c && CIV[c] && CIV[c].gothic); }   /* the Empire's Gendarme wears Gothic armour (set 'gendarme_gothic' once baked) */
   function knightTier(team) { var k = up[team]; return k.gendarme ? 2 : k.cavalier ? 1 : 0; }
   function knightSet(u) {   /* the baked set for an upgraded knight, chosen by upgrade state; none until art/pipeline lands 'cavalier' / 'gendarme' (then the plume overlay stops) */
     if (!on() || u.type !== 'knight') return null;
-    ensure(); var t = knightTier(u.team), S = root.POCKET_EMPIRES_SPRITES || {}, k = t > 1 ? 'gendarme' : t ? 'cavalier' : null;
+    ensure(); var t = knightTier(u.team), S = root.POCKET_EMPIRES_SPRITES || {}, k = t > 1 ? (gothic(u.team) && S.gendarme_gothic ? 'gendarme_gothic' : 'gendarme') : t ? 'cavalier' : null;
     if (k && S[k]) return k; if (t > 1 && S.cavalier) return 'cavalier'; return null;
   }
   function badge(u, sx, sy) {
@@ -218,8 +243,8 @@
     ensure();
     var k = up[u.team];
     if (u.type === 'knight') {
-      var t = knightTier(u.team); if (!t || knightSet(u)) return;
-      var im = plumeImg(t, (TEAMC[u.team] && TEAMC[u.team].m) || '#d33'), hy = sy - HP_KNIGHT + 6;
+      var t = knightTier(u.team), gt = t > 1 && gothic(u.team); if (!t || (knightSet(u) && !(gt && knightSet(u) !== 'gendarme_gothic'))) return;   /* the Gothic Gendarme keeps a steel-grey plume until his own set is baked */
+      var im = plumeImg(t, gt ? '#a9b0ba' : (TEAMC[u.team] && TEAMC[u.team].m) || '#d33'), hy = sy - HP_KNIGHT + 6;
       ctx.drawImage(im, sx - 2, hy - im.height + (t > 1 ? 4 : 2)); return;
     }
     var tier = u.type === 'pike' ? (k.halberdier ? 1 : 0) : u.type === 'swords' ? (k.plate ? 1 : 0) : u.type === 'archer' ? (k.arbalester ? 1 : 0) : 0;
@@ -266,7 +291,14 @@
     sfx('victory');
   }
   var listeners = [];
-  function ageBump(team) {   /* the light cavalry's automatic age scaling: the extra HP of the age just reached, in place (the sleeping ones too) */
+  function bzBump(team) {   /* Berserkers of either side gain the player's new age's HP in place */
+    if (team !== 0 || !on()) return;
+    var bump = function (u) { if (!BZ[u.type] || u.dead || !DEFS[u.type]) return; var d = bzHp(AGE[0], u.type) - bzHp(AGE[0] - 1, u.type); if (d > 0) { u.hp += d; u.maxhp += d; } };
+    units.forEach(bump);
+    try { var st = root.PE_WINDOW && PE_WINDOW.state && PE_WINDOW.state(); if (st && st.dormant) st.dormant.forEach(function (r) { r.units.forEach(bump); }); } catch (_) {}
+  }
+  function ageBump(team) {
+    bzBump(team);   /* the light cavalry's automatic age scaling: the extra HP of the age just reached, in place (the sleeping ones too) */
     var a = AGE[team], d = lcHp(a, 'hob') - lcHp(a - 1, 'hob'); if (!on() || !(d > 0)) return;
     var bump = function (u) { if (u.team !== team || u.dead || u.hero || u.leader || !LIGHT[u.type]) return; u.hp += d; u.maxhp += d; };
     units.forEach(bump);
@@ -323,7 +355,7 @@
     var d = ALL[id]; if (!d || !d.eff) return;
     var bump = function (u) {
       var s = d.eff[u.type]; if (!s || !s.hp || u.team !== team || u.dead || u.hero || u.leader) return;
-      var h = hpOf(d, u.type); u.hp += h; u.maxhp += h;
+      var h = hpOf(d, u.type, u.team); u.hp += h; u.maxhp += h;
     };
     units.forEach(bump);
     try { var st = root.PE_WINDOW && PE_WINDOW.state && PE_WINDOW.state(); if (st && st.dormant) st.dormant.forEach(function (r) { r.units.forEach(bump); }); } catch (_) {}
@@ -343,7 +375,17 @@
     try { var s = document.createElement('script'); s.src = 'sprites/manifest_arquebusier.js'; s.onload = function () { wireArq(); try { refreshPanel(true); } catch (_) {} }; document.head.appendChild(s); } catch (_) {}
   }
   function wireArq() { try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.arquebusier) DIR_UNIT.arquebusier = 'arquebusier'; } catch (_) {} }
+  var gcbLoading = false;
+  function wireGcb() { try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.genoese_cb) DIR_UNIT.gcb = 'genoese_cb'; } catch (_) {} }
+  function loadGcb() {   /* lazy manifest, only once the Italian civ has a Castle */
+    if (gcbLoading || (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.genoese_cb)) { wireGcb(); return; }
+    gcbLoading = true;
+    try { var s = document.createElement('script'); s.src = 'sprites/manifest_genoese_cb.js'; s.onload = function () { wireGcb(); try { refreshPanel(true); } catch (_) {} }; document.head.appendChild(s); } catch (_) {}
+  }
+  function civOf(team) { return typeof TEAM_CIV !== 'undefined' ? TEAM_CIV[team] : ''; }
   function unitOk(team, type) {   /* the Condottiero trains only for a civ that lists it as its Imperial unique unit (Italy; nothing else shows or trains it) */
+    if (type === 'highlander') { wireHighlander(); return !!(AGE[team] >= 3 && UNIQUE_BARRACKS[civOf(team)] === 'highlander' && !(typeof CAMP !== 'undefined' && CAMP)); }
+    if (type === 'gcb') { var okg = !!(AGE[team] >= 3 && UNIQUE3[civOf(team)] === 'gcb' && !(typeof CAMP !== 'undefined' && CAMP)); if (okg) loadGcb(); return okg; }
     if (type === 'arquebusier') { var ok = !!(on() && AGE[team] >= 4 && arqCiv(team)); if (ok) loadArq(); return ok; }
     if (type !== 'condottiero') return true;
     return !!(on() && AGE[team] >= 4 && UNIQUE4[typeof TEAM_CIV !== 'undefined' ? TEAM_CIV[team] : ''] === type);
@@ -353,6 +395,12 @@
   /* ------------------------------------------------------------------ the command card ------------------------------------------------------------------ */
   function acts(first) {   /* extra buttons for index.html refreshPanel(): the age-up and the researches of one selected finished building of the player's */
     var out = [];
+    if (first && first.kind === 'bld' && first.type === 'castle' && first.team === 0 && first.done && !first.scenery && selection.length === 1 && !(typeof CAMP !== 'undefined' && CAMP) && UNIQUE3[civOf(0)] === 'gcb' && AGE[0] >= 3) {
+      loadGcb(); if (DIR_UNIT.gcb) out.push({ l: DEFS.gcb.name, s: DEFS.gcb.name, c: costStr(DEFS.gcb.cost), t: 'gcb', q: 1 });   /* Italy's Castle unique: works the moment the civ lands */
+    }
+    if (first && first.kind === 'bld' && first.type === 'barracks' && first.team === 0 && first.done && !first.scenery && selection.length === 1 && !(typeof CAMP !== 'undefined' && CAMP) && UNIQUE_BARRACKS[civOf(0)] === 'highlander' && AGE[0] >= 3) {
+      wireHighlander(); out.push({ l: DEFS.highlander.name, s: DEFS.highlander.name, c: costStr(DEFS.highlander.cost), t: 'highlander', q: 1 });
+    }
     if (!on() || (typeof CAMP !== 'undefined' && CAMP) || !first || first.kind !== 'bld' || first.team !== 0 || !first.done || first.scenery || first.use) return out;
     ensure();
     if (AGE[0] === 3 && (first.type === 'tc' || first.type === 'castle')) {
@@ -385,6 +433,13 @@
     var base = DEFS[ty].name; BASE[ty] = base;
     Object.defineProperty(DEFS[ty], 'name', { configurable: true, enumerable: true, get: function () { return uname(ty, 0) || base; }, set: function (v) { base = v; BASE[ty] = v; } });
   });
+  (function () { var G = T.gcb; DEFS.gcb = { name: tt('Genoese Crossbowman'), hp: G.hp, atk: G.atk, rng: G.rng, cdr: G.cdr, spd: G.spd, ranged: true, cost: G.cost, t: G.t, minAge: 3, at: 'castle' };
+    BONUS.gcb = { knight: G.vsArmour, hob: G.vsArmour, jn: G.vsArmour, mxbow: G.vsArmour, mlong: G.vsArmour, mhc: G.vsArmour, swords: G.vsArmour };
+    try { if (typeof SIGHT !== 'undefined' && SIGHT.archer) SIGHT.gcb = SIGHT.archer; ICON.gcb = ICON.archer; } catch (_) {} })();
+  (function () { var H = T.highlander; DEFS.highlander = { name: tt('Highlander'), hp: H.hp, atk: H.atk, rng: H.rng, cdr: H.cdr, spd: H.spd, cost: H.cost, t: H.t, minAge: 3, at: 'barracks' };
+    try { if (typeof SIGHT !== 'undefined') SIGHT.highlander = SIGHT.swords || 5; ICON.highlander = ICON.swords; } catch (_) {} })();
+  function wireHighlander() { try { var S = root.POCKET_EMPIRES_SPRITES || {}; DIR_UNIT.highlander = S.highlander ? 'highlander' : S.berserker ? 'berserker' : 'man_at_arms'; } catch (_) {} }
+  wireHighlander();
   var C = T.condottiero;   /* the Italian unit: the stats and the bonus exist now, nothing trains it until a civ lists it in UNIQUE4 (Italy) and its set is loaded */
   DEFS.condottiero = { name: tt('Condottiero'), hp: C.hp, atk: C.atk, rng: C.rng, cdr: C.cdr, spd: C.spd, cost: C.cost, t: C.t, minAge: 4, at: 'castle' };
   if (!DEFS.arquebusier || DEFS.arquebusier.dev) {
@@ -399,7 +454,7 @@
   try { var css = document.createElement('style'); css.textContent = '#pla.iv{border-color:rgba(255,225,140,.9);background:rgba(76,52,8,.88);color:#fff0b0;box-shadow:0 0 8px rgba(255,215,110,.45)}'; document.head.appendChild(css); } catch (_) {}
 
   if (typeof HK !== 'undefined') {   /* hotkeys (desktop command card): T advances, the rest unique per building */
-    HK.age4 = 'T'; HK.arquebusier = 'R'; HK.treb = 'W'; HK.condottiero = 'Q';
+    HK.age4 = 'T'; HK.arquebusier = 'R'; HK.treb = 'W'; HK.condottiero = 'E'; HK.gcb = 'Q'; HK.highlander = 'R';
     var KEYS = { halberdier: 'A', plate: 'S', arbalester: 'D', bodkin: 'F', tempered: 'X', cavalier: 'A', gendarme: 'S', barding: 'Z', lances: 'X', imperial_castle: 'A', yeomen: 'S', warwolf: 'D', ballistics: 'C' };
     Object.keys(KEYS).forEach(function (k) { HK['r_' + k] = KEYS[k]; });
   }
@@ -408,7 +463,7 @@
     T: T, UPG: UPG, TECH: TECH, UNIQUE4: UNIQUE4, up: function () { return up; }, eff: function () { return eff; },
     on: on, has: has, avail: avail, research: research, done: done, isRes: isRes, unitOk: unitOk, status: status, tryAge: tryAge, banner: banner, aged: aged,
     maxAge: maxAge, roman: roman, nm: nm, adv: adv, nextAge: nextAge, needTxt: needTxt, busyTxt: busyTxt,
-    ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, plumeImg: plumeImg, dAtk: dAtk, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
+    ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, plumeImg: plumeImg, dAtk: dAtk, paviseMul: paviseMul, UNIQUE3: UNIQUE3, UNIQUE_BARRACKS: UNIQUE_BARRACKS, bonusMul: bonusMul, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
     baseName: function (ty) { return BASE[ty] || DEFS[ty].name; }, exportState: exportState, load: load, merge: merge, reset: reset, persist: persist, onAge: function (f) { if (typeof f === 'function') listeners.push(f); }
   };
 })(window);

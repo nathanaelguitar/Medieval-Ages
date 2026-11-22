@@ -2038,7 +2038,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
    for(const u of units){if(u.dead||u.team!==1||u.kind!=='unit'||u.type==='vill'||isEngine(u)||u.garrisoned||time<=(u.sallyT||0))continue;
     if(dist2(u.x,u.y,t.x,t.y)>16||!(u.order.type==='idle'||u.order.auto))continue;
     u.sallyT=time+12;u.order={type:'attack',target:src,auto:true,sally:true,ax:u.x,ay:u.y};u.path=null;u.nT=0}}}
- if(src&&src.kind==='unit'){const tk=t.kind==='bld'?'bld':t.type,bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[tk])||(bt&&bt[tk]);if(m)amt*=m}
+ if(src&&src.kind==='unit'){const tk=t.kind==='bld'?'bld':t.type,bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[tk])||(bt&&bt[tk]);if(m)amt*=m;if(window.PE_IMP)amt*=PE_IMP.bonusMul(src,t)}
  /* Plate armour turns arrows. A mission can flag a unit `armor` (0-1): ranged blows are reduced
     by that fraction, melee is not. It is what let men-at-arms close through a longbow storm. */
  if(t.armor&&src&&src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)amt*=1-t.armor;
@@ -2062,7 +2062,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
  /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
     x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
  if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
- if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2*(window.PE_IMP?PE_IMP.arrowMul(t):1);
+ if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2*(window.PE_IMP?PE_IMP.arrowMul(t):1); if(window.PE_IMP)amt*=PE_IMP.paviseMul(t,src);
  /* the AI's soldiers step out of a ram that men are hacking at, and fight them */
  if(t.type==='ram'&&t.team===1&&t.garrison&&t.garrison.length&&src&&src.kind==='unit'&&!DEFS[src.type].ranged)releaseGarrison(t);   /* the attacker's civ row (France's knights x1.5 vs archers) over the base table */
  /* Knight charge: the first blow after riding 2 or more tiles (u.runD, kept in the unit update) adds the knight's attack once

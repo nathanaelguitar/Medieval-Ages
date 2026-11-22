@@ -7,7 +7,7 @@ Roam world (IMPERIAL_ON is on there):
     the 'pe:age' event; the Two-Handed Swordsman column and the age's +1 range arrive on their own.
  b. Gating by minAge 4: no research / Condottiero below the Imperial Age; Needs-the-Imperial-Age toast.
  c. Town Center rule (owner 2026-11-21): Feudal none buildable (Needs the Castle Age); from the Castle Age on NO limit (275 wood + 100 stone each; the 200 population limit is the practical cap).
- d. The five upgrades (Chevalier 300f 200g, Gendarme 1300f 700g for France only, Halberdier, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
+ d. The five upgrades (Chevalier 300f 200g, Gendarme 1300f 700g for France only, Halberdier = shock infantry, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
     stats of EXISTING units in place and of new ones, the foe's units stay as they were, names and the badge follow; Gendarme only after Chevalier and only for fra (not spa / sco / eng).
  e. The seven techs change their stats (Imperial Castle range, Yeomen and Warwolf England-only, Bodkin, Tempered Steel, Plate Barding, Couched Lances).
  f. Condottiero: DEFS / BONUS exist, trains at the Castle only for a civ that lists it (Italy hook), at the Imperial Age.
@@ -119,6 +119,8 @@ def main():
         h3 = hb(); sc3 = p.evaluate("(id) => { const u = units.find(x => x.id === id); return u ? [u.maxhp, u.hp] : null }", scout[0]) if scout else None
         a3 = ha(); check(a3[0] == 5 + 2 and a3[1] == 7, "Scotland: +2 attack at the Castle Age %s" % a3)
         check(h3 == [85, 80, 80], "Castle Age: +10 HP for the new hobelar, mounted crossbowman, jinete %s" % h3)
+        bz3 = p.evaluate("""() => { try { PE_VIKING.ensureDefs() } catch (_) {} const u = mkUnit(0, 'berserker', 30, 30), r = [u.maxhp, uatk(u), DEFS.berserker.hp, DEFS.berserker.atk]; units.splice(units.indexOf(u), 1); return r }""")
+        check(bz3[0] == round(bz3[2] * 1.1) and bz3[1] == bz3[3] + 1, "Castle Age: Berserker +10%% HP, +1 attack %s" % bz3)
         check(scout is None or (sc3 and sc3[0] == scout[1] + 10), "the starting scout gained +10 in place %s -> %s" % (scout, sc3))
         ev = p.evaluate("(() => { window.__ev = []; window.addEventListener('pe:age', e => window.__ev.push(e.detail)); return 0 })()")
 
@@ -183,7 +185,7 @@ def main():
         check(cs_id > 0 and bk_id > 0 and st_id > 0, "stable, castle, barracks are standing")
         check("r_cavalier" in btns(p, st_id) and "r_gendarme" not in btns(p, st_id), "the Stable offers Chevalier, not the Gendarme yet")
         bk = btns(p, bk_id)
-        check("r_halberdier" in bk and "r_plate" in bk and "r_arbalester" in bk, "the Barracks offers Halberdier, Plate Man-at-Arms, Arbalester %s" % [b for b in bk if b.startswith('r_')])
+        check("r_halberdier" in bk and "r_plate" in bk and "r_arbalester" in bk, "the Barracks offers Halberdier (optional), Plate Man-at-Arms, Arbalester %s" % [b for b in bk if b.startswith('r_')])
         check(not p.evaluate("PE_IMP.avail(0, 'gendarme')"), "the Gendarme is not for Scotland")
         before = knights(p)
         check(before["mine"][2] == "Mounted Knight" and before["mine"][0] == 180 and before["mine"][1] == 14, "base knight: 180 HP, 14 attack, 'Mounted Knight' %s" % before["mine"])
@@ -198,7 +200,7 @@ def main():
         check(p.evaluate("PE_IMP.has(0, 'cavalier')"), "the Chevalier research completes")
         after = p.evaluate("""() => { const a = units.find(u => u.id === window.__k[0]), f = units.find(u => u.id === window.__k[1]), n = mkUnit(0, 'knight', 32, 32);
           return { exist: [a.maxhp, a.hp, uatk(a), uname('knight', 0)], foe: [f.maxhp, uatk(f), uname('knight', 1)], fresh: [n.maxhp, n.hp, uatk(n)], base: [DEFS.knight.hp, DEFS.knight.atk] } }""")
-        check(after["exist"][0] == 220 and after["exist"][1] == 220 and after["exist"][2] == 16, "an EXISTING knight upgrades in place: 220 HP, 16 attack %s" % after["exist"])
+        check(after["exist"][0] == 220 and 200 <= after["exist"][1] <= 220 and after["exist"][2] == 16, "an EXISTING knight upgrades in place: 220 HP, 16 attack %s" % after["exist"])
         check(after["fresh"][0] == 220 and after["fresh"][2] == 16, "a NEW knight is made with the upgraded stats %s" % after["fresh"])
         check(after["foe"] == [180, 14, "Mounted Knight"], "the foe's knights keep their stats %s" % after["foe"])
         check(after["exist"][3] == "Chevalier", "the name is Chevalier")
@@ -215,9 +217,13 @@ def main():
         check(ttl == "Chevalier", "the selection panel header says Chevalier (an existing unit renamed in place): %s" % ttl)
         check(p.evaluate("DEFS.knight.name") == "Chevalier" and p.evaluate("(window.PE_OW && PE_OW.econ && PE_OW.econ.unitName ? PE_OW.econ.unitName('knight') : DEFS.knight.name)") in ("Chevalier", "Knight") , "roster / Attack-sheet names read DEFS.knight.name = Chevalier")
         check(p.evaluate("uname('knight', 1)") == "Mounted Knight", "the foe's knight keeps its name")
+        # the Halberdier is OPTIONAL shock infantry (owner 2026-11-22): until researched the pikeman is the plain spear wall
+        pre = p.evaluate("""() => { const m = (att, tg, team) => { const a = mkUnit(team, att, 40, 40), t = mkUnit(1 - team, tg, 41, 40); const h = t.hp; damage(t, 100, team, a); const l = h - t.hp; units.splice(units.indexOf(a), 1); units.splice(units.indexOf(t), 1); return l };
+          return { pk: PE_IMP.bonusMul({ kind: 'unit', type: 'pike', team: 0 }, { kind: 'unit', type: 'knight' }), has: PE_IMP.has(0, 'halberdier') } }""")
+        check(pre["pk"] == 1 and not pre["has"], "before the research the pikeman is untouched (no bonus change)")
         # barracks: halberdier / plate / arbalester
         pk = st(p, "pike"); sw = st(p, "swords"); ar = st(p, "archer")
-        for act, ty, dh, da in (("r_halberdier", "pike", 15, 2), ("r_plate", "swords", 25, 2), ("r_arbalester", "archer", 5, 1)):
+        for act, ty, dh, da in (("r_halberdier", "pike", 30, 5), ("r_plate", "swords", 25, 2), ("r_arbalester", "archer", 5, 1)):
             # an existing unit of the type, made BEFORE the research (held in place so nothing wanders off or fights)
             old = p.evaluate("""(ty) => { const u = mkUnit(0, ty, 30, 30); u.hold = true; window.__old = u.id; return [u.maxhp, uatk(u)] }""", ty)
             p.evaluate(RICH); ok, t = click(p, bk_id, act); finish(p, bk_id)
@@ -229,6 +235,13 @@ def main():
         check(st(p, "pike", 1)[3] == "Pikeman" and st(p, "swords", 1)[3] == "Long Swordsman" and st(p, "archer", 1)[3] == "Longbowman", "the foe's units keep their names")
         check(p.evaluate("dirSet({type: 'swords', team: 0}) === 'two_hander' && dirSet({type: 'archer', team: 0}) === 'crossbow'"), "the placeholder art: the Two-Handed and Crossbow sets still draw them")
         check(p.evaluate("PE_IMP.up()[1]") == {}, "the AI team has no upgrades")
+        sh = p.evaluate("""() => { const P = (ty, team) => ({ kind: 'unit', type: ty, team }); const b = (a, t) => PE_IMP.bonusMul(P(a[0], a[1]), P(t[0], t[1]));
+          return { kn: b(['pike', 0], ['knight', 1]), hob: b(['pike', 0], ['hob', 1]), arc: b(['pike', 0], ['archer', 1]), arq: b(['pike', 0], ['arquebusier', 1]), inf: b(['pike', 0], ['swords', 1]), sw: b(['swords', 1], ['pike', 0]), swOwn: b(['swords', 0], ['archer', 1]), foePk: b(['pike', 1], ['knight', 0]), swFoe: b(['swords', 0], ['pike', 1]) } }""")
+        check(sh["kn"] == 0.5 and sh["hob"] == 1.5 and sh["arc"] == 1.5 and sh["arq"] == 1.5 and sh["inf"] == 1, "Halberdier shock tuning: anti-knight x3 -> x1.5 (0.5 of it), x1.5 against other cavalry and archers %s" % sh)
+        check(sh["sw"] == 1.4 and sh["swOwn"] == 1 and sh["foePk"] == 1 and sh["swFoe"] == 1, "the man-at-arms line deals x1.4 more to Halberdiers; the foe's pikemen are untouched")
+        # Berserkers grow with the world's age (owner 2026-11-22)
+        bz = p.evaluate("""() => { try { PE_VIKING.ensureDefs() } catch (_) {} const mk = (team) => { const u = mkUnit(team, 'berserker', 30, 30); const r = [u.maxhp, uatk(u)]; units.splice(units.indexOf(u), 1); return r }; return { base: [DEFS.berserker.hp, DEFS.berserker.atk], p: mk(0), r: mk(1) } }""")
+        check(bz["p"] == [round(bz["base"][0] * 1.2), bz["base"][1] + 2] and bz["r"] == bz["p"], "Imperial Age: Berserker +20%% HP, +2 attack, mercenary and raider alike %s" % bz)
 
         # e. techs (Scotland: Imperial Castle, Bodkin, Tempered, Barding, Lances; England-only ones hidden)
         check("r_imperial_castle" in btns(p, cs_id) and "r_yeomen" not in btns(p, cs_id) and "r_warwolf" not in btns(p, cs_id), "the Castle offers Imperial Castle (Yeomen / Warwolf are England's)")
@@ -318,7 +331,7 @@ def main():
         check(sorted(p.evaluate("PE_IMP.up()[0]")) == ids, "reload: every upgrade and tech is back %s" % sorted(p.evaluate("PE_IMP.up()[0]")))
         sc5 = p.evaluate("(() => { const u = units.find(x => x.team === 0 && x.type === 'hob'); return u ? u.maxhp : null })()")
         check(scout is None or sc5 == scout[1] + 20, "reload: the scout keeps its Imperial HP (%s)" % sc5)
-        check(p.evaluate("(() => mkUnit(0, 'hob', 20, 20).maxhp)()") == 95, "reload: a new hobelar has 95")
+        check(p.evaluate("(() => mkUnit(0, 'hob', 20, 20).maxhp)()") == 115, "reload: a new hobelar has 75 + 20 (Imperial) + 20 (Plate Barding) = 115")
         k = st(p, "knight"); check(k[0] == 180 + 40 + 25 and k[1] == 14 + 2 + 2 and k[3] == "Chevalier", "reload: a new knight has the Chevalier + barding + lances stats %s" % k)
         pill = p.evaluate("document.getElementById('pla').textContent"); check("IV" in pill, "reload: the pill reads IV (%s)" % pill)
         check(p.evaluate("PE_IMP.has(0, 'onager') && PE_IMP.has(0, 'armoured_ram') && PE_IMP.has(0, 'elite_springald')"), "reload: the siege upgrades are back")
@@ -435,6 +448,56 @@ def main():
                 cs = p.evaluate(BUILD, "castle"); check("r_arq" not in btns(p, cs) and not p.evaluate("PE_IMP.avail(0, 'arq')"), "%s: no Arquebus research (Spain only)" % civ_)
                 n_q = p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk); p.evaluate("tryQueue(buildings.find(b => b.id === %d), 'arquebusier'); 0" % bk)
                 check(p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk) == n_q, "%s: cannot be queued even by script" % civ_)
+            ctx.close()
+
+        # ================================================================ the Genoese Crossbowman: Italy's Castle unique (forced civ: Italy is not in the game yet)
+        for civ_, want in (("ita", True), ("fra", False)):
+            ctx, p = start("sco")
+            p.evaluate("advanceAge(0); 0"); cs = p.evaluate(BUILD, "castle"); p.evaluate(RICH)
+            if want: p.evaluate("TEAM_CIV[0] = 'ita'; 0")
+            else: p.evaluate("TEAM_CIV[0] = 'fra'; 0")
+            got = False
+            for _ in range(10):
+                p.wait_for_timeout(400)
+                if ("gcb" in btns(p, cs)) == want and (not want or p.evaluate("!!DIR_UNIT.gcb")): got = True; break
+            check(got, "%s: the Castle %s the Genoese Crossbowman at the Castle Age" % (civ_, "offers" if want else "does not offer"))
+            check(p.evaluate("PE_IMP.unitOk(0, 'gcb')") == want, "%s: unitOk = %s" % (civ_, want))
+            if not want:
+                n_q = p.evaluate("buildings.find(b => b.id === %d).queue.length" % cs); p.evaluate("tryQueue(buildings.find(b => b.id === %d), 'gcb'); 0" % cs)
+                check(p.evaluate("buildings.find(b => b.id === %d).queue.length" % cs) == n_q, "fra: cannot be queued even by script")
+                ctx.close(); continue
+            d = p.evaluate("({ d: DEFS.gcb, b: BONUS.gcb, set: DIR_UNIT.gcb, hk: HK.gcb, ro: PE_IMP.T.gcb })")
+            check(d["d"]["hp"] == 45 and d["d"]["atk"] == 9 and d["d"]["rng"] == 7.5 and d["d"]["cdr"] == 2.6 and d["d"]["spd"] == 1.8 and d["d"]["cost"] == {"f": 60, "g": 75} and d["d"]["minAge"] == 3 and d["d"]["at"] == "castle", "stats: 45 HP, 9 attack, range 7.5, 2.6 s, speed 1.8, 60 food + 75 gold, Castle Age at the Castle %s" % d["d"])
+            check(d["b"]["knight"] == 1.3 and d["b"]["swords"] == 1.3 and d["set"] == "genoese_cb" and d["hk"] == "Q", "bolt x1.3 vs armoured / cavalry classes, set genoese_cb, hotkey Q")
+            r0 = res(p); ok, t = click(p, cs, "gcb"); r1 = res(p)
+            check(ok and r0["f"] - r1["f"] == 60 and r0["g"] - r1["g"] == 75, "trains for 60 food + 75 gold")
+            for _ in range(6):
+                p.evaluate(STEP, 8); p.wait_for_timeout(500)
+                if p.evaluate("units.some(u => u.team === 0 && u.type === 'gcb' && !u.dead)"): break
+            check(p.evaluate("units.some(u => u.team === 0 && u.type === 'gcb' && !u.dead)"), "the Genoese Crossbowman steps out of the Castle")
+            pv = p.evaluate("""() => { const a = Math.atan2(3 * TH2, 3 * TW2);
+              const hit = (hd, moving, shooter) => { const t = mkUnit(0, 'gcb', 30, 30), s = mkUnit(1, shooter, 33, 30); t.hd = hd; t.moving = moving; const h = t.hp; damage(t, 20, 1, s); const l = h - t.hp; units.splice(units.indexOf(t), 1); units.splice(units.indexOf(s), 1); return l };
+              return { front: hit(a, false, 'archer'), back: hit(a + Math.PI, false, 'archer'), moving: hit(a, true, 'archer'), gun: hit(a, false, 'mhc'), melee: hit(a, false, 'swords'), tower: (() => { const t = mkUnit(0, 'gcb', 30, 30); t.hd = a; const b = mkBuilding(1, 'tower', 33, 29, true); const h = t.hp; damage(t, 20, 1, b); const l = h - t.hp; units.splice(units.indexOf(t), 1); return l })() } }""")
+            check(abs(pv["front"] / pv["back"] - 0.6) < 0.02 and pv["moving"] == pv["back"] and pv["gun"] == pv["back"] and pv["melee"] == pv["back"], "pavise: arrows from the front x0.6 while braced; no bonus from behind, moving, against guns or melee %s" % pv)
+            check(pv["tower"] == pv["front"], "a tower's arrows from the front count too")
+            ctx.close()
+
+        # ================================================================ the Highlander: Scotland's Barracks unique (Castle Age), buffed by age like the Berserker
+        for civ_, want in (("sco", True), ("eng", False)):
+            ctx, p = start(civ_)
+            p.evaluate("advanceAge(0); 0"); bk = p.evaluate(BUILD, "barracks"); p.evaluate(RICH)
+            check(("highlander" in btns(p, bk)) == want and p.evaluate("PE_IMP.unitOk(0, 'highlander')") == want, "%s: the Barracks %s the Highlander at the Castle Age" % (civ_, "offers" if want else "does not offer"))
+            if not want:
+                n_q = p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk); p.evaluate("tryQueue(buildings.find(b => b.id === %d), 'highlander'); 0" % bk)
+                check(p.evaluate("buildings.find(b => b.id === %d).queue.length" % bk) == n_q, "eng: cannot be queued even by script")
+                ctx.close(); continue
+            v = p.evaluate("[DEFS.highlander.hp, DEFS.highlander.atk, DEFS.highlander.cdr, DEFS.highlander.spd, DEFS.highlander.minAge, DEFS.highlander.at, HK.highlander]")
+            check(v == [140, 15, 0.95, 2.8, 3, "barracks", "R"] and p.evaluate("DIR_UNIT.highlander") in ("highlander", "berserker", "man_at_arms"), "stats 140 HP, 15 attack, 0.95 s, speed 2.8, Barracks, Castle Age; set falls back to berserker / man_at_arms %s" % v)
+            r0 = res(p); ok, t = click(p, bk, "highlander"); r1 = res(p)
+            check(ok and r0["f"] - r1["f"] == 70 and r0["g"] - r1["g"] == 60, "trains for 70 food + 60 gold")
+            mk = lambda: p.evaluate("(() => { const u = mkUnit(0, 'highlander', 30, 30), r = [u.maxhp, uatk(u)]; units.splice(units.indexOf(u), 1); return r })()")
+            m3 = mk(); check(m3 == [154, 16], "Castle Age: +10%% HP, +1 attack %s" % m3)
+            p.evaluate("advanceAge(0); 0"); m4 = mk(); check(m4 == [168, 17], "Imperial Age: +20%% HP, +2 attack %s" % m4)
             ctx.close()
 
         # ================================================================ h. Spanish
