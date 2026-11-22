@@ -1,0 +1,16 @@
+Attached images: the FIRST is the FRONT VIEW of this exact monk (match his face, tonsure, habit, hood, rope belt, blue scapular, sandals exactly; same proportions, same size in frame, same render). The SECOND is a POSE reference from another character, showing the camera direction for this view (use only its orientation; ignore its clothing, helmet, sword and colours).
+Use your image generation tool to create ONE image and save it in the current working directory under the exact file name given below. Portrait 1024x1536 (2:3).
+
+SUBJECT: a 13th-14th century medieval MONK, a middle-aged friar, the same height and slim-average build as the man in the A-POSE reference (not broad, not heavy). A plain loose full-sleeved HABIT of coarse undyed BROWN WOOL (a warm mid-brown, slightly heathered, real rough wool texture) that hangs from the shoulders to MID-CALF (the hem ends halfway down the shin, so both lower legs and the ankles are visible; the habit is NOT floor-length and not flared wide), with wide sleeves that end at the wrists. The HOOD IS DOWN: it lies folded in a soft bunch of brown wool around the back of the neck and the shoulders. A natural-colour hemp ROPE BELT tied round the waist with a knot and two knotted rope ends hanging down the front. BARE HEAD with a TONSURE (a shaved crown ringed by short brown hair), a CLEAN-SHAVEN or lightly stubbled, calm, kind, weathered face about 45 years old. Simple leather SANDALS with a strap over bare feet and bare ankles. Both HANDS are EMPTY, open, fingers relaxed, bare. Worn, a little dusty, real materials.
+
+NOTHING in the hands, no staff, no book, no rosary, no cross, no cloak, no bag, no hat. The A-pose gives clear daylight between the arms and the body and a clear gap between the legs.
+
+POSE AND FRAMING (match the A-pose reference exactly): a rigging A-pose, standing straight, feet a little apart and flat on the ground, arms held out and down at about 45 degrees from the body, palms facing down/back, head level, looking straight ahead. Whole figure visible from the top of the head to the soles of the sandals, centred, the same size and position in the frame as the A-pose reference, plain flat mid-grey studio background with a soft floor shadow, soft even studio light, orthographic-looking camera at chest height (no top-down angle). Photoreal pre-rendered 3D game-character look, the same render style as the A-pose reference.
+
+TEAM COLOUR: the ONLY coloured cloth is PLAIN SOLID FLAT ROYAL BLUE wool: a SCAPULAR, a narrow blue cloth panel about 25 cm wide that hangs over the shoulders and falls straight down the front AND the back of the habit to just above the knee, lying flat over the brown habit and held by the rope belt. No pattern, no trim, no stripes, no heraldry, no cross. Everything else (habit, rope, hair, skin, sandals) is neutral brown/tan and contains NO blue and NO red.
+
+NO text, NO letters, NO labels, NO watermark, no blood, no scenery, no fantasy elements.
+
+VIEW: BACK, the man faces directly AWAY from the camera (we see the bunched folded hood on his back and shoulders, the tonsure crown and the back of his head, the blue scapular falling down the back of the habit; no face).
+Save as exactly: blue_apose_back.png
+When done, print the file path.
