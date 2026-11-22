@@ -379,18 +379,18 @@
       if (sr) { pts = sr.pts; route = 'sail'; toast(T('The army sails from {0} to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
     }
     if (!pts || !pts.length) { toast(T('No way across from here.')); return { ok: false, reason: 'noroute' }; }
-    S.enterOn = null; S.path = { pts: pts, i: 0 }; S.steer = false; S.route = route; if (route === 'walk') S.routeInfo = null;
+    S.pend = null; syncPend(); S.enterOn = null; S.path = { pts: pts, i: 0 }; S.steer = false; S.route = route; if (route === 'walk') S.routeInfo = null;
     startMotion(); return { ok: true, route: route };
   }
   function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); var r = orderTo(n.x, n.y); if (r.ok) S.enterOn = id; return r; }   // arriving opens the settlement
   function goTo(id) {                  // jump the CAMERA only; the army stays where it is
     var n = S.ids[id]; if (!n || !S.disc[id]) return null;
-    S.follow = false; S.cx = n.x + 0.5; S.cy = n.y + 0.5; S.sc = Math.max(S.sc, 3); clampView(); syncFollowBtn(); showCard(null); dirty(); return state();
+    S.inertia = null; S.follow = false; S.cx = n.x + 0.5; S.cy = n.y + 0.5; S.sc = Math.max(S.sc, 3); clampView(); syncFollowBtn(); showCard(null); dirty(); return state();
   }
   function setFollow(on) {
-    on = !!on; if (!S.w) { S.follow = on; return; }
+    on = !!on; S.inertia = null; if (!S.w) { S.follow = on; return; }
     if (on) { S.follow = true; S.sc = Math.max(S.minSc, Math.min(MAXSC, S.followSc || S.vw / TUNE.followZoom)); if (S.army) { S.cx = S.army.x; S.cy = S.army.y; } }
-    else { S.follow = false; S.sc = S.minSc; S.cx = S.w.W / 2; S.cy = S.w.H / 2; }
+    else { S.follow = false; if (!(S.gate && fitKnown())) { S.sc = S.minSc; S.cx = S.w.W / 2; S.cy = S.w.H / 2; } }
     clampView(); syncFollowBtn(); dirty();
   }
 
@@ -814,14 +814,41 @@
     S.cx = W * S.sc <= vw ? W / 2 : Math.max(hw, Math.min(W - hw, S.cx));
     S.cy = H * S.sc <= vh ? H / 2 : Math.max(hh, Math.min(H - hh, S.cy));
   }
+  /* the known area: what the player may pan over. Roam Map: sampled from the discovery gate; standalone: the discovered settlements. The army is always inside. */
+  var PANM = 12;                         // margin round the known area, in cells (48 km)
+  function knownBox() {
+    var w = S.w, A = S.army, key, K = S.known, x, y, b = null;
+    if (S.gate) key = 'g' + (S.knownV || 0); else key = 'd' + Object.keys(S.disc).length;
+    if (!K || K.key !== key) {
+      function add(px, py) { if (!b) b = [px, py, px, py]; else { if (px < b[0]) b[0] = px; if (py < b[1]) b[1] = py; if (px > b[2]) b[2] = px; if (py > b[3]) b[3] = py; } }
+      if (S.gate) { for (y = 0; y < w.H; y += 4) for (x = 0; x < w.W; x += 4) { if (S.gate(x + 0.5, y + 0.5)) add(x, y); } if (b) { b[2] += 4; b[3] += 4; } }
+      else for (var id in S.disc) { var n = S.ids[id]; if (n) add(n.x, n.y); }
+      K = S.known = { key: key, b: b };
+    }
+    var r = K.b ? K.b.slice() : null;
+    if (A) { if (!r) r = [A.x, A.y, A.x, A.y]; else { r[0] = Math.min(r[0], A.x); r[1] = Math.min(r[1], A.y); r[2] = Math.max(r[2], A.x); r[3] = Math.max(r[3], A.y); } }
+    return r;
+  }
+  function clampKnown() {              // the user's pan / zoom keeps the view centre inside the known area plus a margin
+    if (!S.w || !S.gate) return;       // only the roam Map has a discovered area to keep to (the standalone world map pans over the whole world)
+    var b = knownBox(); if (!b) return;
+    S.cx = Math.max(b[0] - PANM, Math.min(b[2] + PANM, S.cx)); S.cy = Math.max(b[1] - PANM, Math.min(b[3] + PANM, S.cy));
+  }
+  function fitKnown() {                // Whole map in the roam Map: the whole discovered world fills the screen
+    var b = knownBox(); if (!b) return false;
+    var bw = b[2] - b[0] + 2 * PANM, bh = b[3] - b[1] + 2 * PANM;
+    S.sc = Math.max(S.minSc, Math.min(MAXSC, Math.min(S.vw / bw, S.vh / bh))); S.cx = (b[0] + b[2]) / 2; S.cy = (b[1] + b[3]) / 2; return true;
+  }
   function setView(cx, cy, sc) { if (!S.w) return; if (S.follow) { S.follow = false; syncFollowBtn(); } S.cx = cx; S.cy = cy; if (sc) S.sc = sc; clampView(); dirty(); return state(); }
-  function zoomAt(f, ax, ay) {
+  function zoomAt(f, ax, ay, free) {       // free: a gesture (pinch / wheel / double tap) zooms about the finger and lets go of the army
+    S.inertia = null;
+    if (free && S.follow) { S.follow = false; syncFollowBtn(); }
     if (S.follow && S.army) { ax = S.vw / 2; ay = S.vh / 2; }
     var wx = S.cx + (ax - S.vw / 2) / S.sc, wy = S.cy + (ay - S.vh / 2) / S.sc;
     S.sc = Math.max(S.minSc, Math.min(MAXSC, S.sc * f));
     S.cx = wx - (ax - S.vw / 2) / S.sc; S.cy = wy - (ay - S.vh / 2) / S.sc;
     if (S.follow && S.army) { S.cx = S.army.x; S.cy = S.army.y; S.followSc = S.sc; }
-    clampView(); dirty();
+    clampView(); if (free) clampKnown(); dirty();
   }
   function resize() {
     if (!S.open || !el.cv) return;
@@ -918,6 +945,12 @@
       c.lineWidth = 2; c.strokeStyle = '#ffe9a0'; c.beginPath(); c.arc(EX, EY, 9, 0, 6.2832); c.stroke();
       c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(EX, EY, 2.6, 0, 6.2832); c.fill();
     }
+    if (S.pend && A) {                 // a far march waiting for its confirmation: a straight line and a ring on the spot
+      var PX = (S.pend.x - x0) * sc, PY = (S.pend.y - y0) * sc;
+      for (pass = 0; pass < 2; pass++) { c.setLineDash([4, 7]); c.lineCap = 'round'; c.lineWidth = pass ? 2.4 : 5; c.strokeStyle = pass ? 'rgba(255,240,180,.9)' : 'rgba(20,14,6,.5)'; c.beginPath(); c.moveTo((A.x - x0) * sc, (A.y - y0) * sc); c.lineTo(PX, PY); c.stroke(); }
+      c.setLineDash([]); c.lineWidth = 3; c.strokeStyle = 'rgba(20,14,6,.6)'; c.beginPath(); c.arc(PX, PY, 10, 0, 6.2832); c.stroke();
+      c.lineWidth = 2; c.strokeStyle = '#ffe9a0'; c.beginPath(); c.arc(PX, PY, 10, 0, 6.2832); c.stroke(); c.beginPath(); c.moveTo(PX - 14, PY); c.lineTo(PX + 14, PY); c.moveTo(PX, PY - 14); c.lineTo(PX, PY + 14); c.stroke();
+    }
     var nowT = performance.now(), live = [];
     for (i = 0; i < S.pulses.length; i++) {
       var pu = S.pulses[i], age = (nowT - pu.t0) / 1100; if (age >= 1) continue; live.push(pu);
@@ -938,7 +971,7 @@
 
   /* ---- info card ---- */
   function showCard(n) {
-    S.sel = n ? n.id : null;
+    S.sel = n ? n.id : null; if (n && S.pend) { S.pend = null; syncPend(); }
     if (!n) { el.card.hidden = true; syncEnter(); dirty(); return; }
     var regs = S.w.manifest.regions, rn = '';
     for (var i = 0; i < regs.length; i++) if (regs[i].id === n.k) rn = regs[i].name;
@@ -963,49 +996,91 @@
   function pos(e) { var r = el.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function pdist() { var ks = Object.keys(S.pointers); if (ks.length < 2) return 0; var a = S.pointers[ks[0]], b = S.pointers[ks[1]]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
   function pmid() { var ks = Object.keys(S.pointers), a = S.pointers[ks[0]], b = S.pointers[ks[1]]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+  /* Controls (owner, 2026-11-21): a DRAG pans the view over the map (with inertia, inside the known area) and never moves the army; pinch / wheel / double tap zoom;
+     a TAP (under 8 px and 400 ms) marches there, and a march farther than 20 km asks once (tap the same spot again, or press Go). */
+  var TAPPX = 8, TAPMS = 400, DBLMS = 280, FARCELLS = 5, PENDMS = 12000;
+  function now() { return root.performance ? root.performance.now() : Date.now(); }
+  function panBy(dx, dy) {
+    if (S.follow) { S.follow = false; syncFollowBtn(); }
+    S.steer = false; S.steerP = null; S.cx -= dx / S.sc; S.cy -= dy / S.sc; clampView(); clampKnown(); dirty();
+  }
+  function inertiaTick() {
+    var I = S.inertia; if (!I || !S.open) { S.inertia = null; return; }
+    var t = now(), dt = Math.min(50, Math.max(1, t - I.t)), x0 = S.cx, y0 = S.cy; I.t = t;
+    S.cx -= I.vx * dt / S.sc; S.cy -= I.vy * dt / S.sc; clampView(); clampKnown();
+    if (S.cx === x0) I.vx = 0; if (S.cy === y0) I.vy = 0;
+    var f = Math.exp(-dt / 320); I.vx *= f; I.vy *= f; dirty();
+    if (Math.hypot(I.vx, I.vy) < 0.02) { S.inertia = null; return; }
+    root.requestAnimationFrame(inertiaTick);
+  }
+  function syncPend() {
+    if (el.goM) el.goM.style.display = S.pend && !S.sailing ? '' : 'none';
+    clearTimeout(S.pendT); if (S.pend) S.pendT = setTimeout(function () { S.pend = null; syncPend(); dirty(); }, PENDMS);
+    dirty();
+  }
+  function confirmMarch() { var p = S.pend; if (!p) return; S.pend = null; syncPend(); orderTo(Math.floor(p.x), Math.floor(p.y)); }
   function onDown(e) {
     if (!S.ready) return;
+    S.inertia = null;
     try { el.cv.setPointerCapture(e.pointerId); } catch (_) {}
     var p = pos(e); S.pointers[e.pointerId] = p;
     var n = Object.keys(S.pointers).length;
-    S.tap = n === 1 ? { x: p[0], y: p[1], moved: false } : null;
+    S.tap = n === 1 ? { x: p[0], y: p[1], moved: false, t: now() } : null;
+    S.vel = { x: 0, y: 0, t: now() };
     S.pd = pdist(); e.preventDefault();
   }
   function onMove(e) {
     var old = S.pointers[e.pointerId]; if (!old || !S.ready) return;
     var p = pos(e), ks = Object.keys(S.pointers);
     if (ks.length === 1) {
-      if (S.tap && !S.tap.moved && Math.hypot(p[0] - S.tap.x, p[1] - S.tap.y) > 7) S.tap.moved = true;
+      if (S.tap && !S.tap.moved && Math.hypot(p[0] - S.tap.x, p[1] - S.tap.y) > TAPPX) S.tap.moved = true;
       if (!S.tap || S.tap.moved) {
-        if (S.follow && S.army) { S.steer = true; S.steerP = p; S.path = null; S.enterOn = null; if (!S.raf) startMotion(); }      // Walk style: the drag steers the army
-        else { S.cx -= (p[0] - old[0]) / S.sc; S.cy -= (p[1] - old[1]) / S.sc; clampView(); dirty(); }
+        var t = now(), dt = Math.max(1, t - S.vel.t);
+        S.vel.x = 0.6 * S.vel.x + 0.4 * (p[0] - old[0]) / dt; S.vel.y = 0.6 * S.vel.y + 0.4 * (p[1] - old[1]) / dt; S.vel.t = t;
+        panBy(p[0] - old[0], p[1] - old[1]);
       }
       S.pointers[e.pointerId] = p;
     } else if (ks.length >= 2) {
       var m0 = pmid(), d0 = pdist(); S.pointers[e.pointerId] = p; var m1 = pmid(), d1 = pdist();
-      S.steer = false;
-      if (!S.follow) { S.cx -= (m1[0] - m0[0]) / S.sc; S.cy -= (m1[1] - m0[1]) / S.sc; }
-      if (d0 > 0 && d1 > 0) zoomAt(d1 / d0, m1[0], m1[1]); else { clampView(); dirty(); }
+      panBy(m1[0] - m0[0], m1[1] - m0[1]);
+      if (d0 > 0 && d1 > 0) zoomAt(d1 / d0, m1[0], m1[1], true); else { clampView(); dirty(); }
       if (S.tap) S.tap.moved = true;
     }
     e.preventDefault();
   }
-  function tapAt(px, py) {             // settlement card first; a tap on empty ground only closes an open card, else the army marches there
-    var n = hit(px, py);
-    if (n) { showCard(n); return; }
+  function landTap(px, py) {           // an empty-ground tap: close an open card, else confirm a pending far march, else march (far ones ask first)
+    if (!S.ready || !S.open) return;
     if (!el.card.hidden) { showCard(null); return; }
-    orderTo(Math.floor(S.cx + (px - S.vw / 2) / S.sc), Math.floor(S.cy + (py - S.vh / 2) / S.sc));
+    var cx = Math.floor(S.cx + (px - S.vw / 2) / S.sc), cy = Math.floor(S.cy + (py - S.vh / 2) / S.sc), A = S.army, pd = S.pend;
+    if (pd && Math.hypot((pd.x - S.cx) * S.sc + S.vw / 2 - px, (pd.y - S.cy) * S.sc + S.vh / 2 - py) < 28) { confirmMarch(); return; }
+    if (A && S.w.isWalk(cx, cy) && !S.sailing && Math.hypot(cx + 0.5 - A.x, cy + 0.5 - A.y) > FARCELLS) {
+      S.pend = { x: cx + 0.5, y: cy + 0.5 }; syncPend(); toast(T('March here? (tap again or press Go)')); return;
+    }
+    S.pend = null; syncPend(); orderTo(cx, cy);
+  }
+  function tapAt(px, py) {             // a settlement card first; a double tap zooms in; land waits out the double-tap window, then marches
+    var t = now(), lt = S.lastTap, n = hit(px, py);
+    if (lt && t - lt.t < DBLMS && Math.hypot(px - lt.x, py - lt.y) < 30) {
+      S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; zoomAt(2, px, py, true); return;
+    }
+    S.lastTap = { x: px, y: py, t: t };
+    if (n) { clearTimeout(S.tapT); S.tapT = 0; showCard(n); return; }
+    clearTimeout(S.tapT); S.tapT = setTimeout(function () { S.tapT = 0; landTap(px, py); }, DBLMS);
   }
   function onUp(e) {
     var p = S.pointers[e.pointerId]; if (!p) return;
     delete S.pointers[e.pointerId];
     if (S.steer) { S.steer = false; S.steerP = null; saveState(); }
-    if (e.type === 'pointerup' && S.tap && !S.tap.moved && Object.keys(S.pointers).length === 0) tapAt(S.tap.x, S.tap.y);
-    if (!Object.keys(S.pointers).length) S.tap = null;
+    var none = Object.keys(S.pointers).length === 0, tp = S.tap;
+    if (e.type === 'pointerup' && tp && none) {
+      if (!tp.moved && now() - tp.t < TAPMS) tapAt(tp.x, tp.y);
+      else if (tp.moved && now() - S.vel.t < 90 && Math.hypot(S.vel.x, S.vel.y) > 0.1) { var vm = Math.hypot(S.vel.x, S.vel.y), vk = vm > 3 ? 3 / vm : 1; S.inertia = { vx: S.vel.x * vk, vy: S.vel.y * vk, t: now() }; root.requestAnimationFrame(inertiaTick); }
+    }
+    if (none) S.tap = null;
   }
   function onWheel(e) {
     if (!S.ready) return; var p = pos(e);
-    zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016)), p[0], p[1]); e.preventDefault();
+    zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016)), p[0], p[1], true); e.preventDefault();
   }
 
   /* ---- DOM ---- */
@@ -1014,7 +1089,7 @@
     '#owBar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));pointer-events:none}' +
     '#owOv button{font:700 14px Palatino,Georgia,serif;color:#ecd29a;background:rgba(10,14,9,.82);border:1px solid #c9a253;border-radius:10px;padding:8px 14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}' +
     '#owTitle{font-size:16px;letter-spacing:.08em;text-shadow:0 1px 3px #000;color:#ecd29a}' +
-    '#owFollow{margin-left:auto;font-size:13px;padding:7px 12px}' +
+    '#owCentre{margin-left:auto}#owFollow,#owCentre{font-size:13px;padding:7px 12px}#owOv #owGoM{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));z-index:3;font-size:15px;padding:9px 26px;background:#7a5a1c;color:#fff3d0}@media (max-width:600px){#owTitle{display:none}#owOv #owBar button{padding:6px 9px;font-size:12px}}' +
     '#owZoom{position:absolute;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}' +
     '#owZoom button{width:42px;height:42px;padding:0;font-size:22px;line-height:1}' +
     '#owCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 150px));background:rgba(10,14,9,.9);border:1px solid #c9a253;border-radius:12px;padding:10px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}' +
@@ -1033,13 +1108,13 @@
     if (el.ov) return;
     var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
     var ov = doc.createElement('div'); ov.id = 'owOv';
-    ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div><div id="owGold" title="Gold"><i></i><b id="owGoldN">0</b></div><button id="owFollow"></button></div>' +
+    ov.innerHTML = '<canvas id="owCv"></canvas><div id="owBar"><button id="owBack"></button><div id="owTitle"></div><div id="owGold" title="Gold"><i></i><b id="owGoldN">0</b></div><button id="owCentre"></button><button id="owFollow"></button></div>' +
       '<div id="owZoom"><button id="owIn" aria-label="Zoom in">+</button><button id="owOut" aria-label="Zoom out">−</button></div>' +
-      '<div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button><button id="owEnter" style="display:none"></button></div></div><button id="owEnterP" style="display:none"></button><div id="owMerc" style="display:none"><div class="owMH"><b id="owMT"></b><button id="owMX" aria-label="Close">×</button></div><div id="owMRows"></div></div><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
+      '<button id="owGoM" style="display:none"></button><div id="owCard" hidden><b id="owName"></b><span id="owSub"></span><span id="owPort"></span><div id="owBtns"><button id="owGo"></button><button id="owSend"></button><button id="owEnter" style="display:none"></button></div></div><button id="owEnterP" style="display:none"></button><div id="owMerc" style="display:none"><div class="owMH"><b id="owMT"></b><button id="owMX" aria-label="Close">×</button></div><div id="owMRows"></div></div><div id="owToast"></div><div id="owHint"></div><div id="owLoad"></div>';
     doc.body.appendChild(ov);
     el = { ov: ov, cv: ov.querySelector('#owCv'), card: ov.querySelector('#owCard'), cName: ov.querySelector('#owName'), cSub: ov.querySelector('#owSub'),
            cPort: ov.querySelector('#owPort'), load: ov.querySelector('#owLoad'), hint: ov.querySelector('#owHint'),
-           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), enter: ov.querySelector('#owEnter'), prompt: ov.querySelector('#owEnterP'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend'), goldN: ov.querySelector('#owGoldN'), merc: ov.querySelector('#owMerc'), mRows: ov.querySelector('#owMRows') };
+           toast: ov.querySelector('#owToast'), follow: ov.querySelector('#owFollow'), centre: ov.querySelector('#owCentre'), goM: ov.querySelector('#owGoM'), enter: ov.querySelector('#owEnter'), prompt: ov.querySelector('#owEnterP'), go: ov.querySelector('#owGo'), send: ov.querySelector('#owSend'), goldN: ov.querySelector('#owGoldN'), merc: ov.querySelector('#owMerc'), mRows: ov.querySelector('#owMRows') };
     S.ctx = el.cv.getContext('2d');
     ov.querySelector('#owBack').textContent = T('Back'); ov.querySelector('#owTitle').textContent = T('World');
     el.enter.textContent = T('Enter'); ov.querySelector('#owMT').textContent = T('Hire mercenaries'); ov.querySelector('#owGold').title = T('Gold');
@@ -1049,7 +1124,9 @@
     el.go.textContent = T('Go'); el.send.textContent = T('Send army');
     el.go.addEventListener('click', function () { if (S.sel) goTo(S.sel); });
     el.send.addEventListener('click', function () { if (S.sel) sendArmy(S.sel); });
-    el.follow.addEventListener('click', function () { setFollow(!S.follow); });
+    el.follow.addEventListener('click', function () { setFollow(false); });
+    el.centre.addEventListener('click', function () { setFollow(true); });
+    el.goM.textContent = T('Go'); el.goM.addEventListener('click', confirmMarch);
     syncFollowBtn();
     root.addEventListener('pagehide', saveState);
     doc.addEventListener('visibilitychange', function () { if (doc.hidden) saveState(); });
@@ -1066,8 +1143,8 @@
   var CREDITS = 'Map data: Natural Earth (public domain), Copernicus DEM, GeoNames (CC BY 4.0).';
   function syncFollowBtn() {
     if (!el.follow) return;
-    el.follow.textContent = S.follow ? T('Whole map') : T('Follow army');
-    el.hint.textContent = (S.follow ? T('Tap land to march, drag to steer, pinch to zoom.') : T('Drag to move, pinch to zoom, tap land to march.')) + ' ' + T(CREDITS);
+    el.follow.textContent = T('Whole map'); el.centre.textContent = T('Centre on group');
+    el.hint.textContent = T('Drag to look around · Tap to march · Pinch to zoom') + '. ' + T(CREDITS);
   }
   async function open() {
     buildDom(); S.open = true; el.ov.style.display = 'block'; el.load.style.display = 'flex'; el.load.textContent = T('Loading the map...');
@@ -1084,7 +1161,7 @@
     for (var oi = 0; oi < OPENS.length; oi++) { try { OPENS[oi](); } catch (_) {} }
   }
   function close() {
-    var wasOpen = S.open; saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
+    var wasOpen = S.open; saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.tapT); clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
     if (wasOpen) for (var ci = 0; ci < CLOSES.length; ci++) { try { CLOSES[ci](); } catch (_) {} }
   }
@@ -1092,7 +1169,7 @@
     return { open: S.open, ready: S.ready, sc: S.sc, cx: S.cx, cy: S.cy, minSc: S.minSc, maxSc: MAXSC, vw: S.vw, vh: S.vh, frames: S.frames, lod: S.lod,
              selected: S.sel, drawn: S.drawn.length, lastMs: S.lastMs, prepMs: S.prepMs || null, cardShown: !!(el.card && !el.card.hidden), err: S.err,
              army: S.army ? { x: S.army.x, y: S.army.y } : null, civ: S.civ, follow: S.follow, discovered: Object.keys(S.disc), moving: moving(), sailing: !!S.sailing,
-             route: S.path ? S.route : null, routeInfo: S.routeInfo || null, toast: el.toast ? el.toast.textContent : '', pulses: S.pulses.length };
+             route: S.path ? S.route : null, routeInfo: S.routeInfo || null, toast: el.toast ? el.toast.textContent : '', pulses: S.pulses.length, known: S.w ? knownBox() : null, pending: !!S.pend, pend: S.pend ? { x: S.pend.x, y: S.pend.y } : null, inertia: !!S.inertia };
   }
   function screenOf(id) {
     var n = S.ids && S.ids[id]; if (!n) return null;
@@ -1113,6 +1190,7 @@
     onStep: function (fn) { STEPS.push(fn); }, onOpen: function (fn) { OPENS.push(fn); }, onClose: function (fn) { CLOSES.push(fn); },
     /* the roam world (roam.js) owns the gold: bind the treasury to the home village's stock so there is ONE honest economy */
     bindGold: function (get, set) { if (S.eco) Object.defineProperty(S.eco, 'g', { get: get, set: function (v) { set(Math.max(0, Math.floor(v))); }, configurable: true, enumerable: true }); syncHud(); },
+    setGate: function (fn) { S.gate = fn || null; S.knownV = (S.knownV || 0) + 1; if (S.w && S.fogBase) { S.fogAt = null; buildFogBase(); if (S.army) buildFog(); dirty(); } },   // roam.js: show on the Map only the ground the player discovered
     roamMode: function (on) { ROAM = !!on; syncEnter(); }, roamWorld: function (on) { S.roamWorld = !!on; }, isRoam: function () { return ROAM || !!S.roamWorld; },
     /* the roam world (roam.js) builds the places for its own civ without opening the map: prepare() first, then init(civ, fresh) */
     init: function (civ, fresh) { if (!S.ready || !HOME[civ]) return false; if (S.army && S.civ === civ && !fresh) return true; S.army = null; S.forceCiv = civ; S.forceFresh = !!fresh; try { initWorld(); } finally { S.forceCiv = null; S.forceFresh = false; } return true; },
@@ -1152,4 +1230,3 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', addCard); else addCard();
 })(typeof self !== 'undefined' ? self : this);
-    setGate: function (fn) { S.gate = fn || null; S.knownV = (S.knownV || 0) + 1; if (S.w && S.fogBase) { S.fogAt = null; buildFogBase(); if (S.army) buildFog(); dirty(); } },   // roam.js: show on the Map only the ground the player discovered

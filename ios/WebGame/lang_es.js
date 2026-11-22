@@ -104,6 +104,7 @@ window.ES=Object.assign(window.ES||{},{
 "Whole map":"Mapa entero","Follow army":"Seguir al ejército","Go":"Ir","Send army":"Enviar ejército",
 "Tap land to march, drag to steer, pinch to zoom.":"Toca la tierra para marchar, arrastra para guiar, pellizca para acercar.",
 "Drag to move, pinch to zoom, tap land to march.":"Arrastra para moverte, pellizca para acercar, toca la tierra para marchar.",
+"Centre on group":"Centrar en el grupo","Drag to look around · Tap to march · Pinch to zoom":"Arrastra para mirar · Toca para marchar · Pellizca para acercar","March here? (tap again or press Go)":"¿Marchar aquí? (toca otra vez o pulsa Ir)",
 "Armies march on land only.":"Los ejércitos solo marchan por tierra.",
 "No way across from here.":"No hay paso desde aquí.",
 "The army is at sea.":"El ejército está en el mar.",

@@ -20,6 +20,7 @@ No page errors (but the audio decode error Linux WebKit always raises). Needs a 
 import argparse
 import filecmp
 import json
+import math
 import sys
 import zlib
 from pathlib import Path
@@ -183,14 +184,14 @@ def main():
         check("Lambeth" not in card[1] and card[1].startswith("Great city"), f"great city shows the region, not a borough: {card[1]!r}")
         P.screenshot(path=str(Path(a.out) / "overworld_card.png"))
         P.mouse.click(8, 330)
-        P.wait_for_timeout(150)
+        P.wait_for_timeout(450)
         check(not ev(P, "PE_OW.state().cardShown"), "tapping empty ground dismisses the card")
 
         # ---------------------------------------------------------------- f. pan / zoom / bounds
         ev(P, "PE_OW.setView(300, 330, 3)")
         P.wait_for_timeout(150)
         b = ev(P, "PE_OW.state()")
-        P.mouse.move(400, 200); P.mouse.down(); P.mouse.move(460, 230, steps=4); P.mouse.up()
+        P.mouse.move(400, 200); P.mouse.down(); P.mouse.move(460, 230, steps=4); P.wait_for_timeout(200); P.mouse.up()   # a pause before letting go: no glide
         P.wait_for_timeout(150)
         c = ev(P, "PE_OW.state()")
         check(abs((b["cx"] - c["cx"]) - 60 / 3) < 0.6 and abs((b["cy"] - c["cy"]) - 30 / 3) < 0.6, f"drag pans by the drag ({b['cx']-c['cx']:.1f}, {b['cy']-c['cy']:.1f} cells for 60,30 px at 3x)")
@@ -295,7 +296,10 @@ def main():
             const cx = Math.floor(s.cx + (px - s.vw / 2) / s.sc), cy = Math.floor(s.cy + (py - s.vh / 2) / s.sc);
             if (W_.isWalk(cx, cy) && !W_.nodes.some(n => Math.hypot(n.x - cx, n.y - cy) < 2.5)) best.push([px, py, cx, cy]); } return best[0]; })()""")
         P.mouse.click(tap[0], tap[1])
-        P.wait_for_timeout(120)
+        P.wait_for_timeout(450)
+        if ev(P, "PE_OW.state().pending"):                      # a march farther than 20 km asks once: tap the same spot again
+            check(not ev(P, "PE_OW.state().moving"), "a far tap only asks first")
+            P.mouse.click(tap[0], tap[1]); P.wait_for_timeout(450)
         s1 = ev(P, "PE_OW.state()")
         check(s1["moving"] and s1["route"] == "walk", f"tap on land starts a walk {s1['route']}")
         P.wait_for_timeout(2300)
@@ -369,16 +373,14 @@ def main():
         s = ev(P, "PE_OW.state()")
         cx0, cy0 = s["vw"] / 2, s["vh"] / 2
         a0 = s["army"]
+        v0 = (s["cx"], s["cy"])
         P.mouse.move(cx0, cy0); P.mouse.down(); P.mouse.move(cx0 + dr[0] * 120, cy0 + dr[1] * 120, steps=6)
         P.wait_for_timeout(900)
         s1 = ev(P, "PE_OW.state()")
-        moved = (s1["army"]["x"] - a0["x"]) * dr[0] + (s1["army"]["y"] - a0["y"]) * dr[1]
-        check(s1["moving"] and moved > 1.5 and s1["follow"], f"dragging steers the army toward the finger ({moved:.1f} cells in 0.9 s)")
-        check(ev(P, "W_.isWalk(Math.floor(PE_OW.state().army.x), Math.floor(PE_OW.state().army.y))"), "steering keeps the army on land")
-        P.mouse.up(); P.wait_for_timeout(150)
+        check(not s1["moving"] and s1["army"] == a0 and not s1["follow"] and math.hypot(s1["cx"] - v0[0], s1["cy"] - v0[1]) > 1.0, f"dragging pans the view, the army stays (owner 2026-11-21; view moved {math.hypot(s1['cx'] - v0[0], s1['cy'] - v0[1]):.1f} cells)")
+        P.mouse.up(); P.wait_for_timeout(400)
         s2 = ev(P, "PE_OW.state()")
-        P.wait_for_timeout(300)
-        check(not s2["moving"] and ev(P, "PE_OW.state().army") == s2["army"], "letting go stops the army")
+        check(not s2["moving"] and s2["army"] == a0, "letting go leaves the army where it was")
 
         # Go jumps the camera, not the army; Send army walks it
         ev(P, "PE_OW.advance(0)")
@@ -400,6 +402,7 @@ def main():
         check(s3["army"] == army_before and not s3["moving"], "the army did not move")
         xy = ev(P, "(id) => PE_OW.screenOf(id)", target)
         P.mouse.click(xy[0], xy[1]); P.wait_for_timeout(150)
+        ev(P, "PE_OW.tune.walkSpeed = 1.2")     # slow: the army no longer starts displaced by a steer, so the march must outlast the close / reopen below
         P.click("#owSend")
         P.wait_for_timeout(150)
         s4 = ev(P, "PE_OW.state()")
@@ -414,6 +417,7 @@ def main():
         P.wait_for_timeout(900)
         a_open = ev(P, "PE_OW.state().army")
         check(abs(a_open["x"] - a_closed["x"]) + abs(a_open["y"] - a_closed["y"]) > 0.5, "reopened: the march resumes in real time")
+        ev(P, "PE_OW.tune.walkSpeed = 3")
         # persistence across reload
         ev(P, "PE_OW.advance(120)")
         pre = ev(P, "PE_OW.state()")
