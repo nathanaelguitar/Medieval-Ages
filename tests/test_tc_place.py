@@ -32,7 +32,9 @@ SPOTS = """() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc
     if (!w) { good.push([tx, ty, d]); let nt = false; for (let j = -1; j <= 3; j++) for (let i = -1; i <= 3; i++) if (resMap.has((ty + j) * MAP + tx + i)) nt = true; if (nt) nearTree.push([tx, ty, d]) }
     else if (w === 'elev' && d < 30) slope.push([tx, ty, d]); else if (w === 'res' && d < 30) onTree.push([tx, ty, d]) }
   const by = (l, lo, hi) => (l.filter(s => s[2] >= lo && s[2] <= hi).sort((a, b) => a[2] - b[2])[0] || null);
-  return { tc: [tc.tx, tc.ty, tc.size], near: by(good, 6, 9), far: by(good, 15, 60), nearTree: by(nearTree, 5, 40), slope: slope.sort((a, b) => a[2] - b[2])[0] || null, onTree: onTree.sort((a, b) => a[2] - b[2])[0] || null, n: good.length } }"""
+  const nearS = by(good, 6, 9), farS = by(good, 15, 60);   // the three sites are placed one after the other: a tree-side spot must not overlap the 3x3 of an earlier one
+  const clear = s => [nearS, farS].every(o => !o || Math.max(Math.abs(s[0] - o[0]), Math.abs(s[1] - o[1])) >= 3);
+  return { tc: [tc.tx, tc.ty, tc.size], near: nearS, far: farS, nearTree: by(nearTree.filter(clear), 5, 40), slope: slope.sort((a, b) => a[2] - b[2])[0] || null, onTree: onTree.sort((a, b) => a[2] - b[2])[0] || null, n: good.length } }"""
 
 GO = """(([tx, ty]) => { const q = w2s(tx + 1.5, ty + 1.5); camX = q[0]; camY = q[1]; zoom = 2; if (typeof clampCam === 'function') clampCam(); render();
   const q2 = w2s(tx + 1.5, ty + 1.5); return [(q2[0] - camX) * zoom + cw / 2, (q2[1] - camY) * zoom + ch / 2] })"""
