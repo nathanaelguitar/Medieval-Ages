@@ -118,7 +118,7 @@ def main():
         sh = ev("(() => { const s = document.getElementById('atkSheet'); return { rows: s.querySelectorAll('.atkRow').length, t: s.innerText, scout: !!s.querySelector('button[data-scout]') } })()")
         check(sh["rows"] == 0 and "No targets discovered yet" in sh["t"] and (sh["scout"] or not ev("PE_SCOUT.units().length")), "with nothing discovered the sheet says so and offers Send scout (%r)" % sh["t"][:90].replace("\n", " "))
         ev("PE_ATTACK.close(); PE_RENC.targets = window.__rt; PE_REALM.targets = window.__rr; 0")
-        check(ev("PE_REALM.targets({gx: 0, gy: 0}).length") == 0, "an undiscovered enemy town is not a target")
+        check(ev("PE_REALM.targets({gx: 0, gy: 0}).every(x => (PE_REALM.recOf(x.id) || {}).sp || PE_ENDLESS.discovered(x.gx, x.gy))"), "an undiscovered enemy town is not a target (towns inside the window are awake, so they count as seen)")
         ev("PE_ATTACK.close(); 0")
 
         # ---- header counts and the default deployment: soldiers only
@@ -167,7 +167,7 @@ def main():
         # ---- walk up; the garrison spawns on approach and is peaceful
         ev("PE_ROAM.teleport(%d, %d); 0" % (town["gx"] - 30, town["gy"]))
         ff(40, 0.25)
-        gar = ev("(() => { const g = units.filter(u => u.gar && !u.dead); return { n: g.length, peace: g.every(u => u.peace && u.neu), team: g.every(u => u.team === 1), stance: g.map(u => u.stance)[0] } })()")
+        gar = ev("(() => { const g = units.filter(u => u.gar === '%s' && !u.dead); return { n: g.length, peace: g.every(u => u.peace && u.neu), team: g.every(u => u.team === 1), stance: g.map(u => u.stance)[0] } })()" % town["id"])
         check(gar["n"] == town["men"] and gar["team"], "the garrison of %d live team-1 men spawned on approach" % gar["n"])
         check(gar["peace"], "a neutral realm's garrison is peaceful (does not attack, you do not auto-attack it)")
         hp0 = ev("units.filter(u => u.team === 0 && !u.dead).map(u => u.hp).reduce((a, b) => a + b, 0)")
@@ -230,12 +230,13 @@ def main():
             ks.forEach(u => { u.order = { type: 'move' }; u.path = null; setPath(u, t.gx - st.ox + 0.5, t.gy - st.oy + 0.5); }); return ks.length })()""" % sub_t["id"])
         check(ff_until("PE_REALM.pending() === '%s'" % sub_t["id"], 20, 0.25, 4000), "the card appears again")
         g0 = ev("res[0].g"); f0 = ev("buildings.filter(b => b.team === 0 && b.type === 'farm').length"); sf0 = ev("buildings.filter(b => b.scenery && b.type === 'farm').length")
+        SUB = {"hamlet": (15, 6), "village": (22, 9)}[ev("PE_REALM.town('%s').rank" % sub_t["id"])]   # (one-time purse, tribute per payment) of the town's rank
         ev("document.querySelector('#rlmChoice button[data-c=subjugate]').click()")
         check(ev("PE_REALM.captured('%s')" % sub_t["id"]), "subjugation makes it a tributary")
-        check(ev("res[0].g") - g0 == 15 and ev("PE_REALM.stats().captured") == 1, "one-time purse is small (15 = a quarter of 60), no stockpile: +%d gold" % (ev("res[0].g") - g0))
+        check(ev("res[0].g") - g0 == SUB[0] and ev("PE_REALM.stats().captured") == 1, "one-time purse is small (a quarter of the rank purse), no stockpile: +%d gold" % (ev("res[0].g") - g0))
         f1 = ev("buildings.filter(b => b.team === 0 && b.type === 'farm').length")
         check(f1 > f0 or sf0 == 0, "the town's farms are yours (farms %d -> %d, scenery farms were %d)" % (f0, f1, sf0))
-        check(any("You captured Perth: +6 gold tribute every 5 min" in t for t in ev("window.__toasts")), "toast: You captured Perth: +6 gold tribute every 5 min (a trickle)")
+        check(any("You captured Perth: +%d gold tribute every 5 min" % SUB[1] in t for t in ev("window.__toasts")), "toast: You captured Perth: +6 gold tribute every 5 min (a trickle)")
         town = sub_t
         shot("realm_subjugated.png")
 
@@ -243,12 +244,12 @@ def main():
         ev("units.filter(u => u.team === 0 && u.type === 'vill').forEach(u => { u.dead = true; u.hp = 0; }); 0")
         g1 = ev("res[0].g"); ff(1250, 0.25)   # 312 game seconds
         g2 = ev("res[0].g"); paid = ev("PE_REALM.stats().paid")
-        check(g2 - g1 == 6, "tribute is a trickle: +%d gold after 5 game minutes (hamlet = 6)" % (g2 - g1))
+        check(g2 - g1 == SUB[1], "tribute is a trickle: +%d gold after 5 game minutes (rank value %d)" % (g2 - g1, SUB[1]))
         check(not ev("units.some(u => u.conscript === '%s')" % town["id"]), "one payment brings no conscript yet (at most 1 per 3 payments)")
         # the away sim (pure function): closed for 1 hour
         g3 = ev("res[0].g"); aw = ev("PE_REALM.away(3600)")
-        check(aw and aw["gold"] == 2 * 6 and ev("res[0].g") - g3 == 12, "away 1 h: 2 payments (x0.2 scale), gold +%d" % (aw["gold"] if aw else -1))
-        aw2 = ev("PE_REALM.away(1e9)"); check(aw2["gold"] == 12 * 6, "away for ever is capped at 12 payments (%d gold)" % aw2["gold"])
+        check(aw and aw["gold"] == 2 * SUB[1] and ev("res[0].g") - g3 == 2 * SUB[1], "away 1 h: 2 payments (x0.2 scale), gold +%d" % (aw["gold"] if aw else -1))
+        aw2 = ev("PE_REALM.away(1e9)"); check(aw2["gold"] == 12 * SUB[1], "away for ever is capped at 12 payments (%d gold)" % aw2["gold"])
         check(ev("PE_REALM.away(-5) === null || PE_REALM.away(-5).gold === 0"), "never negative")
         ev("for (let i = 0; i < 12; i++) { popCap[0] = 500; PE_ROAM.ff(2, 0.5); } 0")
         check(ev("units.some(u => u.conscript === '%s')" % town["id"]), "a conscript of the town joined you once payments piled up (1 per 3): %s" % ev("JSON.stringify(PE_REALM.recOf('%s'))" % town["id"]))
