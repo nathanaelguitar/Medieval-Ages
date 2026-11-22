@@ -107,6 +107,8 @@ def main():
         p.context.close()
         # world
         p = new_page(br, Net(), ls=base_ls(pe_first=int(__import__("time").time() * 1000 - 2 * DAY), pe_ret_fl=1), errors=errors)
+        try: p.wait_for_function("window.PE_ROAM && String(PE_ROAM.begin).indexOf('mode_selected') >= 0", timeout=15000)   # retention.js wraps begin once the world module is up
+        except Exception: pass
         p.evaluate("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=90000); p.wait_for_timeout(500)   # poll for the world instead of a fixed 2.5 s (slow on a loaded runner)
         wn = [e["p"] for e in beacons(p) if e["e"] == "mode_selected"]
         p.evaluate("PE_ROAM.begin()")
