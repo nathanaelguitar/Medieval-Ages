@@ -28,7 +28,7 @@
   /* ------------------------------------------------------------------ tuning ------------------------------------------------------------------ */
   var T = {
     age: { cost: { f: 1000, g: 800 }, t: 120 },        /* Castle -> Imperial (owner 2026-11-21) */
-    tcCap: { 2: 1, 3: 3, 4: 4 },                       /* Town Centers by age: Feudal 1 (none buildable), Castle 3, Imperial 4 (counting the starting one and unfinished sites) */
+    tcCap: { 2: 1, 3: Infinity, 4: Infinity },         /* Town Centers by age (owner 2026-11-21): Feudal 1 (the starting one), no limit from the Castle Age on (275 w + 100 s each; the 200 population limit is the practical cap) */
     condottiero: { hp: 130, atk: 14, rng: 1.1, cdr: 1.2, spd: 2.2, cost: { f: 80, g: 60 }, t: 13, vsGun: 2 }   /* Italy only (CIV unique at IV); x2 vs gunpowder (docs/OVERWORLD_DESIGN.md) */
   };
   /* upgrades (owner 2026-11-21): the knight line, then the Gendarme as a separate purchase for the French line (CIV.fra.gendarme) */

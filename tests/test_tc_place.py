@@ -74,7 +74,7 @@ def main():
             else:
                 p.goto(URL); p.wait_for_timeout(2500); ev("document.getElementById('startBtn').click()"); p.wait_for_timeout(500)
                 ev("applyLevel(1)")
-            ev("window.IMPERIAL_ON = false; advanceAge(0); advanceAge(1); res[0] = {w: 5000, f: 5000, g: 5000, s: 5000}; popCap[1] = 0; 0")   # this test is about the placement mechanics (4 Town Centers in a row); the Imperial TC cap 1/3/4 is test_imperial.py
+            ev("advanceAge(0); advanceAge(1); res[0] = {w: 5000, f: 5000, g: 5000, s: 5000}; popCap[1] = 0; 0")
             ev(HOOK)
             sp = ev(SPOTS); print(mode, "spots", sp)
             check(sp["near"] and sp["far"], "%s: open ground exists near (6-9 tiles) and far (15+ tiles) from the Town Center" % mode)

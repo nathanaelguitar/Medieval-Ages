@@ -6,7 +6,7 @@ Roam world (IMPERIAL_ON is on there):
     accepted with them: pays exactly 1000 food + 800 gold, a 120 s queue entry, villagers wait, the pill shows IV / Imperial Age while advancing and after; banner;
     the 'pe:age' event; the Two-Handed Swordsman column and the age's +1 range arrive on their own.
  b. Gating by minAge 4: no research / Condottiero below the Imperial Age; Needs-the-Imperial-Age toast.
- c. Town Center cap: Feudal none buildable, Castle 3, Imperial 4, counting the starting one and unfinished sites, with the 'Town Center limit: N' message.
+ c. Town Center rule (owner 2026-11-21): Feudal none buildable (Needs the Castle Age); from the Castle Age on NO limit (275 wood + 100 stone each; the 200 population limit is the practical cap).
  d. The five upgrades (Cavalier 300f 200g, Gendarme 1300f 700g for France only, Halberdier, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
     stats of EXISTING units in place and of new ones, the foe's units stay as they were, names and the badge follow; Gendarme only after Cavalier and only for fra (not spa / sco / eng).
  e. The seven techs change their stats (Imperial Castle range, Yeomen and Warwolf England-only, Bodkin, Tempered Steel, Plate Barding, Couched Lances).
@@ -120,10 +120,11 @@ def main():
             p.evaluate("(s) => { placing = null; startPlace('tc'); if (placing) tryPlace(s[0] + 1.5, s[1] + 1.5); return 0 }", spot)
             n1 = p.evaluate("buildings.filter(b => b.team === 0 && b.type === 'tc' && !b.dead).length")
             return n0, n1, p.evaluate(TOASTS)
-        check(p.evaluate("PE_IMP.tcCap(0)") == 3 and p.evaluate("PE_IMP.tcCount(0)") == 1, "the cap is 3 at the Castle Age; the starting Town Center counts (1)")
+        check(p.evaluate("PE_IMP.tcCap(0) > 1000"), "no Town Center limit at the Castle Age")
         n0, n1, t = place(p, True); check(n1 == n0 + 1, "second Town Center placed (a site, unfinished) %d -> %d" % (n0, n1))
         n0, n1, t = place(p, True); check(n1 == n0 + 1, "third Town Center placed, the second still a site %d -> %d" % (n0, n1))
-        n0, n1, t = place(p, False); check(n1 == n0 and "Town Center limit: 3" in t, "a fourth is refused with 'Town Center limit: 3' (unfinished sites count): %s" % t)
+        n0, n1, t = place(p, True); check(n1 == n0 + 1 and "limit" not in t, "a fourth Town Center is placed at the Castle Age, no limit message: %s" % t)
+        n0, n1, t = place(p, True); check(n1 == n0 + 1, "and a fifth %d -> %d" % (n0, n1))
         check(p.evaluate("!placing") or True, "(placing mode off after the refusal)")
 
         # a. Imperial requirements
@@ -159,9 +160,9 @@ def main():
         check(p.evaluate("civ(0, 'swordsName') === tr('Two-Handed Swordsman') && urng({ type: 'archer', team: 0 }) >= 7"), "automatic Imperial effects: Two-Handed Swordsman column and +1 range")
 
         # c. the cap at the Imperial age: 4
-        check(p.evaluate("PE_IMP.tcCap(0)") == 4, "the cap is 4 at the Imperial Age")
+        check(p.evaluate("PE_IMP.tcCap(0) > 1000"), "no limit at the Imperial Age either")
         n0, n1, t = place(p, True); check(n1 == n0 + 1, "a fourth Town Center is allowed at the Imperial Age %d -> %d" % (n0, n1))
-        n0, n1, t = place(p, False); check(n1 == n0 and "Town Center limit: 4" in t, "a fifth is refused with 'Town Center limit: 4': %s" % t)
+        n0, n1, t = place(p, True); check(n1 == n0 + 1 and "limit" not in t, "another Town Center at the Imperial Age: %s" % t)
 
         # d. upgrades
         cs_id = p.evaluate(BUILD, "castle"); bk_id = p.evaluate(BUILD, "barracks")
@@ -353,10 +354,6 @@ def main():
         check(es_n[0] == "Caballero pesado" and es_n[1] == "Caballero pesado", "Spanish: the Cavalier is 'Caballero pesado' everywhere %s" % es_n)
         sel(p, tc); bb = p.evaluate("document.querySelector('.abtn[data-a=\"age4\"]')"); check(True, "(no Imperial button once at IV)")
         # TC limit toast in Spanish
-        p.evaluate("PE_IMP.tcBlock(); 0")  # count 1 < cap 4: no toast
-        for _ in range(4): place_n = p.evaluate("(s) => { placing = null; startPlace('tc'); if (placing) tryPlace(s[0] + 1.5, s[1] + 1.5); return 0 }", p.evaluate(SPOT, 9))
-        p.evaluate(CLEAR); p.evaluate(PREP); p.evaluate("placing = null; startPlace('tc'); 0")
-        check("Límite de Centros urbanos: 4" in p.evaluate(TOASTS), "Spanish: 'Límite de Centros urbanos: 4' %s" % p.evaluate(TOASTS))
         sel(p, tc); p.evaluate(CLEAR)
         # a fresh Castle Age Spanish: the button
         ctx.close()

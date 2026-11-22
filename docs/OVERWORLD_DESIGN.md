@@ -94,6 +94,7 @@
 - Engine work (not done yet): add Town Center to the Castle Age build list for the player and the AI; change checkEnd() (index.html) to
   "no Town Centers left" instead of "the first one"; AI to expand sparingly; keep the one-TC start; test the skirmish win/loss still triggers.
 - Cost (owner): a Town Center costs 275 wood and 100 stone.
+- Imperial Age (owner correction 2026-11-21): there is NO Town Center limit in the Castle or the Imperial Age (an earlier 1/3/4 cap was withdrawn); the 200 population limit (`PE_OW.econ.tune.popMax`) is the practical cap.
 - Stranded rule follows from this: the check is "a living villager AND enough resources for the cheapest production building you can build"
   (not necessarily a Town Center, which needs 275 wood + 100 stone). If the cheapest production building is the owner's "about 50 wood" one,
   that is the threshold; confirm against DEFS when implementing so the number is read from the data, never hard-coded.
