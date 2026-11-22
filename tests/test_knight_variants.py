@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""KNIGHT VARIANTS (ios/WebGame/knight_variants.js, wired in index.html's drawUnit). Headless WebKit against file://.
+
+    python3 tests/test_knight_variants.py [--browser webkit|chromium] [--out DIR]
+
+The one baked Gendarme body is made into the French / Spanish / Empire (HRE) looks at runtime: a plume at the per-frame head anchor, the steel grade
+through the metal mask, the cloth recolour through the cloth mask. Three skirmishes (fra v spa, spa v hre, hre v fra) put every civ on both teams.
+a. the script is loaded, the manifest carries head_x / head_y, the metal masks are in manifest_masks.js, and the sprite metadata table has the anchor.
+b. variantFor: France blue/white team feathers, Spain red + gold, the Empire black + yellow with steel cloth; the Chevalier / knight have no variant.
+c. for each civ and team: the Gendarme is drawn from the BAKED frame (PE_KNIGHTS.stat.drawn grows) with a plume (plumes grows); Spain and the Empire are graded
+   (graded grows; the graded frames are built once per frame/civ/team and then cached: a second pass builds nothing new).
+d. no page errors, window.__figFallback stays 0, the draw cost of 60 Gendarmes is not worse than the plain Knight's by more than 2x and a graded frame is built once and then drawn from the cache (builds are paced one per 60 ms on a slow device).
+e. the Chevalier set draws without a plume (stat.plumes does not move for it).
+Screenshots: DIR/gendarme_variants.png (3 civs x 2 teams, 5 headings).
+"""
+import argparse, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from playwright.sync_api import sync_playwright
+from test_mounted_shooters import run, SETUP, STEP, open_game
+
+SETUP2 = SETUP.replace("advanceAge(0); advanceAge(1);", "advanceAge(0); advanceAge(1);")
+TC = "buildings.find(b => b.team === 0 && b.type === 'tc' && !b.dead)"
+OPEN = """(() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); let best = null, bd = 1e9;
+  for (let y = 8; y < MAP - 8; y += 2) for (let x = 8; x < MAP - 8; x += 2) { let ok = true;
+    for (let j = -7; j <= 7 && ok; j++) for (let i = -7; i <= 7 && ok; i++) if (!passable(Math.floor(x + i), Math.floor(y + j), 0)) ok = false;
+    const d = (x - tc.cx) ** 2 + (y - tc.cy) ** 2; if (ok && d < bd) { bd = d; best = [x + 0.5, y + 0.5]; } }
+  return best; })()"""
+# a row of Gendarmes per team at 5 headings, the upgrades granted to both teams (the French-line rule is a research gate, not a drawing one)
+LINEUP = """(([x, y]) => { window.IMPERIAL_ON = true; for (const t of [0, 1]) { const u = PE_IMP.up()[t]; u.cavalier = 1; u.gendarme = 1; }
+  units = units.filter(u => u.type === 'vill' && false); const ids = [];
+  const hds = [0, 1, 3, 5, 7].map(d => d * Math.PI / 4);
+  for (const t of [0, 1]) hds.forEach((hd, i) => { const u = mkUnit(t, 'knight', x - 4 + i * 2, y - 1.6 + t * 3.2); u.hold = true; u.order = { type: 'idle' }; u.hd = hd; ids.push(u.id); });
+  const [cx, cy] = w2s(x, y + 0.2); camX = cx; camY = cy; zoom = 2.6; window.__kv = ids; return ids.length })"""
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--browser", default="webkit"); ap.add_argument("--out", default="/tmp/ow_preview")
+    a = ap.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    errors, fails = [], []
+
+    def check(ok, msg):
+        print(("PASS " if ok else "FAIL ") + msg)
+        if not ok: fails.append(msg)
+
+    shots = []
+    with sync_playwright() as pw:
+        br = getattr(pw, a.browser).launch()
+        for civ, foe in (("fra", "spa"), ("spa", "hre"), ("hre", "fra")):
+            ctx = br.new_context(viewport={"width": 1100, "height": 620})
+            p = open_game(ctx, civ, foe, errors, "#menu")
+            ev = lambda js, arg=None: run(p, js, arg)
+            ev(SETUP2, [civ, foe, 2])
+            check(ev("typeof PE_KNIGHTS === 'object' && typeof PE_KNIGHTS.unit === 'function'"), f"{civ}/{foe}: knight_variants.js is loaded and exposes PE_KNIGHTS.unit")
+            if civ == "fra":
+                check(ev("(() => { const m = (window.POCKET_EMPIRES_SPRITES || {}); const e = m['gendarme_blue_idle_d1_0']; return !!e && e.head_x > 0 && e.head_y > 0 })()"), "the manifest frames carry head_x / head_y")
+                check(ev("!!((window.PE_TEAM_MASKS || {}).gendarme || {}).metal"), "PE_TEAM_MASKS.gendarme.metal is there (the steel mask)")
+                check(ev("(() => { const f = Object.keys(SPRM).find(k => k.startsWith('gendarme_blue_idle_d1_')); return SPRM[f] && SPRM[f][6] > 0 && SPRM[f][7] > 0 })()"), "the sprite table SPRM holds the anchor (indexes 6, 7)")
+                v = ev("(() => ({ f: PE_KNIGHTS.variantFor('fra', 'gendarme'), s: PE_KNIGHTS.variantFor('spa', 'gendarme'), h: PE_KNIGHTS.variantFor('hre', 'gendarme'), k: PE_KNIGHTS.variantFor('fra', 'cavalier'), n: PE_KNIGHTS.variantFor('hre', 'knight') }))()")
+                check(v["f"]["plume"]["style"] == "fr" and "team" in v["f"]["plume"]["colors"], "France: ostrich plume in the team colour with white")
+                check(v["s"]["plume"]["style"] == "spa" and v["s"]["metal"] == "blued", "Spain: short red and gold plume, blued steel")
+                check(v["h"]["plume"]["style"] == "hre" and v["h"]["cloth"] == "steel" and v["h"]["metal"] == "polished", "the Empire: black and yellow plume, steel cloth, polished")
+                check(v["k"]["plume"] is None and v["n"]["plume"] is None, "the Chevalier and the knight: no plume")
+            o = ev(OPEN); ev(LINEUP, o)
+            ev(STEP, 0.1)
+            for _ in range(10): p.wait_for_timeout(250)   # frames decode, the tint queue and the grade cache fill
+            p.wait_for_timeout(1500)
+            st0 = ev("Object.assign({}, PE_KNIGHTS.stat)")
+            p.wait_for_timeout(1200)
+            st1 = ev("Object.assign({}, PE_KNIGHTS.stat)")
+            check(st1["drawn"] > st0["drawn"] and st1["plumes"] > st0["plumes"], f"{civ}/{foe}: the baked Gendarme frames and the plumes are drawn ({st1['drawn']} frames, {st1['plumes']} plumes)")
+            civs = ev("[TEAM_CIV[0], TEAM_CIV[1]]")
+            gr = civs[0] in ("spa", "hre") or civs[1] in ("spa", "hre")
+            if gr:
+                check(st1["graded"] > 0 and st1["built"] > 0, f"{civs}: graded frames were built ({st1['built']}) and drawn ({st1['graded']})")
+                b1 = st1["built"]; p.wait_for_timeout(1500); b2 = ev("PE_KNIGHTS.stat.built")
+                check(b2 - b1 <= 12, f"the grade is cached: only {b2 - b1} new frames in 1.5 s of idling (rest of the clip, not per draw)")
+            per = st1["ms"] / max(1, st1["built"])
+            check(st1["built"] == 0 or per < 45, f"a graded frame costs {per:.1f} ms to build, once (< 45 even on this software-canvas WebKit; builds are paced to one per 60 ms when slow)")
+            check(ev("window.__figFallback|0") == 0, f"{civ}/{foe}: no figure-fallback draws")
+            p.evaluate("(() => { for (const e of document.querySelectorAll('#keyHelp, #keymap, #keys, [id^=key]')) e.style.display = 'none'; for (const e of document.querySelectorAll('h3')) if (/Hotkeys/.test(e.textContent)) e.parentElement.style.display = 'none'; return 0 })()")
+            p.screenshot(path=str(out / f"kv_{civ}_{foe}.png"), clip={"x": 150, "y": 130, "width": 800, "height": 360})
+            shots.append(out / f"kv_{civ}_{foe}.png")
+            if civ == "fra":
+                # frame cost: 60 Gendarmes against 60 plain knights (draw only)
+                ms = ev("""(() => { const n = 60, run = (name) => { units = units.filter(u => false); const o = (window.__kv0 = window.__kv0 || [])[0];
+                    for (let i = 0; i < n; i++) { const u = mkUnit(i % 2, 'knight', 30 + (i % 10), 30 + Math.floor(i / 10)); u.hold = true; u.order = { type: 'idle' }; u.hd = (i % 8) * Math.PI / 4; if (name === 'plain') u.__plain = 1; }
+                    const [cx, cy] = w2s(34, 33); camX = cx; camY = cy; zoom = 1.4; for (let k = 0; k < 8; k++) render(); const t = performance.now(); for (let k = 0; k < 30; k++) render(); return (performance.now() - t) / 30 };
+                  const withK = run('g'); const K = window.PE_KNIGHTS; window.PE_KNIGHTS = null; const plain = run('p'); window.PE_KNIGHTS = K; return [withK, plain] })()""")
+                check(ms[0] < ms[1] * 2 + 4, f"render cost with the variants {ms[0]:.1f} ms vs plain {ms[1]:.1f} ms per frame (60 Gendarmes)")
+            ctx.close()
+        # the Chevalier: no plume
+        ctx = br.new_context(viewport={"width": 1100, "height": 620}); p = open_game(ctx, "fra", "spa", errors, "#menu"); ev = lambda js, arg=None: run(p, js, arg)
+        ev(SETUP2, ["fra", "spa", 2]); o = ev(OPEN)
+        ev("""(([x, y]) => { window.IMPERIAL_ON = true; PE_IMP.up()[0].cavalier = 1; for (let i = 0; i < 6; i++) { const u = mkUnit(0, 'knight', x + i, y); u.hold = true; u.order = { type: 'idle' }; }
+          const [cx, cy] = w2s(x + 2, y); camX = cx; camY = cy; zoom = 2 })""", o)
+        p.wait_for_timeout(2500); s0 = ev("Object.assign({}, PE_KNIGHTS.stat)"); p.wait_for_timeout(800); s1 = ev("Object.assign({}, PE_KNIGHTS.stat)")
+        check(s1["plumes"] == s0["plumes"], "the Chevalier draws without a plume (the plume count does not move)")
+        check(ev("window.__figFallback|0") == 0, "the Chevalier: no figure-fallback draws")
+        ctx.close(); br.close()
+    check(not errors, "no page errors" + (": " + "; ".join(errors[:3]) if errors else ""))
+    try:
+        from PIL import Image
+        ims = [Image.open(s) for s in shots]
+        sheet = Image.new("RGB", (ims[0].width, sum(i.height for i in ims)))
+        y = 0
+        for i in ims: sheet.paste(i, (0, y)); y += i.height
+        sheet.save(out / "gendarme_variants_game.png"); print("wrote", out / "gendarme_variants_game.png")
+    except Exception as e:
+        print("no sheet:", e)
+    print("FAILED: " + "; ".join(fails) if fails else "ALL PASS"); sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -36,7 +36,7 @@
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   K.variantFor = function (civ, type) {
     if (type !== 'gendarme') return copy(DEFAULT);
-    return copy(CIV[civ] || (civ ? DEFAULT : CIV.fra));
+    return copy(CIV[civ] || CIV.fra);       /* any other civ that gets a Gendarme (the plume is the same: blue and white feathers in its team colour) wears the French look */
   };
 
   K.headAnchor = function (entry, scale) {
@@ -123,5 +123,77 @@
     }
     var a = K.headAnchor(o.entry, o.scale);   /* the anchor is the middle of the helmet: the plume sprouts from the crest, about 9 sprite px (@2x) above it */
     if (a && v.plume) K.drawPlume(ctx, o.dx + a.x, o.dy + a.y - 9 * (o.scale || 1), o);
+  };
+
+  /* ---- the game hook: PE_KNIGHTS.unit(G, ctx, f, sx, sy, u, set, big) -------------------------------------------------------------------- */
+  /* Called by index.html's drawUnit instead of drawDirFrame for a knight-line unit; returns false when it did not draw (the caller draws the plain frame).
+     Only the Gendarme set is varied (the knight and the Cavalier have nothing to add). G = {SPRM, DIR_K, TMASK, maskImg(file), TEAM_COL, TEAM_CIV, drawDirFrame, now()}
+     handed over by index.html (the game keeps those in script scope). f = the game's frame {img, key, i, p, pb}. The steel grade and the cloth recolour are
+     pre-rendered ONCE per (frame, civ, team) into an offscreen canvas (LRU, ~48 MB), never per draw; the plume is a handful of curves, drawn live. */
+  var LASTB = 0, GC = new Map(), GBYTES = 0, GCAP = 48e6, GMS = 0, GT = 0, STAT = K.stat = { drawn: 0, plumes: 0, graded: 0, built: 0, ms: 0, skipped: 0 };
+  var KEYRE = /^(.+)_(blue|red)_([a-z0-9]+)_d(\d)_(\d+)$/;
+  var VC = {};
+  function variantOf(civ) { return VC[civ] || (VC[civ] = K.variantFor(civ, 'gendarme')); }
+  function strip(G, set, which, clip, d) {
+    var m = G.TMASK[set]; if (!m) return null; var e = which === 'metal' ? m.metal : m; var c = e && e.clips && e.clips[clip + '_d' + d];
+    if (!c) return null; var im = G.maskImg(c.file); return im ? { img: im, bb: c.bb } : { wait: true };
+  }
+  var SC = null;   /* one shared scratch canvas for the masked layers */
+  /* paint colour `color` through the mask strip onto g with blend `op`: the layer is the colour cut to the mask's alpha, then composited on the frame with the
+     blend. 'multiply' / 'color' / 'screen' only touch where the layer has alpha, so the frame's own transparent pixels stay put (the masks lie on opaque pixels). */
+  function layer(g, s, i, color, op, alpha) {
+    var bb = s && s.bb[i]; if (!bb || !bb[2]) return;
+    if (!SC) SC = document.createElement('canvas'); if (SC.width < bb[2] || SC.height < bb[3]) { SC.width = Math.max(SC.width, bb[2]); SC.height = Math.max(SC.height, bb[3]); }
+    var q = SC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(s.img, bb[4], 0, bb[2], bb[3], 0, 0, bb[2], bb[3]);
+    q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, bb[2], bb[3]);
+    g.globalCompositeOperation = op; g.globalAlpha = alpha == null ? 1 : alpha; g.drawImage(SC, 0, 0, bb[2], bb[3], bb[0], bb[1], bb[2], bb[3]);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+  function build(G, f, set, clip, d, v, col) {
+    var im = f.img, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var g = c.getContext('2d');
+    g.drawImage(im, 0, 0);
+    var cm = strip(G, set, 'cloth', clip, d), mt = strip(G, set, 'metal', clip, d);
+    if ((cm && cm.wait) || (mt && mt.wait)) return null;                               /* a mask still loading: draw the plain frame and try again */
+    var grade = GRADE[v.metal];
+    if (grade) layer(g, mt, f.i, grade, 'multiply');
+    if (v.cloth === 'team') { if (f.p && f.p.width) g.drawImage(f.p, f.pb[0], f.pb[1], f.pb[2], f.pb[3]); }
+    else if (v.cloth === 'steel') { layer(g, cm, f.i, '#808080', 'color'); layer(g, cm, f.i, 'rgb(90,92,100)', 'screen'); }
+    else { layer(g, cm, f.i, v.cloth, 'color'); layer(g, cm, f.i, v.cloth, 'screen', 0.45); }
+    if (v.pattern === 'semy') semy(g, cm, f.i);
+    return c;
+  }
+  function semy(g, s, i) {   /* small gold motifs over the masked cloth */
+    var bb = s && s.bb[i]; if (!bb || !bb[2]) return;
+    var t = document.createElement('canvas'); t.width = bb[2]; t.height = bb[3]; var q = t.getContext('2d');
+    q.fillStyle = 'rgba(216,176,74,0.9)'; for (var y = 2; y < bb[3]; y += 5) for (var x = 2 + ((y / 5) & 1) * 2.5; x < bb[2]; x += 5) { q.beginPath(); q.arc(x, y, 0.8, 0, 6.3); q.fill(); }
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(s.img, bb[4], 0, bb[2], bb[3], 0, 0, bb[2], bb[3]);
+    g.drawImage(t, bb[0], bb[1]);
+  }
+  K.unit = function (G, ctx, f, sx, sy, u, set, big) {
+    if (set !== 'gendarme' || !f || !f.img || !(f.img.width > 0)) return false;
+    var m = KEYRE.exec(f.key); if (!m) return false;
+    var clip = m[3], d = +m[4], civ = G.TEAM_CIV[u.team], col = G.TEAM_COL[u.team] || 'blue', v = variantOf(civ);
+    var K0 = G.DIR_K * (big || 1), sm = G.SPRM[f.key], cx = sm ? sm[2] : f.img.width / 2, cy = sm ? sm[3] : f.img.height, x = sx - cx * K0, y = sy - cy * K0;
+    var need = v.metal !== 'bright' || v.cloth !== 'team' || v.pattern !== 'none', src = null;
+    if (need) {
+      var key = f.key + '|' + civ + '|' + col, e = GC.get(key);
+      if (e) { GC.delete(key); GC.set(key, e); src = e.c; }
+      else {
+        var now = performance.now(); if (now - GT > 12) { GT = now; GMS = 0; }
+        var avg = STAT.built ? STAT.ms / STAT.built : 0;
+        if (GMS < 3 && (avg < 6 || now - LASTB >= 60)) { var t0 = performance.now(); LASTB = t0; var c = build(G, f, set, clip, d, v, col); GMS += performance.now() - t0;   /* a slow device (software canvas): one build per 60 ms at most */
+          if (c) { var b = c.width * c.height * 4; GC.set(key, { c: c, b: b }); GBYTES += b; STAT.built++; STAT.ms += performance.now() - t0; src = c;
+            for (var it = GC.entries(), n = it.next(); !n.done && GBYTES > GCAP; n = it.next()) { if (n.value[0] === key) continue; GBYTES -= n.value[1].b; GC.delete(n.value[0]); } } }
+        else STAT.skipped++;
+        if (!src && u._kvLast) src = u._kvLast;                         /* over this frame's grading budget: hold the unit's last graded frame */
+      }
+      if (src) u._kvLast = src;
+    }
+    STAT.drawn++;
+    if (src) ctx.drawImage(src, x, y, f.img.width * K0, f.img.height * K0); else G.drawDirFrame(f, sx, sy, big || 1);
+    if (need && src) STAT.graded++;
+    var hx = sm && sm[6] != null ? sm[6] : null;
+    if (v.plume && hx != null) { STAT.plumes++; K.drawPlume(ctx, x + hx * K0, y + sm[7] * K0 - 9 * K0, { variant: v, dir: d, scale: K0, t: G.now() + (u.id || 0) * 0.37, teamColor: col === 'red' ? '#c8323a' : '#2f56c8' }); }
+    return true;
   };
 })(typeof window !== 'undefined' ? window : this);

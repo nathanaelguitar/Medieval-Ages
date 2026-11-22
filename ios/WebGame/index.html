@@ -845,6 +845,7 @@ const PET=(()=>{
 <script src="sprites/manifest_knight.js"></script>
 <script src="sprites/manifest_cavalier.js"></script>
 <script src="sprites/manifest_gendarme.js"></script>
+<script src="knight_variants.js"></script>   <!-- per-civ Gendarme looks: plume at the head anchor, steel grade, cloth recolour (knight_variants.js) -->
 <script src="sprites/manifest_hobelar.js"></script>
 <script src="sprites/manifest_mxbow.js"></script>
 <script src="sprites/manifest_mhc.js"></script>
@@ -3837,7 +3838,7 @@ function loadArt(){
    ANIM[k]={fps:v.fps||6,keys,loop:v.loop!==false,impact:v.impact_frame||0,frames:keys.map(key=>{
     if(SPR[key])return SPR[key];const im=artImg('sprites/'+key+'.png');SPR[key]=im;return im}),dir:false,ready:false};
   }else if(v.file){
-   SPRM[k]=[v.file,v.fp_w,v.fp_cx,v.fp_cy,v.w,v.h];
+   SPRM[k]=[v.file,v.fp_w,v.fp_cx,v.fp_cy,v.w,v.h,v.head_x,v.head_y];   /* head_x / head_y: the helmet anchor of a Gendarme frame (knight_variants.js) */
    if(/_d\d_\d+$/.test(k))continue;     /* a directional frame: loaded lazily with its clip */
    if(!SPR[k]){SPR[k]=artImg('sprites/'+v.file)}
   }
@@ -4400,6 +4401,8 @@ function drawDirFrame(f,sx,sy,s=1){
   ctx.drawImage(TFADE,0,0,w,h,x,y,w*K,h*K);return}
  ctx.drawImage(f.img,x,y,f.img.width*K,f.img.height*K);
  if(f.p&&f.p.width)ctx.drawImage(f.p,x+f.pb[0]*K,y+f.pb[1]*K,f.pb[2]*K,f.pb[3]*K)}
+/* what knight_variants.js needs from this script (script-scope consts are not on window) */
+const KV_G={SPRM,DIR_K,TMASK,maskImg,TEAM_COL,TEAM_CIV,drawDirFrame,now:()=>time};
 /* The fallen: a directional unit that dies leaves a body that plays its death clip on top of its
    blood pool, holds the last frame, then fades out. */
 let corpses=[];
@@ -5058,7 +5061,7 @@ function drawUnit(u){
  if(u.dism&&!u.garrisoned)drawPony(u,sx,sy);
  const ds=dirSprite(u);
  if(ds){
-  drawDirFrame(ds,sx,sy,u.big||1);
+  if(!(window.PE_KNIGHTS&&PE_KNIGHTS.unit(KV_G,ctx,ds,sx,sy,u,dirSet(rideSet(u)),u.big||1)))drawDirFrame(ds,sx,sy,u.big||1);   /* the Gendarme: civ steel grade, cloth and plume */
   if(window.PE_IMP)PE_IMP.badge(u,sx,sy);   /* the Imperial upgrade pip (imperial.js) */
   if(u.carry>=2){const cc=u.order.ctype==='w'?'#8a5a33':u.order.ctype==='g'?'#e9c352':u.order.ctype==='s'?'#aeb6bd':'#d0544a';
    ctx.fillStyle=cc;ctx.beginPath();ctx.arc(sx-4,sy-18,2.5,0,7);ctx.fill();
