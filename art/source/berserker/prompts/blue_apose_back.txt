@@ -1,0 +1,4 @@
+
+VIEW: BACK, the man faces directly AWAY from the camera (we see his back: the back of the helm and the mail aventail, the wolf pelt covering the upper back and shoulders, the back of the dark green tunic, the back of the belt; no face). The blue sash cloth that hangs at the FRONT of his belt is NOT visible from behind (at most a sliver at the hip); the blue wool cuffs at the wrists are visible. Coloured cloth colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_back.png
+When done, print the file path.

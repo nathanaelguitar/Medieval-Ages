@@ -1,0 +1,4 @@
+
+VIEW: a TRUE SIDE PROFILE (90 degrees, not three-quarter), the man faces toward the RIGHT edge of the image. We see HIS RIGHT SIDE (his right shoulder is the one on the LEFT side of the FRONT image; the wolf's head hangs on the far shoulder, mostly hidden), the blue sash cloth hangs at the front of the belt (on the side the face points to), the nasal of the helm shows in profile. The near arm hangs slightly out from the body. Coloured cloth colour: PLAIN SOLID ROYAL BLUE.
+Save as exactly: blue_apose_right.png
+When done, print the file path.
