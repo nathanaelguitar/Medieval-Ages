@@ -136,6 +136,7 @@
       R.site = st.sites.filter(function (s) { return s.id === node.id; })[0]; R.node = node; R.civ = civ; R.G = G; R.F = F; R.restored = restored; R.active = true;
       started = true; over = false;
       if (root.PE_ENDLESS) PE_ENDLESS.begin({ fog: side && side.fog, fresh: !restored, home: R.home });
+      if (root.PE_BANNER) { try { PE_BANNER.restore(side && side.bn); } catch (_) {} }   // your banner: the profile's wins, the sidecar fills it in when the profile has none
       if (root.PE_DIPLO) { try { PE_DIPLO.restore(side && side.dip); } catch (_) {} }   // the stances (an old save has none: all Neutral); an Ally's settlements are revealed again   // the fog of war and the world minimap (endless.js); an old save without fog is fogged but for the start region
       ['startOv', 'introOv', 'endOv'].forEach(function (x) { var e = doc.getElementById(x); if (e) e.style.display = 'none'; });
       selection = units.filter(function (u) { return u.team === 0 && !u.dead; });
@@ -160,7 +161,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };

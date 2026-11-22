@@ -98,6 +98,7 @@
       '#dipPanel{position:fixed;z-index:41;box-sizing:border-box;width:280px;max-width:calc(100vw - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:8px 10px 10px;border-radius:12px;background:rgba(14,18,11,.94);border:1px solid #c9a253;box-shadow:0 4px 18px rgba(0,0,0,.6);font:12px/1.3 Palatino,Georgia,serif;color:#efe8d6;display:none}' +
       '#dipPanel h4{margin:0 0 6px;font:700 13px/1.2 Palatino,Georgia,serif;color:#ecd29a;letter-spacing:.03em}#dipPanel .dipNone{color:#bdb59f;padding:4px 0 2px}' +
       '#dipPanel .dipRow{padding:6px 0 7px;border-top:1px solid rgba(201,162,83,.22)}#dipPanel .dipHd{display:flex;align-items:center;gap:7px;margin-bottom:5px}' +
+      '#dipPanel .dipBn{flex:none;width:14px;height:20px;margin:-3px 0}' +
       '#dipPanel .dipSw{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.55)}#dipPanel .dipNm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}#dipPanel .dipCt{flex:none;color:#bdb59f;font-size:11px}' +
       '#dipPanel .dipSeg{display:flex;border:1px solid #c9a253;border-radius:9px;overflow:hidden}#dipPanel .dipSeg button{flex:1;margin:0;padding:0;height:32px;font:700 11.5px/1 Palatino,Georgia,serif;color:#e6dcc0;background:rgba(255,255,255,.04);border:0;border-left:1px solid rgba(201,162,83,.4);cursor:pointer;touch-action:manipulation}' +
       '#dipPanel .dipSeg button:first-child{border-left:0}#dipPanel .dipSeg button.on[data-s=enemy]{background:#a8322a;color:#fff}#dipPanel .dipSeg button.on[data-s=neutral]{background:#6b5a34;color:#fff}#dipPanel .dipSeg button.on[data-s=ally]{background:#2f7a45;color:#fff}' +
@@ -127,7 +128,7 @@
     var rs = X.realms(), others = 0, h = '<h4>' + esc(T('Diplomacy')) + '</h4>';
     rs.forEach(function (r) {
       var cnt = r.towns === 1 ? T('1 town') : T('{0} towns', r.towns);
-      h += '<div class="dipRow" data-realm="' + r.id + '"><div class="dipHd"><span class="dipSw" style="background:' + esc(r.color) + '"></span><span class="dipNm">' + esc(r.name) + '</span>' +
+      h += '<div class="dipRow" data-realm="' + r.id + '"><div class="dipHd">' + (r.yours && root.PE_BANNER && PE_BANNER.isCustom() ? '<img class="dipBn" alt="" width="14" height="20" src="' + PE_BANNER.dataUrl(14, 20) + '">' : '<span class="dipSw" style="background:' + esc(r.color) + '"></span>') + '<span class="dipNm">' + esc(r.name) + '</span>' +
         (r.yours ? '<span class="dipYours">' + esc(T('Yours')) + '</span>' : '<span class="dipCt">' + esc(cnt) + '</span>') + '</div>';
       if (r.yours) h += '<div class="dipNote no" style="color:#bdb59f">' + esc(cnt) + '</div>';
       else {

@@ -756,6 +756,7 @@ const PET=(()=>{
    <button class="pmBtn" id="pmMusic">Music: On</button>
    <button class="pmBtn" id="pmMute">Sound: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
+   <button class="pmBtn" id="pmBanner">Banner</button>
    <button class="pmBtn" id="pmFull" hidden>Full screen</button>
    <button class="pmBtn" id="pmFb" hidden>Send feedback</button>
    <button class="pmBtn" id="pmTel" hidden>Share anonymous stats: On</button>
@@ -862,6 +863,7 @@ const PET=(()=>{
 <script src="livingroad.js"></script>
 <script src="roamenc.js"></script>
 <script src="diplomacy.js"></script>
+<script src="banner.js"></script>
 <script src="endless.js"></script>
 <script src="home.js"></script>
 <script src="roam.js"></script>
@@ -5037,6 +5039,7 @@ function drawBanner(b,x,roofY){
  ctx.strokeStyle='#5b4a33';ctx.lineWidth=1.4;
  ctx.beginPath();ctx.moveTo(x,roofY);ctx.lineTo(x,roofY-15);ctx.stroke();
  const wv=Math.sin(time*3+b.id)*1.5;
+ if(b.team===0&&window.PE_BANNER&&PE_BANNER.drawPennant(ctx,x,roofY-15,wv))return;   /* your own banner, once you have saved one (banner.js) */
  ctx.fillStyle=TEAMC[b.team].m;
  ctx.beginPath();ctx.moveTo(x,roofY-15);ctx.lineTo(x+9,roofY-12.5+wv);ctx.lineTo(x,roofY-10);ctx.closePath();ctx.fill()}
 function drawBuilding(b,ghost){
