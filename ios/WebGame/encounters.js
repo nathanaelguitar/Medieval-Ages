@@ -35,7 +35,7 @@
   var UNIT_IDS = ['swords', 'archer', 'pike', 'hob', 'knight', 'mxbow', 'mlong', 'mhc', 'jn'];
 
   /* Home settlement ids and kingdom region buckets matching overworld.js. */
-  var HOME_IDS = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos', hre: 'de-ulm', por: 'pt-evora' };
+  var HOME_IDS = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos', hre: 'de-ulm', por: 'pt-evora', ita: 'it-siena' };
   var REGION_CIV = {
     1: 'eng', 2: 'eng', 4: 'eng',
     3: 'sco',
@@ -649,6 +649,7 @@
         eng:     { swords: 2, archer: 3 },
         sco:     { swords: 3, pike: 1, archer: 1 },
         fra:     { swords: 3, archer: 2 },
+        ita:     { swords: 3, archer: 2 },
         spa:     { swords: 3, archer: 2 },
         por:     { swords: 3, archer: 2 }
       },
@@ -657,6 +658,7 @@
         eng:     { swords: 3, archer: 4, pike: 2, hob: 1 },
         sco:     { swords: 4, pike: 3, archer: 2, hob: 1 },
         fra:     { swords: 4, archer: 3, pike: 1, knight: 1, hob: 1 },
+        ita:     { swords: 4, archer: 3, pike: 1, knight: 1, hob: 1 },
         spa:     { swords: 4, archer: 2, pike: 2, jn: 2 },
         por:     { swords: 4, archer: 2, pike: 1, hob: 2 }
       },
@@ -665,6 +667,7 @@
         eng:     { swords: 5, archer: 5, pike: 3, mlong: 2, knight: 2 },
         sco:     { swords: 6, pike: 5, archer: 3, hob: 2, knight: 1 },
         fra:     { swords: 5, archer: 4, pike: 3, knight: 3, mxbow: 2 },
+        ita:     { swords: 5, archer: 4, pike: 3, knight: 3, mxbow: 2 },
         spa:     { swords: 5, archer: 3, pike: 3, jn: 3, mhc: 2, knight: 1 },
         por:     { swords: 5, archer: 3, pike: 2, hob: 3, knight: 2 }
       },
@@ -673,6 +676,7 @@
         eng:     { swords: 6, archer: 7, pike: 5, mlong: 4, knight: 4 },
         sco:     { swords: 8, pike: 8, archer: 4, hob: 3, knight: 3 },
         fra:     { swords: 7, archer: 5, pike: 4, knight: 6, mxbow: 4 },
+        ita:     { swords: 7, archer: 5, pike: 4, knight: 6, mxbow: 4 },
         spa:     { swords: 7, archer: 4, pike: 4, jn: 4, mhc: 4, knight: 3 },
         por:     { swords: 6, archer: 5, pike: 3, hob: 4, knight: 4 }
       }

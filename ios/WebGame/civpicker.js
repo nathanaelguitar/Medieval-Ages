@@ -16,10 +16,10 @@
   'use strict';
   if (typeof document === 'undefined') return;
   var doc = document, ov = null, open = false, saved = null, opts = {}, mode = 'pick', onKey = null;
-  var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa' };
+  var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa', ita: 'fra' };
   /* one line of flavour per civ (its CIV bonus in words); a civ added later without one just shows its unique unit */
-  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.', hre: 'Doppelsoldner swordsmen, hand cannons and the empire\'s gunsmiths.', por: 'Portuguese voices and the Arcabuzeiro, an arquebusier trained at the Castle a whole age early, with the best aim in the game.' };
-  var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png' };
+  var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.', hre: 'Doppelsoldner swordsmen, hand cannons and the empire\'s gunsmiths.', por: 'Portuguese voices and the Arcabuzeiro, an arquebusier trained at the Castle a whole age early, with the best aim in the game.', ita: 'Genoese pavise crossbowmen, the Condottiero, and mercenaries hired 15% cheaper.' };
+  var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png', ita: 'img/herald_italy.png' };
 
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -40,7 +40,7 @@
     return ARMS_FALLBACK[c] || '';
   }
   function uniqueOf(c) {
-    try { var t = g('CIV'), d = g('DEFS'), u = t[c] && t[c].unique && t[c].unique[0]; if (u && d && d[u]) return T(d[u].name); } catch (_) {}
+    try { var t = g('CIV'), d = g('DEFS'), u = t[c] && t[c].unique && t[c].unique[0]; if (!u && root.PE_IMP && PE_IMP.UNIQUE3) u = PE_IMP.UNIQUE3[c]; if (u && d && d[u]) return T(d[u].name); } catch (_) {}   /* a Castle Age unique that imperial.js owns (Italy's Genoese Crossbowman) */
     return '';
   }
   function savedWorld() {   // the roam world on disk, if any: { civ }
@@ -71,6 +71,7 @@
       '.cpTx h3{margin:0 0 2px;font-size:19px;letter-spacing:.05em;color:#ecd29a}.cpTx p{margin:2px 0 0;font-size:13px;line-height:1.28;color:#d9d1bd}.cpTx p[hidden]{display:none}.cpTx .cpUni{color:#f1cf7a;font-weight:700}' +
       '.cpFoot{grid-column:1/3;display:flex;align-items:center;gap:10px}.cpBn{display:flex;align-items:center;gap:6px;font-size:11px;color:#bdb59f;line-height:1.1}.cpBn canvas{width:26px;height:38px}.cpBn[hidden]{display:none}' +
       '.cpGo,.cpBtn{flex:1;min-height:46px;padding:0 16px;border-radius:11px;border:1px solid #c9a253;background:#6b5a34;color:#fff3d0;font:700 17px Palatino,Georgia,serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}' +
+      '.cpLocked .cpArms{filter:grayscale(.85) brightness(.7) drop-shadow(0 3px 6px rgba(0,0,0,.6))}.cpLocked .cpGo{background:rgba(255,255,255,.08);border-color:rgba(227,194,122,.45);color:#e3c27a}.cpSoon{grid-column:1/3;margin:0;text-align:center;font-size:13px;color:#ecd29a}.cpSoon[hidden]{display:none}' +
       '.cpGo:active,.cpBtn:active{transform:scale(.98)}.cpBtn.cpSec{background:rgba(255,255,255,.06);font-size:15px;font-weight:600}' +
       '@media (min-width:900px) and (min-height:560px){#cpRow{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;align-content:start;max-width:980px;width:100%;margin:0 auto;padding-bottom:12px}.cpCard{flex:none;max-height:none}.cpArms{width:84px;height:112px}.cpCard{grid-template-columns:84px 1fr}}' +
       '@media (max-height:460px){#cpHead{margin-bottom:4px}#cpHead h2{font-size:17px}#cpBack{height:34px}.cpCard{flex-basis:min(62vw,380px);padding:9px 11px;gap:4px 10px}.cpArms{width:60px;height:80px}.cpCard{grid-template-columns:60px 1fr}.cpTx h3{font-size:17px}.cpTx p{font-size:12px;margin-top:1px}.cpGo{min-height:40px;font-size:16px}.cpBn canvas{width:20px;height:30px}}';
@@ -91,7 +92,7 @@
     return '<article class="cpCard" tabindex="0" data-civ="' + c + '" data-col="' + colOf(c) + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
       (fl ? '<p class="cpFlav">' + esc(fl) + '</p>' : '') +
       (uni ? '<p class="cpUni">' + esc(T('Unique unit: {0}', uni)) + '</p>' : '') + '</div>' +
-      '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div><button type="button" class="cpGo" data-civ="' + c + '">' + esc(T('Start here')) + '</button></div></article>';
+      '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div><button type="button" class="cpGo" data-civ="' + c + '">' + esc(lk ? T('Play as {0}: unlock', nameOf(c)) : T('Start here')) + '</button></div><p class="cpSoon" hidden></p></article>';
   }
   function paintBanners() {
     var B = root.PE_BANNER; if (!B || !B.isCustom || !B.isCustom()) return;
@@ -127,7 +128,14 @@
   function launch(c, fresh) {
     var rs = opts.restart; setCiv(c); close(); try { if (rs && root.PE_ROAM && PE_ROAM.restart) PE_ROAM.restart(c, { randomHome: true }); else if (root.PE_ROAM && PE_ROAM.begin) PE_ROAM.begin({ civ: c, fresh: !!fresh, randomHome: !!fresh }); } catch (_) {}
   }
-  function start(c) { launch(c, true); }
+  function start(c) {
+    if (isLocked(c)) {   // a paid civ: the purchase flow (PE_CIVUNLOCK.onRequest) if one is registered, else a short note on the card
+      var asked = false; try { asked = PE_CIVUNLOCK.request(c); } catch (_) {}
+      if (!asked && ov) { var n = ov.querySelector('.cpCard[data-civ="' + c + '"] .cpSoon'); if (n) { n.textContent = T('Coming soon'); n.hidden = false; } }
+      return;
+    }
+    launch(c, true);
+  }
   function back() { var f = opts.back; close(); if (typeof f === 'function') { try { f(); } catch (_) {} } }
   function close() { if (!ov) return; ov.style.display = 'none'; open = false; if (onKey) { doc.removeEventListener('keydown', onKey, true); doc.removeEventListener('keyup', swallowUp, true); onKey = null; } }
   function swallowUp(e) { if (open) e.stopPropagation(); }

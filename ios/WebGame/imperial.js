@@ -116,7 +116,7 @@
   var LIGHT = { hob: 1, mxbow: 1, mlong: 1, jn: 1 };
   if (typeof CIV !== 'undefined' && CIV.sco) CIV.sco.lightCavAtk = [1, 2, 3];   /* +1 attack in the Feudal Age, +1 more per later age (owner 2026-11-21) */
   var up = [{}, {}], eff = [{}, {}], loaded = false;
-  function hpOf(d, ty, team) { var s = d.eff[ty]; return (d.hpFr && s.hp && !(typeof TEAM_CIV !== 'undefined' && TEAM_CIV[team] === 'hre') ? d.hpFr : (s.hp || 0)); }   /* the French Gendarme is tougher: hpFr; the Empire's Gothic Gendarme has the standard HP */
+  function hpOf(d, ty, team) { var s = d.eff[ty]; return (d.hpFr && s.hp && !(typeof TEAM_CIV !== 'undefined' && (TEAM_CIV[team] === 'hre' || TEAM_CIV[team] === 'ita')) ? d.hpFr : (s.hp || 0)); }   /* the French Gendarme is tougher: hpFr; the Empire's Gothic Gendarme and Italy's have the standard HP */
   function rebuild() {
     eff = [{}, {}];
     for (var t = 0; t < 2; t++) Object.keys(up[t]).forEach(function (id) {
@@ -374,9 +374,20 @@
     arqLoading = true;
     try { var s = document.createElement('script'); s.src = 'sprites/manifest_arquebusier.js'; s.onload = function () { wireArq(); try { refreshPanel(true); } catch (_) {} }; document.head.appendChild(s); } catch (_) {}
   }
-  function wireArq() { try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.arquebusier) DIR_UNIT.arquebusier = 'arquebusier'; } catch (_) {} }
+  function registerSet(SET) {   /* the tables loadArt() builds for a directional set, for a manifest that arrived after it ran (the pattern of treb.js and portugal.js); idempotent. Without it the lazily loaded gcb / arquebusier sets never get frames and the units draw as vector stand-ins */
+    var M = root.POCKET_EMPIRES_SPRITES || {}, n = 0;
+    try { for (var k in M) {
+      if (k.indexOf(SET + '_') !== 0) continue;
+      var v = M[k]; n++;
+      if (v.group === 'animation' && Array.isArray(v.files)) {
+        if (!ANIM[k] && /_d\d$/.test(k)) ANIM[k] = { fps: v.fps || 6, keys: v.files.map(function (f) { return f.replace(/\.png$/, ''); }), loop: v.loop !== false, impact: v.impact_frame || 0, frames: null, dir: true, ready: false };
+      } else if (v.file && !SPRM[k]) { SPRM[k] = [v.file, v.fp_w, v.fp_cx, v.fp_cy, v.w, v.h]; }
+    } } catch (_) {}
+    return n;
+  }
+  function wireArq() { try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.arquebusier) { registerSet('arquebusier'); DIR_UNIT.arquebusier = 'arquebusier'; } } catch (_) {} }
   var gcbLoading = false;
-  function wireGcb() { try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.genoese_cb) DIR_UNIT.gcb = 'genoese_cb'; } catch (_) {} }
+  function wireGcb() { try { if (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.genoese_cb) { registerSet('genoese_cb'); DIR_UNIT.gcb = 'genoese_cb'; } } catch (_) {} }
   function loadGcb() {   /* lazy manifest, only once the Italian civ has a Castle */
     if (gcbLoading || (root.POCKET_EMPIRES_SPRITES && root.POCKET_EMPIRES_SPRITES.genoese_cb)) { wireGcb(); return; }
     gcbLoading = true;

@@ -25,9 +25,9 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var FRIENDLY = { sco: [4, 5, 7], eng: [2, 4, 8, 9, 10, 15], fra: [3, 6, 7, 8, 11, 12, 14], spa: [5, 14, 15], por: [1, 12] };
+  var FRIENDLY = { sco: [4, 5, 7], eng: [2, 4, 8, 9, 10, 15], fra: [3, 6, 7, 8, 11, 12, 14], spa: [5, 14, 15], por: [1, 12], ita: [16, 19] };
   /* Spain is ONE realm (owner, 2026-11-21: Castile + Aragon as in 1500): the Aragon region id folds into Castile's id, so there is one row 'Spain', one stance, one home territory */
-  var MERGE = { 13: 12, 20: 16 }, NAMES = { 12: 'Spain', 16: 'Holy Roman Empire' };
+  var MERGE = { 13: 12, 20: 16 }, NAMES = { 12: 'Spain', 16: 'Holy Roman Empire', 17: 'Italy' };
   function realmOf(k) { return MERGE[k] || k; }
   var STANCES = ['enemy', 'neutral', 'ally'], REVEAL_R = 10;
   var D = { st: {}, rz: {} }, X = { table: FRIENDLY };

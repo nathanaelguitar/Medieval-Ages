@@ -25,7 +25,7 @@
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function num(k, d) { var v = parseFloat(PW.hp(k, d)); return isFinite(v) ? v : d; }
   function loadScript(src) { return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('load ' + src)); }; doc.head.appendChild(s); }); }
-  var HOME_ID = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos', hre: 'de-ulm', por: 'pt-evora' }, FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa' };
+  var HOME_ID = { sco: 'sc-stirling', eng: 'en-winchester', fra: 'fr-tours', spa: 'es-burgos', hre: 'de-ulm', por: 'pt-evora', ita: 'it-siena' }, FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa', ita: 'fra' };
   /* the global map is square: G tiles covers the whole baked world at F tiles per cell plus a margin of wilderness / sea on every side (7 bytes a tile: about 55 MB) */
   function worldG(world, F) { return Math.ceil((Math.max(world.W, world.H) * F + 80) / 28) * 28; }
 
@@ -453,7 +453,7 @@
     try { setPaused(true, true); } catch (_) {}
     showDefeat();
   };
-  var CIVS = ['sco', 'eng', 'fra', 'spa', 'hre', 'por'];
+  var CIVS = ['sco', 'eng', 'fra', 'spa', 'hre', 'por', 'ita'];
   function civName(c) { try { return CIV_NAME[c] || c; } catch (_) { return c; } }
   function showDefeat() {
     if (!civEl) {

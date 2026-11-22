@@ -25,10 +25,10 @@
   var RANKS = ['hamlet', 'village', 'town', 'city', 'capital'];
   /* the civ whose roster a region fields (encounters.js REGION_CIV for the playable realms; the rest by cultural kin) */
   var REALM_CIV = { 1: 'eng', 2: 'eng', 3: 'sco', 4: 'eng', 5: 'fra', 6: 'fra', 7: 'fra', 8: 'fra', 9: 'fra', 10: 'fra', 11: 'fra', 12: 'spa', 13: 'spa', 14: 'spa', 15: 'por',
-    16: 'hre', 17: 'fra', 19: 'fra', 20: 'hre', 21: 'fra', 22: 'spa', 23: 'fra', 24: 'sco', 25: 'spa', 26: 'eng' };
+    16: 'hre', 17: 'ita', 19: 'fra', 20: 'hre', 21: 'fra', 22: 'spa', 23: 'fra', 24: 'sco', 25: 'spa', 26: 'eng' };
   var MERGE = { 13: 12, 20: 16 };                                          /* Spain is ONE realm (Castile + Aragon, as in 1500): same fold as diplomacy.js */
   function realmOf(k) { return MERGE[k] || k; }
-  var CONSCRIPT = { sco: 'pike', eng: 'archer', fra: 'pike', spa: 'swords', hre: 'pike', por: 'swords' };
+  var CONSCRIPT = { sco: 'pike', eng: 'archer', fra: 'pike', spa: 'swords', hre: 'pike', por: 'swords', ita: 'pike' };
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -177,7 +177,7 @@
       if (st0.st) s.st = { cap: st0.st.cap | 0, destroyed: st0.st.destroyed | 0, paid: st0.st.paid | 0, plundered: st0.st.plundered | 0, revolts: st0.st.revolts | 0, razed: st0.st.razed | 0 };
     }
     ((w.manifest && w.manifest.regions) || []).forEach(function (r) { regs[r.id] = r.name; });
-    var hn = w.nodes.filter(function (n) { return Math.abs(n.x - o.home.x) < 0.5 && Math.abs(n.y - o.home.y) < 0.5; })[0], homeRegion = hn ? realmOf(hn.k) : 0; regs[12] = 'Spain';
+    var hn = w.nodes.filter(function (n) { return Math.abs(n.x - o.home.x) < 0.5 && Math.abs(n.y - o.home.y) < 0.5; })[0], homeRegion = hn ? realmOf(hn.k) : 0; regs[12] = 'Spain'; regs[17] = 'Italy';
     var towns = k.realmEnabled ? X.plan(w.nodes, o.home, homeRegion, k) : [];
     S = Object.assign(s, { towns: towns, byId: {}, regions: regs, civ: o.civ, home: o.home, homeRegion: homeRegion, st$: null, site: null, bk: null, lastT: 0, tkT: 0, stT: 0, sig: '' });
     towns.forEach(function (t) { S.byId[t.id] = t; });

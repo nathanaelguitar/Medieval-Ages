@@ -803,7 +803,8 @@ const PET=(()=>{
     <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button>
     <button class="sideBtn" data-civ="spa" data-col="blue" aria-label="Spain, Castle and Lion"><img src="img/herald_spain.png" alt=""><span><b>Spain</b><small>Blue &middot; Castle and Lion</small></span></button>
     <button class="sideBtn" data-civ="hre" data-col="red" aria-label="Holy Roman Empire, Imperial Eagle"><img src="img/herald_hre.png" alt=""><span><b>Holy Roman Empire</b><small>Red &middot; Imperial Eagle</small></span></button>
-    <button class="sideBtn" data-civ="por" data-col="red" aria-label="Portugal, Royal Arms of Portugal"><img src="img/herald_portugal.png" alt=""><span><b>Portugal</b><small>Red &middot; Royal Arms of Portugal</small></span></button></div>
+    <button class="sideBtn" data-civ="por" data-col="red" aria-label="Portugal, Royal Arms of Portugal"><img src="img/herald_portugal.png" alt=""><span><b>Portugal</b><small>Red &middot; Royal Arms of Portugal</small></span></button>
+    <button class="sideBtn" data-civ="ita" data-col="blue" aria-label="Italy, Cross of St George"><img src="img/herald_italy.png" alt=""><span><b>Italy</b><small>Blue &middot; Cross of St George</small></span></button></div>
     <div id="foeRow"></div></div>
    <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="howLink" id="skBack">Back</button><button class="soundToggle" id="muteBtn" aria-label="Mute all sound" aria-pressed="false"></button></div>
   </div>
@@ -877,6 +878,7 @@ const PET=(()=>{
 <script src="endless.js"></script>
 <script src="home.js"></script>
 <script src="roam.js"></script>
+<script src="civ_unlock.js"></script>   <!-- the paid-civ lock (remote config civ_paid), shared by every civ -->
 <script src="civpicker.js"></script>
 <script src="scout.js"></script>
 <script src="raid.js"></script>
@@ -1061,8 +1063,11 @@ const CIV={
  hre:{voice:['de','de'],unique:['dop','dop'],gendarme:1,gothic:true,arquebus:true}},
  /* Portugal (por; added 2026-11-22, portugal.js): Portuguese voices (voice_pt bank), the Arcabuzeiro as the Castle's unique unit (CIV.unique: a foot arquebusier a whole age before the others get the arquebus),
     the Barracks arquebusier in the Imperial Age (imperial.js ARQ.civs), and Age of Discovery: its Hobelar scouts see scoutSight (+2) tiles further (sightOf). The S-tier gunpowder accuracy is gunacc.js. */
- por:{voice:['pt','pt'],unique:['arc','arc'],scoutSight:2}};
-const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France'),spa:tr('Spain'),hre:tr('Holy Roman Empire'),por:tr('Portugal')};
+ por:{voice:['pt','pt'],unique:['arc','arc'],scoutSight:2},
+ /* Italy (ita; added 2026-11-22, italy.js): Italian voices (voice_it bank), the France-like roster with the Gendarme line (standard Gendarme HP), the Arquebusier in the Imperial Age (ARQ.civs), the Genoese Crossbowman at the Castle
+    (Castle Age) and the Condottiero (Imperial) from imperial.js UNIQUE3 / UNIQUE4; no CIV.unique (the Castle buttons come from PE_IMP.acts). Bonus: the Condottieri tradition, mercenary camp hire prices x merc (PE_ITALY.merc). */
+ ita:{voice:['it','it'],gendarme:1,arquebus:true,merc:0.85}};
+const CIV_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France'),spa:tr('Spain'),hre:tr('Holy Roman Empire'),por:tr('Portugal'),ita:tr('Italy')};
 /* The default for every civ that does not override a key (user, 2026-10-17): in the Castle Age archers become Crossbowmen,
    automatically, like England's Longbowmen: atk 6 -> 9, reload 1.5 -> 2.0 s, range 5.5 -> 6.5 (the age's +1), HP 50 -> 55. Longbow = range
    and rate, crossbow = punch. England overrides all of it. */
@@ -4716,7 +4721,7 @@ let standardHits=[];
 const armsImg=src=>{const im=new Image();im.src=src;return im};
 /* Arms by civ. France's standards draw a single gold lis (herald_france_lis.png) three times, two over
    one, on the team-colour cloth (drawStandards); their full banner (herald_france.png) is the picker's. */
-const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png'),spa:armsImg('img/herald_spain.png'),hre:armsImg('img/herald_hre.png'),por:armsImg('img/herald_portugal.png')};
+const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png'),spa:armsImg('img/herald_spain.png'),hre:armsImg('img/herald_hre.png'),por:armsImg('img/herald_portugal.png'),ita:armsImg('img/herald_italy.png')};
 const ARMS=[CIV_ARMS.sco,CIV_ARMS.eng];
 /* Civ and banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that);
    setCivs(player, foe) sets each team's civ (TEAM_CIV) and its colour set / arms. Only blue and red
@@ -7032,11 +7037,11 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
     fighting swaps in its usual foe. Each name shows the colour that civ will wear in that matchup. */
- const FOE_DEF={sco:'eng',eng:'sco',fra:'eng',spa:'fra',hre:'fra',por:'spa'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png',spa:'img/herald_spain.png',hre:'img/herald_hre.png',por:'img/herald_portugal.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis'),spa:tr('Castle and Lion'),hre:tr('Imperial Eagle'),por:tr('Royal Arms of Portugal')};
+ const FOE_DEF={sco:'eng',eng:'sco',fra:'eng',spa:'fra',hre:'fra',por:'spa',ita:'fra'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png',spa:'img/herald_spain.png',hre:'img/herald_hre.png',por:'img/herald_portugal.png',ita:'img/herald_italy.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis'),spa:tr('Castle and Lion'),hre:tr('Imperial Eagle'),por:tr('Royal Arms of Portugal'),ita:tr('Cross of St George')};
  function drawSides(){
   document.querySelectorAll('.sideBtn').forEach(b=>{const c=b.dataset.civ,col=teamColour(c,c===myCiv?foeCiv:c===foeCiv?FOE_DEF[c]:foeCiv);
    b.classList.toggle('on',c===myCiv);b.dataset.col=col;b.querySelector('small').textContent=tr(col==='red'?'Red':'Blue')+' · '+ARMS_TXT[c]});
-  $('foeRow').innerHTML='<span class="sideLbl">'+tr('Against')+'</span>'+['sco','eng','fra','spa','hre','por'].filter(c=>c!==myCiv).map(c=>
+  $('foeRow').innerHTML='<span class="sideLbl">'+tr('Against')+'</span>'+['sco','eng','fra','spa','hre','por','ita'].filter(c=>c!==myCiv).map(c=>
    `<button class="foeBtn${c===foeCiv?' on':''}" data-civ="${c}" data-col="${teamColour(c,myCiv,false)}" aria-label="${tr('Against {0}',CIV_NAME[c])}"><img src="${PICK_ARMS[c]}" alt="">${CIV_NAME[c]}</button>`).join('')}
  function pickCivs(a,b){if(a!==myCiv||b!==foeCiv)sfx('sel');setCivs(a,b);
   try{localStorage.setItem('pe_civ',a);localStorage.setItem('pe_foe',b);localStorage.setItem('pe_side',a==='eng'?'1':'0')}catch(_){}drawSides();PELoad.warm()}
@@ -7339,6 +7344,7 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 </script>
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
+<script src="italy.js"></script>   <!-- Italy: Condottieri tradition (mercenary hire discount), home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="hre.js"></script>   <!-- the Holy Roman Empire: Doppelsoldner, infantry Hand Cannoneer, home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="portugal.js"></script>   <!-- Portugal: the Arcabuzeiro (arquebusier at the Castle), Age of Discovery scouts (docs/OVERWORLD_DESIGN.md) -->
 </body>

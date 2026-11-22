@@ -22,7 +22,7 @@
   COLOURS.forEach(function (c) { HEX[c.id] = c.hex; });
   var SHAPES = ['swallowtail', 'rectangle', 'pennant'], TRIMS = ['none', 'gold', 'silver'];
   var TRIM_HEX = { gold: '#e2b64a', silver: '#cfd5dc' };
-  var DEF_INI = { sco: 'SC', eng: 'EN', fra: 'FR', spa: 'SP', hre: 'HR', por: 'PO' };      /* the first two letters of the civ name (English, whatever the language) */
+  var DEF_INI = { sco: 'SC', eng: 'EN', fra: 'FR', spa: 'SP', hre: 'HR', por: 'PO', ita: 'IT' };      /* the first two letters of the civ name (English, whatever the language) */
 
   /* ---- the safety filter: a small list of offensive 3-letter combinations (kept short on purpose: it must not block ordinary initials) ---- */
   var BLOCKED = ['ASS', 'CUM', 'CNT', 'DIK', 'FAG', 'FCK', 'FUK', 'KKK', 'NIG', 'NZI', 'NAZ', 'SEX', 'SHT', 'TIT', 'WTF', 'FUC', 'JEW', 'KYS', 'RAP'];
@@ -142,7 +142,7 @@
     return canvasFor(key, W * dpr, H * dpr, function (g, w, h) { paint(g, w, h, spec, HEX[spec.bg], initialsInk(spec), 3); });
   };
   /* the civ banner: the herald's coat of arms on the civ colours; automatic */
-  var ARMS_SRC = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png' }, armsIm = {};
+  var ARMS_SRC = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png', ita: 'img/herald_italy.png' }, armsIm = {};
   function arms(civ) {
     if (!armsIm[civ]) { var im = new Image(); im.onload = function () { cache = {}; if (open) draw(); }; im.src = ARMS_SRC[civ] || ARMS_SRC.sco; armsIm[civ] = im; } return armsIm[civ];
   }

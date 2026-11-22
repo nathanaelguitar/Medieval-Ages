@@ -19,7 +19,7 @@
   function mulberry(a) {
     return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa' };
+  var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa', ita: 'fra' };
   /* size and wealth by rank: 4 = hamlet (market town), 3 = town, 2 = city, 1 = great city */
   /* AoE style (owner, 2026-11-20): every village starts exactly like a skirmish in the Feudal Age: a Town Center, 5 villagers and the standard
      starting stock, and the player builds everything else. The rank only changes how rich the land around it is (`rich` scales the gold and

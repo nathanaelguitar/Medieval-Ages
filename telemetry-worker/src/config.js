@@ -25,6 +25,8 @@ export const CONFIG_DEFAULTS = {
   telemetry_legacy_pct: 100,   // percent of installs whose high-volume v1 raw rows (open, bg, menu, start, end ...) are stored; errors, sign-in and retention events always are (for sampled installs)
   telemetry_legacy_ms: false,  // OFF = v1 behaviour (one raw row per session for 'order' and 'contact'). true: record them once per install (a milestone) instead
   telemetry_raw_days: 365,     // the cron deletes raw rows (events, ms) older than this many days (365 = v1 behaviour); the daily counters (agg) stay 400 days
+  // Paid civs (ios/WebGame/civ_unlock.js): a comma-separated list of civ keys ('ita,por') whose picker card is locked ('Play as ...: unlock'); '' = every civ selectable. A locked civ still shows up in the world as an enemy or neighbour.
+  civ_paid: '',
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).
 // Only keys in CONFIG_DEFAULTS count, and a value must have the default's type; anything else is ignored.
