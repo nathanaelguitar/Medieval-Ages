@@ -151,9 +151,10 @@ def main():
         check(sums1 == sums1b and len({s[0] for s in sums1}) >= 5, "ghost chunks are deterministic (same layer and pixel checksums twice, %d distinct)" % len({s[0] for s in sums1}))
 
         # ------------------------------------------------------------------ c. commands outside the window
+        # The villagers are the ones sent: the start Hobelar (scout.js) rides his own walks as a party and would wander over the fog while this section waits and measures it.
         ev("PE_ROAM.snap()"); ev("zoom = 0.45; PE_ROAM.snap()"); settle()
         tapres = ev("""() => {
-            const S = PE_WINDOW.state(); selection = units.filter(u => u.team === 0); const sel0 = selection.length; const spot = [[40, 60], [cw - 40, 60], [40, ch - 150], [cw - 40, ch - 150]];
+            const S = PE_WINDOW.state(); selection = units.filter(u => u.team === 0 && u.type === 'vill'); const sel0 = selection.length; const spot = [[40, 60], [cw - 40, 60], [40, ch - 150], [cw - 40, ch - 150]];
             for (const [px, py] of spot) { const [wx, wy] = scr2w(px, py); if (wx < -4 || wy < -4 || wx > MAP + 4 || wy > MAP + 4) {
                 tap(px, py, 'cmd'); return { wx, wy, gx: wx + S.ox, gy: wy + S.oy, goal: PE_ROAM.goal, sel0, sel: selection.length, order: units.find(u => u.team === 0).order.type, rg: !!units.find(u => u.team === 0).order.rg }; } }
             return null; }""")
@@ -166,7 +167,7 @@ def main():
               if (ok && last) return last; } return null; }""")
         check(gp is not None, "a land target about 130 tiles away exists (%s)" % gp)
         sh0 = ev("PE_WINDOW.state().shifts"); g0 = ev("PE_ROAM.info().group"); ox0 = ev("PE_WINDOW.state().ox")
-        ev("([gx, gy]) => { const S = PE_WINDOW.state(); selection = units.filter(u => u.team === 0); orderMove(selection, gx - S.ox, gy - S.oy); }", gp)
+        ev("([gx, gy]) => { const S = PE_WINDOW.state(); selection = units.filter(u => u.team === 0 && u.type === 'vill'); orderMove(selection, gx - S.ox, gy - S.oy); }", gp)
         goal = ev("PE_ROAM.goal"); gap = ev("PE_ROAM.info().group")
         check(goal is not None and abs(goal["x"] - gp[0]) < 14 and abs(goal["y"] - gp[1]) < 14, "orderMove to a point past the window sets the group's global goal %s" % json.dumps(goal))
         walked = 0
@@ -181,13 +182,17 @@ def main():
         check(dist < 16 and shifts >= 2 and i1["group"]["n"] == 5, "the group walked %d of %d tiles (%.0f tiles left), the window followed (%d shifts) and all 5 villagers arrived" % (total - dist, total, dist, shifts))
         check(ev("PE_WINDOW.state().ox") != ox0, "the active window origin moved with the group")
         # an attack-move past the window walks the same way
-        ev("PE_ROAM.snap(); selection = units.filter(u => u.team === 0)")
+        ev("PE_ROAM.snap(); selection = units.filter(u => u.team === 0 && u.type === 'vill')")
         gn = ev("PE_ROAM.info().group")
         ev("([gx, gy]) => { const S = PE_WINDOW.state(); const f = selection.filter(u => u.team === 0); f.forEach(u => { u.oq = null; u.order = { type: 'amove', x: gx - S.ox, y: gy - S.oy, tgt: null }; u.path = null; u.nT = 0; setPath(u, gx - S.ox, gy - S.oy); }); }", [home["x"], home["y"]])
-        am = ev("({ goal: PE_ROAM.goal, types: units.filter(u => u.team === 0).map(u => u.order.type) })")
-        check(am["goal"] is not None and all(t == "amove" for t in am["types"]), "an attack-move past the window keeps its type while it walks by hops (%s)" % json.dumps(am["types"]))
-        for i in range(30):
-            ev("PE_ROAM.ff(150)")
+        # the Hobelar scout is not part of the group walk (he rides his own walk, scout.js), only the villagers keep the order
+        am = ev("({ goal: PE_ROAM.goal, types: units.filter(u => u.team === 0 && u.type !== 'hob').map(u => u.order.type) })")
+        check(am["goal"] is not None and len(am["types"]) == 5 and all(t == "amove" for t in am["types"]), "an attack-move past the window keeps its type while it walks by hops (%s)" % json.dumps(am["types"]))
+        # An attack-move engages whatever stands on the way, and the straight line back passes a town's neutral garrison (4 men) that the 5 villagers lose to. This check is about the hops
+        # across the windows, not about the fight, so the foes are cleared out of the way as the walk wakes them (short steps; a camp is never met in a single step).
+        clear_foes = "() => { for (let i = units.length - 1; i >= 0; i--) if (units[i].team !== 0) units.splice(i, 1); }"
+        for i in range(120):
+            ev(clear_foes); ev("PE_ROAM.ff(30)")
             if ev("PE_ROAM.info().goal") is None:
                 break
         ih = ev("PE_ROAM.info()")
