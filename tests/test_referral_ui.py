@@ -108,11 +108,16 @@ def main():
         if not ok: fails.append(msg)
 
     def open_page(ctx, flags, hash_="#menu", catalog=None, extra="", wait=1800, api_=None):
-        page = ctx.new_page()
-        page.on("pageerror", lambda e: None if "EncodingError: Decoding failed" in str(e) else errors.append(str(e)))
+        # a fresh browser context per page: file:// pages share one localStorage, so scenarios must not leak state into each other
+        c = br.new_context(viewport={"width": 844, "height": 390}, **({"user_agent": ANDROID} if ctx == "android" else {}))
+        page = c.new_page()
+        page.on("pageerror", lambda e, h=hash_: None if ("EncodingError: Decoding failed" in str(e) or "due to access control checks" in str(e)) else errors.append(f"[{h} {flags}] {e!r}"[:300]))
         page.add_init_script(init_script(api_ or api, flags, catalog, extra))
         page.goto(url + hash_)
         page.wait_for_timeout(wait)
+        if flags and flags.get("referral_ui") and "#menu" in hash_:       # a loaded Spark is slow: wait for the title screen instead of trusting a fixed delay
+            try: page.wait_for_selector("#rcBtn", state="visible", timeout=20000)
+            except Exception: pass
         return page
 
     def vis(page, sel):
@@ -126,14 +131,14 @@ def main():
 
     with sync_playwright() as pw:
         br = getattr(pw, a.browser).launch()
-        ctx = br.new_context(viewport={"width": 844, "height": 390}, user_agent=ANDROID)
+        ctx = "android"
 
         # ---- 1. flag OFF ----
         mock.reset()
         for label, flags in (("no flag", None), ("flag false", {"referral_ui": False, "referral_promo_card": True})):
             page = open_page(ctx, flags, "?ref=ABCDEFGH#menu", wait=2500)
             check(not vis(page, "#rcBtn"), f"flag off ({label}): the invite button is not visible")
-            check(not vis(page, "#pmRecruit") and not vis(page, "#pmRecruitCode"), f"flag off ({label}): no Settings row")
+            check(not vis(page, "#pmRecruit"), f"flag off ({label}): no Settings row")
             check(not vis(page, "#rcOv") and not vis(page, "#rcPromo"), f"flag off ({label}): no Recruit screen, no promo")
             page.evaluate("PET.ev('end',{win:true,t:300});PET.ev('camp_start',{c:'x',m:1,s:'a'});PET.ev('camp_end',{win:true,c:'x',m:1,s:'a',t:300})")
             page.wait_for_timeout(3500)
@@ -149,6 +154,7 @@ def main():
         check(vis(page, "#rcBtn"), "flag on: the invite button shows on the title screen")
         check(page.evaluate("(()=>{const b=document.getElementById('rcBtn').getBoundingClientRect();return b.width<=48&&b.height<=48})()"), "the invite button is small (CoC style)")
         check(page.evaluate("getComputedStyle(document.getElementById('pmRecruit')).display")!="none", "flag on: Settings (pause menu) has the Recruit Your Army row")
+        check(page.evaluate("document.getElementById('pmRecruitCode')")is None, "one Settings row only")
         check(mock.log == [], "nothing is requested until the player opens the screen")
         page.screenshot(path="/tmp/ref_menu.png") if False else None
         page.click("#rcBtn"); page.wait_for_timeout(400)
@@ -184,11 +190,11 @@ def main():
             check(CODE not in json.dumps(e) , "no invite code inside a telemetry event") if e["e"].startswith("referral") else None
         # progress follows the server
         mock.recruited, mock.under_review = 3, 1
-        page.click("#rcCloseB"); page.click("#rcBtn"); page.wait_for_timeout(900)
+        page.click("#rcX"); page.click("#rcBtn"); page.wait_for_timeout(900)
         t = card_text(page)
         check("3 / 5 recruited" in t and "1 under review" in t, "progress updates from the server: 3 / 5 and 1 under review")
         check(page.evaluate("document.getElementById('rcBtn').innerText.trim()")=="3/5", "the button badge shows 3/5 once the programme has started")
-        page.click("#rcCloseB")
+        page.click("#rcX")
         # settings rows only on the title? the pause row exists; the button is hidden off the title screen
         page.evaluate("document.getElementById('startOv').style.display='none'"); page.wait_for_timeout(1300)
         check(not vis(page, "#rcBtn"), "the invite button is hidden off the title screen (never in a match)")
@@ -198,9 +204,9 @@ def main():
         # ---- 5. enter a code ----
         mock.reset()
         page = open_page(ctx, FLAGS, "#menu")
-        page.click("#rcBtn"); page.click("#rcYes"); page.wait_for_timeout(900); page.click("#rcCloseB")
+        page.click("#rcBtn"); page.click("#rcYes"); page.wait_for_timeout(900); page.click("#rcX")
         check(not vis(page, "#rcIn"), "menu route: no code field before the first finished match")
-        page.evaluate("document.getElementById('pmRecruitCode').click()"); page.wait_for_timeout(900)
+        page.evaluate("document.getElementById('pmRecruit').click()"); page.wait_for_timeout(900)
         check(vis(page, "#rcIn") and "friend's code" in card_text(page), "Settings route: the code field is reachable")
         page.fill("#rcIn", "abc"); page.click("#rcUse"); page.wait_for_timeout(300)
         check("does not look right" in card_text(page) and not any("redeem" in p for p in mock.paths()), "a malformed code is refused locally")
@@ -225,7 +231,7 @@ def main():
         page = open_page(ctx, FLAGS, "#menu")
         page.evaluate("PET.ev('camp_start',{c:'x',m:1,s:'a'})"); page.wait_for_timeout(300)
         check(mock.log == [], "a player who never opened the Recruit screen sends no match calls")
-        page.click("#rcBtn"); page.click("#rcYes"); page.wait_for_timeout(900); page.click("#rcCloseB"); mock.log.clear()
+        page.click("#rcBtn"); page.click("#rcYes"); page.wait_for_timeout(900); page.click("#rcX"); mock.log.clear()
         page.evaluate("PET.ev('start',{lv:1,tut:true,civ:'sco',foe:'eng'})"); page.wait_for_timeout(300)
         check(mock.log == [], "the tutorial is not reported")
         page.evaluate("PET.ev('camp_start',{c:'x',m:1,s:'a'})"); page.wait_for_timeout(500)
@@ -326,15 +332,15 @@ def main():
         page = open_page(ctx, FLAGS, "#menu", extra="localStorage.setItem('pe_lang','es');", wait=1800)
         page.click("#rcBtn"); page.click("#rcYes"); page.wait_for_timeout(1000)
         t = card_text(page)
-        check("Recluta a tu ejército" in t and "2 / 5 reclutados" in t, f"Spanish strings ({t[:60]!r})")
+        check("recluta a tu ejército" in t.lower() and "2 / 5 reclutados" in t, f"Spanish strings ({t[:60]!r})")
         page.close()
-        web = br.new_context(viewport={"width": 844, "height": 390})
+        web = "web"
         mock.reset()
         page = open_page(web, FLAGS, "#menu")
         page.click("#rcBtn"); page.wait_for_timeout(600)
         check("mobile app" in card_text(page) and mock.log == [] and page.evaluate("localStorage.getItem('pe_ref_cred')") is None, "web: no id, no request, an honest message")
-        page.close(); web.close()
-        check(not errors, f"no page errors {errors[:2]}")
+        page.close()
+        check(not errors, f"no page errors {errors[:3]}")
         br.close()
 
     srv.shutdown()

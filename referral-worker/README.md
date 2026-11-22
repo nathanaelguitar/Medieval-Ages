@@ -14,7 +14,7 @@ wrangler d1 create medieval-ages-play                      # copy the database_i
 wrangler d1 migrations apply medieval-ages-play --local    # try it locally first
 wrangler d1 migrations apply medieval-ages-play --remote   # production (owner)
 ```
-`migrations/0001_referral.sql` is the up script; `0001_referral.down.sql` removes everything (wrangler does not run it by itself).
+`migrations/0001_referral.sql` is the up script; `rollback/0001_referral.down.sql` (outside migrations/ on purpose) removes everything (wrangler does not run it by itself).
 If `migrations apply` ever rejects the trigger blocks, run the file with `wrangler d1 execute medieval-ages-play --remote --file=migrations/0001_referral.sql` instead
 (it is the same SQL; use one method, not both).
 
