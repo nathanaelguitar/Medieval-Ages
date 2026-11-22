@@ -280,7 +280,7 @@
       startWalk({ x: gx, y: gy, am: am }, set); R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
     }
     var g = walkGroup(), idx = Math.max(0, g.indexOf(u));
-    u.order = R.goal.am ? { type: 'amove', rg: 1, x: u.x, y: u.y, tgt: null } : { type: 'move', rg: 1 }; u.path = null; u.nT = 0;
+    u.order = R.goal.am && u.type !== 'monk' ? { type: 'amove', rg: 1, x: u.x, y: u.y, tgt: null } : { type: 'move', rg: 1 }; u.path = null; u.nT = 0;
     hopFor(u, idx, g.length, st, mainW); return true;
   };
   /* the units of the long walk (the group that was ordered; a party that woke up goes on walking with its own units) */
@@ -294,13 +294,14 @@
     w = w || mainW; var G = w.goal, hop = MAP >= 90 ? 30 : 20, gl = { x: G.x - st.ox, y: G.y - st.oy }, vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
     if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) return 'done';
     if (!w.need && u.path && u.path.length) return false;
-    var D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = (idx - (n - 1) / 2) * 0.9;
+    var monk = u.type === 'monk', D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = monk ? 0 : (idx - (n - 1) / 2) * 0.9;
+    if (monk) D = Math.max(1, D - 2.5);   /* monks tag along at the back of the army: each hop ends a few tiles short of the others' (monk.js heals as he walks) */
     for (var a = 0; a < ANG.length; a++) {
       var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * off, ty = u.y + (ux * s + uy * c) * D + ux * off;
       tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
       var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
       var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
-      if (p && p.length) { u.order = G.am ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
+      if (p && p.length) { u.order = G.am && !monk ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
     }
     return false;
   }
@@ -309,7 +310,7 @@
   function steerWalk(w, main) {
     var st = PW.state(), g = walkGroup(main ? null : w), gl = { x: w.goal.x - st.ox, y: w.goal.y - st.oy }, done = 0;
     function cancel(why) { if (main) { cancelMain(); try { if (why) toast(T(why)); } catch (_) {} } else { haltWalkers(w.walkers); w.walkers = []; try { if (why) toast(T(why)); } catch (_) {} } }
-    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg) { cancel('Walk cancelled: new orders'); return; } }
+    for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg && !(o.auto && g[k].type === 'monk')) {   /* (a monk's own walk to a wounded man is not a new order) */ cancel('Walk cancelled: new orders'); return; } }
     /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
     if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
       if (!w.gw || w.gw.goal !== w.goal) w.gw = { goal: w.goal, t: time, d: dd };

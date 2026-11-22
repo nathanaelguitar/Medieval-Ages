@@ -109,7 +109,7 @@ test('a monk adds nothing to a village defence or a raid (no attack): raidUnitPo
 });
 
 test('K.playerMonastery is off: no Monastery to build, no Monk to train (the switch exists, default false); the station and mercenary knobs', function (t) {
-  var K = setup().M.K; t.eq(K.playerMonastery, false); t.eq(K.stationR, 3); t.eq(K.stationRate, 4); 
+  var K = setup().M.K; t.eq(K.playerMonastery, false); t.eq(K.stationR, 3); t.eq(K.stationRate, 4); t.eq(K.mercAge, 3); t.eq(K.mercN, 2); t.eq(K.mercPrice, 170);
   t.eq(K.beam, false, 'no healing line');
 });
 
@@ -128,6 +128,16 @@ test('healing station: 4 hp/s within 3 tiles of the walls, villagers and monks i
 test('inStation measures from the walls: size 3 means 1.5 tiles of wall, so 4.5 tiles from the centre is the edge', function (t) {
   var M = setup().M, b = { cx: 10, cy: 10, size: 3 };
   t.ok(M.inStation({ x: 14.5, y: 10 }, b, M.K)); t.ok(!M.inStation({ x: 14.6, y: 10 }, b, M.K)); t.ok(M.inStation({ x: 10, y: 5.6 }, b, M.K));
+});
+
+test('mercOffer: two monks for 170 gold from the Castle Age (age 3), nothing in the Feudal Age', function (t) {
+  var M = setup().M; t.eq(M.mercOffer(2).length, 0); var o = M.mercOffer(3); t.eq(o.length, 1); t.eq(o[0].type, 'monk'); t.eq(o[0].n, 2); t.eq(o[0].price, 170); t.eq(M.mercOffer(4).length, 1);
+});
+
+test('a monk marching with the army (move order with rg) heals as he walks; a fleeing monk (move without rg) does not', function (t) {
+  var s = setup(), m = s.mk(0, 'monk', 5, 5, 30, 30), w = s.mk(0, 'swords', 6, 5, 50, 95);
+  m.order = { type: 'move', rg: 1 }; s.ev('PE_MONK.pre(units[0], 1)'); t.near(w.hp, 56, 1e-9); t.eq(m.order.type, 'move');
+  m.order = { type: 'move', flee: true }; w.hp = 50; s.ev('PE_MONK.pre(units[0], 1)'); t.eq(w.hp, 50);
 });
 
 H.run();

@@ -246,10 +246,12 @@ def main():
                 const all = [...units, ...[...S.dormant.values()].flatMap(r => r.units)].filter(u => u.type === 'monk');
                 return { live: ms.length, total: all.length, dist: ms.map(u => Math.round(Math.hypot(u.x + S.ox - g.gx, u.y + S.oy - g.gy))), moved: ms.map(u => Math.round(Math.hypot(u.x - 30, u.y - 35))), roster: PE_OW.econ.roster(), hps: all.map(u => Math.round(u.hp)) } }""", [setup["m1"], setup["m2"]])
             check(walk["total"] == 2 and walk["roster"].get("monk") == 2 and walk["live"] == 2 and max(walk["dist"]) <= 15, "the monks marched with the group (within 15 tiles of its centre) and are all in the roster (%s)" % json.dumps(walk))
-            check(17 in walk["hps"], "the wounded monk was not healed by the walk (hp %s)" % walk["hps"])
+            check(17 not in walk["hps"] and all(h_ >= 17 for h_ in walk["hps"]), "the wounded monk is healed by the other monk as they march with the army (owner 2026-11-22: monks tag along and heal on the way; hp %s)" % walk["hps"])
             # a wounded monk asleep in a dormant chunk keeps his data
-            wev("() => { selection = [units.find(u => u.team === 0 && u.type === 'vill')]; const g = PE_ROAM.info().group; PE_ROAM.go(g.gx + 160, g.gy); PE_ROAM.ff(1500); }")
-            slept = wev("""() => { const dorm = [...PE_WINDOW.state().dormant.values()].flatMap(r => r.units).filter(u => u.type === 'monk'); return { n: dorm.length, hps: dorm.map(u => Math.round(u.hp)) } }""")
+            for ddx, ddy in ((160, 0), (0, 160), (-160, 0), (0, -160)):   # the start of the world moved with the map monasteries: try every way until the villager really gets away (water and cliffs stop a walk)
+                wev("([dx, dy]) => { selection = [units.find(u => u.team === 0 && u.type === 'vill')]; const g = PE_ROAM.info().group; PE_ROAM.go(g.gx + dx, g.gy + dy); PE_ROAM.ff(1500); }", [ddx, ddy])
+                slept = wev("""() => { const dorm = [...PE_WINDOW.state().dormant.values()].flatMap(r => r.units).filter(u => u.type === 'monk'); return { n: dorm.length, hps: dorm.map(u => Math.round(u.hp)) } }""")
+                if slept["n"] >= 1: break
             check(slept["n"] >= 1, "monks left behind sleep in dormant chunks (%s asleep; %s)" % (slept["n"], wev("({ live: units.filter(u => u.type === 'monk').length, ox: PE_WINDOW.state().ox, g: PE_ROAM.info().group, dc: PE_WINDOW.dormantCounts() })")))
             wev("PE_ROAM.ff(200)")
             slept2 = wev("""() => { const all = [...units, ...[...PE_WINDOW.state().dormant.values()].flatMap(r => r.units)].filter(u => u.type === 'monk'); return all.map(u => [Math.round(u.hp), u.maxhp]) }""")

@@ -25,6 +25,9 @@
     stationR: 3,           // tiles from the walls of a MAP monastery (a healing station of the open world, roamenc.js) within which a unit of yours heals
     stationRate: 4,        // hp per second at a station (every unit of yours, villagers and monks too; enemies and bandits never use it)
     stationGarrison: 2,    // x: the garrison bonus (a unit sheltered inside heals faster): skipped, the map monastery cannot be garrisoned yet
+    mercAge: 3,            // the Monk joins every mercenary camp's hire list from this age (Castle Age)
+    mercN: 2,              // a hired squad is two monks ...
+    mercPrice: 170,        // ... for this much gold (85 each; the trained Monk cost 100); Italy's civ.merc discount is applied by roamenc.js like for any camp offer
     beam: false            // draw the healing light line (owner 2026-11-21: no line between the monk and the unit he heals; the heal clip is enough)
   };
 
@@ -87,6 +90,9 @@
     }
     return n;
   }
+  /* the Monk's entry in a mercenary camp's hire list, from the Castle Age: [{type, n, price}] (a list so callers can concat it) */
+  function mercOffer(age, k) { k = k || K; return age >= k.mercAge ? [{ type: 'monk', n: k.mercN, price: k.mercPrice }] : []; }
+
   /* ------------------------------------------------------------ engine glue */
   var isMonk = function (u) { return u && u.kind === 'unit' && u.type === 'monk'; };
   function healable(m, u) {
@@ -130,7 +136,7 @@
       }
     }
     s.beam = null;
-    if (!(o.type === 'idle' || o.type === 'heal')) return;
+    if (!(o.type === 'idle' || o.type === 'heal' || (o.type === 'move' && o.rg))) return;   // (a monk walking with the army on a long march heals as he goes)
     tgt = o.type === 'heal' && o.target && healable(u, o.target) && dist(u, o.target) <= K.healR ? o.target : null;
     if (!tgt) tgt = pickTarget(u, candidates(u, K.healR), K.healR);
     if (!tgt) return;
@@ -200,6 +206,6 @@
     }
   }
 
-  root.PE_MONK = { K: K, stationUnit: stationUnit, inStation: inStation, stationTick: stationTick, pre: pre, idle: idle, order: order, tapHeal: tapHeal, draw: draw, healable: healable,
+  root.PE_MONK = { K: K, stationUnit: stationUnit, inStation: inStation, stationTick: stationTick, mercOffer: mercOffer, pre: pre, idle: idle, order: order, tapHeal: tapHeal, draw: draw, healable: healable,
     pickTarget: pickTarget, heal: heal, nearestFoe: nearestFoe, fleeSpot: fleeSpot, standSpot: standSpot };
 })(typeof window !== 'undefined' ? window : this);

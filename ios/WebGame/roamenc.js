@@ -298,7 +298,7 @@
     var P = S && b && b.enc ? S.byId[b.enc] && findP(b.enc) : null; if (!P) return [];
     var acts = [], e = OWE();
     if (P.kind === 'merc' && e) {
-      e.offersFor({ id: P.id, d: P.d }).concat(root.PE_VIKING ? PE_VIKING.mercOffers(P) : []).map(function (o) { return root.PE_ITALY ? PE_ITALY.mercOffer(o) : o; }).forEach(function (o) {   /* + the Viking axemen and berserkers while there is a truce (viking.js) */
+      e.offersFor({ id: P.id, d: P.d }).concat(root.PE_VIKING ? PE_VIKING.mercOffers(P) : []).concat(root.PE_MONK && PE_MONK.mercOffer && typeof AGE !== 'undefined' ? PE_MONK.mercOffer(AGE[0]) : []).map(function (o) { return root.PE_ITALY ? PE_ITALY.mercOffer(o) : o; }).forEach(function (o) {   /* + the Viking axemen and berserkers while there is a truce (viking.js) */
         var sq = unitLbl(o.type, o.n);
         acts.push({ l: T('Hire {0} {1}: {2}g', o.n, sq, o.price), s: o.n + ' ' + unitLbl(o.type, o.n, true), c: o.price + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON[o.type]) || undefined, off: res[0].g < o.price, offf: function () { return res[0].g < o.price; }, fn: function () { hire(b, P, o); } });
       });
