@@ -90,3 +90,27 @@ The cog is baked (procedural Blender model after the Bremen cog of 1380 and the 
 team colour in the sail bands, castle banners and pennants (tinted from masks). Hull 6.6 tiles (the whole ship with the raked posts is about 7.6), baked EMPTY: the manifest header
 `cog.platforms` gives the sprite-px offsets of 20 open-deck slots, 6 forecastle, 6 sterncastle and 2 top-castle slots per heading for the live passengers. Details, keys and anchors:
 art/source/cog/README.md.
+
+## Realistic ships (2026-11-22): photoreal hulls, per-ship / per-civ sails, capacity from size
+Owner direction: the procedural ships looked stylised; the bar is art/source/concepts/ships/owner_realistic_longboat.jpeg (the lineup jpeg is only a size comparison).
+Process (the units' process): Codex image generation on the Spark (empty hull, magenta background, 3/4 view at the game camera, crew left out so it can
+be drawn moving) -> `art/source/ships_real/key_ship.py` -> TRELLIS.2 `shape` (`run_trellis.sh`) -> Blender hybrid bake: the generated hull plus the procedural moving parts
+(mast and rigging, crew, oars; the sail and pennants are NOT baked, they come from `ios/WebGame/ship_sail_render.js` over the sail-less bake with `sail_js` anchors)
+-> `post_ship_sail.py` (crop, shadow, manifest, platforms + capacity) -> `make_team_masks.py` -> install under NEW set names `longboat_r`, `cog_r`
+(the v1/v2 `longboat` and `cog` sets stay installed; the swap is a one-line alias in the manifests once the new sets are verified in the game).
+Sources: `art/source/ships_real/` (prompts, gen/ concept images, bake_longboat_r.py, bake_cog_r.py, longboat_r_model.py = hull placement via `load_hull()`
+(PCA turns the long axis onto the ship's Y; HULL_LEN / HULL_BEAM / HULL_ZS / HULL_WL / HULL_FLIP are the knobs), run_*.sh, sync.sh). Spark dir `~/wt/ships_real`.
+Sail cloth textures (gen/longboat_sailtex.png, gen/cog_sailtex.png): generated stained, patched, reefed cloth; `sail_js.sail_tex` (R = detail, G = stripe mask)
+is the optional header field the sail renderer reads.
+
+### Sails per ship and per civ (ios/WebGame/ship_sails.js)
+`PE_SHIPS.sailFor(civ, set)` is the single source of cloth: `{layout: stripes|band|arms, field, emblem: cross|saltire|fleur|arms|stripes|none, emblemCol, band, bandCol}`;
+`'team'` slots take the player colour. Longboat: red/cream stripes with the team colour as the stripes (all civs). Cog: plain cream with a team-colour band (HRE: Hanseatic red band).
+Caravel / carrack: white (or the civ field) with the civ's mark, no team colour on the sail (the renderer adds a team band): Portugal Cross of Christ, Spain Castile-Leon arms (quartered),
+France fleur-de-lis on azure, England St George cross, Scotland saltire (white on blue), Genoa / Italy red cross, HRE black cross on cream. Mechanism = runtime cloth (no extra sprite sets, no extra bakes per civ).
+
+### Size decides capacity (owner, 2026-11-22)
+`hull_tiles` follow real relative sizes (longboat 25 m, cog 18 m but beamy and deep, caravel 22 m, galley 40 m, nef 28 m, carrack 30 m, galleon 48 m later);
+the deck platform slots in each manifest (`platforms.deck/fore/stern/top`, per-heading sprite-pixel offsets from the anchor) are the capacity source and each ship manifest header carries
+`capacity` = the number of usable slots. `PE_SHIPS.capacity(type)` returns the manifest's value (table fallback): longboat 20, cog 34 (20 + 6 + 6 + 2), caravel 24, galley 40, nef 45, carrack 60, galleon 70.
+Cargo-heavy hulls (cog, nef, carrack) may trade men for resources (engine decision, not done here).
