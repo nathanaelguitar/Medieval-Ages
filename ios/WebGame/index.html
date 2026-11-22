@@ -3842,9 +3842,6 @@ function loadArt(){
 }
 /* Only draw a sprite once the browser has actually decoded it. */
 function spr(k){const i=SPR[k];if(!ART||!i)return null;if(i.complete&&i.naturalWidth)return i;if(i._err){const n=healImg(i);if(n!==i)SPR[k]=n}return null}
-/* Draw sprite k with its ground footprint centred on screen point (sx,sy), scaled so that the
-   footprint measures targetW pixels across. */
-function drawSpr(k,sx,sy,targetW){
 /* Sprite loading that heals (owner's "figure bug", 2026-11-21): a PNG that fails once (an aborted or timed-out request on a slow or busy
    connection) used to leave its clip failed for good and every unit of that set on the vector figure until a reload. An Image that errors
    is now REPLACED by a fresh one the next time something wants it (healImg, called from the draw path, so only sprites in use are retried):
@@ -3859,6 +3856,9 @@ function healImg(im,onFail){
  if(performance.now()-im._t<wait)return im;
  window.__imgRetries=(window.__imgRetries|0)+1;
  const f=artImg(im._src,onFail);f._tries=n+1;return f}
+/* Draw sprite k with its ground footprint centred on screen point (sx,sy), scaled so that the
+   footprint measures targetW pixels across. */
+function drawSpr(k,sx,sy,targetW){
  const im=spr(k);if(!im)return false;
  const m=SPRM[k],kk=targetW/m[1];
  ctx.drawImage(im,sx-m[2]*kk,sy-m[3]*kk,im.width*kk,im.height*kk);
