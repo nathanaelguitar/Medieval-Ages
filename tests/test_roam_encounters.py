@@ -185,7 +185,6 @@ def main():
         check(len(pn) == 3 and all(t["t"].startswith("Hire 4 ") for t in pn), "the normal command panel offers Hire <squad>: %s" % [t["t"] for t in pn])
         check([t["cost"].strip() for t in pn] == [str(o["price"]) for o in offers], "prices are the economy's (squad x DEFS cost x markup): %s" % [o["price"] for o in offers])
         cheap = min(range(3), key=lambda i: offers[i]["price"])
-        ev("recalcPop = () => { popCap[0] = 99; popCap[1] = 99; }; recalcPop(); 0")   # hiring respects the population cap (tests/test_roam_content_fixes.py): this test is about the hire itself
         ev("res[0].g = 5"); g0 = gold(); n0 = ev("units.filter(u => u.team === 0).length")
         press(pn[cheap]["t"]); check(gold() == g0 and ev("units.filter(u => u.team === 0).length") == n0, "too poor: nothing is hired and no gold is taken (%s)" % toast())
         ev("res[0].g = 3000"); p.wait_for_timeout(700)

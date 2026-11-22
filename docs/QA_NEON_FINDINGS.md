@@ -231,6 +231,7 @@
 - **Repro:** Start in `844×390`, call `page.set_viewport_size({"width": 390, "height": 844})`, wait 450 ms, then `page.set_viewport_size({"width": 1280, "height": 720})`, wait 450 ms (`qa_custom.py resize_pan`).
 
 #### F11: Mercenary camp hiring bypasses population cap (`18/5`) and buttons omit squad size
+- **Status (2026-11-21): the pop-cap part is BY DESIGN.** Owner decision: "if you are pop capped and you buy mercenaries, that's fair game." Mercenary hiring (including the Viking hires, same code path) may exceed the cap (pop 55/50 is fine); only training in buildings waits for room, as before. The squad-size button text (`Hire 4 Pikemen: 225g`) was fixed. See docs/OVERWORLD_DESIGN.md, "Mercenaries and the population cap".
 - **Severity:** Major
 - **Area:** Encounters / Mercenary Camp / Economy
 - **Screenshots:** `docs/qa_shots/17_merc_panel_far.png`, `docs/qa_shots/17b_merc_popcap.png`

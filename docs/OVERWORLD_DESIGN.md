@@ -121,6 +121,7 @@
     (escape by walking off is allowed while they are still approaching). Reward: gold and loot; they scale with distance from home, none in the
     home region during the grace period.
   - Mercenaries: a camp where you can buy troops for gold (price listed, one tap), the owner's idea. Good for expensive armies (armies cost a lot).
+  - Mercenaries and the population cap (owner decision 2026-11-21): hiring mercenaries ignores the population cap, because the player pays gold for the overshoot (pop 55/50 shows normally). The cap still gates TRAINING: a building keeps a queued unit waiting (and Repeat production waits) until pop is under the cap again. Viking mercenaries use the same hire path. Hired troops count in pop for raid strength and chance as any soldier.
   - Relics and shrines: collectible relics (docs/MONASTERY_RELICS.md), shown on the map once found, with a small bonus each.
   - Monasteries: a place to rest and heal the army, hire monks, and sometimes receive a relic (docs/MONASTERY_RELICS.md).
   - Smaller finds: an abandoned camp or ruin with a gold cache, a wandering merchant (sell or buy resources), a hunting ground (food).

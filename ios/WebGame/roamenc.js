@@ -243,13 +243,10 @@
     if (es) return ws.length > 1 && ws[1] === 'de' ? [pl(ws[0])].concat(ws.slice(1)).join(' ') : ws.map(pl).join(' ');
     var i = ws.length - 1; ws[i] = pl(ws[i]); return ws.join(' ');
   }
-  var popT = -99;
-  function popFull(o) { try { return popOf(0) + (o.n | 0) > popCap[0]; } catch (_) { return false; } }
-  function popSay() { var t = typeof time === 'number' ? time : 0; if (t - popT < 20 && t >= popT) return; popT = t; say(T('Population limit: build a House')); }
   function hire(b, P, o) {
     if (!gate(b)) return false;
     if (res[0].g < o.price) { say(T('Not enough gold.')); try { sfx('no'); } catch (_) {} return false; }
-    if (popFull(o)) { popSay(); try { sfx('no'); } catch (_) {} return false; }   /* the squad must fit under the population cap: no hiring past it */
+    /* owner decision 2026-11-21: mercenaries may exceed the population cap (pop 55/50 is fine); only TRAINING in buildings checks the cap */
     var own = nearestOwn(b) || { x: b.cx, y: b.cy + b.size }, spots = freeSpots(own.x, own.y, o.n), made = [];
     res[0].g -= o.price;
     for (var i = 0; i < o.n; i++) { var s = spots[i] || spots[0] || [Math.floor(own.x), Math.floor(own.y)]; made.push(mkUnit(0, playable(o.type), s[0] + 0.5, s[1] + 0.5)); }
@@ -301,7 +298,7 @@
     if (P.kind === 'merc' && e) {
       e.offersFor({ id: P.id, d: P.d }).concat(root.PE_VIKING ? PE_VIKING.mercOffers(P) : []).forEach(function (o) {   /* + the Viking axemen and berserkers while there is a truce (viking.js) */
         var sq = unitLbl(o.type, o.n);
-        acts.push({ l: T('Hire {0} {1}: {2}g', o.n, sq, o.price), s: o.n + ' ' + unitLbl(o.type, o.n, true), c: o.price + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON[o.type]) || undefined, off: res[0].g < o.price || popFull(o), offf: function () { return res[0].g < o.price || popFull(o); }, fn: function () { hire(b, P, o); } });
+        acts.push({ l: T('Hire {0} {1}: {2}g', o.n, sq, o.price), s: o.n + ' ' + unitLbl(o.type, o.n, true), c: o.price + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON[o.type]) || undefined, off: res[0].g < o.price, offf: function () { return res[0].g < o.price; }, fn: function () { hire(b, P, o); } });
       });
     } else if (P.kind === 'monastery') {
       acts.push({ l: T('Rest'), s: T('Rest'), c: '', t: 'enc', ic: IC.rest, fn: function () { rest(b); } });

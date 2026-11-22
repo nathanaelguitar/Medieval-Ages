@@ -4,8 +4,8 @@
     python3 tests/test_roam_content_fixes.py [--browser webkit|chromium] [--out DIR]
 
 a. F07 Merchant panel: every trade button names the resource and the quantity and the gold ('Buy 100 wood: 49g', 'Sell 100 stone: +61g'), from the merchant's own offers.
-b. F11 Mercenary camp: the hire buttons state the squad ('Hire 4 Pikemen: 120g'); a squad that does not fit under popCap is refused (greyed button, 'Population limit: build a House'
-   once, no gold taken, population never above the cap); under the cap it is hired. F21: the toast is plural and lower case ('Hired 4 pikemen'); the Wood Yard button is 'Wood Yard';
+b. F11 Mercenary camp: the hire buttons state the squad ('Hire 4 Pikemen: 120g'); mercenaries may exceed the population cap (owner decision 2026-11-21, F11 by design: a hire at pop == cap works, pop 55/50
+   is allowed, only a building's TRAINING waits for room). F21: the toast is plural and lower case ('Hired 4 pikemen'); the Wood Yard button is 'Wood Yard';
    an encounter's panel shows its own glyph, not the Barracks / House icon.
 c. F15 Spanish: 'Mercenary camp' and every new string exists in lang_es.js; the camp's title and panel are Spanish; 'dominio público' has its accent; squads are plural in Spanish.
 d. F16 Hobelar: the Idle count / button never mixes him in with idle villagers; he counts (and is selected alone) only when he is the only one idle at home; an exploring scout is
@@ -101,22 +101,32 @@ def main():
         p.screenshot(path=str(out / "qafix_content_merc_panel.png"))
         icon = ev("document.querySelector('#panel .picon').innerHTML")
         check("M3 17" not in icon and "M10 3 2.5 17" in icon, "F21 the camp's panel shows a tent glyph, not the Stable icon")
+        # owner decision 2026-11-21: mercenaries may EXCEED the population cap (F11 by design); only training in a building waits for room
         pop0 = ev("popOf(0)"); g0 = ev("Math.floor(res[0].g)")
-        ev("window.__cap = popOf(0) + 3; recalcPop(); 0"); p.wait_for_timeout(700)
+        ev("window.__cap = popOf(0); recalcPop(); 0"); p.wait_for_timeout(700)
         select_use(merc["id"]); pn = panel()
-        check(all(t["no"] for t in pn), "F11 with room for only 3 every hire button is greyed (%s)" % [t["no"] for t in pn])
-        for _ in range(3):
-            p.click('#panel .abtn[data-a="enc"] >> nth=0'); p.wait_for_timeout(150)
-        pn_txt = [t for t in toasts() if "Population limit" in t]
-        check(ev("popOf(0)") == pop0 and ev("Math.floor(res[0].g)") == g0, "F11 nothing was hired and no gold was taken (pop %d/%d, gold %d)" % (ev("popOf(0)"), ev("popCap[0]"), ev("Math.floor(res[0].g)")))
-        check(pn_txt == ["Population limit: build a House"], "F11 the toast says 'Population limit: build a House' exactly once after three clicks: %s" % pn_txt)
-        ev("window.__cap = popOf(0) + 4; recalcPop(); 0"); p.wait_for_timeout(500)
-        select_use(merc["id"]); pn = panel(); check(not any(t["no"] for t in pn), "F11 with room for 4 the hire buttons are live again (%s)" % [t["no"] for t in pn])
+        check(not any(t["no"] for t in pn), "F11 at pop == cap (%d/%d) the hire buttons are live, not greyed (%s)" % (ev("popOf(0)"), ev("popCap[0]"), [t["no"] for t in pn]))
         p.click('#panel .abtn[data-a="enc"] >> nth=0'); p.wait_for_timeout(250)
         typ = offers[0]["type"]; plural = PLURAL_EN.get(typ, typ)
         hired = [t for t in toasts() if t.startswith("Hired")]
-        check(ev("popOf(0)") == pop0 + 4 and ev("popOf(0)") <= ev("popCap[0]"), "F11 the squad is hired up to the cap (pop %d/%d)" % (ev("popOf(0)"), ev("popCap[0]")))
+        check(ev("popOf(0)") == pop0 + 4 and ev("popOf(0)") > ev("popCap[0]"), "F11 a hire at pop == cap succeeds: pop %d/%d" % (ev("popOf(0)"), ev("popCap[0]")))
         check(hired == ["Hired 4 %s" % plural], "F21 the toast is plural and lower case: %s (wanted Hired 4 %s)" % (hired, plural))
+        check(not [t for t in toasts() if "Population limit" in t], "F11 no 'Population limit' toast on a hire")
+        select_use(merc["id"]); p.click('#panel .abtn[data-a="enc"] >> nth=1'); p.wait_for_timeout(250)
+        check(ev("popOf(0)") == pop0 + 8, "F11 a second hire while already over the cap works too: pop %d/%d" % (ev("popOf(0)"), ev("popCap[0]")))
+        p.wait_for_timeout(500); pill = ev("document.getElementById('plp').innerText.replace(/\\s+/g, '')")
+        check(pill == "%d/%d" % (pop0 + 8, pop0), "F11 the pop pill shows the overshoot normally (%s)" % pill)
+        ev("recalcPop(); 0"); check(ev("popOf(0)") == pop0 + 8, "recalcPop with pop over the cap leaves the units alone")
+        # a building cannot train a villager until pop < cap again
+        ev("""() => { const h = PE_ROAM.home; PE_ROAM.teleport(h.x, h.y + 6); for (let i = 0; i < 20; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); } PE_ROAM.snap(); return 1; }""")
+        ev("window.__cap = popOf(0); recalcPop(); 0")
+        r = ev("""() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc' && b.done && !b.scenery); res[0].f = 5000; const n0 = units.filter(u => u.team === 0 && u.type === 'vill').length, q0 = tc.queue.length;
+            tryQueue(tc, 'vill'); const queued = tc.queue.length - q0; for (let i = 0; i < 600; i++) { time += 0.1; update(0.1); }
+            const stuck = units.filter(u => u.team === 0 && u.type === 'vill').length === n0 && tc.queue.length > q0 - 0 && tc.queue.some(q => q.type === 'vill');
+            window.__cap = popOf(0) + 1; recalcPop(); for (let i = 0; i < 100; i++) { time += 0.1; update(0.1); }
+            return { queued, stuck, after: units.filter(u => u.team === 0 && u.type === 'vill').length - n0, left: tc.queue.filter(q => q.type === 'vill').length }; }""")
+        check(r["queued"] == 1 and r["stuck"], "F11 over the cap the Town Center queues a villager but never trains him (%s)" % r)
+        check(r["after"] == 1 and r["left"] == 0, "and once pop < cap he steps out (%s)" % r)
         p.screenshot(path=str(out / "qafix_content_merc.png"))
         wy = ev("(() => { const g = units.find(u => u.type === 'vill'); selection = [g]; refreshPanel(true); const b = document.querySelector('#panel .abtn[data-a=\"woodyard\"]'); return b ? b.querySelector('.albl').textContent : null })()")
         if wy is None:   # the villager's menu opens through Build economic on some layouts
