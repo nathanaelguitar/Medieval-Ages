@@ -102,4 +102,10 @@ test('a patient that is full, dead or garrisoned ends the heal order', function 
   w.hp = 50; m.order = { type: 'heal', target: w }; w.dead = true; s.ev('PE_MONK.order(units[0], 0.03)'); t.eq(m.order.type, 'idle');
 });
 
+test('a monk adds nothing to a village defence or a raid (no attack): raidUnitPower("monk") is 0, a swordsman is not', function (t) {
+  var c = H.makeContext({ map: 56 }); H.load(c, 'cities.js'); H.load(c, 'window.js'); H.load(c, 'home.js');
+  t.eq(H.ev(c, 'PE_HOME.raidUnitPower("monk")'), 0); t.gt(H.ev(c, 'PE_HOME.raidUnitPower("swords")'), 20);
+  t.eq(H.ev(c, 'DEFS.monk.atk'), 0); t.eq(H.ev(c, 'DEFS.monk.hp'), 30); t.eq(H.ev(c, 'DEFS.monk.cost.g'), 100); t.eq(H.ev(c, 'DEFS.monk.t'), 14); t.eq(H.ev(c, 'DEFS.monk.at'), 'monastery');
+});
+
 H.run();

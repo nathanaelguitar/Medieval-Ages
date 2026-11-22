@@ -475,6 +475,7 @@
   /* power of one unit: sqrt(hp x damage per second), from DEFS (a man-at-arms 29, an archer 14, a knight 46) */
   function unitPower(type) {
     var d = typeof DEFS !== 'undefined' ? DEFS[type] : null;
+    if (d && d.hp && d.atk === 0) return 0;                                              /* a monk has no attack: he adds nothing to a defence (monk.js) */
     if (d && d.hp && d.atk) return Math.sqrt(d.hp * d.atk / (d.cdr || 1));
     return P_FALL[type] || 15;
   }
