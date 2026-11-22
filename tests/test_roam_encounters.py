@@ -317,6 +317,7 @@ def main():
         rows = ev("[...document.querySelectorAll('#rtTargets .rtRow')].map(r => ({ id: r.getAttribute('data-row'), t: r.textContent }))")
         camp_ids = [t["id"] for t in tl]; crow = [r for r in rows if r["id"] in camp_ids]   # enemy realm towns share the list (docs/ENEMY_REALMS.md): the camps keep their order
         check([r["id"] for r in crow] == camp_ids[:len(crow)] and len(crow) >= 1, "the Map's Targets panel shows them in that order, each with a Send group button: %s" % [r["t"][:40] for r in rows[:2]])
+        rows = [r for r in rows if "Healing station" not in r["t"] and "Puesto de" not in r["t"]]   # the found map monasteries are listed after the camps (no pips, no loot: tests/test_monastery_stations.py)
         check(all("●" in r["t"] for r in rows) and all(("km" in r["t"] and ("Loot" in r["t"] or "Tribute" in r["t"])) for r in rows), "rows carry tier pips, the distance and the loot (towns: the tribute)")
         p.wait_for_timeout(400); p.screenshot(path=str(out / "enc_targets.png"))
         gp0 = ev("PE_ROAM.info().group"); tgt = tl[0]

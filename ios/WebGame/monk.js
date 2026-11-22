@@ -22,6 +22,9 @@
     calmS: 3,              // seconds after a run before he follows anybody again
     scanS: 0.3,            // seconds between the monk's looks around (the heal itself runs every tick)
     playerMonastery: false, // owner 2026-11-22: players cannot build a Monastery (no build entry, no hotkey, no AI Monastery, no Monk to train); flip to true to bring the building back (skirmish and campaign too)
+    stationR: 3,           // tiles from the walls of a MAP monastery (a healing station of the open world, roamenc.js) within which a unit of yours heals
+    stationRate: 4,        // hp per second at a station (every unit of yours, villagers and monks too; enemies and bandits never use it)
+    stationGarrison: 2,    // x: the garrison bonus (a unit sheltered inside heals faster): skipped, the map monastery cannot be garrisoned yet
     beam: false            // draw the healing light line (owner 2026-11-21: no line between the monk and the unit he heals; the heal clip is enough)
   };
 
@@ -68,6 +71,22 @@
     return { x: t.x + dx / L * k.followDist, y: t.y + dy / L * k.followDist };
   }
 
+  /* a unit of team `team` that a station may heal: alive, in the open, wounded, not an animal / building / siege engine (ok(u) is the engine's own check, default yes) */
+  function stationUnit(u, team, ok) {
+    return !!u && u.kind === 'unit' && u.team === team && !u.dead && !u.garrisoned && !u.animal && u.hp > 0 && u.hp < u.maxhp && (!ok || ok(u));
+  }
+  /* is u within stationR tiles of the WALLS of station b (centre cx, cy; size tiles square)? */
+  function inStation(u, b, k) { return Math.hypot(u.x - b.cx, u.y - b.cy) - (b.size || 3) / 2 <= k.stationR; }
+  /* one tick of every healing station: heals each wounded unit of the player's team (0) near any station by stationRate * dt (once per unit, never above maxhp);
+     fx(u) is called for every unit healed (the sparkle). Returns the hp given in all. */
+  function stationTick(list, stations, dt, fx, k, ok) {
+    var i, j, u, n = 0; k = k || K; ok = ok || function (x) { var D = typeof DEFS !== 'undefined' ? DEFS[x.type] : null; return !D || (!D.engine && !D.size); };
+    for (i = 0; i < list.length; i++) {
+      u = list[i]; if (!stationUnit(u, 0, ok)) continue;
+      for (j = 0; j < stations.length; j++) if (!stations[j].dead && inStation(u, stations[j], k)) { n += heal(u, k.stationRate, dt); if (fx) fx(u); break; }
+    }
+    return n;
+  }
   /* ------------------------------------------------------------ engine glue */
   var isMonk = function (u) { return u && u.kind === 'unit' && u.type === 'monk'; };
   function healable(m, u) {
@@ -181,6 +200,6 @@
     }
   }
 
-  root.PE_MONK = { K: K, pre: pre, idle: idle, order: order, tapHeal: tapHeal, draw: draw, healable: healable,
+  root.PE_MONK = { K: K, stationUnit: stationUnit, inStation: inStation, stationTick: stationTick, pre: pre, idle: idle, order: order, tapHeal: tapHeal, draw: draw, healable: healable,
     pickTarget: pickTarget, heal: heal, nearestFoe: nearestFoe, fleeSpot: fleeSpot, standSpot: standSpot };
 })(typeof window !== 'undefined' ? window : this);

@@ -109,8 +109,25 @@ test('a monk adds nothing to a village defence or a raid (no attack): raidUnitPo
 });
 
 test('K.playerMonastery is off: no Monastery to build, no Monk to train (the switch exists, default false); the station and mercenary knobs', function (t) {
-  var K = setup().M.K; t.eq(K.playerMonastery, false); 
+  var K = setup().M.K; t.eq(K.playerMonastery, false); t.eq(K.stationR, 3); t.eq(K.stationRate, 4); 
   t.eq(K.beam, false, 'no healing line');
+});
+
+test('healing station: 4 hp/s within 3 tiles of the walls, villagers and monks included, nothing beyond, enemies never, capped at maxhp, no double healing', function (t) {
+  var s = setup(), M = s.M, st = [{ cx: 20, cy: 20, size: 3 }], fx = 0;
+  var a = s.mk(0, 'swords', 20, 24, 50, 95), b = s.mk(0, 'swords', 20, 26, 50, 95), v = s.mk(0, 'vill', 24, 20, 10, 25), m = s.mk(0, 'monk', 16, 20, 5, 30), e = s.mk(1, 'swords', 20, 24, 50, 95);
+  var n = M.stationTick(s.ev('units'), st, 1, function () { fx++; });
+  t.near(a.hp, 54, 1e-9, '4 hp in one second at 4.0 tiles from the centre (2.5 from the walls)'); t.eq(b.hp, 50, '6 tiles from the centre = 4.5 from the walls: out of reach');
+  t.near(v.hp, 14, 1e-9, 'a villager is healed'); t.near(m.hp, 9, 1e-9, 'a monk is healed'); t.eq(e.hp, 50, 'an enemy never');
+  t.near(n, 12, 1e-9); t.eq(fx, 3, 'one sparkle callback per healed unit');
+  a.hp = 94.5; M.stationTick(s.ev('units'), st, 1); t.eq(a.hp, 95, 'never above maxhp');
+  var c = s.mk(0, 'swords', 20, 22, 50, 95); M.stationTick(s.ev('units'), [{ cx: 20, cy: 20, size: 3 }, { cx: 21, cy: 20, size: 3 }], 1); t.near(c.hp, 54, 1e-9, 'two stations in reach heal once, not twice');
+  var g = s.mk(0, 'swords', 20, 22, 50, 95); g.garrisoned = true; var r = s.mk(0, 'ram', 20, 22, 20, 100); M.stationTick(s.ev('units'), st, 1); t.eq(g.hp, 50, 'a sheltered unit is skipped'); t.eq(r.hp, 20, 'a siege engine is not healed');
+});
+
+test('inStation measures from the walls: size 3 means 1.5 tiles of wall, so 4.5 tiles from the centre is the edge', function (t) {
+  var M = setup().M, b = { cx: 10, cy: 10, size: 3 };
+  t.ok(M.inStation({ x: 14.5, y: 10 }, b, M.K)); t.ok(!M.inStation({ x: 14.6, y: 10 }, b, M.K)); t.ok(M.inStation({ x: 10, y: 5.6 }, b, M.K));
 });
 
 H.run();

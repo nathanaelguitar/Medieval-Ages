@@ -687,4 +687,22 @@ H.test('graceActive: the awareness model (cap, Castle Age countdown with a floor
   t.eq(G(NaN, undefined, undefined).active, true, 'garbage in, no throw');
 });
 
+H.test('map monasteries (withStations): off by default (placeAll unchanged), abbey sites named, none within 15 km of home, on 3x3 clear land, 40 km apart, deterministic, no other place moves', async function (t) {
+  var w = await H.bakedWorld(), home = 'fr-tours', hn = w.nodes.filter(function (n) { return n.id === home; })[0];
+  var a = ENC.placeAll(w, 20261120, { home: home }), b = ENC.placeAll(w, 20261120, { home: home, withStations: true }), c = ENC.placeAll(w, 20261120, { home: home, withStations: true });
+  t.eq(a.filter(function (q) { return q.data && q.data.station; }).length, 0, 'default: no stations');
+  t.eq(JSON.stringify(b), JSON.stringify(c), 'deterministic');
+  t.eq(JSON.stringify(a.filter(function (q) { return q.kind !== 'monastery'; })), JSON.stringify(b.filter(function (q) { return q.kind !== 'monastery'; })), 'no other kind moves');
+  var mon = b.filter(function (q) { return q.kind === 'monastery'; }), st = mon.filter(function (q) { return q.data.station; }), ab = st.filter(function (q) { return q.data.abbey; }), bad = [];
+  t.gt(st.length, 300, 'many stations: ' + st.length); t.gt(ab.length, 5, 'abbey sites: ' + ab.map(function (q) { return q.data.abbey; }));
+  t.ok(ab.some(function (q) { return q.data.abbey === 'Canterbury'; }), 'Canterbury has its abbey');
+  mon.forEach(function (q) {
+    if (Math.hypot(q.x - hn.x, q.y - hn.y) < 16) bad.push('home ' + q.id);
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) { var tt = w.terrain[(q.y + j) * w.W + q.x + i]; if (q.data.station && (tt < 3 || tt > 6)) bad.push('land ' + q.id); }
+  });
+  var ss = st.filter(function (q) { return !q.data.abbey; });
+  for (var i = 0; i < ss.length; i++) for (var j = i + 1; j < ss.length; j++) if (Math.hypot(ss[i].x - ss[j].x, ss[i].y - ss[j].y) < 10) bad.push('gap ' + ss[i].id + ss[j].id);
+  t.none(bad.slice(0, 5), 'rules broken');
+});
+
 H.run();

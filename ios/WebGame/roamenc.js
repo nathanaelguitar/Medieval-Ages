@@ -51,7 +51,7 @@
 
   /* ------------------------------------------------------------------ init */
   X.init = function (o) {
-    var w = o.world, h = o.home, t = Object.assign({}, tune(), { home: { x: h.x, y: h.y } }), e = OWE(), seed = e ? e.tune.seed : 1, list = [];
+    var w = o.world, h = o.home, t = Object.assign({}, tune(), { home: { x: h.x, y: h.y }, withStations: true }), e = OWE(), seed = e ? e.tune.seed : 1, list = [];
     ENC.placeAll(w, seed, t).forEach(function (q) { list.push({ id: q.id, kind: q.kind, tier: q.tier, data: q.data, cx: q.x + 0.5, cy: q.y + 0.5 }); });
     if (e) e.places('merc').forEach(function (p) { list.push({ id: p.id, kind: 'merc', tier: 0, data: { name: NAME.merc }, cx: p.x, cy: p.y }); });
     list.forEach(function (p) { p.d = Math.hypot(p.cx - (h.x + 0.5), p.cy - (h.y + 0.5)); });
@@ -86,6 +86,8 @@
     return S.bk;
   }
   function angDiff(a, b) { var d = Math.abs(a - b) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; }
+  /* the name of a place: a monastery is just 'Monastery' / 'Monasterio' (a healing station of the open world, owner 2026-11-22), with the abbey's name when it stands at a real abbey site */
+  function monName(P) { return P.kind === 'monastery' ? (P.data.abbey ? T('Monastery') + ' · ' + P.data.abbey : T('Monastery')) : T(P.kind === 'merc' ? NAME.merc : P.data.name || NAME[P.kind]); }
   /* the buildings, the fires and the unit posts of one place, relative to its centre (dx, dy); deterministic from the id */
   function build(P, gx, gy) {
     var seed = strHash(P.id), R = mulberry(seed), parts = [], occ = new Set(), fires = [], slots = [], i, j;
@@ -94,7 +96,7 @@
       for (i = 0; i < size; i++) for (j = 0; j < size; j++) occ.add((dx + i) + ',' + (dy + j));
       var o = { type: type, x: gx + dx, y: gy + dy, size: size, enc: P.id }; if (extra) for (var k in extra) o[k] = extra[k]; parts.push(o); return true;
     }
-    var home = S.home, ent = Math.atan2(home.y + 0.5 - P.cy, home.x + 0.5 - P.cx), nm = T(P.kind === 'merc' ? NAME.merc : P.data.name || NAME[P.kind]);
+    var home = S.home, ent = Math.atan2(home.y + 0.5 - P.cy, home.x + 0.5 - P.cx), nm = monName(P);
     if (P.kind === 'bandits') {
       var tier = P.tier, nt = 1 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);
       occ.add('0,0'); fires.push([0, 0]);
@@ -316,7 +318,7 @@
     }
     return acts;
   };
-  X.title = function (b) { var P = S && b && b.enc ? S.byId[b.enc] : null; return P ? T(P.kind === 'merc' ? NAME.merc : P.data.name || NAME[P.kind]) : ''; };
+  X.title = function (b) { var P = S && b && b.enc ? S.byId[b.enc] : null; return P ? monName(P) : ''; };
   X.use = function (id, label) {   // test hook: press the panel button whose label starts with `label` on the awake place `id`
     var st = PW.state(), P = findP(id); if (!P || !awake(st, P)) return false;
     var b = buildings.filter(function (q) { return q.enc === id && q.use; })[0]; if (!b) return false;
@@ -336,13 +338,25 @@
   }
   X.tick = function () {
     if (!S || !X.on || typeof time === 'undefined') return; var st = PW.state(); if (!st || st.busy) return;
-    var dt = time - S.lastT; S.lastT = time; relicIncome(dt); awareness();
+    var dt = time - S.lastT; S.lastT = time; relicIncome(dt); awareness(); stationHeal(dt);
     var ox = st.ox / st.CH, oy = st.oy / st.CH, n = st.WIN / st.CH, cx, cy;
     if (time >= S.fxT || S.fxT - time > 1) { S.fxT = time + 0.12; for (cy = oy; cy < oy + n; cy++) for (cx = ox; cx < ox + n; cx++) placedIn(st, cx, cy).forEach(function (P) { if (P.fires.length && burning(P)) flame(st, P); }); }
     if (time < S.tkT && S.tkT - time < 1) return; S.tkT = time + 0.5;
     for (cy = oy; cy < oy + n; cy++) for (cx = ox; cx < ox + n; cx++) placedIn(st, cx, cy).forEach(function (P) { work(st, P); });
     selSig();
   };
+  /* HEALING STATIONS (owner 2026-11-22): a map monastery heals every unit of yours within K.stationR tiles of its walls at K.stationRate hp/s (villagers and monks too); enemies and bandits do not use it.
+     No beam: a few gold sparkles rise from the unit being healed. The awake monasteries are the buildings of the window (cached half a second). */
+  function stationHeal(dt) {
+    var M = root.PE_MONK; if (!M || !M.stationTick || !(dt > 0)) return; if (dt > 0.25) dt = 0.25;
+    var wk = PW.state(); wk = wk.ox + ',' + wk.oy; if (!S.stL || S.stK !== wk || time >= S.stT || S.stT - time > 2) { S.stK = wk; S.stT = time + 0.5; S.stL = buildings.filter(function (b) { return b.enc && b.type === 'monastery' && !b.dead; }); }
+    if (!S.stL.length) return;
+    M.stationTick(units, S.stL, dt, function (u) {
+      if (time < (u._stFx || 0)) return; u._stFx = time + 0.22;
+      var p = w2s(u.x, u.y);
+      for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: rnd(-3, 3), vy: -rnd(14, 26), g: -4, life: 0, max: rnd(0.5, 0.9), r: rnd(1.7, 2.8), col: i ? '#fff3c0' : '#f2d27a' });
+    });
+  }
   /* AWARENESS: the clock of the home grace period. The Castle Age and the first bandit camp the player has seen (its ground is in the discovered fog:
      the Hobelar's light, a building's sight; it also enters the Map's Targets list as before) are recorded once; the first camp gives one small toast, no sound, no panel. */
   var DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -444,6 +458,22 @@
     out.sort(function (a, b) { return a.dist - b.dist || (a.id < b.id ? -1 : 1); });
     return out;
   };
+  /* the healing stations (map monasteries) the group has seen or the map shows, nearest first: {id, name, abbey, gx, gy, dist}. They are NOT raid targets (no loot, never attacked) */
+  X.stations = function (from, n) {
+    if (!S) return []; var st = PW.state(), EN = root.PE_ENDLESS, out = [];
+    S.list.forEach(function (p) {
+      if (p.kind !== 'monastery') return;
+      var gx = Math.floor((p.cx - st.c0x) * st.F), gy = Math.floor((p.cy - st.c0y) * st.F);
+      if (!S.seen[p.id] && !(EN && EN.discovered && EN.discovered(gx, gy))) return;
+      out.push({ id: p.id, name: T('Healing station'), abbey: p.data.abbey || '', gx: gx, gy: gy, dist: Math.hypot(gx - from.gx, gy - from.gy) });
+    });
+    out.sort(function (a, b) { return a.dist - b.dist || (a.id < b.id ? -1 : 1); }); return n ? out.slice(0, n) : out;
+  };
+  X.visit = function (id) {   // march the group to the walls of a healing station
+    var R = root.PE_ROAM; if (!R || !R.ready) return false; var pos = X.posOf(id); if (!pos || !R.go) return false;
+    try { if (root.PE_OW && root.PE_OW.isOpen()) root.PE_OW.close(); } catch (_) {}
+    R.go(pos.gx, pos.gy + 3); return true;
+  };
   X.send = function (id) {     // march the group to the edge of the camp (the fight is then played with the normal commands)
     if (root.PE_REALM && PE_REALM.town(id)) return PE_REALM.send(id);   // an enemy town: no prompt, the group just marches there
     var R = root.PE_ROAM; if (!R || !R.ready) return false; var g = R.info().group, pos = X.posOf(id); if (!pos || !g.n) return false;
@@ -461,17 +491,18 @@
     if (!panel) {
       var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
       panel = doc.createElement('div'); panel.id = 'rtTargets'; ov.appendChild(panel);
-      panel.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('button[data-atk]'); if (a && root.PE_ATTACK) { try { if (root.PE_OW && PE_OW.isOpen()) PE_OW.close(); } catch (_) {} PE_ATTACK.open(); return; } var b = ev.target.closest && ev.target.closest('button[data-id]'); if (b && !(root.PE_ATTACK && PE_ATTACK.go(b.getAttribute('data-id')))) X.send(b.getAttribute('data-id')); });
+      panel.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('button[data-atk]'); if (a && root.PE_ATTACK) { try { if (root.PE_OW && PE_OW.isOpen()) PE_OW.close(); } catch (_) {} PE_ATTACK.open(); return; } var v = ev.target.closest && ev.target.closest('button[data-st]'); if (v) { X.visit(v.getAttribute('data-st')); return; } var b = ev.target.closest && ev.target.closest('button[data-id]'); if (b && !(root.PE_ATTACK && PE_ATTACK.go(b.getAttribute('data-id')))) X.send(b.getAttribute('data-id')); });
       panel.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
     }
     var g = PE_ROAM.info().group, l = X.targets(g), h = '<h4>' + T('Targets') + (root.PE_ATTACK ? ' <button data-atk="1" style="float:right">' + T('Attack') + '</button>' : '') + '</h4>';
     if (root.PE_REALM && PE_REALM.active()) l = l.concat(PE_REALM.targets(g)).sort(function (a, b) { return a.dist - b.dist; });   /* the seen enemy towns (realm.js) */
     l = l.slice(0, 6);
-    if (!l.length) h += '<div class="rtNone">' + T('No camps found yet. Explore to find them.') + '</div>';
+    if (!l.length && !X.stations(g, 1).length) h += '<div class="rtNone">' + T('No camps found yet. Explore to find them.') + '</div>';
     l.forEach(function (t) {
       if (t.town) { h += PE_REALM.rowHtml(t); return; }
       h += '<div class="rtRow" data-row="' + t.id + '"><div><span class="rtPips">' + new Array(t.tier + 1).join('●') + '</span> <b>' + t.name + '</b><br><span class="rtNo">' + T('{0} km', Math.round(t.dist)) + '</span> · <span class="rtNo">' + (t.force === 1 ? T('1 man') : T('{0} men', t.force)) + '</span> · <span class="rtNo">' + T('Loot {0}', t.loot) + '</span></div><button data-id="' + t.id + '">' + T('Send group') + '</button></div>';
     });
+    X.stations(g, 2).forEach(function (t) { h += '<div class="rtRow" data-row="' + t.id + '"><div><b>' + t.name + '</b>' + (t.abbey ? ' · ' + t.abbey : '') + '<br><span class="rtNo">' + T('{0} km', Math.round(t.dist)) + '</span> · <span class="rtNo">' + T('No loot') + '</span></div><button data-st="' + t.id + '">' + T('Go there') + '</button></div>'; });
     if (root.PE_REALM && PE_REALM.active()) h += PE_REALM.tributaryHtml();
     if (panel.innerHTML !== h) panel.innerHTML = h;
   }

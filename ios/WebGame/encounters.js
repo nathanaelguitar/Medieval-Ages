@@ -70,6 +70,10 @@
     roadMaxLinkDist: 75,        // maximum cell length for an approximated settlement link
     monasteryRelicChance: 0.45, // probability a placed monastery holds a relic to grant on first visit
     monkCost: 100,              // gold to hire a monk at a monastery (docs/MONASTERY_RELICS.md)
+    withStations: false,        // true (the roam world, roamenc.js) adds the abbey-site and extra open-country monasteries (placeStations)
+    stationPer1000: 3.0,        // extra open-country monasteries (healing stations) per 1000 land cells, besides the old ones and the abbey sites
+    stationMin: 10,             // cells (4 km each): minimum spacing between two monasteries of the extra set (40 km)
+    stationHomeMin: 16,         // cells (64 km): no extra monastery near the home (15 km is the rule; the village site search keeps its start where it was when no monastery stands within about 60 km)
     banditLoot: [0, 120, 240, 420, 680],
     kinds: {
       bandits:   { per1000: 2.5, minDist: 10, distScale: 1.2 },
@@ -423,6 +427,65 @@
     return null;
   }
 
+  /* ---- healing-station monasteries of the open world (owner 2026-11-22; docs/MONASTERY_RELICS.md "Open world: healing stations and mercenary monks") ----
+     Appended AFTER every other kind with their own PRNG streams, so no other place moves. (a) the ABBEY SITES: a monastery beside each real abbey / shrine town of the
+     baked data (matched by node id), named after it (data.abbey); (b) random open-country monasteries: one per stationPer1000 land cells, at least stationMin cells (4 km
+     each: 40 km) from any other monastery, off roads and settlements, never within stationHomeMin cells (16 = 64 km, well over the 15 km rule: a monastery within about 60 km of the home would move the village's start site, test_roam_raids pins it) of the home, on a 3x3 patch of clear walkable land.
+     Both are kind 'monastery' (relicId null: the relics stay a later feature). */
+  var ABBEY_SITES = [
+    ['en-canterbury', 'Canterbury'], ['es-santiago-de-compostela', 'Santiago de Compostela'], ['de-cologne', 'Cologne'], ['fr-mont-saint-michel', 'Mont-Saint-Michel'],
+    ['de-fulda', 'Fulda'], ['en-durham', 'Durham'], ['fr-tours', 'Tours'], ['de-aachen', 'Aachen'], ['en-york', 'York']
+  ];
+  function clear3(world, clearMask, x, y) {
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) {
+      if (!isWalkableLand(world, x + i, y + j) || clearMask[(y + j) * world.W + x + i]) return false;
+    }
+    return true;
+  }
+  function placeStations(world, cfg, seed, home, nodes, clearMask, roadMask, allLand, places, spatial) {
+    var W = world.W, H = world.H, homeMin = cfg.stationHomeMin != null ? cfg.stationHomeMin : 16, gap = cfg.stationMin != null ? cfg.stationMin : 10;
+    var made = 0, k, i;
+    for (i = places.length - 1; i >= 0; i--) if (places[i].kind === 'monastery' && Math.hypot(places[i].x - home.x, places[i].y - home.y) < homeMin) places.splice(i, 1);   // the older random monasteries keep their stream; the ones too near the home are dropped afterwards
+    function farFromMon(x, y, g) {
+      for (var q = 0; q < places.length; q++) { var p = places[q]; if (p.kind === 'monastery' && Math.hypot(p.x - x, p.y - y) < g) return false; }
+      return true;
+    }
+    function add(x, y, data, tag) {
+      var pl = { id: 'monastery-' + tag, kind: 'monastery', x: x, y: y, tier: 1, data: Object.assign({ healCost: 0, monkCost: cfg.monkCost != null ? cfg.monkCost : 100, monksAvailable: 0, relicId: null, relicKind: null, relicName: null, station: true }, data) };
+      places.push(pl); spatial.add(pl); made++;
+    }
+    var byId = {}; for (i = 0; i < nodes.length; i++) byId[nodes[i].id] = nodes[i];
+    ABBEY_SITES.forEach(function (s) {      // (a)
+      var nd = byId[s[0]]; if (!nd) return;
+      var rng = mulberry32((hashSeed(seed) ^ hashSeed(s[0]) ^ 0x51A7E00D) >>> 0), a0 = rng() * 6.2832, best = null;
+      for (var r = 3; r <= 8 && !best; r++) for (var n = 0; n < 16 && !best; n++) {
+        var an = a0 + n * 6.2832 / 16, x = Math.round(nd.x + Math.cos(an) * r), y = Math.round(nd.y + Math.sin(an) * r);
+        if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2 || !clear3(world, clearMask, x, y)) continue;
+        if (Math.hypot(x - home.x, y - home.y) < homeMin || !farFromMon(x, y, 6)) continue;
+        best = { x: x, y: y };
+      }
+      if (best) add(best.x, best.y, { name: s[1], abbey: s[1] }, 'abbey-' + s[0]);
+    });
+    var per = cfg.stationPer1000 != null ? cfg.stationPer1000 : 1.0, target = Math.round(allLand.length * per / 1000);   // (b)
+    if (target > 0 && allLand.length) {
+      var rng2 = mulberry32((hashSeed(seed) ^ 0x7E3C91B5) >>> 0), placed = 0;
+      for (var at = 0; at < target * 24 && placed < target; at++) {
+        var best2 = null, bs = -1e9;
+        for (k = 0; k < 3; k++) {
+          var cand = allLand[(rng2() * allLand.length) | 0], cx = cand % W, cy = (cand - cx) / W;
+          if (cx < 3 || cy < 3 || cx >= W - 3 || cy >= H - 3 || roadMask[cand] > 0 || !clear3(world, clearMask, cx, cy)) continue;
+          if (Math.hypot(cx - home.x, cy - home.y) < homeMin || !farFromMon(cx, cy, gap)) continue;
+          var sc2 = rng2() * 0.5 + (world.terrain[cand] === 3 ? 1 : world.terrain[cand] === 5 ? 0.6 : 0);
+          if (sc2 > bs) { bs = sc2; best2 = { x: cx, y: cy }; }
+        }
+        if (!best2) continue;
+        placed++; var nm = pick(rng2, MONASTERY_NAMES);
+        add(best2.x, best2.y, { name: nm }, 's' + placed);
+      }
+    }
+    return made;
+  }
+
   /* ---- 1. placeAll(world, seed, tune) ---- */
   function placeAll(world, seed, tune) {
     if (!world || !world.W || !world.H || !world.terrain) {
@@ -630,6 +693,7 @@
       }
     }
 
+    if (cfg.withStations) placeStations(world, cfg, seed, home, nodes, clearMask, roadMask, allLand, places, spatial);   // the roam world only (roamenc.js): the abbey sites and the extra open-country monasteries
     return places;
   }
 
