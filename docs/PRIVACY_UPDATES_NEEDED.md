@@ -77,3 +77,43 @@ Apply in the same release that ships `analytics.js`; nothing is applied yet.
 - **Google Play Data safety**: App activity (App interactions) and App info and performance (Diagnostics: performance) collected, optional (toggle), purposes Analytics, not shared. The coarse device class and OS version range are not identifiers; declare them under App info and performance.
 - **Consent**: unchanged model (default on, pause-menu opt-out, withdrawable at any time). Apple 5.1.1(ii) note in section 3 applies to V2 too: consider the opt-in prompt on the first return session before turning `telemetry_sample` up.
 - **Cross-cutting rules** (section 7) still hold: no email, code, token or purchase id in an event (V2 has no string field except fixed enums and a 3-4 letter civ id); first launch makes no new network call (V2 events ride in the existing beacon).
+
+## 9. The NEXT build: exact changes (production-readiness audit, 2026-11-22; nothing here is applied or deployed)
+Evidence base: HEAD of `feature/telemetry-retention` read on 2026-11-22; sections 1 to 8 above stay valid, this section turns them into a checklist for the build that ships Telemetry V2, remote config and the web sign-in text. Order of work: apply the two patches, update the store forms, THEN upload the build (a build must never reach review before the page it links to says what it does).
+
+### 9.1 Files for the owner to apply (do not deploy from here)
+| File | What | How |
+|---|---|---|
+| `docs/patches/privacy_telemetry_v2.patch` | `ios/WebGame/privacy.html`: V2 statistics list, counters vs raw rows and their retention (12 and 13 months), sampling and kill switch, a new "Signing in on the web" section, the on-device values (install code, config cache), the apps' remote settings request, date | `git apply docs/patches/privacy_telemetry_v2.patch` (dry run with `--check` done on HEAD), read the result, set the date to the release day. The same file is the web page `/privacy`, the in-app policy and the store policy URL: deploy the Pages site only together with the build |
+| `docs/patches/PrivacyInfo_performance_data.patch` | `ios/PrivacyInfo.xcprivacy`: adds `NSPrivacyCollectedDataTypePerformanceData` (not linked, no tracking, Analytics) | `git apply`; `plutil -lint ios/PrivacyInfo.xcprivacy`; Xcode's "Generate Privacy Report" on the archive must list the same types |
+Why the page was already stale (facts, from the code on HEAD): (a) `remoteconfig.js` asks `GET <stats Worker>/v1/config` at most every 6 hours (no id, no body) but `privacy.html` still says "the iPhone and Android apps load nothing from the web" apart from the statistics; (b) `analytics.js` (V2) sends frame-time ranges, session length, snapshots and milestones that the "What is sent" paragraph does not list; (c) the policy says "no accounts" while `signin.js` gates the BROWSER build (remote flag `web_signin_required` is `true` in production today: `GET /v1/config` returned it on 2026-11-22), so the web policy text must be live before that gate is deployed to Pages; (d) "deleted after 12 months" is true for raw rows only, counters live 400 days.
+
+### 9.2 App Store Connect, App Privacy answers (what to select)
+| Data type (Apple's list) | Collected | Linked to the user | Used for tracking | Purposes | Why |
+|---|---|---|---|---|---|
+| Usage Data > Product Interaction | Yes (unchanged) | No | No | Analytics | events, milestones, snapshot |
+| Diagnostics > Performance Data | **Yes (NEW)** | No | No | Analytics | frame time, load time, memory-warning flag, device class |
+| Diagnostics > Other Diagnostic Data | Yes (unchanged) | No | No | Analytics | error messages (`err`) |
+| Other Data > Other User Content | per the existing label | No | No | App Functionality / Analytics | the optional feedback note (the manifest does not list it: bring the manifest in line if the label has it; section 3) |
+| Contact Info > Email Address | only when the email-updates card is used (it exists today; already declared? confirm in the console) | No (not tied to the install id) | No | Developer's Advertising or Marketing | the optional "Coming soon" list |
+Not collected: location, contacts, identifiers for advertising, purchases (no IAP yet), browsing history, health. Tracking: NO. App Tracking Transparency is not needed: no IDFA, no `AdSupport` or `AppTrackingTransparency` reference exists in `ios/`, `macos/`, `release/` (grep, 2026-11-22), no data goes to another company's ad or data-broker network. `NSPrivacyTrackingDomains` stays empty. The random install code is not an advertising or device-level identifier and is not linked to a person; keep the existing answer and re-read Apple's "Device ID" definition at submission **[not verified here]**.
+
+### 9.3 Google Play, Data safety form
+| Section | Answer |
+|---|---|
+| Does the app collect or share required user data types? | Collects: yes. Shares: no (Cloudflare acts as a service provider on our behalf) |
+| App activity > App interactions | Collected, optional (the pause-menu toggle), Analytics, not shared |
+| App info and performance > Diagnostics and Other app performance data | **NEW**: collected, optional, Analytics, not shared (frame time, load time, error messages) |
+| Personal info > Email address | Collected only if the player enters it (email updates; browser sign-in is not in the Play app), optional, Developer communications, not shared |
+| Device or other IDs | Random install code: keep the existing answer; it is not the advertising ID |
+| Data encrypted in transit | Yes (HTTPS only) |
+| Users can request deletion | Yes: by email to consulting.nathanael@gmail.com (state the install code is not visible to the user: ask for the email-list removal, which the app also does with "Remove my email") |
+| Target audience | Not children; 13+ for email. Confirm the Families policy does not apply |
+Play In-App Review: Google handles it (already in the policy text).
+
+### 9.4 Age rating questions (answers the build supports)
+- Apple (new questionnaire): violence: the game is a medieval war game with stylised combat, blood stains on the ground and corpses, no gore and no real-person depiction; answer the realistic/fantasy violence questions as **frequent, not graphic**; expect 12+ or 13+ depending on the scale shown, compare with the current rating and re-answer, do not assume. Gambling: none (the "civ unlock" and silver ideas have no random rewards). In-app purchases: **none in this build**; when IAP ships, re-answer. Unrestricted web access: **No** (the in-app `openURL` only opens `medieval-ages.pages.dev`, the old GitHub page and the Play listing; checked in `ios/OEWebGame.m`). User-generated content / messaging: none (the feedback note goes only to the developer).
+- Google (IARC): violence in a fantasy/historical setting (frequent, no blood-focused imagery), no sex, no profanity, no gambling, no user interaction other than the optional invite code when `referral_ui` is turned on (re-answer then), no location sharing.
+
+### 9.5 Remote flags that must stay OFF until their text is live
+`referral_ui`, `referral_promo_card`, `notify_prompt`, `push_ui`, `store_ui` are `false` in production (read 2026-11-22). Turning any on needs sections 1 and 2 above applied first, and for `store_ui` a StoreKit/Play Billing build. `web_signin_required` is already `true`: see 9.1 (c).
