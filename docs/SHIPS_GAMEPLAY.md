@@ -1,7 +1,12 @@
 # Ships: gameplay design (balance from AoE2, behaviour from our game)
 
-Status: DESIGN ONLY (2026-11-22). No code was written for this. Companion to `docs/SHIPS.md` (roster, ages, troops aboard, grapple, art notes),
+Status: PHASE A DONE (2026-11-22, see 'Phase A done' below); the rest is still design. Companion to `docs/SHIPS.md` (roster, ages, troops aboard, grapple, art notes),
 `docs/OVERWORLD_DESIGN.md`, `docs/RAIDS.md`, `ios/WebGame/viking.js`, `ios/WebGame/ship_sails.js`, `ios/WebGame/gunacc.js`.
+
+## Phase A done (2026-11-22)
+Built: the Harbor (150 wood, 35 s, Feudal, coast footprint only), cog / caravel / carrack as units on a water layer, a water A* with turning, boarding by right-click or the Board button (slots: foot 1, mounted 2, siege 3 to 5), unloading with 'Unload all' / 'Unload' (ship within 3 tiles of land), the cargo count on the hull, the window shift (trUnit) and the dormant export / SaveV1 carrying ships and cargo, a minimal deck fight (archers aboard x0.85, the caravel's bow, the carrack's guns with `SHIP_GUN_ACC`, arrows x0.35 on a hull), Spanish strings (Puerto, Coca, Carabela, Carraca). Code: `ios/WebGame/ships.js` (SHIPS table, pure `PE_SHIPS.core`), hooks in index.html (spawnFrom, updUnit, drawUnit, drawBuilding, canPlace, tap, command card, kill, damage, unitAtScreen), window.js (trUnit, shiftTo, dormant export), save.js (`sh`). Tests: tests/unit/ships.test.cjs, tests/test_ships_dock.py.
+Open questions, the recommended defaults were USED: (1) real-ship capacities, mounted 2, siege 3 to 5; (2) sunk ships lose their men (phase A: each man 50%, the rest swim ashore to land within 6 tiles) and captured ships come with the grapple in phase B; (3) intercepting Vikings: phase B (the raid is untouched); (4) the regional civ table is NOT applied yet: every civ builds all three ships (age-gated); (5) voyages across chunks: phase B (phase A sails inside the 56-tile window and the window follows the ship).
+Phase B needs: grapple / boarding, galley / nef / galleon (art), siege and gunners firing from the deck, trade cogs, fishing, the Viking boat as a real hostile ship, voyages over parked chunks (generalise viking.js `build()` into a `PE_SEA` route over baked cells), the regional `CIV.ships` table, pop cost by slots, a baked Harbor sprite, longboat platforms (24 slots), team-mask tinting of the hull (phase A team colour = sails, pennants and a team ring).
 
 Owner rules that frame everything below:
 1. "Look up AoE rules" means **balance only**: stats, counters, tiers, transport and trade numbers.

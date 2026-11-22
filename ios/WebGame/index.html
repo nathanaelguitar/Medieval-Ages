@@ -1611,6 +1611,7 @@ function genResources(){
 function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team,'archerHp',0):type==='swords'?swLine(team,'swordsHp',0):0)+(window.PE_IMP?PE_IMP.dHp(team,type):0);const u={kind:'unit',id:uid++,team,type,x,y,hp:hp0,maxhp:hp0,cd:rnd(0.3),order:{type:'idle'},lastTask:null,path:null,pi:0,dx:0,dy:0,carry:0,gt:0,gres:null,lastRes:null,face:1,anim:rnd(9),stuck:0,retries:0,lx:x,ly:y,flash:0,nT:0,fleeT:0,moving:false,engaged:-9,fire:-9};
  if(type==='vill')u.sex=Math.random()<0.5?'f':'m';
  if(d.gcap){u.garrison=[];u.gcap=d.gcap}   /* a ram carries foot soldiers (the building garrison code, with the ram as the holder) */
+ if(d.ship&&window.PE_SHIPS)PE_SHIPS.init(u);   /* ships.js: a ship carries its own state (u.sh) */
  units.push(u);return u}
 /* Farms are open ground: they claim their tiles (grid value 2) so nothing is built on them, but
    units walk across them. A blocking farm laid over a villager used to trap him inside it. */
@@ -1687,6 +1688,7 @@ function releaseGarrison(b){
  return list
 }
 function ungarrison(b){
+ if(b&&b.ship&&window.PE_SHIPS){const u=PE_SHIPS.unload(b,true);if(u.length)selection=u;refreshPanel(true);return}   /* a ship lets its men off on the shore (ships.js) */
  if(!b||!b.garrison.length){toast(tr('Nobody is garrisoned'));sfx('no');return}
  selection=releaseGarrison(b);toast(tr('{0} unloaded',selection.length));sfx('ok');refreshPanel(true)
 }
@@ -1755,7 +1757,8 @@ function tradeMarket(m,a){
 /* A building needs a level pad. A footprint that straddles a step would hang over the bank, so a
    slope is refused the way water is -- and the ghost greys out, so the player sees why before he
    taps (the placement rule the rest of the genre uses). One-tile pieces are unaffected. */
-function canPlace(tx,ty,size){const e0=elevAt(tx,ty);
+function canPlace(tx,ty,size,type){const e0=elevAt(tx,ty);
+ if(type==='dock'&&!(window.PE_SHIPS&&PE_SHIPS.coastOk(tx,ty,size)))return false;   /* a Harbor stands on a coast tile only (ships.js) */
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){const x=tx+i,y=ty+j;
   if(x<0||y<0||x>MAP-1||y>MAP-1)return false;const k=y*MAP+x;
   if(tiles[k]===2||grid[k]!==1||resMap.has(k)||gateAt.has(k)||elev[k]!==e0)return false}return true}
@@ -1881,7 +1884,7 @@ function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(M
    minute without the map turning permanently red. */
 let stains=[];
 function bleed(t,amt){
- if(t.kind!=='unit'||isEngine(t))return;
+ if(t.kind!=='unit'||isEngine(t)||t.ship)return;
  const[sx,sy]=w2s(t.x,t.y);
  const n=Math.min(12,3+Math.round(amt*0.6));
  for(let i=0;i<n;i++){const a=rnd(-Math.PI*0.95,-Math.PI*0.05);const v=rnd(18,58);
@@ -2061,7 +2064,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
     it -- arrows included. Without this, idle troops only noticed enemies within 4.2 tiles, so
     archers (range 5.5) could stand just outside and shoot them down unanswered. Villagers flee
     instead (below), and a unit already fighting another unit keeps its target. */
- if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='monk'&&t.type!=='ram'&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit */
+ if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='monk'&&t.type!=='ram'&&!t.ship&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit; nor does a ship */
   const o=t.order;
   /* defensive stance: the player's units only answer a foe they can reach without leaving their
      post; the AI's troops answer from much further (a long leash) */
@@ -2100,6 +2103,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
     texts.push({x:src.x,y:src.y,ic:'▲ ',str:Math.round(dz*k*100)+'%',plain:true,t:0,col:'#cfe6ff'})}}}
  /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
     x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
+ if(t.ship&&window.PE_SHIPS)amt=PE_SHIPS.hull(t,src,amt);   /* planks: arrows and volleys do 35% to a hull (ships.js) */
  if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
  if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2*(window.PE_IMP?PE_IMP.arrowMul(t):1); if(window.PE_IMP)amt*=PE_IMP.paviseMul(t,src);
  /* the AI's soldiers step out of a ram that men are hacking at, and fight them */
@@ -2153,6 +2157,7 @@ function kill(t){
  t.dead=true;t.hp=0;
  if(CAMP&&t.kind==='unit')campKill(t);
  hitStop(t.kind==='unit'?0.12:0.2);
+ if(t.kind==='unit'&&t.ship&&window.PE_SHIPS){PE_SHIPS.onSink(t);return}   /* a sunk ship: half the men aboard are lost, planks and spray, no blood or corpse (ships.js) */
  if(t.kind==='unit'){burst(t.x,t.y,TEAMC[t.team].m,10,55);shake=Math.max(shake,2.4);hitFx(t.x,t.y);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);   /* the soldiers in a broken ram step out */
   if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
@@ -2704,6 +2709,7 @@ function cancelQueued(b){
   b.queue.splice(i,1);setRepeat(b,q.type,false);return q}
  return null}
 function spawnFrom(b,type){
+ if(DEFS[type]&&DEFS[type].ship&&window.PE_SHIPS){PE_SHIPS.spawn(b,type);return}   /* a ship launches on the water beside its Harbor */
  const s=freeTileAround(b);
  const u=mkUnit(b.team,type,s[0]+0.5,s[1]+0.5);
  const r=b.rally;
@@ -2736,6 +2742,7 @@ function updUnit(u,dt){
  /* applyJoy runs earlier in the same tick and has already moved stick-driven units, so keep its
     verdict instead of clearing it -- otherwise they glide across the map in their idle pose. */
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
+ if(u.ship&&window.PE_SHIPS){PE_SHIPS.upd(u,dt);return}   /* a ship sails on its own rules (ships.js) */
  if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
  if(u.gl&&time>=u.gl.at)gunFire(u);   /* the hand cannon's charge goes off, one beat after the priming caught */
  if(u.tp&&time>=u.tp.t){if(!u.dead&&!(window.PE_IMP&&PE_IMP.volley(u,u.tp.x,u.tp.y)))(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y,u.tp.b);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
@@ -2800,6 +2807,7 @@ function updUnit(u,dt){
   case 'gather':gatherStep(u,dt);break;
   case 'build':buildStep(u,dt);break;
   case 'repair':repairStep(u,dt);break;
+  case 'boardship':PE_SHIPS.boardStep(u,dt);break;   /* walking to the shore beside a ship to step aboard (ships.js) */
   case 'board':{const r=o.ram;   /* walking to a ram to ride in it (boardRam) */
    if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap){u.order={type:'idle'};break}
    if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast(tr('Ram · {0}/{1} inside',r.garrison.length,r.gcap))}break}
@@ -3033,7 +3041,7 @@ function tryPlace(wx,wy){
  if(placing.type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock()){placing=null;refreshPanel(true);return}   /* Town Center cap by age (imperial.js) */
  /* snap inside the map so a tap on the last row still fits the whole footprint */
  const tx=clamp(Math.round(wx-d.size/2),0,MAP-d.size),ty=clamp(Math.round(wy-d.size/2),0,MAP-d.size);
- if(!canPlace(tx,ty,d.size)){toast(tr("Can't build there"));sfx('no');return}
+ if(!canPlace(tx,ty,d.size,placing.type)){toast(tr(placing.type==='dock'?'Harbor: the coast only':"Can't build there"));sfx('no');return}
  pay(0,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
  const b=mkBuilding(0,placing.type,tx,ty,false,d.cost);
@@ -3094,7 +3102,7 @@ function unitAtScreen(px,py){
  const[wx,wy]=scr2wS(px,py);let best=null,bd=1e9;
  for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u))||(window.PE_ENDLESS&&PE_ENDLESS.hides(u)))continue;
   const[sx,sy]=w2s(u.x,u.y),dx=wx-sx,dy=wy-sy;
-  const tb=u.type==='treb',eg=!tb&&isEngine(u);if(Math.abs(dx)<(tb?28:eg?20:10)&&dy<5&&dy>(tb?-70:eg?-46:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
+  const tb=u.type==='treb',eg=!tb&&isEngine(u);if(Math.abs(dx)<(u.ship?64:tb?28:eg?20:10)&&dy<(u.ship?22:5)&&dy>(u.ship?-64:tb?-70:eg?-46:-38)){const d=dx*dx+(dy+16)*(dy+16);if(d<bd){bd=d;best=u}}}
  return best}
 function entityAt(wx,wy){
  let best=null,bd=0.3;
@@ -3142,6 +3150,7 @@ function tap(px,py,mode){
  {const h=!cmd&&standardHits.find(h=>Math.abs(px-h.x)<h.w&&Math.abs(py-h.y)<h.h);
   if(h&&(sel||!selUnits(0).some(u=>u.type==='vill'))){selection=h.g.filter(u=>!u.dead);sheepSel=[];refreshPanel(true);sfx('sel');return}}
  let e=unitAtScreen(px,py)||entityAt(wx,wy);
+ if(window.PE_SHIPS&&PE_SHIPS.tap&&PE_SHIPS.tap(px,py,wx,wy,mode,e))return;   /* ships: sail there, or board one (ships.js) */
  if(!e&&window.PE_HOME&&PE_HOME.pickGhost)e=PE_HOME.pickGhost(px,py)||null;   /* roam: a sleeping villager of yours wakes where you tap him */
  if((!e||(e.kind!=='unit'&&e.kind!=='bld'))&&window.PE_HOME&&PE_HOME.pickGhostB)e=PE_HOME.pickGhostB(px,py)||e;   /* roam: a sleeping building of yours (the Town Center first) wakes where you tap it; live things on top win */
  /* Livestock: with no villagers selected, tapping one of your sheep selects it and the flock
@@ -3548,7 +3557,7 @@ const CHARGE_CD=20;
 function chargeReady(u){return time-(u.chargeT??-1e9)>=CHARGE_CD}
 /* the attack in the stats line: a knight with its charge ready shows the one-time bonus, +14 in gold, until it lands */
 function atkStat(u){const a=Math.round(uatk(u)*10)/10;return u.type==='knight'&&chargeReady(u)?`${a}<b class="pchg" title="${tr('Charge: the first blow after a 2-tile run')}">+${a}</b>`:`${a}`}
-function unitStats(u){const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cur)=>{const d=r1(cur-base);return d>0.05?`${r1(base)}+${d}`:`${r1(cur)}`};
+function unitStats(u){if(u.ship&&window.PE_SHIPS)return `<span class="pstat">${PE_SHIPS.stats(u)}</span>`;const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cur)=>{const d=r1(cur-base);return d>0.05?`${r1(base)}+${d}`:`${r1(cur)}`};
  const I=(d,t,cls)=>`<span class="pst${cls?' '+cls:''}" title="${t}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">${d}</svg>`;
  const HP='<path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/>',
   ATK='<path d="M12.8 2.2 6.4 8.6l1 1 6.4-6.4V2.2zM5.2 8.6l2.2 2.2-1 1-.8-.8-1.8 1.8-1-1 1.8-1.8-.8-.8z" fill="#e8dcc0"/>',
@@ -3636,7 +3645,7 @@ function refreshPanel(force){
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
   if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
   if(window.PE_IMP&&selection.length===1)acts.push(...PE_IMP.acts(first));   /* Imperial Age button + researches (imperial.js) */
-  if(selection.length===1&&first.garrison&&first.garrison.length)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram */
+  if(selection.length===1&&first.garrison&&first.garrison.length&&!first.ship)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram (a ship has its own Unload all / Unload, ships.js) */
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:tr('Sell 100 {0} for {1} gold',RESLABEL[k],mktSell(k)),s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
    for(const k of['w','f','s'])acts.push({l:tr('Buy 100 {0} for {1} gold',RESLABEL[k],mktBuy(k)),s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
@@ -3652,6 +3661,7 @@ function refreshPanel(force){
   if(counts.castle&&sameBlds()&&first.done&&!CAMP&&window.PE_HRE)acts.push(...PE_HRE.acts());   /* the Empire's infantry Hand Cannoneer (hre.js) */
   if(counts.monastery&&sameBlds()&&first.done&&!first.use&&!first.scenery&&!CAMP)acts.push({l:'Monk',s:'Monk',c:'100g',t:'monk',q:1});   /* monk.js */
   if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:DEFS.knight.name,s:window.PE_IMP&&PE_IMP.uname('knight',0)||'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
+ if(window.PE_SHIPS&&PE_SHIPS.acts)acts.push(...PE_SHIPS.acts(selection,counts,enemy,first));   /* the Harbor to build, ships to train, Unload / Board (ships.js) */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
     grid order with their key as the badge. Touch keeps the flat bar exactly as it was. */
@@ -5229,6 +5239,7 @@ function drawLoadingFigure(u,sx,sy){
  if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:mt?HP_HOB:eng?HP_ENGINE:33)*k,mt?20:16,u.hp/u.maxhp)}
 function drawUnit(u){
  if(u.garrisoned)return;
+ if(u.ship&&window.PE_SHIPS){const sp=w2s(u.x,u.y);PE_SHIPS.draw(u,sp[0],sp[1]);return}   /* a ship: its baked hull, runtime sails, wake (ships.js) */
  const[sx,sy]=w2s(u.x,u.y),tc=TEAMC[u.team];
  /* Directional units bake their own body bob into the walk, so the procedural one would double it. */
  const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
@@ -5419,6 +5430,7 @@ function drawBuilding(b,ghost){
   if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='monastery'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
   if((selection.includes(b)||b.hp<b.maxhp)&&!b.use)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
   return}
+ if(b.type==='dock'&&window.PE_SHIPS)PE_SHIPS.pier(b,ghost,A,B,C,D);   /* the Harbor's pier over the water side, under its warehouse */
  ctx.save();if(ghost)ctx.globalAlpha=0.55;
  if(b.type==='palisade'||b.type==='stonewall'||b.type==='gate'){
   if(!ghost){ctx.fillStyle='rgba(0,0,0,.2)';poly4(A,B,C,D);ctx.fill()}
@@ -5666,7 +5678,7 @@ function render(){
   if(s.kind==='unit'){const[sx,sy]=w2s(s.x,s.y);
    const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
    ctx.strokeStyle=s.team===0?'rgba(240,255,240,.95)':TEAMSEL[1];ctx.lineWidth=1.6;
-   const rz=s.type==='treb'?2.1:isEngine(s)?1.7:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
+   const rz=s.ship?(DEFS[s.type].ring||5):s.type==='treb'?2.1:isEngine(s)?1.7:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
    ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':TEAMFILL[1];ctx.fill()}
   else{const A=w2s(s.tx,s.ty),B=w2s(s.tx+s.size,s.ty),C=w2s(s.tx+s.size,s.ty+s.size),D=w2s(s.tx,s.ty+s.size);
    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
@@ -5708,7 +5720,7 @@ function render(){
  else if(placing&&placing.ghost){
   const d=DEFS[placing.type];
   const tx=clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),ty=clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size);
-  const ok=canPlace(tx,ty,d.size);
+  const ok=canPlace(tx,ty,d.size,placing.type);
   const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
   ctx.fillStyle=ok?'rgba(120,220,120,.4)':'rgba(230,90,80,.4)';poly4(A,B,C,D);ctx.fill();
   ctx.strokeStyle=ok?'#9fe08a':'#ff8a7a';ctx.lineWidth=1.5;poly4(A,B,C,D);ctx.stroke();
@@ -5782,7 +5794,7 @@ function render(){
  /* an invalid placement shows its red footprint ABOVE the buildings and trees (it was depth-sorted behind the Town Center, so the player saw no warning) */
  if(placing&&!placing.line&&placing.ghost){
   const d=DEFS[placing.type],tx=clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),ty=clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size);
-  if(!canPlace(tx,ty,d.size)){
+  if(!canPlace(tx,ty,d.size,placing.type)){
    const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
    ctx.fillStyle='rgba(230,90,80,.38)';poly4(A,B,C,D);ctx.fill();
    ctx.strokeStyle='#ff8a7a';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
@@ -7575,5 +7587,7 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 <script src="italy.js"></script>   <!-- Italy: Condottieri tradition (mercenary hire discount), home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="hre.js"></script>   <!-- the Holy Roman Empire: Doppelsoldner, infantry Hand Cannoneer, home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="portugal.js"></script>   <!-- Portugal: the Arcabuzeiro (arquebusier at the Castle), Age of Discovery scouts (docs/OVERWORLD_DESIGN.md) -->
+<script src="ship_sails.js"></script>   <!-- SHIPS-SAILS: per-civ sail heraldry and the deck-slot table of the baked ship sets -->
+<script src="ships.js"></script>   <!-- SHIPS phase A: the Harbor, the cog / caravel / carrack as units, water paths, boarding and unloading, the deck fight (docs/SHIPS_GAMEPLAY.md) -->
 </body>
 </html>

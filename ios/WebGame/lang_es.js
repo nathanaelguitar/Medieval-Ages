@@ -125,7 +125,7 @@ window.ES=Object.assign(window.ES||{},{
 "Farm":"Granja",
 "Barracks":"Cuartel",
 "Stable":"Establo",
-"Siege Workshop":"Taller de asedio",
+"Siege Workshop":"Taller de asedio","Harbor: the coast only":"Puerto: solo en la costa",
 "Wood Yard":"Aserradero",
 "Mill":"Molino",
 "Mining Camp":"Campamento minero",

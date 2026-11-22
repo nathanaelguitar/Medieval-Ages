@@ -47,7 +47,7 @@
 
   /* Deck slots per hull = how many units it carries (owner rule: SIZE decides capacity; the platforms in each manifest are the source).
    * cog = baked slots 20 deck + 6 fore + 6 stern + 2 top = 34. Others are proposals until their sets bake platforms. */
-  var CAP = { longboat: 20, cog: 34, caravel: 24, galley: 40, nef: 45, carrack: 60, galleon: 70 };
+  var CAP = { longboat: 24, cog: 34, caravel: 24, galley: 40, nef: 45, carrack: 60, galleon: 70 };
   /* relative real sizes (metres, for hull_tiles proportions): longboat 25, cog 18 (beamy, deep), caravel 22 (owner 20-25), galley 40, nef 28, carrack 30 (owner 25-35, wide and deep, towering forecastle), galleon 48 (owner 40-55, later) */
   X.lengthM = { longboat: 25, cog: 18, caravel: 22, galley: 40, nef: 28, carrack: 30, galleon: 48 };
 

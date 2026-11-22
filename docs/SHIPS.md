@@ -27,14 +27,16 @@ Same age gating as the land units (`minAge` on each ship); a port needs a Harbor
 
 ## Troops aboard (owner, 2026-11-19: unlike Age of Empires, units fight FROM the boat; hulls sized so every soldier visibly fits; hard cap per ship)
 - **Passengers fight from the deck.** Ranged troops (archers, crossbowmen, longbowmen, hand cannoneers) fire from the deck at land or ship targets in range; the ship never has to unload first. Melee troops ride and fight only after they land or after a grapple lets them board an enemy ship (see below). The existing high-ground term gives a deck with a castle (cog, carrack) the same bonus as a hill (ranged +15%); a shooter on a rowing galley or a nef gets none. A moving ship has a firing penalty (shooters aim only while the ship is nearly still or at half speed: rule set in the engine pass).
-- **Capacity is a hard cap in deck slots.** One foot soldier = 1 slot, a villager = 1, a mounted unit = 3 slots (horse space), a siege engine (ram, springald) = 4. Crew and rowers are not counted (the ship has its own, drawn into the hull).
-| Ship | Deck slots (cap) | Mounted? | Deck area (tiles, L x W) | Notes |
+- **Capacity is a hard cap in deck slots** (the real-ship table of docs/SHIPS_GAMEPLAY.md 3.1: `slots = round(4 x sqrt(real fighting men))`; built in phase A, `ios/WebGame/ships.js`). One foot soldier = 1 slot, a villager = 1, a mounted unit = 2 slots (horse space), a siege engine 3 to 5 (springald 3, mangonel 3, ram 4, bombard 4, trebuchet 5). Crew and rowers are not counted (the ship has its own, drawn into the hull).
+| Ship | Deck slots (cap) | Real fighting men | Mounted? | Notes |
 |---|---|---|---|---|
-| Nef | 8 | no | 5 x 2 | small, open deck |
-| Galley | 12 | no | 7 x 2 | oars either side; soldiers stand on the centre deck |
-| Cog | 20 | yes (up to 4) | 8 x 3 plus a forecastle and sterncastle (6 slots each, ranged only) | the archer platform: the castles hold shooters |
-| Caravel | 8 | no | 5 x 2 | small and fast |
-| Carrack | 30 | yes (up to 6) | 10 x 4 plus castles | cannon ship |
+| Longboat | 24 (was 20; platforms to add) | about 35 | no | the 24 oarsmen stay in the hull as the row animation |
+| Galley | 40 | about 100 | no | not built yet (phase B) |
+| Nef | 45 | about 127 | yes (up to 20 horsemen) | not built yet (phase B) |
+| Cog | 34 | about 72 | yes (up to 12 horsemen) | 20 deck + 6 forecastle + 6 sterncastle + 2 top; the castles hold shooters (built, phase A) |
+| Caravel | 24 | about 36 | no | small and fast (built, phase A) |
+| Carrack | 60 | about 215 | yes (up to 10 horsemen) | gun ports (built, phase A) |
+| Galleon | 70 | about 317 | yes (up to 12 horsemen) | not built yet (phase B) |
 - **Fit rule (art must satisfy, checked by a test):** each slot is a 1.0 x 1.0 world-unit square of deck (a soldier sprite is about one unit wide at the bake scale, 14.34 px per unit), and the deck area is at least 1.15 x the capacity in slots so nobody overlaps. Troops are drawn ON the ship at fixed slot positions per facing (they are not baked into the hull sprite: the hull is baked empty, the passengers are the live unit sprites drawn at the slot offsets, with the ship's bob and roll applied), so a full ship shows a full deck and an empty one shows none. A fit test renders a fully loaded ship in all 8 facings and fails if any slot sprite leaves the deck polygon.
 - **Ships in the RTS instances.** Troops aboard are garrisoned in the ship (the same garrison machinery the ram uses for foot soldiers: `gcap`, `garrison[]`), but unlike a normal garrison they remain targetable shooters. A ship has its own hp; when it sinks the troops aboard are lost or swim ashore only if within 2 tiles of land. The Carrack's cannons are the only gun the ship itself fires; the others do nothing but carry.
 
@@ -114,3 +116,11 @@ France fleur-de-lis on azure, England St George cross, Scotland saltire (white o
 the deck platform slots in each manifest (`platforms.deck/fore/stern/top`, per-heading sprite-pixel offsets from the anchor) are the capacity source and each ship manifest header carries
 `capacity` = the number of usable slots. `PE_SHIPS.capacity(type)` returns the manifest's value (table fallback): longboat 20, cog 34 (20 + 6 + 6 + 2), caravel 24, galley 40, nef 45, carrack 60, galleon 70.
 Cargo-heavy hulls (cog, nef, carrack) may trade men for resources (engine decision, not done here).
+
+## Phase A built (2026-11-22): the Harbor, three ships, boarding, unloading (`ios/WebGame/ships.js`, tests/test_ships_dock.py, tests/unit/ships.test.cjs)
+- **Harbor** (DEFS.dock, 'Puerto'): 150 wood, 35 s, Feudal Age, 3x3, hp 700, placeable only on a COAST footprint (all land, one edge on water a ship can leave by) in the roam world and on a skirmish map that has water; it trains the ships and is the unload point (fish drop-off: phase B). Art: a procedural pier + warehouse placeholder (bake task: 'bake a Harbor', add `dock` to BLDSPR).
+- **Ships** are units (`u.ship`, `u.sh`), table `SHIPS` in ships.js: cog (Coca, Feudal, 120 wood, hp 200, 34 slots, speed 3.1, no attack), caravel (Carabela, Castle, 150 wood 60 gold, hp 260, 24 slots, speed 5.0, bow / swivel), carrack (Carraca, Imperial, 220 wood 180 gold, hp 600, 60 slots, speed 3.6, gun ports with the civ's `SHIP_GUN_ACC`). Baked sets `cog` / `caravel` / `carrack` with runtime sails (PE_SAILS), team ring, wake foam, bob. `cog_r` / `longboat_r` stay unused.
+- **Water movement**: water tiles only (`tiles === 2`), an A* over them (`PE_SHIPS.core.route`, hull-width smoothing), turning at a limited rate, the heading snaps to 8 sprite directions; a land target sails to the nearest water and stops at the shore. The Viking raid keeps its own sea BFS on the baked world cells (decoration unchanged): the window-level path is new, the baked-cell route generalisation is phase B (voyages across chunks).
+- **Embark / unload**: right-click a ship (or Board) with land units selected: they walk to the shore point beside it and step aboard (slots counted, full ships refuse with a toast); 'Unload all' / 'Unload' put the men on the nearest free land tiles (the ship must be within 3 tiles of land). Cargo count '12/34' on the ship. The window shifts keep the ship, its goal and its cargo together; dormant export / import and SaveV1 carry the cargo by id.
+- **Deck fight (minimal)**: archers / crossbowmen aboard shoot at foes in range at x0.85 damage, the caravel's bow and the carrack's guns fire on their own; arrows and volleys do 35% to a hull. Siege and gunners aboard firing from the deck, and the sinking rule's refinements, are phase B. A destroyed ship loses half of its cargo (the rest swim ashore to land within 6 tiles).
+- Repair hook: `PE_SHIPS.repairable(u)`.
