@@ -23,7 +23,7 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--out", default="/tmp/ow_preview")
     ap.add_argument("--browser", default="webkit")
-    ap.add_argument("--zoom", type=float, default=0.62)
+    ap.add_argument("--zoom", type=float, default=0.5)
     ap.add_argument("--keys", default="caravel,carrack")
     a = ap.parse_args()
     repo = Path(a.repo).expanduser()
@@ -36,7 +36,7 @@ def main():
     errors = []
     with sync_playwright() as pw:
         br = getattr(pw, a.browser).launch()
-        ctx = br.new_context(viewport={"width": 1100, "height": 640}, device_scale_factor=1)
+        ctx = br.new_context(viewport={"width": 1900, "height": 1000}, device_scale_factor=1)
         p = ctx.new_page()
         p.on("pageerror", lambda e: None if "EncodingError" in str(e) else errors.append(str(e)))
         p.add_init_script(INIT)
@@ -73,13 +73,16 @@ def main():
         import math
         boats = []
         for ci, key in enumerate(keys):
-            ox = cx + (-1 if ci == 0 else 1) * 10
+            ox = cx + (-1 if ci == 0 else 1) * 17
             for k in range(8):
                 ang = 2 * math.pi * k / 8
-                boats.append({"key": f"{key}_blue_sail_d{k}", "x": ox + 8 * math.cos(ang), "y": cy + 6 * math.sin(ang)})
+                boats.append({"key": f"{key}_blue_sail_d{k}", "x": ox + 12 * math.cos(ang), "y": cy + 8 * math.sin(ang)})
             boats.append({"key": f"{key}_blue_moored_d1", "x": ox, "y": cy})
         p.evaluate("(l) => { QAB.list = l }", boats)
-        p.wait_for_timeout(7000)
+        p.evaluate("""async (l) => { const S = POCKET_EMPIRES_SPRITES; QAB.img = QAB.img || {};
+            await Promise.all(l.flatMap(b => { const a = S[b.key]; return a ? a.files.map(f => new Promise(r => { const k = f.replace('.png', ''); const i = new Image();
+              i.onload = i.onerror = () => r(); i.src = 'sprites/' + S[k].file; QAB.img[k] = i })) : [] })) }""", boats)   # preload every frame so a lazy load is not a failure
+        p.wait_for_timeout(12000)
         p.evaluate("QAB.failed = []")
         p.wait_for_timeout(500)
         p.screenshot(path=str(out / "ships_imp_sea.png"))
@@ -93,7 +96,10 @@ def main():
                  {"key": "caravel_blue_sail_d0", "x": cam["x"] - 9, "y": cam["y"] + 2},
                  {"key": "carrack_blue_sail_d5", "x": cam["x"] - 12, "y": cam["y"] - 9}]
         p.evaluate("(l) => { QAB.list = l }", boats)
-        p.wait_for_timeout(7000)
+        p.evaluate("""async (l) => { const S = POCKET_EMPIRES_SPRITES; QAB.img = QAB.img || {};
+            await Promise.all(l.flatMap(b => { const a = S[b.key]; return a ? a.files.map(f => new Promise(r => { const k = f.replace('.png', ''); const i = new Image();
+              i.onload = i.onerror = () => r(); i.src = 'sprites/' + S[k].file; QAB.img[k] = i })) : [] })) }""", boats)   # preload every frame so a lazy load is not a failure
+        p.wait_for_timeout(12000)
         p.evaluate("QAB.failed = []")
         p.wait_for_timeout(500)
         p.screenshot(path=str(out / "ships_imp_coast.png"))
