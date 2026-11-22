@@ -58,3 +58,12 @@ queue (one lost hour, nothing reused). QA: contact sheets /tmp/ow_preview/carrac
   rebake on this model; bake a sail-cloth mask strip then so `ship_sails.js` can overlay each civ's arms (the Order of Christ cross is painted into the course sails now).
 * The ports and lids: the lids hang open (red inside) in every clip so the guns read; in `sail` and `moored` only the muzzles show (0.55 units), in `fire` they are run out 3 units.
 * Size order caravel (6.0 tiles) < carrack (8.5, 1.41x) < the later galleon; hull length is the water-line body, the bowsprit and beakhead add about 11 units.
+
+## Runtime sails (2026-11-22)
+The `sail` clip is now baked WITHOUT cloth (hull, masts, yards, rigging) and `ios/WebGame/ship_sail_render.js` (`PE_SAILS.draw(ctx, 'carrack', sx, sy, dir,
+time, {team, civ})`) draws the sails, pennants and ensign at runtime from the `sail_js` header of the manifest, so the cloth looks the same from all eight
+headings (for `fire` pass `clip: 'fire'`) and takes each civ's colours from `PE_SHIPS.sailFor`. Every sail frame also has a `front` tile (`carrack_front_sail_d<k>_<f>.png`: whatever stands
+in front of a sail, baked with the sails as holdouts): draw order base, sails, front, flags. Bake: `bash art/pipeline/run_ship_nocloth.sh carrack` on the
+Spark (all three clips, in three parallel jobs of about 2 h each on a crowded machine), then the same post / install / mask steps as above. ALL clips were rebaked: the square yards are braced 8 degrees now (SQ `br` in carrack_model.py, was 26) so the sails hang across the ship; `sail` and `fire` are cloth-less with front tiles (`carrack_front_<clip>_d<k>_<f>.png`, 96 of them), `moored` keeps its furled sails on the re-braced yards. The set is now baked at 10 px per unit like the other ships (`fp_w` 540, was 486 at 9 px per unit; `platforms` are in the new pixels; `hull_tiles` and the draw size are unchanged): 35 MB of base frames + 8 MB of front tiles (was 31 MB). The castle frieze and gun-port lids keep the team colour (masks); the front tiles are baked in blue only, so a strip of frieze that stands in front of a sail stays blue on a red ship. Rollback to the baked-cloth frames (git history,
+commit d2d0548d): `git checkout d2d0548d -- 'ios/WebGame/sprites/carrack_*.png' ios/WebGame/sprites/manifest_carrack.js 'ios/WebGame/sprites/masks/carrack_*'`,
+delete the `carrack_front_*.png` files and restore the `carrack` entry of `manifest_masks.js` from the same commit.

@@ -54,7 +54,7 @@ def main():
         b.close()
     qa["pageErrors"] = errors
     print(json.dumps(qa))
-    ok = qa["module"] and all(qa["sets"].get(s) for s in sets) and qa["drawn"] == 16 * len(sets) and not qa["failed"] and not errors
+    ok = qa["module"] and all(qa["sets"].get(s) for s in sets) and qa["drawn"] == qa.get("expect", -1) >= 16 * len(sets) and not qa["failed"] and not errors
     print("PASS" if ok else "FAIL", a.out)
     sys.exit(0 if ok else 1)
 

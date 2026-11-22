@@ -21,7 +21,8 @@ function img(src) { return new Promise(r => { const i = new Image(); i.onload = 
   if (!QA.module) { QA.failed.push('no module'); QA.done = true; return; }
   const base = {};
   for (const s of SETS) { base[s] = Q.get('sp_' + s) || Q.get('sp') || (WG + 'sprites/'); PE_SAILS.setBase(s, base[s]); await load(base[s] + 'manifest_' + s + '.js'); QA.sets[s] = PE_SAILS.ready(s); if (!QA.sets[s]) QA.failed.push('no sail_js v2 header: ' + s); }
-  const CW = 480, CH = 400, rowsOf = s => (OLD[s] ? 3 : 2), total = SETS.reduce((n, s) => n + rowsOf(s), 0);
+  const extra = s => { try { return Object.keys(POCKET_EMPIRES_SPRITES[s].sail_js.states).filter(c => c !== 'sail'); } catch (_) { return []; } };
+  const CW = 480, CH = 400, rowsOf = s => (OLD[s] ? 3 : 2) + extra(s).length, total = SETS.reduce((n, s) => n + rowsOf(s), 0);
   const cv = document.getElementById('c'); cv.width = CW * 8; cv.height = CH * total + 20;
   const x = cv.getContext('2d'); x.fillStyle = '#2e6082'; x.fillRect(0, 0, cv.width, cv.height); x.font = '12px sans-serif';
   let r = 0;
@@ -39,9 +40,11 @@ function img(src) { return new Promise(r => { const i = new Image(); i.onload = 
       r++;
     }
     const spec = [[s + ': runtime sails, blue, ' + civB[s], { team: '#1f4fa8', civ: civB[s] || '' }, 0.0], [s + ': runtime sails, red, ' + civR[s] + ', 0.5 s later', { team: '#a8201a', civ: civR[s] || '' }, 0.5]];
+    for (const c of extra(s)) spec.push([s + ': clip ' + c + ' (frame 1), blue', { team: '#1f4fa8', civ: civB[s] || '', clip: c, still: false }, 0.21]);
     for (const sp of spec) {
       for (let d = 0; d < 8; d++) {
         const ox = d * CW + CW / 2, oy = 20 + r * CH + CH * 0.66, o = Object.assign({ scale: Z, still: true }, sp[1]);
+        QA.expect = (QA.expect || 0) + 1;
         let ok = false;
         for (let t = 0; t < 240 && !ok; t++) { ok = PE_SAILS.draw(x, s, ox, oy, d, sp[2], o); if (!ok) await new Promise(q => setTimeout(q, 50)); }
         if (ok) QA.drawn++; else QA.failed.push('draw ' + s + ' d' + d);
