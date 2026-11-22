@@ -1,0 +1,2 @@
+The attached image is the chosen design (variant A). Draw the SAME ship (same hull, dragon head, striped sail, shields, oars, crew) in a strict TOP-DOWN view (a plan view looking straight down from directly above), the bow with the dragon head pointing to the RIGHT edge of the image. The sail is seen from above as a thin striped band along the yard crossing the hull; show the open deck, thwarts, chests, the mast and the oars. The whole ship fits in the frame with a margin.
+Save as exactly: top_a.png

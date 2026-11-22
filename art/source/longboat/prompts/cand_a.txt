@@ -1,0 +1,2 @@
+VIEW: isometric three-quarter view from above: camera elevated about 30 degrees above the horizon, looking at the ship from its LEFT-FRONT quarter so the bow with the dragon head points toward the lower RIGHT of the image and the full length of the hull and the whole sail are visible, orthographic-like (no wide-angle distortion). Design variant A: tall dragon head with a long swan-like neck, sail wide and low.
+Save as exactly: cand_a.png

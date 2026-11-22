@@ -56,3 +56,7 @@ Five ship sets (nef, galley, cog, caravel, carrack) baked as 8-direction sprites
 
 ## Engine work
 DEFS ships on a separate `naval` layer of the overworld only; port and Harbor; sea-lane pathing on the graph; embark and disembark; a fleet-vs-fleet comparison; persistence in SaveV1/overworld save; AI fleets for AI kingdoms.
+
+## Viking longboat art (2026-11-21, first ship)
+The Viking longboat is baked (procedural Blender model, 8 headings x `sail` / `row` / `beached`, team stripes tinted by mask): set key `longboat`,
+hull 6.9 tiles, see art/source/longboat/README.md for keys, anchors, draw scale and anim names. Wake foam is left to the engine.

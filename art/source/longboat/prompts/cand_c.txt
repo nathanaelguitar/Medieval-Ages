@@ -1,0 +1,2 @@
+VIEW: isometric three-quarter view from above: camera elevated about 30 degrees above the horizon, looking at the ship from its LEFT-FRONT quarter so the bow with the dragon head points toward the lower RIGHT of the image and the full length of the hull and the whole sail are visible, orthographic-like (no wide-angle distortion). Design variant C: the Gokstad-ship look: low and very long hull, graceful but restrained animal-head stem, broad sail with wide red and natural stripes and a thin black border, shields in an unbroken row.
+Save as exactly: cand_c.png

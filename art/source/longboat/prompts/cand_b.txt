@@ -1,0 +1,2 @@
+VIEW: isometric three-quarter view from above: camera elevated about 30 degrees above the horizon, looking at the ship from its LEFT-FRONT quarter so the bow with the dragon head points toward the lower RIGHT of the image and the full length of the hull and the whole sail are visible, orthographic-like (no wide-angle distortion). Design variant B: shorter fierce dragon head with open jaws and a crest, the red and natural stripes of the sail narrower, hull deeper with a pronounced curved sheer.
+Save as exactly: cand_b.png

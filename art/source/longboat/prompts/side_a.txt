@@ -1,0 +1,2 @@
+The attached image is the chosen design (variant A). Draw the SAME ship (same hull, dragon head, striped sail, shields, oars, crew) in a strict pure SIDE PROFILE (90 degrees, camera level with the middle of the hull, orthographic-like), the bow with the dragon head pointing to the RIGHT edge of the image, the near side (port side) of the ship toward us. The whole ship, from the stern curl to the dragon head, fits in the frame with a margin.
+Save as exactly: side_a.png
