@@ -1,6 +1,5 @@
 /* monk.js: the Monastery's monk (docs/MONASTERY_RELICS.md). A fragile healer with no attack.
- *   - heals ONE wounded friendly soldier within K.healR tiles at K.healRate hp/s (never buildings, siege engines or other monks; villagers only
- *     with K.healVillagers), the most wounded first; the monk is idle or walking to a patient (order {type:'heal'}) while he does it
+ *   - heals ONE wounded friendly soldier within K.healR tiles at K.healRate hp/s (never buildings or siege engines; villagers and other monks too, owner 2026-11-22; villagers can be turned off with K.healVillagers), the most wounded first; the monk is idle or walking to a patient (order {type:'heal'}) while he does it
  *   - an idle monk walks to within K.followDist tiles of the most wounded soldier within K.followSight tiles (never to a spot that is
  *     within K.fleeR tiles of an enemy), and an idle or auto-following monk RUNS from any enemy within K.fleeR tiles
  *   - the player orders it with a right click / tap on a wounded friendly soldier while only monks are selected (tapHeal)
@@ -15,7 +14,7 @@
   var K = {
     healR: 3,              // tiles: a monk heals a wounded soldier this close
     healRate: 6,           // hp per second
-    healVillagers: false,  // villagers are healed too when true (off by default)
+    healVillagers: true,   // villagers are healed too (owner 2026-11-22: monks heal villagers and other monks)
     followSight: 8,        // tiles: an idle monk goes to the most wounded soldier within this
     followDist: 2.5,       // tiles: ... and stops this close to him
     fleeR: 4,              // tiles: an idle or following monk runs from an enemy this close, and never goes to a spot this close to one
@@ -72,7 +71,7 @@
   var isMonk = function (u) { return u && u.kind === 'unit' && u.type === 'monk'; };
   function healable(m, u) {
     var D;
-    if (!u || u === m || u.dead || u.garrisoned || u.kind !== 'unit' || u.team !== m.team || u.type === 'monk' || u.animal) return false;
+    if (!u || u === m || u.dead || u.garrisoned || u.kind !== 'unit' || u.team !== m.team || u.animal) return false;
     D = DEFS[u.type]; if (!D || D.engine || D.size) return false;
     if (u.type === 'vill' && !K.healVillagers) return false;
     return u.hp > 0 && u.hp < u.maxhp;

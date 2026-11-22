@@ -8,7 +8,7 @@ a. the Monastery is a Castle Age building: refused in the Feudal Age; from the C
    key T, no clash with another button on the page); a villager builds it in about 40 s of game time.
 b. the Monastery trains Monks (100 gold charged when queued, 14 s, 30 hp, no attack, pop 1); the Monk button carries the Repeat badge and Repeat keeps them coming.
 c. HEAL: a monk heals a wounded soldier within 3 tiles at about 6 hp/s (capped at maxhp) and not beyond; most wounded first; no healing of buildings, villagers (flag
-   K.healVillagers off by default, on = healed), siege engines or other monks; the light beam is set (and drawn: screenshot).
+   K.healVillagers on by default, off = not healed; monks heal other monks), siege engines; the light beam is set (and drawn: screenshot).
 d. an idle monk walks to the most wounded soldier in 8 tiles and stops 2.5 tiles from him; he does not follow into a melee, and runs from an enemy within 4 tiles; he
    never attacks (a right click on an enemy does not make him fight); tapping a wounded soldier with only monks selected orders the heal.
 Open world (roam): a monk is part of the group (roster chip 'monk', the window follows it), a wounded monk asleep in a dormant chunk keeps his hp (no away heal), and the

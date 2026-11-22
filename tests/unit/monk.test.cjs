@@ -1,5 +1,5 @@
 /* monk.js: the Monastery's monk. Pure helpers (target choice, heal arithmetic, flee and stand-off spots) and the per-tick glue with a fake engine
-   (units, DEFS, time, passable, setPath). The heal is 6 hp/s within 3 tiles, soldiers only (villagers behind K.healVillagers), the most wounded
+   (units, DEFS, time, passable, setPath). The heal is 6 hp/s within 3 tiles, soldiers, villagers and other monks (villagers can be switched off with K.healVillagers), the most wounded
    first, never above maxhp; an idle monk follows the most wounded soldier in 8 tiles to 2.5 tiles, never to a spot within 4 tiles of an enemy. */
 'use strict';
 var H = require('./harness.cjs'), test = H.test;
@@ -16,7 +16,7 @@ function setup() {
 function tick(s, secs, dt) { dt = dt || 1 / 30; for (var i = 0; i < secs / dt; i++) { s.ev('time += ' + dt); s.ev('units.forEach(function (u) { if (u.type === "monk") { PE_MONK.pre(u, ' + dt + '); if (u.order.type === "idle") PE_MONK.idle(u, ' + dt + '); else if (u.order.type === "heal") PE_MONK.order(u, ' + dt + '); } })'); } }
 
 test('the tuning table: 3 tiles, 6 hp/s, villagers off, follow 8 -> 2.5, flee 4', function (t) {
-  var K = setup().M.K; t.eq(K.healR, 3); t.eq(K.healRate, 6); t.eq(K.healVillagers, false); t.eq(K.followSight, 8); t.eq(K.followDist, 2.5); t.eq(K.fleeR, 4);
+  var K = setup().M.K; t.eq(K.healR, 3); t.eq(K.healRate, 6); t.eq(K.healVillagers, true); t.eq(K.followSight, 8); t.eq(K.followDist, 2.5); t.eq(K.fleeR, 4);
 });
 
 test('pickTarget: the most wounded within range; unhurt and out-of-range are ignored; ties go to the nearer then the lower id', function (t) {
@@ -58,15 +58,15 @@ test('pre: an idle monk heals a wounded soldier in 3 tiles at 6 hp/s, and the be
   tick(s, 20); t.eq(w.hp, 95, 'capped'); t.eq(m._mk.beam, null);
 });
 
-test('pre: nothing beyond 3 tiles, nothing for buildings-like engines, monks or (by default) villagers; enemies and other teams are not healed', function (t) {
+test('pre: nothing beyond 3 tiles, nothing for siege engines; enemies and other teams are not healed', function (t) {
   var s = setup(), m = s.mk(0, 'monk', 5, 5, 30, 30);
-  var far = s.mk(0, 'swords', 8.2, 5, 10, 95), ram = s.mk(0, 'ram', 6, 5, 10, 220), vl = s.mk(0, 'vill', 5, 6, 10, 40), mm = s.mk(0, 'monk', 5, 1.5, 5, 30), foe = s.mk(1, 'swords', 4, 5, 10, 95);
+  var far = s.mk(0, 'swords', 8.2, 5, 10, 95), ram = s.mk(0, 'ram', 6, 5, 10, 220), vl = s.mk(0, 'vill', 5, 6, 10, 40), mm = s.mk(0, 'monk', 5, 2.5, 5, 30), foe = s.mk(1, 'swords', 4, 5, 10, 95);
   s.ev('units.forEach(function (u) { u.fixed = 1; })');
   /* the monk would run from the foe at 1 tile: pin the foe's team away by testing healing alone */
   s.ev('PE_MONK.K.fleeR = 0');
   tick(s, 3);
-  t.eq(far.hp, 10, 'beyond 3 tiles'); t.eq(ram.hp, 10, 'a siege engine'); t.eq(vl.hp, 10, 'a villager'); t.eq(mm.hp, 5, 'another monk'); t.eq(foe.hp, 10, 'an enemy');
-  s.ev('PE_MONK.K.healVillagers = true'); tick(s, 1); t.gt(vl.hp, 10, 'villagers when the flag is on');
+  t.eq(far.hp, 10, 'beyond 3 tiles'); t.eq(ram.hp, 10, 'a siege engine'); t.eq(foe.hp, 10, 'an enemy'); t.gt(vl.hp, 10, 'a villager is healed'); t.gt(mm.hp, 5, 'another monk is healed');
+  s.ev('PE_MONK.K.healVillagers = false'); vl.hp = 10; tick(s, 1); t.eq(vl.hp, 10, 'villagers when the flag is off');
 });
 
 test('pre: a monk walking on a move order does not heal; an explicit heal order does', function (t) {
