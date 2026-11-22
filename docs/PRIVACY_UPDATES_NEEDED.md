@@ -59,3 +59,13 @@ The web build is the same `index.html`. Web installs cannot earn referral credit
 3. No emails, invite codes, tokens or purchase ids go into analytics events.
 4. Data deletion: an admin script deletes an invite ID and everything keyed by it (installs, referral rows as referrer and recruit, matches, entitlements, ledger, push token); entitlements bought via IAP stay restorable from the store.
 5. Keep privacy.html, PrivacyInfo.xcprivacy, App Store Connect labels and the Play Data safety form in sync in the same change set.
+
+## Web sign-in (browser build only, owner decision 2026-11-21; see docs/WEB_SIGNIN_SETUP.md)
+`privacy.html` (also bundled in the apps) still says "no accounts": before the gate goes live, add a web-only section and keep the app text accurate.
+- **What accounts collect (web)**: email address (from Google or typed), Google's stable account id (`sub`), time of sign-up and last sign-in, the 13+ confirmation time, the marketing-consent flag with time and wording version, a hashed session token (30 days), hashed one-time codes (10 minutes). No name, photo or Google profile data is stored. No passwords.
+- **Purposes**: sign-in, saving the player's kingdom and friends later, abuse prevention (network hash for rate limits, never stored raw), and, only with the separate unchecked box, occasional emails about major updates.
+- **Consent**: "Email me about major updates (optional)" is separate and unticked, stored as `marketing_consent`, `marketing_consent_at`, `consent_text_version = web-marketing-2026-11-21`; withdrawal route `POST /me/marketing`; every marketing mail still needs identification as promotional, a postal address and one-click unsubscribe (CAN-SPAM, PECR/GDPR notes above). No marketing mail is sent by anything built so far.
+- **Age**: 13+; no account for under 13; do not market the web game to children.
+- **Processors**: Google (sign-in; loads accounts.google.com/gsi/client on the sign-in card only), Cloudflare (Worker, D1, Pages), the email provider once chosen.
+- **Retention and deletion**: sessions and codes purge on a daily cron; account deletion route exists (`POST /auth/delete`); promise a deletion contact in the policy until an in-page button exists.
+- **Terms**: `ios/WebGame/terms.html` is a short draft written by the build agent; the owner must review it.

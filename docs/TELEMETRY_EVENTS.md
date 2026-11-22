@@ -36,3 +36,13 @@ SELECT st, COUNT(DISTINCT iid) FROM events WHERE e='session_return' GROUP BY st;
 -- first match funnel
 SELECT (SELECT COUNT(DISTINCT iid) FROM events WHERE e='first_launch') launched, (SELECT COUNT(DISTINCT iid) FROM events WHERE e='first_match_started') started, (SELECT COUNT(DISTINCT iid) FROM events WHERE e='first_match_completed') completed;
 ```
+
+## Browser sign-in funnel (web build only; Worker allowlist `NAMES` in `telemetry-worker/src/index.js`, fired by `ios/WebGame/signin.js`)
+Not part of the 15-event retention table (no validation table): payload is only an enum in `st`; never an email, token, code or credential.
+| Event | `st` | Fires when |
+|---|---|---|
+| `signin_shown` | `gate`, `expired` | The sign-in card was drawn (`expired` = a stored session was too old or refused) |
+| `signin_google` | - | A Google credential came back from the button |
+| `signin_email_sent` | - | A login code was requested and the Worker accepted it |
+| `signin_completed` | `google`, `email` | The Worker issued a session |
+| `signout` | - | Sign out in Settings |

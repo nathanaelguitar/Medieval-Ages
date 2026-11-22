@@ -6,6 +6,7 @@
 export const CONFIG_DEFAULTS = {
   updates_ui: true,            // Settings "Updates" card: email announcements, Rate link
   review_prompt: true,         // kill switch for the native rating request
+  web_signin_required: true,   // BROWSER build only: the sign-in gate (ios/WebGame/signin.js). Native apps ignore it; also needs the production host. Set 0 to open the web game to everyone
   referral_ui: false,          // Recruit Your Army button and screen (phase 5)
   referral_promo_card: false,  // one-time dismissible invite card (phase 5)
   notify_prompt: false,        // proactive "get announcements" card (not built yet)

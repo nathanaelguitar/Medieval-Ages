@@ -4,6 +4,7 @@ export const COUNTABLE_PLATS = ['ios', 'android'];               // only native 
 export const PLATS = ['ios', 'android', 'mac', 'web'];
 
 export const DEFAULTS = {
+  accounts_enabled: 1,       // browser accounts (src/auth.js); they only exist once the owner deploys, this is the server-side kill switch
   referral_enabled: 0,       // master switch, OFF: every referral endpoint answers 'disabled'
   min_match_secs: 180,       // server-time minimum between match/start and match/complete
   match_max_secs: 21600,     // a nonce older than this is expired

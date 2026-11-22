@@ -1176,7 +1176,46 @@ Object.assign(window.ES,{
 "Done":"Listo",
 "What would make you play more? Even a harsh answer helps. Nothing but your words is sent.":"\u00bfQu\u00e9 te har\u00eda jugar m\u00e1s? Incluso una respuesta dura ayuda. Solo se env\u00edan tus palabras."
 });
-
+/* Browser sign-in gate (signin.js) */
+window.ES=Object.assign(window.ES||{},{
+"Sign in to play":"Inicia sesión para jugar",
+"Create your free account to save your kingdom and play with friends.":"Crea tu cuenta gratis para guardar tu reino y jugar con amigos.",
+"or":"o",
+"Email address":"Correo electrónico",
+"Email me a code":"Envíame un código por correo",
+"Code":"Código",
+"Sign in":"Entrar",
+"Send a new code":"Enviar un código nuevo",
+"Use a different email":"Usar otro correo",
+"Enter the 6-digit code we sent to {0}.":"Escribe el código de 6 dígitos que enviamos a {0}.",
+"Email me about major updates (optional)":"Quiero recibir correos sobre novedades importantes (opcional)",
+"By continuing you agree to the {0} and {1}.":"Al continuar aceptas los {0} y la {1}.",
+"Terms":"Términos",
+"You must be 13 or older.":"Debes tener 13 años o más.",
+"Sending...":"Enviando...",
+"Code sent.":"Código enviado.",
+"Signing in...":"Entrando...",
+"Checking your sign-in...":"Comprobando tu sesión...",
+"Try again":"Intentar de nuevo",
+"Sign out":"Cerrar sesión",
+"Sign out?":"¿Cerrar sesión?",
+"We could not reach the server. Check your connection and try again.":"No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+"Email sign-in is not available yet. Please sign in with Google.":"El acceso por correo aún no está disponible. Entra con Google.",
+"Email sign-in is not available yet.":"El acceso por correo aún no está disponible.",
+"Google sign-in is not available yet.":"El acceso con Google aún no está disponible.",
+"Could not load Google sign-in. You can use an email code instead.":"No se pudo cargar el acceso con Google. Puedes usar un código por correo.",
+"Enter a valid email address.":"Escribe un correo electrónico válido.",
+"That code is not right. Check it and try again.":"Ese código no es correcto. Revísalo e inténtalo de nuevo.",
+"That code has expired. Send a new one.":"Ese código caducó. Envía uno nuevo.",
+"Please wait a few seconds before asking for another code.":"Espera unos segundos antes de pedir otro código.",
+"Too many tries. Please wait a little and try again.":"Demasiados intentos. Espera un poco e inténtalo de nuevo.",
+"This account is not available.":"Esta cuenta no está disponible.",
+"Sending the email failed. Please try again.":"No se pudo enviar el correo. Inténtalo de nuevo.",
+"That Google account could not be used.":"No se pudo usar esa cuenta de Google.",
+"Sign-in is not available right now. Please try again later.":"El acceso no está disponible en este momento. Inténtalo más tarde.",
+"Something went wrong. Please try again.":"Algo salió mal. Inténtalo de nuevo.",
+"You are offline. Connect to the internet to sign in again.":"Estás sin conexión. Conéctate a internet para volver a iniciar sesión."
+});
 window.ES=Object.assign(window.ES||{},{
 "Vikings in {0}":"Vikingos en {0}",", or their warband will raid your village.":", o su hueste asaltar\u00e1 tu aldea.",
 "Vikings of the North: pay {0} gold within {1} minutes or their warband will raid you.":"Vikingos del Norte: paga {0} de oro en {1} minutos o su hueste te asaltar\u00e1.",

@@ -1,2 +1,2 @@
 { "name": "medieval-ages-play", "private": true, "type": "module",
-  "scripts": { "test": "node --no-warnings test/referral.test.mjs" } }
+  "scripts": { "test": "node --no-warnings test/referral.test.mjs && node --no-warnings test/auth.test.mjs" } }

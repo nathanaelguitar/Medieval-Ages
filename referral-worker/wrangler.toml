@@ -24,3 +24,8 @@ crons = ["41 3 * * *"]                                   # purge expired nonces,
 # Secrets (never in this file): wrangler secret put ADMIN_KEY      (admin endpoints, x-key header)
 #                               wrangler secret put NET_PEPPER     (salt for the network hash, 32+ random chars)
 # Optional var: ALLOWED_ORIGINS = "https://medieval-ages.pages.dev"  (default: the game origins listed in src/util.js plus *)
+
+# Browser accounts (docs/WEB_SIGNIN_SETUP.md). Nothing here is deployed.
+#   [vars] GOOGLE_CLIENT_ID = "<id>.apps.googleusercontent.com"   (public; OAuth client of type Web application)
+#   optional vars: AUTH_ORIGINS = "https://custom-domain" (extra origin for /auth and /me), MAIL_API_URL, MAIL_FROM
+# Secrets:  wrangler secret put AUTH_SECRET   (HMAC key for email codes)   wrangler secret put MAIL_API_KEY   (only when an email sender is chosen)

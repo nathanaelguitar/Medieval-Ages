@@ -39,3 +39,6 @@ rate limits per install and per network (D1 counters, plus the Cloudflare Rate L
 
 ## Tests
 `npm test` (or `node --no-warnings test/referral.test.mjs`): Node 22.13+, no dependencies; the real migration runs in an in-memory SQLite behind a D1 shim, so the CHECKs and triggers are exercised.
+
+## Accounts (browser build)
+`src/auth.js`, `google.js`, `mail.js`, migration `0002_accounts.sql`, tests `test/auth.test.mjs` (`npm test` runs both suites). Routes, schema and owner steps: `docs/WEB_SIGNIN_SETUP.md`.

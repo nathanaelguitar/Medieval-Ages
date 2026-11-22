@@ -4,7 +4,7 @@ import { admin } from './admin.js';
 import { RETENTION_EVENTS, cleanRetention } from './events.js';
 import { buildConfig } from './config.js';
 const MAX_BODY = 8192, MAX_EVENTS = 40;
-const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order', ...Object.keys(RETENTION_EVENTS)]);
+const NAMES = new Set(['open', 'start', 'tut', 'tut_end', 'end', 'camp_end', 'bg', 'err', 'intro', 'fb_open', 'first', 'camp_start', 'menu', 'contact', 'order', 'signin_shown', 'signin_google', 'signin_email_sent', 'signin_completed', 'signout', ...Object.keys(RETENTION_EVENTS)]);   // the signin_* / signout names are the browser sign-in funnel (docs/TELEMETRY_EVENTS.md); payload is only an enum in st
 const TAGS = new Set(['Intro too long', 'Too slow to start', 'Confusing', 'Too hard', 'Too easy', 'Boring', 'Bugs or crashes', 'Looks off']);
 const str = (v, n) => String(v ?? '').slice(0, n);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);

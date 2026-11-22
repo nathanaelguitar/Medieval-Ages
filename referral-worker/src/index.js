@@ -3,6 +3,7 @@
 import { bad, json, cors, loadConfig } from './util.js';
 import * as R from './referral.js';
 import { admin } from './admin.js';
+import { AUTH_ROUTES, isAuthPath, authCors, originAllowed, sweepAuth } from './auth.js';
 
 const GAME = {
   'POST /v1/install/register': R.register, 'GET /v1/referral/me': R.me, 'POST /v1/referral/redeem': R.redeem,
@@ -12,12 +13,21 @@ const GAME = {
 
 export async function handle(req, env, opts = {}) {
   const now = opts.now ?? Math.floor(Date.now() / 1000);
-  const c = cors(req, env);
+  const path0 = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
+  const authRoute = isAuthPath(path0);
+  const c = authRoute ? authCors(req, env) : cors(req, env);   // accounts: Pages origin + localhost only; game routes keep the install-token model
   const done = (res) => { for (const [k, v] of Object.entries(c)) res.headers.set(k, v); return res; };
   if (req.method === 'OPTIONS') return done(new Response(null, { status: 204 }));
-  const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
+  const path = path0;
   try {
     const cfg = await loadConfig(env);
+    if (authRoute) {
+      const h = AUTH_ROUTES[`${req.method} ${path}`];
+      if (!h) return done(bad('not_found', 404));
+      if (req.method !== 'GET' && !originAllowed(req.headers.get('origin') || '', env)) return done(bad('origin', 403));
+      if (!cfg.accounts_enabled) return done(bad('disabled', 403));
+      return done(await h(req, env, cfg, now, opts));
+    }
     if (path.startsWith('/admin')) return done(await admin(req, env, path, cfg, now));
     if (path === '/v1/referral/config' && req.method === 'GET') return done(await R.getConfig(env, cfg));
     const h = GAME[`${req.method} ${path}`];
@@ -31,5 +41,5 @@ export async function handle(req, env, opts = {}) {
 
 export default {
   fetch: (req, env) => handle(req, env),
-  async scheduled(_ev, env) { const cfg = await loadConfig(env); await R.sweep(env, cfg, Math.floor(Date.now() / 1000)); },
+  async scheduled(_ev, env) { const cfg = await loadConfig(env); const now = Math.floor(Date.now() / 1000); await R.sweep(env, cfg, now); await sweepAuth(env, now); },
 };
