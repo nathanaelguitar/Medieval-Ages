@@ -12,7 +12,7 @@
  * Contracts for native shells and the Phase 1 loader (nothing native is changed by this file):
  *   window.PE_REFERRAL_API        optional: base URL of the play Worker (tests point it at a mock)
  *   window.PE_REFERRAL_CATALOG    optional: {rewardId:{title:{en,es}}}. Ships EMPTY: no reward is shown or promised until the owner adds one.
- *   window.PE_FLAGS_LOCAL         optional: {referral_ui:true} local default / test override; remote config (window.PE_RC) wins when it answers
+ *   window.PE_FLAGS_LOCAL         optional dev/test override {referral_ui:true}; in production the flags come from PE_CFG (remoteconfig.js), default OFF
  *   window.OE_LAUNCH_REF = 'CODE' or a 'oe-launch-ref' event with detail = 'CODE' (universal link, app link or Play Install Referrer handoff)
  *   PE_REFERRAL.redeemReward(id)  extension point: records the claim on the server and fires 'pe-reward-unlocked' (Apple offer codes come later)
  */
@@ -51,17 +51,11 @@
     'Invite': 'Invitar',
   });
 
-  /* ---------- flags ---------- */
+  /* ---------- flags: Phase 1 remote config (remoteconfig.js: PE_CFG.flag), OFF by default; PE_FLAGS_LOCAL is an explicit dev/test override ---------- */
   function flag(name) {
     try {
-      const rc = window.PE_RC || window.PE_REMOTE_CONFIG;                 // Phase 1 loader (ios/WebGame/remoteconfig.js), whichever shape it exposes
-      if (rc) {
-        if (typeof rc.flag === 'function') { const v = rc.flag(name); if (v !== undefined && v !== null) return !!v; }
-        if (typeof rc.get === 'function') { const v = rc.get(name); if (v !== undefined && v !== null) return !!v; }
-        if (rc.config && name in rc.config) return !!rc.config[name];
-        if (name in rc && typeof rc[name] === 'boolean') return rc[name];
-      }
       if (window.PE_FLAGS_LOCAL && name in window.PE_FLAGS_LOCAL) return !!window.PE_FLAGS_LOCAL[name];
+      if (window.PE_CFG && typeof window.PE_CFG.flag === 'function') return window.PE_CFG.flag(name) === true;
     } catch (_) { /* fall through to the defaults, which are OFF */ }
     return DEFAULT_FLAGS[name] === true;
   }
@@ -356,6 +350,7 @@
   function hideAll() { for (const id of ['rcBtn', 'rcOv', 'rcPromo']) { const e = $(id); if (e) e.style.display = 'none'; } const a = $('pmRecruit'), b = $('pmRecruitCode'); if (a) a.style.display = 'none'; if (b) b.style.display = 'none'; }
   function start() {
     wrapPET();
+    try { if (window.PE_CFG && window.PE_CFG.onChange) window.PE_CFG.onChange(tick); } catch (_) { /* the poll below still catches a late answer */ }
     window.addEventListener('oe-launch-ref', (e) => { if (flag('referral_ui')) takeLaunchRef(e.detail); });
     // the remote config answers a little after load: look again for a while, then settle to a slow check (cheap: no network)
     const loop = () => { tick(); boots++; tm = setTimeout(loop, boots < 20 ? 1000 : 4000); };
