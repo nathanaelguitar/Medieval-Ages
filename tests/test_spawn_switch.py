@@ -10,7 +10,7 @@ c. Without the switch nothing changes: no PE_DEVSPAWN, no DEFS.condottiero / ber
 d. The guard: file:// and localhost pass; http on any other origin (and localhost lookalikes) fail, and the loader is not injected there.
 e. Unknown names are ignored (?spawn=foo,condottiero spawns only the condottieri; ?spawn=foo spawns nothing); ?spawnn changes the count.
 f. A set that is not there yet is skipped with the toast "spawn: <unit> sprites not found yet" (uses an unknown-manifest unit if any is missing).
-g. The arquebusier (if its set exists): DEFS is the foot gunner (ranged, gun, gunLag 0.65), his shot goes off 0.65 s after the ignite, with the arquebus clips
+g. The arquebusier (if its set exists): DEFS is the foot gunner (ranged, gun, gunLag 0.20), his shot goes off 0.20 s after the ignite, with the arquebus clips
    (arquebus_ignite then arquebus_shot) and the hand cannon's clips for the hand cannon's own type; the sprite set is drawn.
 h. G cycles the selected unit's preview: idle, walk, attack, death, (heal), live; the frame drawn follows the clip.
 i. Saves never carry a spawned unit (the roam save and the dormant export). No page errors.
@@ -232,7 +232,7 @@ def main():
             enter(p); p.wait_for_function("PE_DEVSPAWN.spawned > 0", timeout=30000)
             p.evaluate("""(() => { if (!AC) AC = {}; if (!sfxG) sfxG = {}; window.__snd = []; const keep = playS; playS = function (k, v, s) { __snd.push([k, time * 1000]); return keep.apply(this, arguments) } })()""")
             d = p.evaluate("({ gun: DEFS.arquebusier.gun, ranged: DEFS.arquebusier.ranged, lag: DEFS.arquebusier.gunLag, mounted: !!DEFS.arquebusier.mounted, n: units.filter(u => u.type === 'arquebusier').length, hc: DEFS.mhc.gunLag })")
-            check(d["gun"] and d["ranged"] and d["lag"] == 0.65 and not d["mounted"] and d["n"] == 4, "arquebusier = foot gunner, gunLag 0.65, 4 spawned (%s)" % d)
+            check(d["gun"] and d["ranged"] and d["lag"] == 0.20 and not d["mounted"] and d["n"] == 4, "arquebusier = foot gunner, gunLag 0.20, 4 spawned (%s)" % d)
             check(d["hc"] is None, "the hand cannon keeps the default lag (no gunLag on mhc)")
             p.evaluate("""(() => { const a = units.find(u => u.type === 'arquebusier'); const f = mkUnit(1, 'swords', a.x + 3, a.y); f._keep = true; f._dev = true; f.hp = f.maxhp = 900;
                window.__a = a; units.filter(u => u.type === 'arquebusier').forEach(u => { u.order = { type: 'attack', target: f }; u.path = null; u.nT = 0 }) })()""")
@@ -241,7 +241,7 @@ def main():
             ig = [s for s in snd if s[0] == "arquebus_ignite"]; sh = [s for s in snd if s[0] == "arquebus_shot"]
             check(bool(ig) and bool(sh), "arquebus_ignite then arquebus_shot are played (%s)" % [s[0] for s in snd][:6])
             lag = (sh[0][1] - ig[0][1]) / 1000 if ig and sh else -1
-            check(0.55 < lag < 0.8, "the shot follows the ignite by about 0.65 s (%.2f s)" % lag)
+            check(0.12 < lag < 0.4, "the shot follows the ignite by about 0.20 s (%.2f s)" % lag)
             check(not any(s[0] in ("hand_gonne_ignite", "hand_gonne_shot") for s in snd), "no hand cannon clip is played for the arquebusier")
             p.evaluate("zoom = 1.3; PE_ROAM.snap()")
             p.wait_for_timeout(800)
