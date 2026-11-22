@@ -1872,6 +1872,7 @@ function drawStains(){
 function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy-8,vx:Math.cos(a)*rnd(sp*0.3,sp),vy:Math.sin(a)*rnd(sp*0.3,sp)-20,g:70,life:0,max:rnd(0.4,0.8),r:rnd(1.5,3),col})}}
 function ping(wx,wy,col){const[sx,sy]=w2s(wx,wy);parts.push({ring:1,x:sx,y:sy,life:0,max:0.6,col})}
 function spawnArrow(src,target,dmg,kind){
+ if(window.GUNACC&&GUNACC.arrow&&GUNACC.arrow(src,target,dmg,kind))return;   /* roam: an archer's arrow may miss (gunacc.js) */
  const sx0=src.x!==undefined?src.x:src.cx,sy0=src.y!==undefined?src.y:src.cy;
  const c=closestPoint(target,sx0,sy0);
  /* A real projectile: it leaves from the bow (chest height on an archer, the parapet on a tower
@@ -1883,7 +1884,6 @@ function spawnArrow(src,target,dmg,kind){
  arrows.push({kind:jav?'jav':shot?'shot':undefined,x:sx0+ox,y:sy0+oy,px:sx0,py:sy0,tx:c[0],ty:c[1],target,src,sp:shot?19:9,dmg,team:src.team,life:3,dead:false,
   trav:0,h0:bld?Math.min(60,(src.hh||30)*0.8):jav?22:shot?19:20,h1:target.kind==='bld'?18:jav?12:shot?15:14,
   arc:shot?Math.min(5,1+d0*0.6):jav?Math.min(18,5+d0*1.8):Math.min(46,8+d0*3.6),trail:[]})}
- if(window.GUNACC&&GUNACC.arrow&&GUNACC.arrow(src,target,dmg,kind))return;   /* roam: an archer's arrow may miss (gunacc.js) */
 /* Trebuchet stone. A lobbed shot to a ground point: it does not home, so a unit that walks out of the
    marked ring is missed, and it splashes where it lands. Everything within `splash` of the point takes the
    unit's damage (less toward the rim), buildings take it times `bld`, and a shot that lands on its own side
@@ -1999,6 +1999,7 @@ function updArrow(a,dt){
  if(a.kind==='stone')return updStone(a,dt);
  if(a.kind==='bolt')return updBolt(a,dt);
  if(a.kind==='cannon')return updCannon(a,dt);
+ if(a.miss){if(window.GUNACC&&GUNACC.upd)return GUNACC.upd(a,dt);a.dead=true;return}
  a.px=a.x;a.py=a.y;
  if(a.target&&a.target.garrisoned){a.dead=true;return}
  if(a.target&&!a.target.dead&&a.target.hp>0){const c=closestPoint(a.target,a.x,a.y);a.tx=c[0];a.ty=c[1]}
@@ -2010,7 +2011,6 @@ function updArrow(a,dt){
  else{a.x+=dx/d*st;a.y+=dy/d*st}
  a.life-=dt;if(a.life<=0)a.dead=true}
 /* How far a unit fighting on its own initiative may stray from its post. */
- if(a.miss){if(window.GUNACC&&GUNACC.upd)return GUNACC.upd(a,dt);a.dead=true;return}
 const leash=u=>u.leash||(u.type==='treb'?40:u.team===0?4.5:9);
 function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_REALM.provoked(t);   /* the first blow on a neutral realm's garrison flips the realm to Enemy (realm.js) */
  if(!PET_F.hit&&started&&!over&&time>1){PET_F.hit=1;PET.ev('contact',{t:Math.round(time),m:CAMP?CAMP.m:0,c:CAMP?CAMP.camp:'sk'})}
@@ -7245,7 +7245,7 @@ if(CAMP){if(CAMP_BOOT.direct)firstBattle();else{PELoad.clear();campBrief();PELoa
 else{PELoad.clear();setTimeout(PELoad.warm,300)}   /* menus: fetch the opening sprites behind them, so Begin passes straight through */
 if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAMP_BOOT.menu==='sco'||CAMP_BOOT.menu==='eng'||CAMP_BOOT.menu==='fra')?'list':'sides',CAMP_BOOT.menu,CAMP_BOOT.camp);
 </script>
+<script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
 </body>
 </html>
-<script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
