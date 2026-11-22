@@ -1,0 +1,8 @@
+d_owner_christ_erstanden raw -16.6 LUFS -> gain -6.399999999999999 dB
+   final I -22.9
+   TP -10.1
+duration 66.3 s; voiced frames 82%; f0 median 117 Hz (midi 46.0); f0 5-95%: 65-263 Hz = 24.1 semitones
+vibrato amplitude 3.5-7 Hz on voiced runs >1 s (cents): n=21 median 3.7 p90 18.4 max 29.9
+alignment to EG99 first stanza: best transposition -14 semitones, mean abs deviation 121 cents per reference step
+spectral centroid median 1119 Hz; short-term level range p95-p5 17.4 dB; crest 16.4 dB
+fraction of first 60 s more than 20 dB below the median level (gaps/breaths): 1.8%

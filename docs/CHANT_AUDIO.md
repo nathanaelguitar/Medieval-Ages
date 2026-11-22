@@ -173,3 +173,30 @@ Te Deum recitation are our own arrangements; GregoBase's simple-tone score has n
 the Solemn Te Deum was not transcribed). Christ ist erstanden is the EG 99 melody but spans a ninth, wider than an octave.
 The singer formant scale (+-3 %) was not implemented (needs a formant shifter); singer variety comes from different
 ensemble takes, loop offsets and detune. The samples are ensemble recordings, so a trace of choir blend remains.
+
+### Owner's own recording of Christ ist erstanden (2026-11-22)
+
+`art/source/chant/owner/christ_ist_erstanden_owner.m4a` (Opus, 48 kHz stereo, 64.8 s; tagged lyrics: the first stanza,
+Kyrieleis, then "Wär er nicht erstanden ... Halleluja"). Processed like the others as `d_owner_christ_erstanden_*` (loop
+and fade OGG, loop MP3): -23 LUFS (limiter at -1 dBFS), +1.5 s of silence appended (the file already decays to silence at
+its end, so the loop has about 3 s of rest) and a 0.25 s fade-in. The loop is simply the recording repeated, not a
+reverb-folded seamless loop.
+
+COMMERCIAL USE: the owner must confirm the terms of the tool that made this recording before it ships in the paid game.
+This is not checked here.
+
+Measured (`chant_owner_analyse.py`, `neon_critiques/owner_recording_measurements.txt`): voiced 82 % of frames; f0 median
+117 Hz, 5-95 % range 24 semitones (a wide range, or a low drone/octave doubling confusing the tracker); vibrato 3.5-7 Hz
+on voiced runs over 1 s: median 3.7 cents, p90 18, max 30 (so some runs have audible vibrato, unlike our renders);
+alignment of its pitch track to the EG 99 first stanza fits best at -14 semitones with a 121 cents mean deviation per
+step, a loose fit (the tracker is monophonic, so this says "same contour family", not "note perfect"); spectral centroid
+1119 Hz; short-term level range 17.4 dB (our renders 8.5-12.6); crest 16.4 dB; only 1.8 % of the first 60 s is more than
+20 dB below the median level (almost no breaths or gaps). The Neon comparison against our rendered d clip is pending
+(agy quota 429, resets in about 2.3 h).
+
+### Songs: made and candidates
+
+Made (five clips, each in the picker): Salve Regina (a, far version c), Kyrie (b, with the soft drone), Christ ist
+erstanden (d, plus the owner's recording), Te Deum (e). Candidates not yet made, each public domain as text and
+plainchant (melodies would need the Vatican-edition check first): Pater noster, Dies irae, Veni Creator Spiritus,
+Ave Maria. Pick any and the render takes about a minute.

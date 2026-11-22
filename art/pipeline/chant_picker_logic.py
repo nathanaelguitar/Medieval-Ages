@@ -29,6 +29,13 @@ def main(src, out):
         c = dict(c, id=c["id"] + "_logic", about=ABOUT[c["id"]])
         c["mp3"] = "data:audio/mpeg;base64," + base64.b64encode(f.read_bytes()).decode()
         data.append(c)
+    f = src / "d_owner_christ_erstanden_loop.mp3"
+    if f.exists():   # owner's own recording, for A/B against the rendered d clip
+        i = [k for k, c in enumerate(data) if c["id"].startswith("d_christ")][0] + 1
+        data.insert(i, dict(id="d_owner_christ_erstanden", group="Teutonic monastery", title="Christ ist erstanden (your recording)",
+                            text="Crist ist erstanden von der marter alle ... Kyrieleis, Halleluja",
+                            about="Your own recording, whole song (65 s), loudness matched to the others, 1.5 s of silence before it loops.",
+                            mp3="data:audio/mpeg;base64," + base64.b64encode(f.read_bytes()).decode()))
     t = cp.TEMPLATE
     t = t.replace("<title>Monastery Chant Picker</title>", "<title>Logic Monastery Chants</title>")
     t = t.replace("<h1>Monastery Chant Picker</h1>", "<h1>Logic Monastery Chants</h1>")
