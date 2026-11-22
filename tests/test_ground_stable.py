@@ -19,7 +19,8 @@ c. GHOST CHUNK SWAP-IN: looking at ghost ground nobody has painted yet, the stan
    (the picture of frame 3 equals the picture of frame 14, tolerance 0), at zoom 0.5, 1 and 2. The stand-in frames themselves are reported, not asserted: they are by design a coarser picture
    for at most the 2 chunks per frame the painter budget allows.
 d. SLOW PAN: the camera moves 3 device pixels per frame across 600 px; every frame, shifted back by the pan, equals the previous one (tolerance 3 levels). Asserted for a pan inside the live
-   window; a pan across the ghost ground is REPORTED only (limits: see the findings in docs/ and the report).
+   window; a pan across the ghost ground is REPORTED only: on the Linux WebKit of the Spark the ghost ground and the seam band are not pan-covariant (about 50-100k px differ by up to ~130 levels between two frames 3 px apart; a canvas
+   reset does not change it and a Chromium probe of the seam alone is covariant), cause not isolated, not caused by the window shift fix (identical numbers before and after it); to be checked on a device.
 Difference heatmaps (x8, red = changed) go to --out (default /tmp/ow_preview): groundbug_shift_<dx>_<dy>_z<zoom>.png, groundbug_swap_z<zoom>.png, groundbug_pan.png.
 """
 import argparse, base64, functools, http.server, sys, threading
