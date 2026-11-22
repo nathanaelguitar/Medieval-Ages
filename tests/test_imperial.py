@@ -103,8 +103,8 @@ def main():
         check("age4" not in btns(p, tc), "no Imperial button at the Feudal Age")
         # light cavalry scales by age (owner 2026-11-21): Hobelar +10 HP at the Castle Age, +20 in all at the Imperial, existing (the scout) and new units
         scout = p.evaluate("(() => { const u = units.find(x => x.team === 0 && x.type === 'hob'); return u ? [u.id, u.maxhp] : null })()")
-        hb = lambda: p.evaluate("(() => { const u = mkUnit(0, 'hob', 20, 20); const m = [u.maxhp, mkUnit(0, 'mxbow', 20, 20).maxhp, mkUnit(0, 'jn', 20, 20).maxhp]; return m })()")
-        ha = lambda: p.evaluate("(() => { const u = mkUnit(0, 'hob', 20, 20); return [uatk(u), uatk(units.find(x => x.team === 0 && x.sc) || u)] })()")
+        hb = lambda: p.evaluate("(() => { const a = mkUnit(0, 'hob', 20, 20), b = mkUnit(0, 'mxbow', 20, 20), c = mkUnit(0, 'jn', 20, 20); const m = [a.maxhp, b.maxhp, c.maxhp]; for (const x of [a, b, c]) units.splice(units.indexOf(x), 1); recalcPop(); return m })()")
+        ha = lambda: p.evaluate("(() => { const u = mkUnit(0, 'hob', 20, 20); const r = [uatk(u), uatk(units.find(x => x.team === 0 && x.sc) || u)]; units.splice(units.indexOf(u), 1); recalcPop(); return r })()")
         a2 = ha(); check(a2[0] == 5 + 1, "Scotland: the Hobelar has 5 + 1 attack in the Feudal Age %s (the starting scout too)" % a2)
         h2 = hb(); check(h2[0] == 75 and h2[1] == 70 and h2[2] == 70, "Feudal: hobelar 75, mounted crossbowman 70, jinete 70 %s" % h2)
         # b. gating below the Imperial Age
@@ -280,6 +280,8 @@ def main():
         # the placeholder marks
         mk = p.evaluate("""() => { let n = 0; const o = ctx.rect; ctx.rect = function () { n++; return o.apply(this, arguments) }; PE_IMP.engineMark(mkUnit(0, 'ram', 35, 35), 100, 100); ctx.rect = o; return n }""")
         check(mk == 1, "the armoured ram wears a steel plate marker")
+        # the leftovers of the stat probes would fill the population limit: clear them
+        p.evaluate("(() => { for (let i = units.length - 1; i >= 0; i--) { const u = units[i]; if (u.team === 0 && u.type !== 'vill' && !u.sc) units.splice(i, 1) } recalcPop(); return 0 })()")
         # the Trebuchet is trainable at the Imperial Castle (the existing canvas-drawn engine)
         check("treb" in btns(p, cs_id), "the Castle offers the Trebuchet at the Imperial Age")
         n_t = p.evaluate("units.filter(u => u.team === 0 && u.type === 'treb').length"); p.evaluate(RICH); r0 = res(p); ok, t = click(p, cs_id, "treb"); r1 = res(p)
