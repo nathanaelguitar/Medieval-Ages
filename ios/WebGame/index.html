@@ -4308,7 +4308,19 @@ const PELoad=(()=>{
   if(!ok)bgKick();return ok}
  const failed=(set,team,d)=>{const t=teamAnim(set,team,'idle',d);return!t||!!t.a.failed};
  /* production queues: fetch a unit's set while it trains; an age-up changes the sets of the sword and archer lines */
+ /* every set a unit on the field needs, as soon as the unit exists (a woken dormant chunk, a hired mercenary, a raider): its idle and walk
+    frames start loading without waiting for the first draw; and the civ's whole roster, idle frames only, behind everything else (ALL_CAP) */
+ let rosterAt=0;
+ function roster(){
+  for(const team of[0,1]){const a0=AGE[team];
+   try{for(let ag=a0;ag<=Math.min(a0+1,4);ag++){AGE[team]=ag;
+     for(const ty in DEFS){const df=DEFS[ty];if(!df||df.spd===undefined||!DIR_UNIT[ty])continue;
+      for(const s of setsOf(ty,team))for(const t of clips(s,team,'idle'))job(t,ALL_CAP)}}}
+   catch(_){}finally{AGE[team]=a0}}
+  bgKick()}
  setInterval(()=>{if(!started||over)return;
+  try{for(const u of units){if(u.dead)continue;for(const s of setsOf(u.type,u.team)){const pk=s+u.team;if(!PRELOADED.has(pk)){PRELOADED.add(pk);want(s,u.team,true)}}}
+   const n=performance.now();if(n-rosterAt>10000){rosterAt=n;roster()}}catch(_){}
   for(const b of buildings){if(b.dead||!b.queue)continue;
    for(const q of b.queue){if(q._w)continue;q._w=1;
     try{if(q.type==='age'){AGE[b.team]++;try{for(const ty of['swords','archer'])for(const s of setsOf(ty,b.team))want(s,b.team)}finally{AGE[b.team]--}}
@@ -4336,19 +4348,7 @@ function dirSprite(u){
      the hit as a short jab, at the same cooldown. Same frames, no extra sprite set. */
   if(u.type==='knight'&&Math.abs(u.fire-(u.chargeT??-9))>1e-6){const J=KNIGHT_JAB,i=J.indexOf(a.impact);
    f=dirFrame(set,u.team,atkClip,d,J[(((i+Math.floor((time-u.fire)/ucdr(u)*J.length))%J.length)+J.length)%J.length])}
- /* every set a unit on the field needs, as soon as the unit exists (a woken dormant chunk, a hired mercenary, a raider): its idle and walk
-    frames start loading without waiting for the first draw; and the civ's whole roster, idle frames only, behind everything else (ALL_CAP) */
- let rosterAt=0;
- function roster(){
-  for(const team of[0,1]){const a0=AGE[team];
-   try{for(let ag=a0;ag<=Math.min(a0+1,4);ag++){AGE[team]=ag;
-     for(const ty in DEFS){const df=DEFS[ty];if(!df||df.spd===undefined||!DIR_UNIT[ty])continue;
-      for(const s of setsOf(ty,team))for(const t of clips(s,team,'idle'))job(t,ALL_CAP)}}}
-   catch(_){}finally{AGE[team]=a0}}
-  bgKick()}
   else f=dirFrame(set,u.team,atkClip,d,Math.floor(a.impact+(time-u.fire)/ucdr(u)*a.keys.length))}
-  try{for(const u of units){if(u.dead)continue;for(const s of setsOf(u.type,u.team)){const pk=s+u.team;if(!PRELOADED.has(pk)){PRELOADED.add(pk);want(s,u.team,true)}}}
-   const n=performance.now();if(n-rosterAt>10000){rosterAt=n;roster()}}catch(_){}
  /* Working: the job's own loop, offset per unit so a crew does not swing in lockstep. */
  const wc=u.workClip&&(has(u.workClip)?u.workClip:u.workAlt&&has(u.workAlt)?u.workAlt:null);
  /* Hunting: the bow is drawn over the 1.1 s between shots (u.cd counts down to the next one), so
