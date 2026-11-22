@@ -96,7 +96,7 @@
       var nk = realmOf(n.k); if (!(n.k > 0) || nk === homeRegion || nk === 18 || !REALM_CIV[nk]) return;
       var km = Math.hypot(n.x - home.x, n.y - home.y) * cellKm, rank = X.rankOf(n.t, n.pop, capOf[nk] === n), tier = X.tierFor(km, n.t <= 2 ? rank : 'town', k);   /* only a real city's capital is tier 2 at least: a small capital (Pamplona) near home stays a tier 1 first town */
       if (!tier) return;
-      out.push({ id: n.id, name: n.n, k: n.k, t: n.t, rank: rank, tier: tier, civ: REALM_CIV[n.k], km: km, men: X.garrisonSize(rank, tier, k), x: n.x, y: n.y });
+      out.push({ id: n.id, name: n.n, k: nk, t: n.t, rank: rank, tier: tier, civ: REALM_CIV[nk], km: km, men: X.garrisonSize(rank, tier, k), x: n.x, y: n.y });
     });
     out.sort(function (a, b) { return a.km - b.km || (a.id < b.id ? -1 : 1); });
     return out;
