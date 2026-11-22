@@ -61,5 +61,8 @@ curl -s https://medieval-ages-stats.iamrapidrocket.workers.dev/v1/config        
 ```
 The game side ships only with the next app build (index.html, retention.js, remoteconfig.js, lang_es.js are bundled; iOS/Android/Mac natives pick up the allowlist change). Update `privacy.html`, `PrivacyInfo.xcprivacy`, the App Store label and the Play Data safety form per `docs/PRIVACY_UPDATES_NEEDED.md` in the same build: new local keys `pe_cfg`, `pe_notify_mail`, `pe_ret_*`, `pe_review_ts`; remote settings request; email consent record; new event categories.
 
+## Test results (Spark, Playwright WebKit, file://, 2026-11-21)
+`telemetry-worker/test.mjs` ok; `test_remote_config.py` 44 checks, `test_telemetry_events.py` 50, `test_settings_updates.py` 58, `test_review_prompt.py` 39: all pass. Regression: `test_errors.py` 22, `test_continue.py` 15 pass; `node tests/unit/run_all.cjs` 16 files pass; `tests/i18n/es_audit.cjs` 0 missing. `test_roam_world.py` has a flaky check ("dormant home ... villagers came back", 4 vs 5 villagers): it fails about every other run with AND without retention.js/remoteconfig.js loaded (A/B on the same tree: 1 pass + 1 fail each), so it is not caused by this work.
+
 ## Tests
 `telemetry-worker/test.mjs` (node), `tests/test_remote_config.py`, `test_telemetry_events.py`, `test_settings_updates.py`, `test_review_prompt.py` (Playwright WebKit on the Spark, the stats host is mocked, no data leaves). Regression: `test_errors.py`, `test_continue.py`, `test_roam_world.py`, `node tests/unit/run_all.cjs`.
