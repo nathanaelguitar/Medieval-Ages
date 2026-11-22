@@ -19,6 +19,12 @@ export const CONFIG_DEFAULTS = {
   review_min_gap_days: 0,      // minimum days between two of our requests
   review_crash_days: 0,        // no request within this many days of a logged error
   review_max_per_year: 3,      // Apple shows at most three a year
+  // Telemetry V2 (docs/TELEMETRY_V2.md): cost control without an app release. All read by the Worker AND by the game (analytics.js) to save requests.
+  telemetry_v2: true,          // kill switch: false = no v2 event is stored or sent
+  telemetry_sample: 100,       // percent of installs (by install id) that send ANY telemetry (v1 and v2); the others send nothing. 0 = global kill switch. Lower it as the player count grows (D1 free tier: 100k rows written a day)
+  telemetry_legacy_pct: 100,   // percent of installs whose high-volume v1 raw rows (open, bg, menu, start, end ...) are stored; errors, sign-in and retention events always are (for sampled installs)
+  telemetry_legacy_ms: true,   // v1 'order' and 'contact' recorded once per install (a milestone) instead of one raw row per session
+  telemetry_raw_days: 90,      // the cron deletes raw rows (events, ms) older than this many days; the daily counters (agg) stay 400 days
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).
 // Only keys in CONFIG_DEFAULTS count, and a value must have the default's type; anything else is ignored.

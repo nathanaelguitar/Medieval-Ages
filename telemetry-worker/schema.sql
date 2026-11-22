@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS events (
   w INTEGER, h INTEGER, dpr REAL
 );
 CREATE INDEX IF NOT EXISTS ev_iid ON events(iid);
-CREATE INDEX IF NOT EXISTS ev_e ON events(e, st);
+-- (v2: the ev_e index was dropped: each index doubles the rows written per event; see migrations/0003_v2.sql)
 
 CREATE TABLE IF NOT EXISTS feedback (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -25,3 +25,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
 
 -- Phase 1 (fresh databases get the final shape; the live one takes migrations/0002_phase1.sql)
 CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT, updated_at INTEGER NOT NULL DEFAULT (unixepoch()));
+
+-- Telemetry V2 (fresh databases get the final shape; the live one takes migrations/0003_v2.sql)
+CREATE TABLE IF NOT EXISTS agg (d TEXT NOT NULL, k TEXT NOT NULL, b TEXT NOT NULL DEFAULT '', g TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (d, k, b, g)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS ms (iid TEXT NOT NULL, e TEXT NOT NULL, at INTEGER NOT NULL DEFAULT (unixepoch()), day INTEGER, plat TEXT, ver TEXT, b TEXT, a TEXT, PRIMARY KEY (iid, e)) WITHOUT ROWID;

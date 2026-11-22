@@ -677,7 +677,7 @@ const PET=(()=>{
   let f=parseInt(lsg('pe_first'),10);if(!f){f=Date.now();lss('pe_first',String(f))}
   day=Math.floor((Date.now()-f)/864e5)}
  const plat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.oelog?'ios':/Android/i.test(navigator.userAgent)?'android':'web';
- function flush(){clearTimeout(tmr);tmr=0;if(!q.length||!enabled())return;
+ function flush(){clearTimeout(tmr);tmr=0;if(!q.length||!enabled())return;if(window.PE_V2&&PE_V2.drop&&PE_V2.drop()){q=[];return}   /* telemetry_sample (remote config): an install outside the sample sends nothing, so the Worker's request quota scales with the sample */
   const body=JSON.stringify({iid,sid,plat,day,v:window.OE_VERSION||'',w:innerWidth,h:innerHeight,dpr:+(devicePixelRatio||1).toFixed(1),lang:LANG,ev:q});q=[];
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(PET_URL,new Blob([body],{type:'text/plain'}))))
    fetch(PET_URL,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(_){}}
@@ -702,6 +702,7 @@ const PET=(()=>{
 </script>
 <script src="remoteconfig.js"></script>
 <script src="retention.js"></script>
+<script src="analytics.js"></script>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="vig"></div>
 <div id="hud">
