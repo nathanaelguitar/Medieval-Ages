@@ -66,6 +66,8 @@ def main():
         if os.path.exists(os.path.join(TESTS, "unit", "run_all.cjs")): jobs.append(("unit (node tests/unit/run_all.cjs)", ["node", os.path.join(TESTS, "unit", "run_all.cjs")]))
         if os.path.exists(os.path.join(ROOT, "telemetry-worker", "test.mjs")): jobs.append(("telemetry-worker/test.mjs", ["node", os.path.join(ROOT, "telemetry-worker", "test.mjs")]))
         if os.path.exists(os.path.join(TESTS, "i18n", "es_audit.cjs")) and node_path(): jobs.append(("i18n es_audit.cjs", ["node", os.path.join(TESTS, "i18n", "es_audit.cjs")]))
+        if os.path.exists(os.path.join(TESTS, "i18n", "es_audit.cjs")) and not node_path():
+            rows.append(("static", "i18n es_audit.cjs (acorn and acorn-walk not found: NOT RUN, set NODE_PATH)", "FAIL", 0))   # never skipped silently
         for label, cmd in jobs:
             rc, dt = run(cmd, os.path.join(a.logdir, "static_" + label.replace("/", "_").replace(" ", "_")[:60] + ".log"), 300)
             rows.append(("static", label, "PASS" if rc == 0 else "FAIL", dt))
@@ -91,11 +93,22 @@ def main():
             rows.append(("serial", n, "FLAKY" if rc3 == 0 else "FAIL", dt2)); continue
         rows.append(("serial", n, "PASS" if rc2 == 0 else "FAIL", dt2))
     cnt = {s: sum(1 for r in rows if r[2] == s) for s in ("PASS", "FLAKY", "FAIL")}
+    # nothing is skipped silently: tests that skipped checks inside themselves (unittest "skipped=N", or a "SKIP" line) and everything the runner leaves out are listed
+    import re
+    skipped = []
+    for ph, n, st, dt in rows:
+        lg = os.path.join(a.logdir, n.replace("/", "_") + ".log")
+        if ph == "static" or not os.path.exists(lg): continue
+        txt = open(lg, errors="replace").read()
+        m = re.search(r"skipped=\d+", txt) or re.search(r"^SKIP.*$", txt, re.M)
+        if m: skipped.append((n, m.group(0)[:100]))
+    for n, why in skipped: print("SKIPPED INSIDE  %-40s %s" % (n[:40], why))
+    print("NOT RUN BY DESIGN: helpers %s; tests/i18n/es_test.py and es_narration_test.py need a root and an engine argument (run them by hand); C engine tests (scripts/test.sh)" % sorted(SKIP))
     print("\n%-9s %-48s %-6s %7s" % ("phase", "test", "result", "secs"))
     for ph, n, st, dt in rows:
         if st != "PASS" or "-v" in sys.argv: print("%-9s %-48s %-6s %7.1f" % (ph, n[:48], st, dt))
     print("\nTOTAL %d  PASS %d  FLAKY %d  FAIL %d  wall %.0fs  logs %s" % (len(rows), cnt["PASS"], cnt["FLAKY"], cnt["FAIL"], time.time() - t0, a.logdir))
-    json.dump({"rows": rows, "counts": cnt, "wall": time.time() - t0}, open(os.path.join(a.logdir, "summary.json"), "w"), indent=1)
+    json.dump({"rows": rows, "counts": cnt, "skipped_inside": skipped, "excluded_helpers": sorted(SKIP), "wall": time.time() - t0}, open(os.path.join(a.logdir, "summary.json"), "w"), indent=1)
     return 1 if cnt["FAIL"] else 0
 
 
