@@ -1,0 +1,8 @@
+{
+  "name": "medieval-king-worker",
+  "version": "0.0.1",
+  "private": true,
+  "description": "King economy (silver ledger, relic ownership). Design scaffolding, NOT deployed, flag silver_economy default OFF.",
+  "type": "module",
+  "scripts": { "test": "node --test --test-concurrency=1 test/*.test.mjs" }
+}

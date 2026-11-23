@@ -1,0 +1,185 @@
+{
+ "catalogVersion": 1,
+ "note": "PROPOSED prices in silver; see docs/KING_ECONOMY.md section 6. No randomization anywhere.",
+ "items": [
+  {
+   "id": "cos_common_cloak_red",
+   "name": "Crimson Cloak",
+   "kind": "cosmetic",
+   "slot": "garment",
+   "tier": "common",
+   "priceSilver": 150,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "ready",
+   "effect": {
+    "kind": "cosmetic_only"
+   }
+  },
+  {
+   "id": "cos_common_helm_plume",
+   "name": "Plumed Helm",
+   "kind": "cosmetic",
+   "slot": "helm",
+   "tier": "common",
+   "priceSilver": 250,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "ready",
+   "effect": {
+    "kind": "cosmetic_only"
+   }
+  },
+  {
+   "id": "cos_rare_armor_gilt",
+   "name": "Gilded Plate",
+   "kind": "cosmetic",
+   "slot": "armor",
+   "tier": "rare",
+   "priceSilver": 700,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "ready",
+   "effect": {
+    "kind": "cosmetic_only"
+   }
+  },
+  {
+   "id": "cos_epic_armor_tourney",
+   "name": "Tourney Harness",
+   "kind": "cosmetic",
+   "slot": "armor",
+   "tier": "epic",
+   "priceSilver": 2000,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "ready",
+   "effect": {
+    "kind": "cosmetic_only"
+   }
+  },
+  {
+   "id": "cos_legendary_armor_gendarme",
+   "name": "Legendary Gendarme (full harness, barded charger)",
+   "kind": "cosmetic",
+   "slot": "appearance",
+   "tier": "legendary_gendarme",
+   "priceSilver": 6500,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "note": "Top cosmetic appearance tier: a late-15th-century French gendarme in full plate, barded horse, lance and pennon. Period-correct (compagnies d'ordonnance, 1445). Cosmetic only. Proposal price."
+  },
+  {
+   "id": "id_hist_el_cid",
+   "name": "Historical identity: El Cid",
+   "kind": "identity",
+   "slot": "identity",
+   "tier": "epic",
+   "priceSilver": 2500,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "note": "Name and heraldry only; proposal list, see KING_SYSTEM.md."
+  },
+  {
+   "id": "ship_flagship_great_carrack",
+   "name": "Great Carrack (flagship)",
+   "kind": "mount",
+   "slot": "ship",
+   "tier": "flagship",
+   "priceSilver": 12000,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": false,
+   "artStatus": "needs_art_bake",
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "shipKind": "ship",
+   "history": {
+    "model": "Henry Grace a Dieu (Great Harry): launched 13 June 1514 at Woolwich, about 1,000 tons burthen, 43 heavy and 141 light guns, 700 crew. Verified 2026-11-22 (Wikipedia summary of contemporary records). Alternative period name: Grace Dieu (1418, Henry V), details not verified here.",
+    "source": "https://en.wikipedia.org/wiki/Henry_Grace_%C3%A0_Dieu"
+   },
+   "notes": "One per player, silver only (one-time), later expansion. Never lost on defeat or sinking; never re-bought. If destroyed the king is wounded (normal recovery rules) and the flagship is TEMPORARILY UNAVAILABLE: ownership stays owned; game state item_state.availableAfter (server-stamped) + repairCostGold paid in EARNED GOLD after the cooldown. No silver for repair or revive. Not tradable at first. Shop shows \"Coming soon\" while artStatus=needs_art_bake.",
+   "gameState": {
+    "cooldownMs": 600000,
+    "repairCostGold": 2500,
+    "repairCurrency": "gold",
+    "note": "proposal values; owner/game agent tunes"
+   }
+  },
+  {
+   "id": "ship_skin_sail_lions",
+   "name": "Flagship sail: Golden Lions",
+   "kind": "cosmetic",
+   "slot": "ship_skin",
+   "tier": "rare",
+   "priceSilver": 900,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": false,
+   "artStatus": "needs_art_bake",
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "requires": "ship_flagship_great_carrack",
+   "proposal": true
+  },
+  {
+   "id": "ship_skin_hull_black",
+   "name": "Flagship hull: Black and Gilt",
+   "kind": "cosmetic",
+   "slot": "ship_skin",
+   "tier": "epic",
+   "priceSilver": 1800,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": false,
+   "artStatus": "needs_art_bake",
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "requires": "ship_flagship_great_carrack",
+   "proposal": true
+  }
+ ],
+ "proposalsLater": [
+  "royal sail designs",
+  "decorative hulls and figureheads",
+  "royal cabins",
+  "historical ship appearances",
+  "royal naval banners",
+  "flagship armor and decorations (all silver, cosmetic)"
+ ]
+}

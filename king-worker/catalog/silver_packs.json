@@ -1,0 +1,54 @@
+{
+ "catalogVersion": 1,
+ "note": "PROPOSAL. Consumable store products. Fixed contents, no randomization. Silver never expires (Apple 3.1.1).",
+ "packs": [
+  {
+   "productId": "silver_100",
+   "name": "Pouch of Silver",
+   "usd": 0.99,
+   "silver": 100,
+   "bonusSilver": 0,
+   "totalSilver": 100
+  },
+  {
+   "productId": "silver_520",
+   "name": "Purse of Silver",
+   "usd": 4.99,
+   "silver": 500,
+   "bonusSilver": 20,
+   "totalSilver": 520
+  },
+  {
+   "productId": "silver_1100",
+   "name": "Satchel of Silver",
+   "usd": 9.99,
+   "silver": 1000,
+   "bonusSilver": 100,
+   "totalSilver": 1100
+  },
+  {
+   "productId": "silver_2300",
+   "name": "Chest of Silver",
+   "usd": 19.99,
+   "silver": 2000,
+   "bonusSilver": 300,
+   "totalSilver": 2300
+  },
+  {
+   "productId": "silver_6000",
+   "name": "Coffer of Silver",
+   "usd": 49.99,
+   "silver": 5000,
+   "bonusSilver": 1000,
+   "totalSilver": 6000
+  },
+  {
+   "productId": "silver_12500",
+   "name": "Treasury of Silver",
+   "usd": 99.99,
+   "silver": 10000,
+   "bonusSilver": 2500,
+   "totalSilver": 12500
+  }
+ ]
+}

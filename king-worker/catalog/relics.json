@@ -1,0 +1,441 @@
+{
+ "catalogVersion": 1,
+ "relics": [
+  {
+   "id": "relic_alexander_robe",
+   "kind": "relic",
+   "name": "Alexander's Robe",
+   "slot": "garment",
+   "tier": "notable",
+   "priceSilver": 1800,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "temple",
+    "regionHint": "arid plains / ruined palace terraces (Persia-Near East)"
+   },
+   "appearance": {
+    "baseAsset": "king_cloak",
+    "recolor": "royal purple + gold hem",
+    "overlay": "gold-thread border"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A purple court robe of the eastern kings, said to have clothed a conqueror.",
+   "history": {
+    "attribution": "In the game's fiction, a robe attributed in tradition to Alexander the Great.",
+    "note": "Ancient writers (e.g. Plutarch, Life of Alexander) report that Alexander adopted elements of Persian court dress; no garment survives. This item is legend, not a claim of authenticity.",
+    "source": "Plutarch, Life of Alexander; Arrian, Anabasis (secondary reading)"
+   }
+  },
+  {
+   "id": "relic_caesar_sword",
+   "kind": "relic",
+   "name": "Caesar's Sword",
+   "slot": "weapon",
+   "tier": "prestigious",
+   "priceSilver": 7500,
+   "supply": {
+    "model": "limited",
+    "cap": 100
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "ruin",
+    "regionHint": "temperate Roman-era ruins, road junctions, aqueduct remains"
+   },
+   "appearance": {
+    "baseAsset": "king_sword",
+    "recolor": "steel with gold pommel",
+    "overlay": "Roman eagle on the guard"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A short blade of the legions, kept by those who say it served a dictator.",
+   "history": {
+    "attribution": "In the game's fiction, a gladius attributed in tradition to Julius Caesar.",
+    "note": "Roman writers describe Caesar's campaigns and his sword Hispaniensis-style gladius is a modern term for the type; no specific sword is known. Legend only.",
+    "source": "Suetonius, Life of Julius Caesar (general background)"
+   }
+  },
+  {
+   "id": "relic_charlemagne_crown",
+   "kind": "relic",
+   "name": "Charlemagne's Crown",
+   "slot": "crown",
+   "tier": "legendary",
+   "priceSilver": 30000,
+   "supply": {
+    "model": "unique"
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "monastery",
+    "regionHint": "temperate Frankish heartland, abbey on a river"
+   },
+   "appearance": {
+    "baseAsset": "king_crown",
+    "recolor": "gold with enamel plaques",
+    "overlay": "arched hoop and cross"
+   },
+   "effect": {
+    "kind": "king_aura_radius_pct",
+    "value": 3,
+    "cap": 5,
+    "rankedEnabled": false
+   },
+   "flavour": "The ring of gold said to have been set on a Frankish king's head on Christmas Day.",
+   "history": {
+    "attribution": "In the game's fiction, a crown attributed in tradition to Charlemagne, crowned Emperor in Rome in 800. (Real crowns of the Empire, the Iron Crown of Lombardy and the Imperial Crown of the Holy Roman Empire, exist today but are separate objects, and the Imperial Crown is dated to the 10th century.)",
+    "note": "Charlemagne was crowned by Pope Leo III on 25 December 800. The surviving Imperial Crown is generally dated to about the 960s; this game item is legend.",
+    "source": "Einhard, Vita Karoli Magni; Royal Frankish Annals"
+   }
+  },
+  {
+   "id": "relic_constantine_diadem",
+   "kind": "relic",
+   "name": "Constantine's Diadem",
+   "slot": "crown",
+   "tier": "prestigious",
+   "priceSilver": 8500,
+   "supply": {
+    "model": "limited",
+    "cap": 100
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "ruin",
+    "regionHint": "Mediterranean coast, ruined imperial city"
+   },
+   "appearance": {
+    "baseAsset": "king_crown",
+    "recolor": "gold band",
+    "overlay": "pearl rows and central jewel"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A band of pearls and gold from the court of the first Christian emperor.",
+   "history": {
+    "attribution": "In the game's fiction, a diadem attributed in tradition to Constantine the Great.",
+    "note": "Late Roman writers describe Constantine adopting the jewelled diadem as an imperial mark; no diadem survives. Legend only.",
+    "source": "Aurelius Victor, De Caesaribus; Eutropius, Breviarium"
+   }
+  },
+  {
+   "id": "relic_martel_hammer",
+   "kind": "relic",
+   "name": "Martel's Hammer",
+   "slot": "weapon",
+   "tier": "notable",
+   "priceSilver": 2200,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "abandoned_castle",
+    "regionHint": "temperate Frankish marches, hilltop ruins"
+   },
+   "appearance": {
+    "baseAsset": "king_mace",
+    "recolor": "dark iron",
+    "overlay": "Frankish knotwork"
+   },
+   "effect": {
+    "kind": "king_melee_pct",
+    "value": 2,
+    "cap": 5,
+    "rankedEnabled": false
+   },
+   "flavour": "A heavy war-hammer of the Franks, handed down with a famous nickname.",
+   "history": {
+    "attribution": "In the game's fiction, a hammer attributed in tradition to Charles Martel, victor of Tours in 732.",
+    "note": "His byline 'Martel' (hammer) is recorded by later medieval chroniclers; there is no evidence he carried such a weapon. Legend only.",
+    "source": "Chronicle tradition (Fredegar continuations; later medieval sources)"
+   }
+  },
+  {
+   "id": "relic_ascalon_spear",
+   "kind": "relic",
+   "name": "Saint George's Spear (Ascalon)",
+   "slot": "weapon",
+   "tier": "prestigious",
+   "priceSilver": 9000,
+   "supply": {
+    "model": "limited",
+    "cap": 100
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "monastery",
+    "regionHint": "temperate chapel or hill shrine; Levant/Cappadocia flavour optional"
+   },
+   "appearance": {
+    "baseAsset": "king_lance",
+    "recolor": "pale steel",
+    "overlay": "red cross pennon"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A lance named for a coastal city, carried in stories of a dragon-slayer.",
+   "history": {
+    "attribution": "In the game's fiction, the lance named Ascalon, attributed in later medieval legend to Saint George.",
+    "note": "The lance is named Ascalon (after Ashkelon) in later medieval English tradition; the story of Saint George and the dragon is a medieval legend. Legend only.",
+    "source": "The Golden Legend, Jacobus de Voragine (13th c.); Richard Johnson, Seven Champions (later tradition)"
+   }
+  },
+  {
+   "id": "relic_roland_olifant",
+   "kind": "relic",
+   "name": "Roland's Horn (Olifant)",
+   "slot": "trinket",
+   "tier": "notable",
+   "priceSilver": 1900,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "landmark",
+    "regionHint": "mountain pass (Pyrenees-like), narrow valley"
+   },
+   "appearance": {
+    "baseAsset": "king_horn",
+    "recolor": "ivory with brass bands",
+    "overlay": "carved hunt scene"
+   },
+   "effect": {
+    "kind": "king_rally_radius_pct",
+    "value": 3,
+    "cap": 5,
+    "rankedEnabled": false
+   },
+   "flavour": "An ivory war-horn blown in a mountain pass, heard, the song says, for miles.",
+   "history": {
+    "attribution": "In the game's fiction, the Olifant of the knight Roland.",
+    "note": "The Song of Roland (c. 1100) tells of the horn Olifant at Roncevaux (778); the poem is a literary legend. Several medieval ivory horns (oliphants) survive, none tied to Roland.",
+    "source": "La Chanson de Roland (Oxford manuscript)"
+   }
+  },
+  {
+   "id": "relic_attila_sword_of_mars",
+   "kind": "relic",
+   "name": "Attila's Sword of Mars",
+   "slot": "weapon",
+   "tier": "prestigious",
+   "priceSilver": 8000,
+   "supply": {
+    "model": "limited",
+    "cap": 100
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "ruin",
+    "regionHint": "steppe or river-plain, burnt-out fort"
+   },
+   "appearance": {
+    "baseAsset": "king_sword",
+    "recolor": "blackened iron",
+    "overlay": "curved crossguard, red wrapped grip"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A war-god's sword, found by a herdsman, the old tale says, and carried by a khan.",
+   "history": {
+    "attribution": "In the game's fiction, the Sword of Mars, attributed in tradition to Attila the Hun.",
+    "note": "Jordanes (6th c.), citing Priscus, says a sword sacred to Mars was found and given to Attila. Legend only.",
+    "source": "Jordanes, Getica 35 (citing Priscus)"
+   }
+  },
+  {
+   "id": "relic_excalibur_legend",
+   "kind": "relic",
+   "name": "The Sword of the Lake",
+   "slot": "weapon",
+   "tier": "legendary",
+   "priceSilver": 30000,
+   "supply": {
+    "model": "unique"
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "ruin",
+    "regionHint": "Atlantic Britain: misty lake, ruined abbey or fort"
+   },
+   "appearance": {
+    "baseAsset": "king_sword",
+    "recolor": "bright steel",
+    "overlay": "runes on the blade, scabbard"
+   },
+   "effect": {
+    "kind": "king_aura_radius_pct",
+    "value": 3,
+    "cap": 5,
+    "rankedEnabled": false
+   },
+   "flavour": "A blade given, they say, by a hand rising from a lake.",
+   "history": {
+    "attribution": "In the game's fiction, the legendary Excalibur of King Arthur. A tale from romance, not history.",
+    "note": "Caliburnus appears in Geoffrey of Monmouth, Historia Regum Britanniae (c. 1136); the lake and Excalibur name appear in later romances. Arthur himself is a legendary figure.",
+    "source": "Geoffrey of Monmouth, Historia Regum Britanniae; Le Morte d'Arthur (Malory, 1485)"
+   }
+  },
+  {
+   "id": "relic_hannibal_elephant_crest",
+   "kind": "relic",
+   "name": "Hannibal's Elephant Crest",
+   "slot": "crest",
+   "tier": "notable",
+   "priceSilver": 1700,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "landmark",
+    "regionHint": "alpine pass, dry riverbed"
+   },
+   "appearance": {
+    "baseAsset": "king_helm_crest",
+    "recolor": "bronze",
+    "overlay": "elephant head and tusks"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A bronze elephant for a helmet, in memory of a general who crossed the Alps with elephants.",
+   "history": {
+    "attribution": "In the game's fiction, a crest attributed in tradition to Hannibal of Carthage.",
+    "note": "Livy and Polybius describe Hannibal's crossing of the Alps with elephants (218 BC); a helmet crest is invented for the game.",
+    "source": "Polybius, Histories 3; Livy 21"
+   }
+  },
+  {
+   "id": "relic_saladin_scimitar",
+   "kind": "relic",
+   "name": "Saladin's Scimitar",
+   "slot": "weapon",
+   "tier": "prestigious",
+   "priceSilver": 8500,
+   "supply": {
+    "model": "limited",
+    "cap": 100
+   },
+   "tradable": true,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "abandoned_castle",
+    "regionHint": "arid hill fortress, desert road"
+   },
+   "appearance": {
+    "baseAsset": "king_sabre",
+    "recolor": "damascus-pattern steel",
+    "overlay": "gold inlaid hilt"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A curved blade of watered steel, honored by friend and foe alike.",
+   "history": {
+    "attribution": "In the game's fiction, a sabre attributed in tradition to Saladin (Salah ad-Din, died 1193).",
+    "note": "Chroniclers on both sides admired Saladin's chivalry; no specific sword is identified. The 'scimitar' is a Western label; an invented item.",
+    "source": "Baha ad-Din, Life of Saladin; Ambroise, Estoire de la guerre sainte"
+   }
+  },
+  {
+   "id": "relic_richard_crown",
+   "kind": "relic",
+   "name": "Richard's Crown",
+   "slot": "crown",
+   "tier": "notable",
+   "priceSilver": 2500,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "abandoned_castle",
+    "regionHint": "temperate Angevin lands, Norman keep"
+   },
+   "appearance": {
+    "baseAsset": "king_crown",
+    "recolor": "gold",
+    "overlay": "three leopards and trefoils"
+   },
+   "effect": {
+    "kind": "cosmetic_only"
+   },
+   "flavour": "A golden circlet worn at a lionhearted coronation.",
+   "history": {
+    "attribution": "In the game's fiction, a crown attributed in tradition to Richard I of England, crowned in 1189.",
+    "note": "Richard was crowned at Westminster on 3 September 1189; his actual regalia is not preserved. Legend only.",
+    "source": "Roger of Howden, Gesta Regis Ricardi"
+   }
+  },
+  {
+   "id": "relic_william_mace",
+   "kind": "relic",
+   "name": "William's Mace",
+   "slot": "weapon",
+   "tier": "notable",
+   "priceSilver": 2000,
+   "supply": {
+    "model": "unlimited"
+   },
+   "tradable": false,
+   "forSale": true,
+   "artStatus": "needs_art_bake",
+   "discovery": {
+    "siteType": "landmark",
+    "regionHint": "Norman coast, hill above a battlefield"
+   },
+   "appearance": {
+    "baseAsset": "king_mace",
+    "recolor": "iron",
+    "overlay": "banded head, leather grip"
+   },
+   "effect": {
+    "kind": "king_melee_pct",
+    "value": 2,
+    "cap": 5,
+    "rankedEnabled": false
+   },
+   "flavour": "A plain club of command, raised in a famous battle to show the duke still lived.",
+   "history": {
+    "attribution": "In the game's fiction, a mace attributed in tradition to William the Conqueror.",
+    "note": "The Bayeux Tapestry shows William lifting his helm at Hastings (1066) and a cleric-warrior with a club; no weapon survives. Legend only.",
+    "source": "Bayeux Tapestry; William of Poitiers, Gesta Guillelmi"
+   }
+  }
+ ]
+}
