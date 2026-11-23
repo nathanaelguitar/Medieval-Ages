@@ -57,6 +57,8 @@ def main():
             p.goto(URL + "#world"); p.wait_for_timeout(1800)
             ev("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready", timeout=60000); p.wait_for_timeout(900)
             ev("localStorage.removeItem('pe_hint_homehold')")
+            # the caption is filled and #roamMm is placed by the HUD tick: poll for it (a fixed 0.9 s is too short when the page runs at a few frames a second on a loaded machine)
+            p.wait_for_function("(document.getElementById('roamPlace') || {}).textContent && document.getElementById('roamMm').style.left", timeout=30000); p.wait_for_timeout(300)
             if tag == "landscape":
                 check(ev("!document.getElementById('roamHud')"), "no #roamHud box exists")
                 check(ev("document.querySelectorAll('#roamHud,#roamMm button.ic').length") == 0, "no old HUD buttons")
@@ -87,9 +89,15 @@ def main():
             if tag == "landscape": p.screenshot(path=str(OUT / "hud_landscape.png"))
             # long-press on the house = send the group home (a long walk with the chip + Stop)
             box = ev("(() => { const r = document.getElementById('mmHome').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
-            p.mouse.move(*box); p.mouse.down(); p.wait_for_timeout(650); p.mouse.up(); p.wait_for_timeout(700)
+            p.mouse.move(*box); p.mouse.down(); p.wait_for_timeout(650)
+            # the long-press fires from a timer while the button is held: on a loaded machine that timer runs late, so hold until the order exists (up to 6 s) instead of releasing at a fixed 650 ms
+            try: p.wait_for_function("!!PE_ROAM.info().goal || !!(PE_HOME.position() && PE_HOME.position().goal)", timeout=6000)
+            except Exception: pass
+            p.mouse.up(); p.wait_for_timeout(700)
             check(ev("!!PE_ROAM.info().goal || !!(PE_HOME.position() && PE_HOME.position().goal)"), "%s: long-press on the house sends the group home" % name)
             check(not ev("PE_ROAM.viewHome"), "%s: a long-press does NOT also jump the camera home" % name)
+            try: p.wait_for_function("getComputedStyle(document.getElementById('roamChip')).display !== 'none' && getComputedStyle(document.getElementById('roamStop')).display !== 'none'", timeout=8000)   # poll: the chip shows on the next HUD tick
+            except Exception: pass
             chip = ev("(() => { const c = document.getElementById('roamChip'); return [getComputedStyle(c).display, document.getElementById('roamGoal').textContent, getComputedStyle(document.getElementById('roamStop')).display, getComputedStyle(document.getElementById('roamBack')).display]; })()")
             check(chip[0] != "none" and chip[1].startswith(("Walking:", "Caminando:")) and chip[2] != "none" and chip[3] == "none", "%s: the Walking chip with Stop is shown, no Back chip (%s)" % (name, chip))
             r = layout("walking chip")
@@ -98,6 +106,8 @@ def main():
             # Stop (the x) cancels
             p.click("#roamStop"); ff(1); p.wait_for_timeout(500)
             check(ev("PE_ROAM.info().goal") is None and ev("!(PE_HOME.position() && PE_HOME.position().goal)"), "%s: Stop cancels the walk" % name)
+            try: p.wait_for_function("getComputedStyle(document.getElementById('roamChip')).display === 'none'", timeout=8000)   # poll: the chip hides on the next HUD tick
+            except Exception: pass
             check(ev("getComputedStyle(document.getElementById('roamChip')).display") == "none", "%s: the chip is gone after Stop" % name)
             # the chevron button sends the group home too, then Stop again
             p.click("#roamHomeSend"); p.wait_for_timeout(500)
@@ -113,6 +123,8 @@ def main():
             if tag == "desktop": p.screenshot(path=str(OUT / "hud_desktop.png"))
             p.click("#roamBack"); ff(1); p.wait_for_timeout(800)
             check(not ev("!!PE_HOME.away"), "%s: Back to group returns to the party" % name)
+            try: p.wait_for_function("getComputedStyle(document.getElementById('roamChip')).display === 'none'", timeout=8000)   # poll: the chip hides on the next HUD tick
+            except Exception: pass
             check(ev("getComputedStyle(document.getElementById('roamChip')).display") == "none", "%s: the chip is gone back at the group" % name)
             # the minimap tap still opens the Map
             ev("PE_ROAM.openMap && 0")
