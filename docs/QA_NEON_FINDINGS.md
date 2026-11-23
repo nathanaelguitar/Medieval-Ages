@@ -74,7 +74,7 @@
 ```
 
 #### F02: Portrait command panel crushed to 168 px, clipping buttons, titles, and close button
-- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: tests/test_roam_ui_layout.py passes 94 assertions on the panel geometry, then stops on an unrelated Hobelar setup error; re-run quiet to complete.
+- **Status (2026-11-22, re-verified on HEAD by tests/test_roam_ui_layout.py, 3 of 3 runs, 152 assertions in 844x390, 390x844 touch and mouse and 1280x720; docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: panel keeps the safe width in portrait, floor height, close button inside the viewport, in all four views.
 - **Severity:** Major
 - **Area:** Phone Portrait (`390×844`) Layout / HUD
 - **Screenshots:** `docs/qa_shots/02_port_settled.png`, `docs/qa_shots/02_port_tc_panel.png`, `docs/qa_shots/02_port_hob_panel.png`, `docs/qa_shots/21b_port_es_start.png`
@@ -101,7 +101,7 @@
 ```
 
 #### F03: Round minimap squished into a horizontal oval in phone portrait
-- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: same test, minimap stays 1:1 in the assertions that ran.
+- **Status (2026-11-22, re-verified on HEAD by tests/test_roam_ui_layout.py, 3 of 3 runs, 152 assertions in 844x390, 390x844 touch and mouse and 1280x720; docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: the minimap stays 1:1 (canvas and wrapper) in all four views.
 - **Severity:** Major
 - **Area:** Phone Portrait (`390×844`) Minimap
 - **Screenshots:** `docs/qa_shots/02_port_settled.png`, `docs/qa_shots/21b_port_es_start.png`, `docs/qa_shots/22b_resized_portrait.png`
@@ -112,7 +112,7 @@
 - **Repro:** Run `qa/run_qa.sh actions.json port_mm --w 390 --h 844` with `[{"do":"begin"},{"do":"wait","ms":1500},{"do":"shot","name":"mm"}]`.
 
 #### F04: Send-group-home button (`#roamHomeSend`) is unstyled `position: static`, distorting the round minimap
-- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: same test, send-home button on the rim.
+- **Status (2026-11-22, re-verified on HEAD by tests/test_roam_ui_layout.py, 3 of 3 runs, 152 assertions in 844x390, 390x844 touch and mouse and 1280x720; docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: the send-home button sits on the rim, 36 px target, absolute, the minimap stays round.
 - **Severity:** Major
 - **Area:** Roaming / Minimap Rim Controls
 - **Screenshots:** `docs/qa_shots/11_walk_mid.png`, `docs/qa_shots/11_walk_after_shifts.png`, `docs/qa_shots/12_home_view.png`, `docs/qa_shots/22b_resized_portrait.png`, `docs/qa_shots/28_merc_es.png`
@@ -153,7 +153,7 @@
 ```
 
 #### F06: Opening the Overview Map reveals undiscovered territory and lists 3 undiscovered bandit camps in Targets on frame 1
-- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED for camps** (map draws nothing on undiscovered ground, camp appears once discovered: pass); the frame-1 'Targets lists no camp' assertion now FAILS because Targets lists enemy towns (Perth) added by the realms slice: the test expectation is stale, update it.
+- **Status (2026-11-22, re-verified on HEAD by tests/test_roam_fog_leaks.py, 3 of 3 runs, 29 checks): ** **FIXED**: the Map draws nothing on undiscovered ground and no bandit camp is listed on frame 1 (Targets lists enemy towns and monastery stations on purpose: the old "No camps found" assertion was stale, now asserts no camp or fort).
 - **Severity:** Major
 - **Area:** Fog of War / Overview Map / Exploration
 - **Screenshots:** `docs/qa_shots/14_overview_map.png`, `docs/qa_shots/21a_map_es_land.png`
@@ -217,7 +217,7 @@
 ```
 
 #### F09: Overview Map labels severely overlap and `Targets` panel covers zoom controls
-- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **FIXED (partly verified)**: tests/test_roam_ui_layout.py Targets-vs-zoom assertions passed before the script stopped.
+- **Status (2026-11-22, re-verified on HEAD by tests/test_roam_ui_layout.py, 3 of 3 runs, 152 assertions in 844x390, 390x844 touch and mouse and 1280x720; docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: Targets stays clear of the zoom buttons and the Whole map button and inside the viewport, rows keep the tier dots on the name line, labels refuse overlaps, in all four views (the test used to stop before these views ran).
 - **Severity:** Major
 - **Area:** Overview Map Layout (Phone Landscape & Portrait)
 - **Screenshots:** `docs/qa_shots/14_overview_map.png`, `docs/qa_shots/21a_map_es_land.png`, `docs/qa_shots/21b_map_es_port.png`
@@ -229,7 +229,7 @@
 - **Repro:** Open Overview Map via `PE_ROAM.openMap()` at `--w 844 --h 390` and `--w 390 --h 844`.
 
 #### F10: Viewport resize strands `#roamMm` away from the minimap, and Hotkeys card clips off-screen in portrait
-- **Status (2026-11-22, checked on HEAD by the run in docs/PRODUCTION_READINESS.md 5.5): ** **UNVERIFIED**: tests/test_roam_ui_layout.py and test_roam_minimap_hud.py ('nothing in the top-left but the resource pills' fails): re-run quiet.
+- **Status (2026-11-22, re-verified on HEAD by tests/test_roam_ui_layout.py, 3 of 3 runs, 152 assertions in 844x390, 390x844 touch and mouse and 1280x720; docs/PRODUCTION_READINESS.md 5.5): ** **FIXED**: after a resize (390x844, 1280x720, 844x390 and back) `#roamMm` sits under the minimap and the key card stays inside the viewport, in portrait, landscape and desktop. The test polls up to 4 s for the caption (one run in three on a loaded Spark saw the caption still at its 1280x720 place 120 ms after the resize event); `test_roam_minimap_hud.py` "nothing in the top-left" passes 3 of 3 once it waits for the first HUD tick.
 - **Severity:** Major
 - **Area:** Responsive Layout / Viewport Resize
 - **Screenshots:** `docs/qa_shots/22b_resized_desktop.png`, `docs/qa_shots/22b_resized_portrait.png`
@@ -318,6 +318,7 @@
   - At zoom `0.3` (`15_zoom_03.png`, `24_paris_zoom03.png`), the active window appears as a sharp textured isometric diamond island surrounded by blurry low-res ghost ground and flat solid-color squares for outlying city suburbs.
   - At normal zoom (`0.85`–`1.0`), rivers jump sharply from checkerboard tile banks to smooth blurry blue ribbons (`11_walk_after_shifts.png`), grass color/grain shifts abruptly across a razor-straight diagonal line (`11_walk_mid.png`), and crisp city farm sprites float directly on blurry ghost grass (`24_paris_zoom10.png`).
 - **Expected:** Smoother color/texture blending at the active-window boundary and less jarring suburb footprints at low zoom.
+- **Status (2026-11-22, found while re-triaging tests/test_roam_fog_leaks.py): ** **FIXED**: the feather (`PE_ENDLESS.drawSeam`) was called from inside the rally-flag loop and never ran; moved to right after the live tiles (commit `806b8e93`): the largest colour step across the window edge falls 56.5 to 27.2 (zoom 0.7) and 48.9 to 24.5 (0.3), 3 of 3 runs.
 - **Actual:** Clearly visible active-window seam.
 - **Repro:** Set `zoom = PE_ENDLESS.zoomMin()` (`0.3`) or walk 1 shift east from Tours (`11_long_walk_shifts`).
 
@@ -360,6 +361,7 @@
   1. Box-selecting mixed unit types (5 villagers + 1 Hobelar + 1 Swordsman + 1 Archer = `8 units`) displays a yellow `5` count badge only on the villager icon while the other three type icons lack badges and fade into the translucent background next to `"8 units"`.
   2. When placing a building (e.g., House) and hovering directly over an existing building like the Town Center, the invalid red placement preview is depth-sorted completely **behind** the TC sprite (`06c_ghost_invalid.png`), giving the player no visible red-footprint warning until they click and hear an error.
 - **Expected:** Show clear badges/contrast for mixed selection icons, and draw invalid placement footprints visibly over obstacles (or with a top outline).
+- **Status (2026-11-22, found while re-triaging tests/test_roam_ui_layout.py): ** **FIXED**: the red invalid-placement footprint was spliced into the springald-bolt branch of the projectile loop and only drew while a bolt flew; drawn every frame again above buildings and trees (commit `5d5e076b`); mixed-selection badges unchanged and passing. 3 of 3 runs in four views.
 - **Actual:** Only villagers show a count badge; invalid ghost disappears behind the TC.
 - **Repro:** Select mixed units (`23_mixed_spam`), or start placing a House and move cursor over TC (`06c_build_finish`).
 
