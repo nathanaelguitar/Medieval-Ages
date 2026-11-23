@@ -1069,8 +1069,8 @@ const CIV={
  sco:{infSpd:[1.10,1.10],infTypes:[['swords'],['swords','pike']],voice:['sco','sco']},
  fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']},
  /* Spain (spa; added 2026-11-18; the knight bonus vs archers was removed 2026-11-21: only France has it): Crossbowmen at III from CIV._all, Castilian voices
-    (voice_es bank) and one unique unit: its Stable trains the Mounted Hand Cannoneer in place of the Mounted Crossbowman (mshoot). */
- spa:{voice:['es','es'],unique:['mhc','mhc'],theme:'music_spa'},   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman. theme: the civ's own music (audio/music_spa.js, 'Tierra y memoria'), see the soundtrack below and docs/SOUND_DESIGN.md */
+    (voice_es bank) the Gendarme line (gendarme: 1, owner 2026-11-22; the standard +50 HP, only France has +80; the Castilian look is knight_variants.js CIV.spa) and one unique unit: its Stable trains the Mounted Hand Cannoneer in place of the Mounted Crossbowman (mshoot). */
+ spa:{voice:['es','es'],unique:['mhc','mhc'],gendarme:1,theme:'music_spa'},   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman. theme: the civ's own music (audio/music_spa.js, 'Tierra y memoria'), see the soundtrack below and docs/SOUND_DESIGN.md */
  /* Holy Roman Empire (hre; added 2026-11-21, hre.js): German voices (voice_de bank), the Doppelsoldner as the Castle's unique unit (CIV.unique), infantry Hand Cannoneers at the Castle too (PE_HRE.acts),
     the Gendarme line with GOTHIC armour (gendarme + gothic: imperial.js names it Gothic Gendarme, standard Gendarme HP, no knight bonus vs archers) and the Arquebusier in the Imperial Age. */
  hre:{voice:['de','de'],unique:['dop','dop'],gendarme:1,gothic:true,arquebus:true},

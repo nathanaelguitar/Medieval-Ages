@@ -68,7 +68,7 @@
   UPG.onager.stones = 6; UPG.onager.stoneDmg = 0.45; UPG.onager.spread = 1.6; UPG.onager.scale = 1.2;   /* the Onager's volley (owner 2026-11-21): 6 stones within 1.6 tiles of the aim point, 45% of the mangonel's damage each (about 2.7x one stone), the mangonel's splash; drawn 1.2x with steel-rimmed wheels */
   /* a civ's unique unit at the Imperial Age (the Spanish CIV.unique pattern, third column): Italy does not exist yet, the hook is ready */
   var UNIQUE4 = { ita: 'condottiero' };
-  /* the French line buys the Gendarme (Spain and Italy: Italy is France-like, docs/OVERWORLD_DESIGN.md; the owner's rule for now is France only) */
+  /* the Gendarme is bought by France (here), the Holy Roman Empire (hre.js), Spain (CIV.spa.gendarme) and Italy (CIV.ita.gendarme): the flags live in each civ's row (owner 2026-11-22: Spain and Italy too, Milanese plate was the finest); England, Scotland and Portugal do not get it */
   if (typeof CIV !== 'undefined' && CIV.fra) CIV.fra.gendarme = 1;
 
   /* ------------------------------------------------------------------ Spanish ------------------------------------------------------------------ */
@@ -116,7 +116,7 @@
   var LIGHT = { hob: 1, mxbow: 1, mlong: 1, jn: 1 };
   if (typeof CIV !== 'undefined' && CIV.sco) CIV.sco.lightCavAtk = [1, 2, 3];   /* +1 attack in the Feudal Age, +1 more per later age (owner 2026-11-21) */
   var up = [{}, {}], eff = [{}, {}], loaded = false;
-  function hpOf(d, ty, team) { var s = d.eff[ty]; return (d.hpFr && s.hp && !(typeof TEAM_CIV !== 'undefined' && (TEAM_CIV[team] === 'hre' || TEAM_CIV[team] === 'ita')) ? d.hpFr : (s.hp || 0)); }   /* the French Gendarme is tougher: hpFr; the Empire's Gothic Gendarme and Italy's have the standard HP */
+  function hpOf(d, ty, team) { var s = d.eff[ty]; return (d.hpFr && s.hp && !(typeof TEAM_CIV !== 'undefined' && TEAM_CIV[team] && TEAM_CIV[team] !== 'fra') ? d.hpFr : (s.hp || 0)); }   /* the French Gendarme is tougher: hpFr; the Empire's Gothic Gendarme and Italy's have the standard HP */
   function rebuild() {
     eff = [{}, {}];
     for (var t = 0; t < 2; t++) Object.keys(up[t]).forEach(function (id) {

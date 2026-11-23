@@ -5,7 +5,7 @@
    What a variant is (PE_KNIGHTS.variantFor(civ, unitType)):
      cloth   'team' (the unit's team colour through the existing cloth mask, nothing extra to do) | '#rrggbb' (cloth recoloured through the same mask) | 'steel' (cloth turned steel grey: NOT used by any civ now:
             the lance pennon is in the cloth mask too, and a steel-grey pennon read as a pale flat oval beside the health bar)
-     metal   steel grade through the METAL mask strips (masks/<set>_metal_<clip>_d<dir>.png, art/pipeline/make_metal_masks.py): 'bright' | 'blued' | 'polished'
+     metal   steel grade through the METAL mask strips (masks/<set>_metal_<clip>_d<dir>.png, art/pipeline/make_metal_masks.py): 'bright' | 'blued' | 'polished' | 'milan' (Italy: polished, a little warmer)
      plume   null | { style: 'fr' | 'spa' | 'hre', colors: [...] } ('team' = the unit's team colour); drawn at the baked per-frame head anchor (head_x / head_y in the frame's manifest entry)
      pattern 'none' | 'semy' (small gold motifs over the masked cloth; the French baked cloth already carries its fleurs-de-lis)
    Draw order for a frame: baked body, metal grade, cloth recolour / pattern, plume. A head layer (separate head-only sprites per civ, same cell and anchor as the body)
@@ -30,9 +30,10 @@
     esp: { cloth: '#b3262e', metal: 'blued', plume: { style: 'spa', colors: ['#c02631', '#d8b04a'] }, pattern: 'semy' },
     spa: { cloth: '#b3262e', metal: 'blued', plume: { style: 'spa', colors: ['#c02631', '#d8b04a'] }, pattern: 'semy' },
     hre: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' },   /* the Empire: its own team colour (gold) on the cloth and the pennon, black + yellow feathers */
+    ita: { cloth: '#8e1f27', metal: 'milan', plume: null, pattern: 'none' },   /* Italy (owner reference 2026-11-22, art/source/gendarme_civs/italy_reference.png): Milanese plate, the finest steel (the brightest, slightly warm grade), only restrained deep-red trim, no plume (the etched harness and the comb carry it) */
     ger: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' }
   };
-  var GRADE = { bright: null, blued: 'rgb(150,164,198)', polished: 'rgb(246,247,251)' };
+  var GRADE = { bright: null, blued: 'rgb(150,164,198)', polished: 'rgb(246,247,251)', milan: 'rgb(255,250,240)' };
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   K.variantFor = function (civ, type) {

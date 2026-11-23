@@ -7,8 +7,8 @@ Roam world (IMPERIAL_ON is on there):
     the 'pe:age' event; the Two-Handed Swordsman column and the age's +1 range arrive on their own.
  b. Gating by minAge 4: no research / Condottiero below the Imperial Age; Needs-the-Imperial-Age toast.
  c. Town Center rule (owner 2026-11-21): Feudal none buildable (Needs the Castle Age); from the Castle Age on NO limit (275 wood + 100 stone each; the 200 population limit is the practical cap).
- d. The five upgrades (Chevalier 300f 200g, Gendarme 1300f 700g for France only, Halberdier = shock infantry, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
-    stats of EXISTING units in place and of new ones, the foe's units stay as they were, names and the badge follow; Gendarme only after Chevalier and only for fra (not spa / sco / eng).
+ d. The five upgrades (Chevalier 300f 200g, Gendarme 1300f 700g for France, Spain, Italy (the Empire: test_hre), Halberdier = shock infantry, Plate Man-at-Arms, Arbalester): researched at the Stable / Barracks, change the
+    stats of EXISTING units in place and of new ones, the foe's units stay as they were, names and the badge follow; Gendarme only after Chevalier and only for fra, spa, ita (not sco / eng / por).
  e. The seven techs change their stats (Imperial Castle range, Yeomen and Warwolf England-only, Bodkin, Tempered Steel, Plate Barding, Couched Lances).
  f. Condottiero: DEFS / BONUS exist, trains at the Castle only for a civ that lists it (Italy hook), at the Imperial Age.
  g. Save + reload keeps age 4 and every upgrade (sidecar imp, SaveV1 imp); a village and a battle instance keep them; an old save without 'imp' loads; Start again resets.
@@ -385,14 +385,14 @@ def main():
         check(not err and p.evaluate("PE_ROAM.restored") and p.evaluate("AGE[0]") == 4 and p.evaluate("PE_IMP.exportState().length") == 0, "a sidecar without 'imp' loads at age 4 with nothing researched")
         ctx.close()
 
-        # ================================================================ d. Gendarme: France only
-        for civ_, want in (("fra", True), ("spa", False), ("eng", False)):
+        # ================================================================ d. Gendarme: France, Spain, Italy (and the Empire, test_hre); not England / Scotland / Portugal
+        for civ_, want in (("fra", True), ("spa", True), ("ita", True), ("eng", False), ("por", False)):
             ctx, p = start(civ_)
             p.evaluate("advanceAge(0); advanceAge(0); 0"); st_id = p.evaluate(BUILD, "stable"); p.evaluate(RICH)
             check(p.evaluate("AGE[0]") == 4, "%s: Imperial Age reached" % civ_)
             check(p.evaluate("(() => uatk(mkUnit(0, 'hob', 20, 20)))()") == 5, "%s: the Hobelar has the plain 5 attack (no Scottish bonus)" % civ_)
-            if civ_ == "fra":
-                check("r_gendarme" not in btns(p, st_id), "fra: no Gendarme before the Chevalier")
+            if want:
+                check("r_gendarme" not in btns(p, st_id), "%s: no Gendarme before the Chevalier" % civ_)
                 ok, t = click(p, st_id, "r_cavalier"); finish(p, st_id)
             else:
                 ok, t = click(p, st_id, "r_cavalier"); finish(p, st_id)
@@ -400,16 +400,20 @@ def main():
             check(("r_gendarme" in b) == want and p.evaluate("PE_IMP.avail(0, 'gendarme')") == want, "%s: the Gendarme is %s after the Chevalier" % (civ_, "offered" if want else "not offered"))
             if want:
                 k0 = st(p, "knight"); p.evaluate(RICH); r0 = res(p)
-                check(k0[3] == "Chevalier", "fra: after the first research the label reads Chevalier (%s)" % k0[3])
+                check(k0[3] == "Chevalier", civ_ + ": after the first research the label reads Chevalier (%s)" % k0[3])
                 ok, t = click(p, st_id, "r_gendarme"); r1 = res(p)
-                check(ok and r0["f"] - r1["f"] == 1300 and r0["g"] - r1["g"] == 700, "fra: the Gendarme costs 1300 food + 700 gold")
+                check(ok and r0["f"] - r1["f"] == 1300 and r0["g"] - r1["g"] == 700, civ_ + ": the Gendarme costs 1300 food + 700 gold")
                 finish(p, st_id); k1 = st(p, "knight")
-                check(k1[0] == k0[0] + 80 and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "fra: French Gendarme +80 HP +3 attack on top of the Chevalier, named Gendarme %s -> %s" % (k0, k1))
+                hp_ = 80 if civ_ == "fra" else 50
+                check(k1[0] == k0[0] + hp_ and k1[1] == k0[1] + 3 and k1[3] == "Gendarme", "%s: Gendarme +%d HP +3 attack on top of the Chevalier (France +80, the others the standard +50), named Gendarme %s -> %s" % (civ_, hp_, k0, k1))
                 gp = p.evaluate("""() => { const S_ = POCKET_EMPIRES_SPRITES, sv_ = [S_.cavalier, S_.gendarme, S_.gendarme_gothic]; delete S_.cavalier; delete S_.gendarme; delete S_.gendarme_gothic; let n = 0, w = 0; const o = ctx.drawImage; ctx.drawImage = function (im) { n++; w = im.width; return o.apply(this, arguments) }; const u = mkUnit(0, 'knight', 31, 31); PE_IMP.badge(u, 100, 100); ctx.drawImage = o; S_.cavalier = sv_[0]; S_.gendarme = sv_[1]; S_.gendarme_gothic = sv_[2]; return [n, w, uname('knight', 0), DEFS.knight.name] }""")
-                check(gp[0] == 1 and gp[1] == 14 and gp[2] == "Gendarme" and gp[3] == "Gendarme", "fra: the Gendarme wears the bigger plume and is named Gendarme everywhere %s" % gp)
+                check(gp[0] == 1 and gp[1] == 14 and gp[2] == "Gendarme" and gp[3] == "Gendarme", civ_ + ": the Gendarme wears the bigger plume marker and is named Gendarme everywhere %s" % gp)
                 btn = p.evaluate("(() => { const b = buildings.find(x => x.type === 'stable' && x.team === 0 && !x.scenery); selection = [b]; refreshPanel(true); const k = document.querySelector('.abtn[data-a=\"knight\"]'); return k && k.querySelector('.albl').textContent })()")
-                check(btn == "Gendarme", "fra: the Stable's button says Gendarme (%s)" % btn)
-                check(p.evaluate("(() => { const o = POCKET_EMPIRES_SPRITES; POCKET_EMPIRES_SPRITES.gendarme = {}; const r = PE_IMP.knightSet(mkUnit(0, 'knight', 31, 31)); delete POCKET_EMPIRES_SPRITES.gendarme; return r })()") == "gendarme", "fra: a baked 'gendarme' set, once present, is chosen by upgrade state")
+                check(btn == "Gendarme", civ_ + ": the Stable's button says Gendarme (%s)" % btn)
+                check(p.evaluate("(() => { const o = POCKET_EMPIRES_SPRITES; POCKET_EMPIRES_SPRITES.gendarme = {}; const r = PE_IMP.knightSet(mkUnit(0, 'knight', 31, 31)); delete POCKET_EMPIRES_SPRITES.gendarme; return r })()") == "gendarme", civ_ + ": a baked 'gendarme' set, once present, is chosen by upgrade state")
+                vv = p.evaluate("(() => ['fra', 'spa', 'ita'].map(c => JSON.stringify(PE_KNIGHTS.variantFor(c, 'gendarme'))))()")
+                check(len(set(vv)) == 3, "the French, Spanish and Italian Gendarme variants (and so the PE_KNIGHTS cache keys fra / spa / ita) all differ")
+                check(p.evaluate("(() => { const T = TEAM_CIV[0], v = PE_KNIGHTS.variantFor(T, 'gendarme'); return !!v && (T === 'fra' || JSON.stringify(v) !== JSON.stringify(PE_KNIGHTS.variantFor('fra', 'gendarme'))) })()"), civ_ + ": the Gendarme is drawn with its own civ variant, not the French look")
             if civ_ == "eng":
                 cs = p.evaluate(BUILD, "castle"); bk = p.evaluate(BUILD, "barracks")
                 cb = btns(p, cs)
