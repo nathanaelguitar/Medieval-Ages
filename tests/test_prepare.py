@@ -57,8 +57,11 @@ class PreparationTests(unittest.TestCase):
         self.assertIn("monospacedSystemFontOfSize",(ROOT/"ios/OEText.m").read_text())
     def test_no_distributed_fonts_or_game_data(self):
         banned={".ttf",".otf",".woff",".woff2",".drs"}
+        # the one font that ships is the banner initials font (SIL OFL 1.1, licence text in docs/FONT_LICENSES.md); any other font or .drs file still fails
+        allowed={"ios/WebGame/fonts/banner-blackletter.woff2"}
+        self.assertIn("banner-blackletter.woff2",(ROOT/"docs/FONT_LICENSES.md").read_text())
         for path in ROOT.rglob("*"):
-            if not any(p.startswith("build") for p in path.parts):
+            if not any(p.startswith("build") for p in path.parts) and path.relative_to(ROOT).as_posix() not in allowed:
                 self.assertNotIn(path.suffix.lower(),banned)
     def test_plists_and_landscape(self):
         info=plistlib.loads((ROOT/"ios/Info.plist.in").read_bytes())
