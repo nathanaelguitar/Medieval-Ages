@@ -25,8 +25,24 @@
         [NSUserDefaults.standardUserDefaults setBool:self.muted forKey:@"pe_muted"];
         return;
     }
+#if DEBUG
+    if ([message.name isEqualToString:@"oefile"]) { [self writeProbeFile:message.body]; return; }
+#endif
     fprintf(stderr,"[page] %s\n",[[message.body description] UTF8String]); fflush(stderr);
 }
+
+#if DEBUG
+/* The multiplayer probe (ios/WebGame/mpprobe.js, tools/mp/ios_probe.sh): launched with the argument -mpprobe, the page gets window.OE_MPPROBE and may write its
+   report to Documents/mpprobe.json (copy it off with `devicectl device copy from`). Debug builds only; a normal launch has neither the flag nor the handler. */
+- (BOOL)mpProbeRequested { return [NSProcessInfo.processInfo.arguments containsObject:@"-mpprobe"]; }
+- (void)writeProbeFile:(id)body {
+    if (![body isKindOfClass:NSString.class] || ![self mpProbeRequested]) return;
+    NSString *dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;
+    NSError *err=nil;
+    [(NSString *)body writeToFile:[dir stringByAppendingPathComponent:@"mpprobe.json"] atomically:YES encoding:NSUTF8StringEncoding error:&err];
+    fprintf(stderr,"[native] mpprobe.json %s\n",err?err.localizedDescription.UTF8String:"written"); fflush(stderr);
+}
+#endif
 
 /* Only the game's own GitHub Pages site may be opened; the page is bundled, but the allowlist keeps
    this handler from ever becoming a general "open any link" door. */
@@ -101,9 +117,15 @@
     [configuration.userContentController addScriptMessageHandler:self name:@"openURL"];
     [configuration.userContentController addScriptMessageHandler:self name:@"requestReview"];
     [configuration.userContentController addScriptMessageHandler:self name:@"audioMute"];
+#if DEBUG
+    if ([self mpProbeRequested]) [configuration.userContentController addScriptMessageHandler:self name:@"oefile"];
+#endif
     /* The app plays the intro film natively (see main.m); the page's own intro is for browsers. */
     NSString *injection=[NSString stringWithFormat:@"window.OE_NATIVE_INTRO=true;window.OE_MUTED=%@",
         self.muted?@"true":@"false"];
+#if DEBUG
+    if ([self mpProbeRequested]) injection=[injection stringByAppendingString:@";window.OE_MPPROBE=true"];
+#endif
     [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:injection
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
 
