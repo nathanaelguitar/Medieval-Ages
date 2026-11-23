@@ -307,6 +307,7 @@
   function finish(a, o, mode) {
     var k = K(), h = { n: a.n, t: Math.round(now()), src: a.src.name, tier: a.tier, men: a.men, out: o.outcome, gold: o.gold | 0, bounty: o.bounty | 0, dmg: o.hit !== undefined ? o.hit : (o.dmg ? o.dmg.length : 0), mode: mode };
     S.hist.push(h); if (S.hist.length > 5) S.hist.shift();
+    try { if (root.PE_RATING_LOCAL) root.PE_RATING_LOCAL.raid(h, o); } catch (_) {}   /* the hidden local rating (ratinglocal.js; offline only) */
     S.act = null; S.cd = now() + k.cooldownMin * 60; S.next = S.cd;
     if (mode === 'away') S.rep = { n: a.n, out: o.outcome, gold: h.gold, bounty: h.bounty, dmg: h.dmg, src: a.src.name, shown: false };
     if (a.sx) { h.sx = 1; if (S.rep && S.rep.n === a.n) { S.rep.sx = 1; if (o.outcome === 'repelled' && root.PE_SARACEN) { try { S.rep.by = PE_SARACEN.repelNote(); } catch (_) {} } } }

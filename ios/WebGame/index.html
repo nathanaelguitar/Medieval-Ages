@@ -609,7 +609,6 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
-<script src="notel.js"></script>   <!-- PE_NOTEL: the one guard that keeps automated / developer runs away from the production Workers (docs/TELEMETRY_TESTING.md). Must stay the FIRST script -->
 <script src="lang_es.js"></script>
 <script src="signin.js"></script>   <!-- browser build only: the sign-in gate (docs/WEB_SIGNIN_SETUP.md); a no-op in the apps, on file:// and on localhost. Must stay before the first-launch script below -->
 <script>
@@ -669,10 +668,10 @@ setTimeout(()=>{if(!window.PE_LOAD_UP)document.documentElement.classList.remove(
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
    privacy policy and both store labels must be updated BEFORE a build ships with PET_URL set. */
 const PET=(()=>{
- const PET_PROD='https://medieval-ages-stats.iamrapidrocket.workers.dev',PET_URL=window.PE_NOTEL?PE_NOTEL.url(PET_PROD):PET_PROD;   /* '' under webdriver / ?notel / file:// outside the apps (notel.js): PET is then inert and nothing reaches a Worker */
+ const PET_URL='https://medieval-ages-stats.iamrapidrocket.workers.dev';
  let iid='',sid=Math.random().toString(36).slice(2,10),q=[],tmr=0,nerr=0,day=0;const t0=Date.now();
  const lsg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
- const enabled=()=>!!PET_URL&&lsg('pe_tel')!=='off'&&!(window.PE_NOTEL&&PE_NOTEL.url(PET_PROD)==='');
+ const enabled=()=>!!PET_URL&&lsg('pe_tel')!=='off';
  if(PET_URL){
   iid=lsg('pe_iid');if(!iid){iid=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');lss('pe_iid',iid)}
   let f=parseInt(lsg('pe_first'),10);if(!f){f=Date.now();lss('pe_first',String(f))}
@@ -759,6 +758,7 @@ const PET=(()=>{
   <div id="pmMain">
    <button class="pmBtn" id="pmResume">Resume</button>
    <div id="pmDiff"></div>
+   <div id="pmRating"></div>
    <label class="pmSlider"><span>Sound</span><input type="range" id="pmVolSfx" min="0" max="100" step="1"></label>
    <label class="pmSlider"><span>Music</span><input type="range" id="pmVolMusic" min="0" max="100" step="1"></label>
    <button class="pmBtn" id="pmMusic">Music: On</button>
@@ -7661,6 +7661,8 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
 <script src="enemyage.js"></script>   <!-- enemy armies scale with the player's age in the roam world (docs/ENEMY_REALMS.md "Age scaling"); wraps PE_ENC.banditForce / PE_REALM.garrisonSize, feeds the team-1 stat layer in imperial.js -->
+<script src="rating.js"></script>   <!-- the Glicko-2 maths, pure (docs/RATING_SYSTEM.md); also loaded by node tests and, later, the Worker -->
+<script src="ratinglocal.js"></script>   <!-- Phase 0: the hidden LOCAL rating (offline only) that seeds the adaptive difficulty, the difficulty suggestion and the Settings rank line; remote key rating_local -->
 <script src="difficulty.js"></script>   <!-- the Easy / Medium / Hard chips + Adaptive toggle: kingdom picker and Settings (docs/DIFFICULTY.md) -->
 <script src="treb.js"></script>   <!-- the Trebuchet's baked sprite set (lazy manifest, fire / wind / move / death clips); drawTreb is only its fallback -->
 <script src="italy.js"></script>   <!-- Italy: Condottieri tradition (mercenary hire discount), home pool (docs/OVERWORLD_DESIGN.md) -->

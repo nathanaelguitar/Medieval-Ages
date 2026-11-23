@@ -1310,5 +1310,8 @@ window.ES=Object.assign(window.ES||{},{
 "Already at full health":"Ya tiene toda la vida","Cannot repair that":"No se puede reparar eso","Nothing needs repair":"Nada necesita reparación","No villagers nearby":"No hay aldeanos cerca","Repairing the {0}":"Reparando: {0}","{0} villagers are repairing the {1}":"{0} aldeanos reparan: {1}",
 "Not enough {0} to repair":"No hay {0} suficiente para reparar","Not enough resources to repair":"Sin recursos para reparar",
 "Villagers selected: right-click a damaged building or siege engine (the cursor turns to a hammer) · <kbd>R</kbd> or the hammer arms it, then click one · costs half its build cost, paid as it heals":"Con aldeanos seleccionados: clic derecho en un edificio dañado o máquina de asedio (el cursor se vuelve martillo) · <kbd>R</kbd> o el martillo lo prepara, luego haz clic en uno · cuesta la mitad de su coste de construcción, pagado mientras se repara",
-"Healing station":"Puesto de curación","No loot":"Sin botín","Go there":"Ir allí"
+"Healing station":"Puesto de curación","No loot":"Sin botín","Go there":"Ir allí",
+"Rank":"Rango","New player":"Jugador nuevo","Show my rating":"Mostrar mi puntuación","Hide my rating":"Ocultar mi puntuación","Reset rating":"Reiniciar puntuación","Tap again to reset":"Toca otra vez para reiniciar",
+"You have been winning easily: try {0}?":"Vienes ganando con facilidad: ¿probamos {0}?","This is looking tough: try {0}?":"Se está poniendo cuesta arriba: ¿probamos {0}?","Switch":"Cambiar",
+"Peasant":"Campesino","Yeoman":"Labriego","Squire":"Escudero","Knight":"Caballero","Baron":"Barón","Earl":"Conde","Duke":"Duque","King":"Rey"
 });

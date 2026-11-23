@@ -408,6 +408,7 @@
     texts.push({ x: P.gx - st.ox + 0.5, y: P.gy - st.oy - 1, str: loot + ' ' + T('gold'), t: 0, col: '#ffd27a' });
     say(T('+{0} gold', loot) + ' · ' + T('The camp is cleared')); try { sfx('ok'); } catch (_) {}
     X.lastLoot = { id: P.id, loot: loot, at: r.cl };
+    try { if (root.PE_RATING_LOCAL) root.PE_RATING_LOCAL.fight('camp', P.id, true, { tier: P.tier }); } catch (_) {}   /* the hidden local rating (ratinglocal.js) */
   }
   function selSig() {   // the open panel of a monastery / camp / merchant follows the stock and the distance
     var s = selection.length === 1 && selection[0].kind === 'bld' && selection[0].use ? selection[0] : null;

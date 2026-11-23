@@ -350,6 +350,7 @@
     if (t.rank === 'capital' && !t.own && !S.sub[t.k]) { S.sub[t.k] = 1; say(T('{0} is subdued', regionName(t.k))); }
     say(T('You captured {0}: +{1} gold tribute every {2} min', t.name, tr.gold, k.realmTributeIntervalMin)); horn();
     X.lastCapture = { id: t.id, purse: purse, fields: nf, at: r.at };
+    try { if (root.PE_RATING_LOCAL) root.PE_RATING_LOCAL.fight('town', t.id, true, { tier: t.tier, rank: t.rank }); } catch (_) {}   /* the hidden local rating (ratinglocal.js) */
     try { if (root.PE_ROAM && PE_ROAM.save) PE_ROAM.save(); } catch (_) {}
   }
   X.pending = function () { return S && S.choice || null; };

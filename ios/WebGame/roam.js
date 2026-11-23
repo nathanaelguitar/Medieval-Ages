@@ -126,6 +126,7 @@
           if (root.PE_VIKING) { try { PE_VIKING.restore(side.vk); } catch (_) {} }   // the Vikings' threat clock, truce and the active demand (an old save has none)
           if (root.PE_SARACEN) { try { PE_SARACEN.restore(side.sx); } catch (_) {} }   // the Saracen raids' count, hint and Enemy clock (an old save has none)
           if (root.PE_ENEMY) { try { PE_ENEMY.restore(side.df); } catch (_) {} }    // the difficulty level, adaptive flag and multiplier (enemyage.js): an old save has none = Medium, adaptive
+          if (root.PE_RATING_LOCAL) { try { PE_RATING_LOCAL.restore(side.mm); } catch (_) {} }    // the hidden local rating (ratinglocal.js): the sidecar's copy is taken only when newer than the browser's; an old save has none
           if (root.PE_RAID) { try { PE_RAID.restore(side.rd); } catch (_) {} }    // the raid state (next roll, a raid on its way, the last five): an old save has none
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
@@ -187,7 +188,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, hid: R.node && R.node.id, hs: R.homeSeed, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, df: root.PE_ENEMY ? PE_ENEMY.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, sx: root.PE_SARACEN ? PE_SARACEN.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, hid: R.node && R.node.id, hs: R.homeSeed, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, df: root.PE_ENEMY ? PE_ENEMY.exportState() : null, mm: root.PE_RATING_LOCAL ? PE_RATING_LOCAL.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, sx: root.PE_SARACEN ? PE_SARACEN.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };

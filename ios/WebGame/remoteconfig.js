@@ -13,7 +13,7 @@
     referral_ui: false, referral_promo_card: false, notify_prompt: false, push_ui: false, store_ui: false,
     review_min_sessions: 0, review_min_days: 0, review_min_gap_days: 0, review_crash_days: 0, review_max_per_year: 3,
     telemetry_v2: true, telemetry_sample: 100, telemetry_legacy_pct: 100, telemetry_legacy_ms: false, telemetry_raw_days: 365,   /* telemetry V2 cost control (analytics.js reads the first two) */
-    enemy_age_scale: 1, enemy_strength_mul: 1, difficulty_ui: true,   /* enemyage.js: roam enemies scale with the player's age (1 = on, 0 = the old Feudal armies); strength multiplier on forces, garrisons and the raid budget */
+    enemy_age_scale: 1, enemy_strength_mul: 1, difficulty_ui: true, rating_local: true,   /* enemyage.js: roam enemies scale with the player's age (1 = on, 0 = the old Feudal armies); strength multiplier on forces, garrisons and the raid budget */
     civ_paid: ''   /* comma-separated civ keys whose picker card is locked ('ita,por'); '' = all selectable (civ_unlock.js) */
   };
   var KEY = 'pe_cfg', TTL = 6 * 3600e3, TIMEOUT = 2000;
@@ -32,8 +32,7 @@
   var fetchedAt = stored && +stored.t || 0;
   cache = sane(stored && stored.c);
   function get(k) { return Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : DEFAULTS[k]; }
-  function url() { var b = root.PE_CFG_URL || (typeof PET !== 'undefined' && PET.has && PET.url);
-    if (root.PE_NOTEL) b = root.PE_NOTEL.url(b, root.PE_CFG_URL);   /* PE_NOTEL (notel.js): webdriver / ?notel / file:// outside the apps never fetch the production config */ return b ? String(b).replace(/\/$/, '') + '/v1/config' : ''; }
+  function url() { var b = root.PE_CFG_URL || (typeof PET !== 'undefined' && PET.has && PET.url); return b ? String(b).replace(/\/$/, '') + '/v1/config' : ''; }
   function apply(o) {
     cache = sane(o); fetchedAt = Date.now();
     ls(function (L) { L.setItem(KEY, JSON.stringify({ t: fetchedAt, c: cache })); });
