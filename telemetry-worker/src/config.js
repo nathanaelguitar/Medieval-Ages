@@ -34,6 +34,7 @@ export const CONFIG_DEFAULTS = {
   cloud_save: false,           // native cloud saves (ios/WebGame/cloudsave.js, docs/CLOUD_SAVE.md): iCloud key-value store / Android Auto Backup file; OFF until the owner turns it on
   king_system: false,          // the persistent customizable king (ios/WebGame/king.js): OFF until the owner turns it on
   king_recovery_s: 60,         // seconds a fallen king needs to return to his castle (never skippable for silver)
+  mp_base: '',                 // relay base URL for private multiplayer (ios/WebGame/mpnet.js); '' = not configured
   civ_paid: '',
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).

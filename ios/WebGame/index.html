@@ -884,7 +884,7 @@ const PET=(()=>{
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
 <script src="mpcore_wasm.js"></script>
-<script src="mp.js"></script>   <!-- multiplayer lockstep glue (mp-core wasm); dormant unless the mp_realtime path calls PE_MP.init -->
+<script src="mp.js"></script><script src="mpstat.js"></script><script src="mpnet.js"></script><script src="mpui.js"></script>   <!-- multiplayer lockstep glue (mp-core wasm); dormant unless the mp_realtime path calls PE_MP.init -->
 <script src="overworld.js"></script>
 <script src="encounters.js"></script>
 <script src="village.js"></script>
@@ -1264,6 +1264,7 @@ function applyStance(u,st){
                                                      leash() reads u.leash||default and 0 is falsy */
  else{u.hold=false;u.leash=u.hero?6:null}}        /* null = the 4.5-tile default in leash() */
 function setStance(list,st){
+ if(MPC('stance',{stance:st,ids:MPI(list.filter(u=>!u.dead&&!u.garrisoned&&u.type!=='vill'))})){toast(tr('Stance: {0}',STANCE_LABEL[st]));return}
  for(const u of list){if(u.dead||u.garrisoned||u.type==='vill')continue;applyStance(u,st)}
  refreshPanel(true)}
 const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
@@ -1275,6 +1276,7 @@ let popCap=[5,5];
 let repairPick=false;   /* armed by the hammer / the Repair button / R: the next tap is a damaged building or siege engine for the selected villagers to repair (repair.js) */
 let groundPick=false;   /* armed by T / the Ground button: the next tap is a spot for the selected engines to shell (attack ground) */
 let selection=[],placing=null,box=null,pinch=null,garrisonPick=false,selArm=false;   /* selArm: the Select button is armed, the next drag boxes */
+const MPC=(n,p,k)=>!!(window.PE_MPUI&&window.PE_MP&&PE_MP.on&&PE_MPUI.cmd(n,p,k)),MPI=l=>l.map(x=>x.id),MPON=()=>!!(window.PE_MP&&PE_MP.on),MPNO=()=>{toast(tr('Not available in multiplayer yet'));sfx('no')};
 let LT=0,ET=1;   /* local team (docs/mp/CLIENT_TEAM_ROUTING.md): 0 in single-player and for the host, 1 for the guest; ET = the other team. Only UI, input and render read it, never the sim */
 /* Bumped whenever the walkable grid, the gates or a resource tile changes. The movement caches below
    (a flooded walking component and a set of goals already known to fail) are only valid for one rev. */
@@ -1705,6 +1707,7 @@ function mkBuilding(team,type,tx,ty,done,paidCost){const d=DEFS[type];
    adds an arrow to the building's volley, so a garrison is a defence, not just a hiding place. */
 const canGarrison=u=>u.type==='vill'||u.type==='archer'||!!u.king;   /* the king garrisons only when the player says so (king.js) */
 function garrisonVillagers(villagers,tc){
+ if(tc&&MPC('garrison',{bld:tc.id,ids:MPI(villagers.filter(canGarrison))}))return;
  if(!tc||tc.dead||!tc.done||!tc.gcap)return;
  const room=Math.max(0,tc.gcap-tc.garrison.length);
  if(!room){toast(tr('{0} garrison is full',DEFS[tc.type].name));sfx('no');return}
@@ -1722,6 +1725,7 @@ function enterGarrison(u,h){
  if(selection.includes(u))selection=selection.filter(s=>s!==u)}
 /* Soldiers board a ram: those beside it step in at once, the rest walk to it (order 'board', updUnit) and step in on arrival. */
 function boardRam(list,r){
+ if(MPON()&&!PE_MP.inSim){MPNO();return false}
  if(!r||r.dead||r.type!=='ram')return 0;
  r.gcap=ramCap(r);
  const room=r.gcap-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r&&!list.includes(u)).length;
@@ -1749,6 +1753,7 @@ function releaseGarrison(b){
  return list
 }
 function ungarrison(b){
+ if(b&&!b.ship&&MPC('ungarrison',{bld:b.id}))return;
  if(b&&b.ship&&window.PE_SHIPS){const u=PE_SHIPS.unload(b,true);if(u.length)selection=u;refreshPanel(true);return}   /* a ship lets its men off on the shore (ships.js) */
  if(!b||!b.garrison.length){toast(tr('Nobody is garrisoned'));sfx('no');return}
  selection=releaseGarrison(b);toast(tr('{0} unloaded',selection.length));sfx('ok');refreshPanel(true)
@@ -1802,6 +1807,7 @@ const RESLABEL={w:tr('wood'),f:tr('food'),g:tr('gold'),s:tr('stone')};
 const MKT={w:100,f:100,s:130};
 const mktSell=k=>Math.round(MKT[k]*0.85),mktBuy=k=>Math.round(MKT[k]*1.15);
 function tradeMarket(m,a){
+ if(MPON()&&!PE_MP.inSim){MPNO();return}   /* market prices are not in the snapshot yet */
  if(!m||m.dead||!m.done||m.team!==LT||m.type!=='market')return;
  const k=a.k;
  if(a.sell){
@@ -2723,7 +2729,7 @@ function repairTap(e,armed){
  if(w==='full'){if(armed){toast(tr('Already at full health'));sfx('no');return true}return false}
  const lack=REPAIR.lacks(e,res[LT]);
  if(lack){toast(tr(REPAIR.toast,RESLABEL[lack]));sfx('no');return true}
- v.forEach(u=>{u.oq=null;assignRepair(u,e)});
+ if(!MPC('repair',{bld:e.kind==='bld'?1:0,target:e.id,ids:MPI(v)}))v.forEach(u=>{u.oq=null;assignRepair(u,e)});
  const ex=e.kind==='bld'?e.cx:e.x,ey=e.kind==='bld'?e.cy:e.y;
  ping(ex,ey,'#9fe08a');sfx('ok');voice('ack',v[0]);toast(tr('Repairing the {0}',DEFS[e.type].name));return true}
 function armRepair(){
@@ -2739,7 +2745,7 @@ function callRepairers(t){
  if(!vs.length){toast(tr('No villagers nearby'));sfx('no');return}
  const lack=REPAIR.lacks(t,res[LT]);
  if(lack){toast(tr(REPAIR.toast,RESLABEL[lack]));sfx('no');return}
- vs.forEach(u=>{u.oq=null;assignRepair(u,t)});
+ if(!MPC('repair',{bld:t.kind==='bld'?1:0,target:t.id,ids:MPI(vs)}))vs.forEach(u=>{u.oq=null;assignRepair(u,t)});
  ping(t.kind==='bld'?t.cx:t.x,t.kind==='bld'?t.cy:t.y,'#9fe08a');sfx('ok');voice('ack',vs[0]);toast(tr('{0} villagers are repairing the {1}',vs.length,DEFS[t.type].name))}
 /* soft green rings: under every valid target while Repair is armed, and under the one the mouse is over (right-click repairs it) */
 function drawRepairRings(){
@@ -2804,10 +2810,11 @@ function ageStatus(team){
 const ageBusy=team=>buildings.some(b=>!b.dead&&b.team===team&&b.queue.some(q=>q.type==='age'));
 function tryAge(b){
  if(!b||b.kind!=='bld')return;
- if(AGE[b.team]>=3)return window.PE_IMP&&PE_IMP.tryAge(b);   /* the Imperial Age (imperial.js) */
+ if(AGE[b.team]>=3){if(b.team===LT&&MPC('age',{bld:b.id}))return;return window.PE_IMP&&PE_IMP.tryAge(b)}   /* the Imperial Age (imperial.js) */
  const st=ageStatus(b.team);
  if(ageBusy(b.team)){toast(tr('Already advancing to the Castle Age'));sfx('no');return}
  if(!st.ok){toast(st.text);sfx('no');return}
+ if(MPC('age',{bld:b.id})){toast(tr('Advancing to the Castle Age'));return}
  const n=b.queue.length;tryQueue(b,'age');
  if(b.queue.length>n)toast(tr('Advancing to the Castle Age'))}
 function advanceAge(team){
@@ -2826,6 +2833,7 @@ function ageBanner(){
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('victory')}
 function tryQueue(b,type){const d=DEFS[type];
+ if(MPON()&&!PE_MP.inSim&&b&&b.team===LT){if(!canAfford(LT,d.cost)){toast(tr('Not enough resources'));sfx('no');return}if(MPC('queue',{bld:b.id,type})){sfx('ok');return}}
  if(d.at&&(b.type!==d.at||!b.done)){if(b.team===LT){toast(tr('Trained at a finished {0}',DEFS[d.at].name));sfx('no')}return}
  if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===LT){toast(window.PE_IMP?PE_IMP.busyTxt(b.team):tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
  if((d.minAge||2)>AGE[b.team]){if(b.team===LT){toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no')}return}
@@ -2838,6 +2846,7 @@ function tryQueue(b,type){const d=DEFS[type];
    food (or whatever the unit costs) and the population room are there; otherwise it waits and retries silently. Cancelling the queued unit by hand turns it off. */
 const repOn=(b,t)=>!!(b&&b.rep&&b.rep[t]);
 function setRepeat(b,t,on){if(!b||b.kind!=='bld')return;
+ if(MPC('repeat',{bld:b.id,type:t,on:!!on}))return;
  if(on){(b.rep||(b.rep={}))[t]=1;b._repT=0}
  else if(b.rep){delete b.rep[t];if(!Object.keys(b.rep).length)delete b.rep;if(b._rw)delete b._rw[t]}}
 let repPopT=-99;   /* game time of the last 'Population limit' toast a repeating building raised: at most one per 20 s */
@@ -2864,6 +2873,7 @@ function toggleRepeat(t){const bs=repBlds();if(!bs.length||!DEFS[t])return false
  const on=!repState(bs,t).on;bs.forEach(b=>setRepeat(b,t,on));sfx('sel');refreshPanel(true);return true}
 /* cancel the last queued unit by hand (tap the queue strip): refunds it and turns its Repeat off, so the building does not queue it again */
 function cancelQueued(b){
+ if(MPON()&&!PE_MP.inSim&&b.team===LT){const q=b.queue.filter(x=>x.type!=='age').slice(-1)[0]||null;if(q)MPC('cancelq',{bld:b.id});return q}
  for(let i=b.queue.length-1;i>=0;i--){const q=b.queue[i];if(q.type==='age')continue;
   const d=DEFS[q.type];for(const k in d.cost)res[b.team][k]+=d.cost[k];
   b.queue.splice(i,1);setRepeat(b,q.type,false);return q}
@@ -3111,7 +3121,12 @@ function queueOrders(e,wx,wy){const f=selUnits(LT),off=formSlots(f,wx,wy);
 /* Counted from what setPath actually produced for each man, so the tap handler can say the truth:
    ok (a route for everyone), partial (no route, so the nearest reachable ground), here (no walk
    needed), water (the ground is across water), dest (where the men are really headed). */
-function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
+function orderMove(list,wx,wy){
+ /* multiplayer: the order travels to every seat and is applied by mp.js's move handler, not here.
+    Returned as ok so the tap still pings; the local men move when the turn is applied. */
+ if(MPC('move',{form:Math.max(0,FORMS.indexOf(formMode)),x:wx,y:wy,ids:MPI(list)},'f'+formMode+'|'+Math.round(wx*4)+'|'+Math.round(wy*4)))
+  return{ok:true,n:list.length,partial:false,here:false,water:false,dest:[wx,wy]};
+ const off=formSlots(list,wx,wy);
  let n=0,part=0,wat=0,at=0,total=0,sx=0,sy=0,sn=0;
  /* where the men stand now: the water test below runs from here, not from where they end up */
  let cx0=0,cy0=0;for(const u of list){cx0+=u.x;cy0+=u.y}cx0/=Math.max(1,list.length);cy0/=Math.max(1,list.length);
@@ -3132,9 +3147,9 @@ function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
  /* Water in the way: hold the men for a beat so the note about the boat can be read first. The route
     is already drawn, so the wait reads as a decision, not a stall. */
  if(water){const until=time+0.7;for(const u of list)if(!u.ship&&!u.dead)u.waitT=until}
- return{ok:n===total&&!part,n,partial:part>0,here:at===total,water,dest}}
-function startPlace(type){
+ return{ok:n===total&&!part,n,partial:part>0,here:at===total,water,dest}}function startPlace(type){
  repairPick=false;
+ if(MPON()&&(WALLS[type]||type==='gate'||type==='palisade'||type==='stonewall')){MPNO();return}
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
  if((DEFS[type].minAge||2)>AGE[LT]){toast(window.PE_IMP?PE_IMP.needTxt(DEFS[type].minAge):tr('Needs the Castle Age'));sfx('no');return}
  if(type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock())return;   /* Town Center cap by age (imperial.js) */
@@ -3226,6 +3241,7 @@ function tryPlace(wx,wy){
  /* snap inside the map so a tap on the last row still fits the whole footprint */
  const[tx,ty]=snapPad(placing.type,clamp(Math.round(wx-d.size/2),0,MAP-d.size),clamp(Math.round(wy-d.size/2),0,MAP-d.size),d.size);
  if(!canPlace(tx,ty,d.size,placing.type)){toast(tr(placing.type==='dock'?'Harbor: build it on the water, next to the shore':"Can't build there"));sfx('no');return}
+ if(MPON()){PE_MPUI.place(placing.type,tx,ty,d,qHeld());ping(tx+d.size/2,ty+d.size/2,'#9fe08a');if(qHeld()&&canAfford(LT,d.cost))placing={type:placing.type,ghost:[wx,wy]};else{placing=null;bPage=null;queueBuild=false;updateCommandButton()}refreshPanel(true);return}
  pay(LT,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
  const b=mkBuilding(LT,placing.type,tx,ty,false,d.cost);
@@ -3323,7 +3339,7 @@ const canGroundT=u=>!u.dead&&(DEFS[u.type].siege||(u.ship&&window.PE_SHIPS&&PE_S
 const canGround=u=>u.team===LT&&canGroundT(u);   /* siege engines, and the ships with a ball gun (ships.js) */
 function armGround(){if(!selUnits(LT).some(canGround))return false;groundPick=!groundPick;if(groundPick){placing=null;garrisonPick=false;toast(tr('Attack ground: tap a spot'))}refreshPanel(true);return true}
 function attackGround(wx,wy){const f=selUnits(LT).filter(canGround);if(!f.length)return;
- f.forEach(u=>{u.oq=null;u.order={type:'agnd',x:wx,y:wy,pt:{kind:'pt',x:wx,y:wy}};u.path=null;u.nT=0});ping(wx,wy,'#ff8a7a');sfx('atk')}
+ if(!MPC('ground',{x:wx,y:wy,ids:MPI(f)}))f.forEach(u=>{u.oq=null;u.order={type:'agnd',x:wx,y:wy,pt:{kind:'pt',x:wx,y:wy}};u.path=null;u.nT=0});ping(wx,wy,'#ff8a7a');sfx('atk')}
 function rallyBlds(){const b=selection[0];
  if(!b||b.kind!=='bld'||b.team!==LT||!(SHOOTS[b.type]||b.type==='barracks'||b.type==='stable'||b.type==='siege'||(b.type==='monastery'&&!b.use)))return[];
  return selection.every(q=>q.kind==='bld'&&q.team===LT&&q.type===b.type)?selection.filter(q=>q.done):[]}
@@ -3385,10 +3401,10 @@ function tap(px,py,mode){
    :KCT[e.kind]&&!own||farm?v||rb:own&&!e.done?v:false;
   if(!act)e=null}
  /* Shift+right-click queues the order behind what each unit is doing */
- if(cmd&&selAdd&&!rb&&selUnits(LT).length){lastTap.ty=null;queueOrders(e,wx,wy);refreshPanel(true);return}
+ if(cmd&&selAdd&&!rb&&selUnits(LT).length&&!MPON()){lastTap.ty=null;queueOrders(e,wx,wy);refreshPanel(true);return}
  if(!sel&&rb&&e&&(KCT[e.kind]||(e.kind==='bld'&&e.team===LT&&e.type==='farm'&&e.done))){
   lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
-  rbs.forEach(b=>{b.rally={x:e.gx,y:e.gy};b.rallyRes=e});ping(e.gx,e.gy,'#7fd4ff');sfx('ok');
+  if(!MPC('rally',{x:e.gx,y:e.gy,res:e.kind==='bld'?undefined:resources.indexOf(e),bids:MPI(rbs)}))rbs.forEach(b=>{b.rally={x:e.gx,y:e.gy};b.rallyRes=e});ping(e.gx,e.gy,'#7fd4ff');sfx('ok');
   toast(tr(rb.type==='tc'?'New villagers will gather here':(rb.type==='tower'||rb.type==='castle')?'Unloaded units will go here':'Rally point set'));
   refreshPanel(true);return}
  if(e){
@@ -3404,19 +3420,19 @@ function tap(px,py,mode){
   if((e.kind==='unit'&&e.team===ET)||(e.kind==='bld'&&e.team===ET)){
    lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
    const f=sel?[]:selUnits(LT);
-   if(f.length){f.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'attack',target:e};u.path=null;u.nT=0});
+   if(f.length){if(!MPC('attack',{bld:e.kind==='bld'?1:0,target:e.id,ids:MPI(f)}))f.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'attack',target:e};u.path=null;u.nT=0});
     ping(e.x!==undefined?e.x:e.cx,e.y!==undefined?e.y:e.cy,'#ff8a7a');sfx('atk');
     const sol=f.find(u=>u.type!=='vill');voice(sol?'attack':'ack',sol||f[0])}
    else if(!sel&&selection.length&&selection.every(s=>s.kind==='bld'&&s.team===LT&&SHOOTS[s.type]&&s.done)){
     /* towers and Town Centers take a target too: they shoot it whenever it is in reach */
-    selection.forEach(b=>b.focus=e);ping(e.x!==undefined?e.x:e.cx,e.y!==undefined?e.y:e.cy,'#ff8a7a');sfx('atk');
+    if(!MPC('focus',{bld:e.kind==='bld'?1:0,target:e.id,bids:MPI(selection)}))selection.forEach(b=>b.focus=e);ping(e.x!==undefined?e.x:e.cx,e.y!==undefined?e.y:e.cy,'#ff8a7a');sfx('atk');
     toast(tr('{0} targeting {1}',selection.length>1?tr('Towers'):DEFS[selection[0].type].name,e.kind==='bld'?DEFS[e.type].name:tr('the enemy')));return}
    else if(!cmd){selection=[e];sfx('sel')}
    refreshPanel(true);return}
   if(KCT[e.kind]){
    lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
    const v=selUnits(LT).filter(u=>u.type==='vill');
-   if(v.length&&!sel){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok');voice('ack',v[0])}
+   if(v.length&&!sel){if(!MPC('gather',{res:resources.indexOf(e),ids:MPI(v)}))v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok');voice('ack',v[0])}
    else{toast(tr('{0}: {1} remaining',RESNAME[e.kind],Math.ceil(e.amt)));if(sel&&!selAdd)selection=[]}
    refreshPanel(true);return}
   if(e.kind==='bld'&&e.team===LT){
@@ -3424,15 +3440,15 @@ function tap(px,py,mode){
    const bkey='b:'+e.type,bdbl=lastTap.ty===bkey&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-lastTap.y)<50;
    lastTap.ty=bkey;lastTap.t=now;lastTap.x=px;lastTap.y=py;
    const v=selUnits(LT).filter(u=>u.type==='vill'),gv=selUnits(LT).filter(canGarrison);
-   if(!sel&&!e.done&&v.length){v.forEach(u=>{u.oq=null;assignBuild(u,e)});ping(e.cx,e.cy,'#9fe08a');voice('ack',v[0]);toast(tr('Villagers are helping finish the {0}',DEFS[e.type].name));sfx('ok')}
-   else if(!sel&&e.type==='farm'&&e.done&&e.amt>0&&v.length){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok')}
+   if(!sel&&!e.done&&v.length){if(!MPC('repair',{bld:1,target:e.id,ids:MPI(v)}))v.forEach(u=>{u.oq=null;assignBuild(u,e)});ping(e.cx,e.cy,'#9fe08a');voice('ack',v[0]);toast(tr('Villagers are helping finish the {0}',DEFS[e.type].name));sfx('ok')}
+   else if(!sel&&e.type==='farm'&&e.done&&e.amt>0&&v.length){if(!MPC('gather',{res:-e.id,ids:MPI(v)}))v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok')}
    else if(!cmd){selection=bdbl&&e.done?buildings.filter(b=>!b.dead&&b.done&&b.team===LT&&b.type===e.type):[e];sfx('sel')}   /* a left click on your building just selects it */
    refreshPanel(true);return}
  }
  lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
  /* a tower's flag is where its garrison walks to when unloaded */
  const one=rallyBlds();
- if(one.length&&!sel){const b=one[0],rr=resAt(wx,wy);one.forEach(q=>{q.rally={x:wx,y:wy};q.rallyRes=rr});ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast(tr('Unloaded units will go here'))}
+ if(one.length&&!sel){const b=one[0],rr=resAt(wx,wy);if(!MPC('rally',{x:wx,y:wy,res:rr?resources.indexOf(rr):undefined,bids:MPI(one)}))one.forEach(q=>{q.rally={x:wx,y:wy};q.rallyRes=rr});ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast(tr('Unloaded units will go here'))}
  else{const f=selUnits(LT);
   if(f.length&&!sel){const m=orderMove(f,wx,wy);
    if(m.ok){ping(wx,wy,'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
@@ -3513,7 +3529,7 @@ joyZone.addEventListener('pointerdown',e=>{
  /* The stick drives your units when you have any, and pans the map when you do not. With nothing
     selected there is nothing else it could usefully do, and it saves reaching for a two-finger
     drag just to look around. */
- joy.mode=placing&&placing.type==='gate'?'gate':selection.some(s=>s.kind==='unit'&&s.team===LT&&!s.dead&&!s.garrisoned)?'units':'camera';
+ joy.mode=placing&&placing.type==='gate'?'gate':!MPON()&&selection.some(s=>s.kind==='unit'&&s.team===LT&&!s.dead&&!s.garrisoned)?'units':'camera';
  joy.id=e.pointerId;joyZone.setPointerCapture(e.pointerId);joyUpdate(e)});
 joyZone.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyUpdate(e)});
 function joyRelease(){
@@ -3698,7 +3714,7 @@ function commandSelected(){
  units.forEach(t=>{if(t.dead||t.team===LT)return;const d=dist2(bx,by,t.x,t.y);if(d<bd){bd=d;best=t}});
  buildings.forEach(t=>{if(t.dead||t.team===LT||t.scenery)return;const d=dist2(bx,by,t.cx,t.cy);if(d<bd){bd=d;best=t}});
  if(best){const tx=best.x!==undefined?best.x:best.cx,ty=best.y!==undefined?best.y:best.cy;
-  own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path=null;u.nT=0;setPath(u,tx+rnd(-1,1),ty+rnd(-1,1))});
+  if(!MPC('amove',{x:tx,y:ty,ids:MPI(own)}))own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path=null;u.nT=0;setPath(u,tx+rnd(-1,1),ty+rnd(-1,1))});
   ping(tx,ty,'#ff8a7a');sfx('atk');voice('attack',own[0])}
  else toast(tr('No enemies discovered yet'))}
 $('sword').addEventListener('pointerdown',e=>{
@@ -4076,14 +4092,14 @@ function requestBuildingRemoval(entries){
   bldDeleteAsk={ids,until:performance.now()+6000};
   const what=protectedBlds.map(b=>DEFS[b.type].name).join(tr(' and '));
   toast(tr('{0} needs confirmation · choose Confirm again',what));sfx('no');refreshPanel(true);return false}
- bldDeleteAsk=null;list.forEach(destroyBuilding);
+ bldDeleteAsk=null;if(MPC('del',{ids:MPI(list)})){selection=selection.filter(s=>!list.includes(s));refreshPanel(true);return true}list.forEach(destroyBuilding);
  selection=selection.filter(s=>!s.dead);refreshPanel(true);return true}
 function delSel(all){
  const own=selection.filter(s=>s.team===LT&&!s.dead&&(s.kind==='unit'||s.kind==='bld'));
  if(!own.length)return;
  const list=all?own:[own[0]],blds=list.filter(s=>s.kind==='bld'),other=list.filter(s=>s.kind!=='bld');
  if(blds.length&&!requestBuildingRemoval(blds))return;
- other.forEach(kill);selection=selection.filter(s=>!s.dead);refreshPanel(true)}
+ if(!MPC('del',{ids:MPI(other)}))other.forEach(kill);selection=selection.filter(s=>!s.dead);refreshPanel(true)}
 /* Control groups (AoE2): Ctrl+digit makes one, Shift+digit adds to it, the digit selects it, twice
    (or Alt+digit) looks at it. Cmd counts as Ctrl; where the OS or browser keeps Ctrl/Cmd+digit for
    itself, Shift+digit onto an empty group makes it. */
@@ -6318,9 +6334,9 @@ function frame(ts){
  let world=dt;
  if(hitStopT>0){world=dt*0.25;hitStopT=Math.max(0,hitStopT-dt)}
  const t0=performance.now();
- if(started&&!over&&!paused){if(window.PE_MP&&PE_MP.on)PE_MP.frame(dt);else{time+=world;update(world)}}   /* PE_MP.on: lockstep multiplayer runs fixed steps (mp.js); never set in single-player */
+ if(started&&!over&&(!paused||(window.PE_MP&&PE_MP.on))){if(window.PE_MP&&PE_MP.on)PE_MP.frame(Math.min(0.25,(ts-(window.__mpLast||ts))/1000));else{time+=world;update(world)}}window.__mpLast=ts;   /* PE_MP.on: lockstep multiplayer runs fixed steps (mp.js); never set in single-player */
  const t1=performance.now();if(!PELoad.cover())render();   /* nothing is drawn under the loading card */
- PERF.f(ts,t1-t0,performance.now()-t1)}
+ const t2=performance.now();PERF.f(ts,t1-t0,t2-t1);if(window.PE_MPSTAT)PE_MPSTAT.frame(ts,t1-t0,t2-t1)}
 /* Performance probe: every 2 s, frame rate, the slowest frame, and update/render cost go to the
    native log (devicectl --console streams it to the Mac). Costs a few additions per frame. */
 /* Native macOS keeps the display awake only during an active, unpaused match. This message is
@@ -7454,10 +7470,10 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  vm.addEventListener('input',()=>{volMusic=+vm.value;try{localStorage.setItem('pe_vol_music',volMusic)}catch(_){}applyVolumes();preview()});
  vm.addEventListener('pointerup',()=>vm.blur());vm.addEventListener('pointercancel',()=>vm.blur());
  $('pmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');$('mmMusic').textContent=tr(musicOn?'Music: On':'Music: Off');
- $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Leave this battle?');return}PET.flush();autosaveNow();location.hash='menu';location.reload()});
+ $('pmMenu').addEventListener('click',()=>{const b=$('pmMenu');if(!b.dataset.ask){b.dataset.ask=1;b.textContent=tr('Leave this battle?');return}if(MPON()&&PE_MPUI.leave())return;PET.flush();autosaveNow();location.hash='menu';location.reload()});
  $('pmResign').addEventListener('click',()=>{$('pmMain').style.display='none';$('pmConfirm').style.display=''});
  $('pmResignNo').addEventListener('click',()=>{$('pmMain').style.display='';$('pmConfirm').style.display='none'});
- $('pmResignYes').addEventListener('click',()=>{setPaused(false);end(false,true)});
+ $('pmResignYes').addEventListener('click',()=>{if(MPON()){PE_MPUI.resign();$('pauseOv').style.display='none';return}setPaused(false);end(false,true)});
  $('ppause').innerHTML=ICO_GEAR;
  /* Keys live in the desktop block (applyKeys and its keydown): Space goes to the last alert there,
     F3/P pause, F10 opens this menu (Esc only closes, cancels or deselects). */

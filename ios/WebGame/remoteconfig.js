@@ -17,6 +17,7 @@
     mp_realtime: false,   /* private real-time multiplayer (mp.js, docs/MULTIPLAYER_REALTIME_ARCH.md): OFF until the owner turns it on */
     cloud_save: false,   /* native cloud saves (cloudsave.js, docs/CLOUD_SAVE.md): iCloud key-value store on iPhone / iPad / Mac, Android Auto Backup file; OFF until the owner turns it on */
     king_system: false, king_recovery_s: 60,   /* the persistent customizable king (king.js, docs/KING_SYSTEM.md): OFF until the owner turns it on; seconds a fallen king needs to return to his castle */
+    mp_base: '',   /* relay base URL for private multiplayer (mpnet.js; '' = not configured, the Multiplayer button stays hidden): set only when the owner deploys the relay */
     civ_paid: ''   /* comma-separated civ keys whose picker card is locked ('ita,por'); '' = all selectable (civ_unlock.js) */
   };
   var KEY = 'pe_cfg', TTL = 6 * 3600e3, TIMEOUT = 2000;

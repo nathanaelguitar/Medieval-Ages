@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   var X = null, io8 = null, io32 = null, f64 = null;
-  var MP = root.PE_MP = { on: false, fxRand: Math.random.bind(Math), ready: null, STEP: 0.05, tpt: 2, seat: 0, stats: { ticks: 0, stalls: 0, packetsOut: 0, packetsIn: 0 }, desync: null };
+  var MP = root.PE_MP = { on: false, fxRand: Math.random.bind(Math), ready: null, STEP: 0.05, tpt: 2, seat: 0, stats: { ticks: 0, stalls: 0, packetsOut: 0, packetsIn: 0, fast: 0 }, desync: null, inSim: false, fast: false };   /* inSim: true only while a turn is being applied / a tick is running: UI order handlers (PE_MPUI.cmd) route to PE_MP.cmd whenever it is false */
 
   function b64(s) { var b = root.atob(s), u = new Uint8Array(b.length), i; for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   MP.load = function () {
@@ -65,14 +65,14 @@
     move:   [1, function (p) { return [p.form | 0, Q(p.x), Q(p.y)].concat(p.ids); }, function (t, a) { var l = mine(t, a.slice(3)); if (l.length) { var fm = formMode; formMode = FORMS[a[0]] || fm; try { orderMove(l, U(a[1]), U(a[2])); } finally { formMode = fm; } } }],
     amove:  [2, function (p) { return [Q(p.x), Q(p.y)].concat(p.ids); }, function (t, a) { var x = U(a[0]), y = U(a[1]); mine(t, a.slice(2)).forEach(function (u) { rememberTask(u); u.oq = null; u.order = { type: 'amove', x: x, y: y, tgt: null }; u.path = null; u.nT = 0; setPath(u, x, y); }); }],
     attack: [3, function (p) { return [p.bld ? 1 : 0, p.target].concat(p.ids); }, function (t, a) { var e = tgt(a[0], a[1]); if (!e || e.team === t) return; mine(t, a.slice(2)).forEach(function (u) { rememberTask(u); u.oq = null; u.order = { type: 'attack', target: e }; u.path = null; u.nT = 0; }); }],
-    gather: [4, function (p) { return [p.res].concat(p.ids); }, function (t, a) { var r = resources[a[0]]; if (!r || r.dead) return; mine(t, a.slice(1)).forEach(function (u) { if (u.type === 'vill') { u.oq = null; setGather(u, r); } }); }],
+    gather: [4, function (p) { return [p.res].concat(p.ids); }, function (t, a) { var r = a[0] < 0 ? byId(-a[0]) : resources[a[0]]; if (!r || r.dead || (a[0] < 0 && (r.kind !== 'bld' || r.type !== 'farm' || r.team !== t))) return; mine(t, a.slice(1)).forEach(function (u) { if (u.type === 'vill') { u.oq = null; setGather(u, r); } }); }],
     build:  [5, function (p) { return [nameIx(p.type), p.tx, p.ty].concat(p.ids); }, function (t, a) {
       var type = typeOf(a[0]), d = DEFS[type]; if (!d || !d.size || (d.minAge || 2) > AGE[t] || !canAfford(t, d.cost)) return;
       var pt = snapPad(type, clamp(a[1], 0, MAP - d.size), clamp(a[2], 0, MAP - d.size), d.size);
       if (!canPlace(pt[0], pt[1], d.size, type)) return;
       pay(t, d.cost); var b = mkBuilding(t, type, pt[0], pt[1], false, d.cost);
       mine(t, a.slice(3)).forEach(function (v) { if (v.type === 'vill') { v.oq = null; assignBuild(v, b); } }); }],
-    repair: [6, function (p) { return [p.bld ? 1 : 0, p.target].concat(p.ids); }, function (t, a) { var e = tgt(a[0], a[1]); if (e) mine(t, a.slice(2)).forEach(function (u) { u.oq = null; assignRepair(u, e); }); }],
+    repair: [6, function (p) { return [p.bld ? 1 : 0, p.target].concat(p.ids); }, function (t, a) { var e = tgt(a[0], a[1]); if (e) mine(t, a.slice(2)).forEach(function (u) { u.oq = null; if (e.kind === 'bld' && !e.done && e.team === t) assignBuild(u, e); else assignRepair(u, e); }); }],
     queue:  [7, function (p) { return [p.bld, nameIx(p.type)]; }, function (t, a) { var b = mineB(t, [a[0]])[0]; var ty = typeOf(a[1]); if (b && b.done && ty && DEFS[ty]) tryQueue(b, ty); }],
     age:    [8, function (p) { return [p.bld]; }, function (t, a) { var b = mineB(t, [a[0]])[0]; if (b && b.done) tryAge(b); }],
     cancelq:[9, function (p) { return [p.bld]; }, function (t, a) { var b = mineB(t, [a[0]])[0]; if (b) cancelQueued(b); }],
@@ -173,7 +173,7 @@
       else { out(X.mp_pkt_hash(t, h.lo, h.hi)); checkDesync(); }
     }
     f = X.mp_run_poll(); if (!f) return false;
-    MP.enter();
+    var tk0 = root.performance.now(); MP.enter(); MP.inSim = true;
     try {
       if (f & 2) turnStart();
       if (f & 4) {
@@ -181,8 +181,8 @@
         else out(X.mp_pkt_take());
       }
       time += MP.STEP; update(MP.STEP);
-    } finally { MP.leave(); }
-    X.mp_run_tick_done(); MP.stats.ticks++; return true;
+    } finally { MP.inSim = false; MP.leave(); }
+    X.mp_run_tick_done(); MP.stats.ticks++; if (MP.onTick) MP.onTick(root.performance.now() - tk0); return true;
   }
   function checkDesync() {
     var t = X.mp_desync_turn(); if (t >= 0 && !MP.desync) { MP.desync = { turn: t, seat: X.mp_desync_seat() }; if (MP.onDesync) MP.onDesync(MP.desync); }
@@ -193,6 +193,8 @@
       if (!stepOnce()) { X.mp_run_stall(MP.acc * 1000 | 0); MP.acc = Math.min(MP.acc, MP.STEP); MP.stats.stalls++; break; }
       MP.acc -= MP.STEP; n++;
     }
+    /* behind real time (a slow device, or the page was in the background and the relay replayed turns): run buffered turns without waiting for the clock, within a 12 ms budget per frame */
+    if (MP.fast || MP.turbo || n >= 8) { var t0 = root.performance.now(), more = 0, bud = MP.budget || 12; while (root.performance.now() - t0 < bud && stepOnce()) { more++; MP.stats.fast++; } if (!more) MP.fast = false; MP.acc = Math.min(MP.acc, MP.STEP); }
   };
   MP.recv = function (bytes) {
     io8.set(bytes.subarray ? bytes : new Uint8Array(bytes)); MP.stats.packetsIn++;
