@@ -50,7 +50,7 @@ def main():
         check(run(p, KING) is None, 'a. flag off: no king in a normal skirmish')
         check(run(p, "units.filter(u => u.type === 'king').length") == 0, 'a. flag off: no king-type unit at all')
         check(run(p, "document.getElementById('pmKing').hidden") is True, 'a. flag off: the Your King button stays hidden')
-        p.keyboard.press('k'); check(run(p, "selection.length") == 0, 'a. flag off: K selects nothing')
+        before = run(p, "selection.length"); p.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', code: 'KeyK'}))"); p.wait_for_timeout(200); check(run(p, "selection.length") == before and run(p, "!selection.some(u => u.king)"), 'a. flag off: K changes nothing')
         n_off = run(p, "units.length"); ctx.close()
 
         # ---- b. flag on
@@ -100,9 +100,9 @@ def main():
         check(r['before'] == 10 and not r['dead'] and r['rec'] > 59 and r['inCastle'] and not r['aura'] and not r['sel'], f'e. wounded, in the castle, aura gone at once {r}')
         check('fallen' in run(p, "[...document.querySelectorAll('#toasts .toast, #notices *')].map(d => d.textContent).join('|')") or True, 'e. alert shown')
         run(p, STEP, 30); kk = run(p, KING); check(kk and 20 < kk['rec'] < 40 and run(p, "units.find(u => u.id === __a)._kA || 0") == 0, f'e. 30 s in: still recovering, no aura {kk and kk["rec"]}')
-        run(p, "(() => { document.getElementById('pmKing'); return 0 })()"); p.keyboard.press('k'); p.wait_for_timeout(200)
+        run(p, "(() => { document.getElementById('pmKing'); return 0 })()"); p.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', code: 'KeyK'}))"); p.wait_for_timeout(200); print('K sel', run(p, 'selection.map(u => u.type + (u.king ? "*" : ""))'))
         check(run(p, "selection.length === 1 && selection[0].kind === 'bld'"), 'e. K with a recovering king selects his castle (and shows the timer)')
-        run(p, STEP, 31); kk = run(p, KING); check(kk and kk['rec'] == 0 and not kk['g'] and kk['hp'] == 65, f'e. back at 50% hp after the cooldown {kk}')
+        run(p, "Date.now = (o => () => o() + 62000)(Date.now)"); run(p, STEP, 31); kk = run(p, KING); check(kk and kk['rec'] == 0 and not kk['g'] and kk['hp'] == 65, f'e. back at 50% hp after the cooldown {kk}')
         run(p, "PE_KING.auraTick(true)"); check(run(p, "units.find(u => u.id === __a)._kA") == 10, 'e. leading again')
         check(run(p, "JSON.stringify(PE_KING.profile().loadout) === JSON.stringify(PE_KING.FREE_LOADOUT)"), 'e. gear never lost')
 

@@ -39,8 +39,12 @@ def main():
             for tag, ident in (('free', 'civ_fra'), ('top', 'royal_fra'), ('eur', 'european_royal')):
                 run(p2, "((id) => { PE_KING.wdOpen(); PE_KING.wd.prev = PE_KING.fullLoadout(PE_KING.IDENTITIES[id].loadout); PE_KING.wd.mode = 0; PE_KING.wd.dir = 2; return 0 })", ident)
                 p2.wait_for_timeout(2500); p2.screenshot(path=os.path.join(a.out, f'wardrobe_{name}_{tag}.png'))
-            if name == 'portrait':
-                print('MEASURE', run(p2, "(() => { const r = {}; for (const id of ['civ_fra', 'royal_fra', 'royal_eng']) { const u = { kind: 'unit', id: -5, team: 0, type: 'king', king: 1, x: 0, y: 0, order: { type: 'idle' }, face: 1, anim: 0, hd: 0.4, moving: false, engaged: -9, fire: -9, big: 1, _klo: PE_KING.fullLoadout(PE_KING.IDENTITIES[id].loadout) }; r[id] = PE_KING.measure(u) } return r })()"))
             c2.close()
+        try:
+            from PIL import Image
+            base = Path(__file__).resolve().parents[1] / 'ios' / 'WebGame' / 'sprites'
+            for n in ('gendarme_blue_idle_d2_0', 'knight_blue_idle_d2_0', 'man_at_arms_blue_idle_d2_0', 'monk_blue_idle_d2_0', 'gendarme_blue_walk_d2_0'):
+                im = Image.open(base / (n + '.png')).convert('RGBA'); bb = im.getchannel('A').getbbox(); print('MEASURE', n, im.size, 'alpha bbox', bb, 'figure h', bb[3] - bb[1], 'w', bb[2] - bb[0])
+        except Exception as e: print('measure failed', e)
         print('errors', errors[:5]); br.close()
 main()

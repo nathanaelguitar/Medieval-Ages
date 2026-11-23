@@ -462,9 +462,9 @@
   }
 
   /* ---------------------------------------------------------------------------------------------- drawing (render only, never touches the sim) */
-  var HEAD_Y = { monk: 30, villager_m: 29, man_at_arms: 30, two_hander: 33, berserker: 32, highlander: 31, knight: 44, gendarme: 47, hobelar: 40, jn: 40, mxbow: 40 };   /* px above the feet at DIR_K scale: where the head top sits (tuned by eye, docs/KING_SYSTEM.md) */
+  var HEAD_Y = { monk: 23, villager_m: 22, man_at_arms: 23, two_hander: 25, berserker: 25, highlander: 24, knight: 27, gendarme: 29, hobelar: 25, jn: 25, mxbow: 25 };   /* px above the feet at DIR_K scale: where the head top sits (tuned by eye, docs/KING_SYSTEM.md) */
   var OFF = null;
-  function ink(c, w) { c.strokeStyle = '#1b140d'; c.lineWidth = w || 0.9; c.lineJoin = 'round'; }
+  function ink(c, w) { var a = 1; try { a = c.getTransform().a || 1; } catch (_) { } c.strokeStyle = '#1b140d'; c.lineWidth = Math.min(w || 0.9, 2 / a); c.lineJoin = 'round'; }   /* about 2 device px at any magnification: a game-pixel outline is a fat black rope on the wardrobe stage */
   /* headgear / hair: small canvas glyphs at the head top (x, y = the crown of the head, s = scale) */
   function crownGlyph(c, kind, x, y, s) {
     c.save(); c.translate(x, y); c.scale(s, s); ink(c);
@@ -553,12 +553,12 @@
     var sel = typeof selection !== 'undefined' && selection.indexOf(u) >= 0, dir = (u.face || 1) < 0 ? -1 : 1, mt = L.mounted;
     if (sel && !(u.recS > 0)) aura(c, sx, sy, (u._kst || stats(effLoadout())).auraR, false);
     if (L.styleSet) { c.save(); c.globalAlpha = 0.55; c.strokeStyle = STYLE_COL[L.styleSet]; c.lineWidth = 1.4; c.beginPath(); c.ellipse(sx, sy + 1.5, mt ? 17 : 11, mt ? 7.5 : 5, 0, 0, 7); c.stroke(); c.restore(); }
-    var cp = L.cape, hh = (mt ? 31 : 22) * L.sy, w = (mt ? 8 : 7.2) * L.sx;
+    var cp = L.cape, hh = (mt ? 20 : 17) * L.sy, w = (mt ? 3.6 : 4.6) * L.sx;
     if (L.birds === 'wolves') { c.save(); c.fillStyle = '#7d8087'; ink(c, 0.7); [-1, 1].forEach(function (k) { c.beginPath(); c.ellipse(sx + k * 15, sy + 1, 4.6, 2.2, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(sx + k * 19.4, sy - 1, 1.8, 0, 7); c.fill(); c.stroke(); }); c.restore(); }
-    if (cp && cp.kind) {   /* cape / robe / mantle: BEHIND the body, in the king's own colours (the reused cloth mask still follows the team) */
+    if (cp && cp.kind && !(L.set === 'monk' && cp.kind === 'robe')) {   /* cape / robe / mantle: BEHIND the body, in the king's own colours (the reused cloth mask still follows the team) */
       c.save(); c.translate(sx, sy - bob); c.rotate(roll); var spread = cp.kind === 'mantle' ? 1.12 : cp.kind === 'robe' ? 0.8 : 0.95;
       c.fillStyle = cp.col; ink(c); c.beginPath(); c.moveTo(-w * 0.55, -hh); c.lineTo(w * 0.55, -hh); c.lineTo(w * spread, -2); c.lineTo(-w * spread, -2); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = cp.trim; c.fillRect(-w * spread, -4, w * spread * 2, 2.2);
+      c.fillStyle = cp.trim; c.fillRect(-w * spread, -3, w * spread * 2, 1.4);
       if (cp.ermine) { c.fillStyle = '#f6f2ea'; c.fillRect(-w * spread - 1.6, -hh + 2, 2.4, hh - 3); c.fillRect(w * spread - 0.8, -hh + 2, 2.4, hh - 3); furDots(c, -w * spread - 1.4, -hh + 3, 2, hh - 6); furDots(c, w * spread - 0.6, -hh + 3, 2, hh - 6); }
       c.restore();
     }
@@ -572,11 +572,11 @@
     c.restore();
     var hy = (HEAD_Y[L.set] || 30) * L.sy * (u.big || 1), by = sy - bob;
     if (L.pauldrons) { c.save(); c.fillStyle = '#9aa3ad'; ink(c, 0.8); [-1, 1].forEach(function (k) { c.beginPath(); c.arc(sx + k * 8 * L.sx, by - 23 * L.sy, 4.4, 0, 7); c.fill(); c.stroke(); }); c.restore(); }
-    if (cp && cp.ermine) { c.save(); c.fillStyle = '#f6f2ea'; ink(c, 0.8); c.beginPath(); c.ellipse(sx, by - hh + 1, w * 1.15, 3.4, 0, 0, 7); c.fill(); c.stroke(); furDots(c, sx - w, by - hh - 1, w * 2, 3); c.restore(); }
-    if (L.crown) crownGlyph(c, L.crown, sx, by - hy, mt ? 1.15 : 1.25);
-    if (L.shield) shieldGlyph(c, L.shield, sx - dir * (mt ? 9 : 8) * L.sx, by - (mt ? 22 : 13) * L.sy, dir, 1.05);
-    if (L.weapon) weaponGlyph(c, L.weapon, sx + dir * (mt ? 9 : 8) * L.sx, by - (mt ? 20 : 11) * L.sy, dir, 1);
-    if (L.banner) banner(c, L.banner, sx - dir * (mt ? 14 : 11) * L.sx, by - 4, '#a8262b');
+    if (cp && cp.ermine) { c.save(); c.fillStyle = '#f6f2ea'; ink(c, 0.8); c.beginPath(); c.ellipse(sx, by - hh + 1, w * 1.5, 2, 0, 0, 7); c.fill(); c.stroke(); c.restore(); }
+    if (L.crown) crownGlyph(c, L.crown, sx, by - hy + 1, mt ? 0.62 : 0.8);
+    if (L.shield) shieldGlyph(c, L.shield, sx - dir * (mt ? 6 : 6) * L.sx, by - (mt ? 14 : 10) * L.sy, dir, 0.62);
+    if (L.weapon) weaponGlyph(c, L.weapon, sx + dir * (mt ? 7 : 6) * L.sx, by - (mt ? 13 : 8) * L.sy, dir, 0.62);
+    if (L.banner) { c.save(); c.translate(sx - dir * (mt ? 12 : 8) * L.sx, by - 2); c.scale(0.55, 0.55); banner(c, L.banner, 0, 0, '#a8262b'); c.restore(); }
     if (L.birds === 'ravens') { c.save(); c.fillStyle = '#15151a'; var t0 = typeof time === 'number' ? time : 0; [-1, 1].forEach(function (k, i) { var bx = sx + k * 13, bY = by - hy - 2 + Math.sin(t0 * 3 + i * 2) * 1.5; c.beginPath(); c.ellipse(bx, bY, 2.6, 1.5, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(bx - 2, bY); c.lineTo(bx - 5, bY - 3 + Math.sin(t0 * 9 + i) * 1.4); c.lineTo(bx, bY - 0.6); c.closePath(); c.fill(); }); c.restore(); }
     return true;
   }
@@ -609,7 +609,7 @@
     var sp = g.createRadialGradient(W * 0.5, H * 0.66, 0, W * 0.5, H * 0.66, W * 0.62); sp.addColorStop(0, 'rgba(255,225,160,.30)'); sp.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sp; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; for (var i = 1; i < 7; i++) { g.beginPath(); g.moveTo(W * (i / 7 - 0.2) , H * 0.62); g.lineTo(W * (i / 7 - 0.5) * 2.1 + W * 0.5, H); g.stroke(); }   /* floor perspective */
   }
-  function figureHeight(L) { return L.mounted ? 64 : (L.set === 'monk' || L.set === 'villager_m') ? 40 : 40; }   /* game px of the whole figure with its crown at DIR_K: what the stage scales to 60% */
+  function figureHeight(L) { return L.mounted ? 52 : 32; }   /* game px of the whole figure with its crown at DIR_K: what the stage scales to 60% */
   function wdDraw(ts) {
     if (!wd.open) return; wd.raf = requestAnimationFrame(wdDraw);
     var cv = wd.ov.querySelector('canvas'); if (!cv || typeof dirSprite !== 'function' || typeof drawDirFrame !== 'function') return;

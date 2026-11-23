@@ -32,6 +32,8 @@ export const CONFIG_DEFAULTS = {
   rating_local: true,          // ratinglocal.js (docs/RATING_SYSTEM.md Phase 0): the hidden LOCAL rating, offline only; ON by default (owner 2026-11-22, no network); false = no rating updates, no rank line, no difficulty suggestion, no adaptive seed (kill switch)
   mp_realtime: false,          // private real-time multiplayer (ios/WebGame/mp.js): OFF until the owner turns it on
   cloud_save: false,           // native cloud saves (ios/WebGame/cloudsave.js, docs/CLOUD_SAVE.md): iCloud key-value store / Android Auto Backup file; OFF until the owner turns it on
+  king_system: false,          // the persistent customizable king (ios/WebGame/king.js): OFF until the owner turns it on
+  king_recovery_s: 60,         // seconds a fallen king needs to return to his castle (never skippable for silver)
   civ_paid: '',
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).

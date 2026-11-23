@@ -42,7 +42,7 @@
         'moving engaged fire sex hd stuckIn sax say wallQ workT workAt workClip workAlt oq garrisoned garrison gcap sh foe swung stillT ' +
         'runD acqT scoutBack myHitT acq hold leash stance steer steerT detour jstuck tp ammo noAmmoT remT dism disHd ' +
         /* campaign-only (v2): carried so the schema does not change when campaigns are added */
-        'cong fat mor rout sallyT stakeT elevT chargeT spd atk mounted nat tag hero leader captured name route fi enc slot pT sc').split(' '),
+        'cong fat mor rout sallyT stakeT elevT chargeT spd atk mounted nat tag hero leader captured name route fi enc slot pT sc king kdef recS recW recT').split(' '),
       drop: 'kind dead flash drove lpx lpy gl ship'.split(' ')
     },
     bld: {

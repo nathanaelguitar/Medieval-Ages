@@ -768,6 +768,7 @@ const PET=(()=>{
    <button class="pmBtn" id="pmMute">Sound: On</button>
    <button class="pmBtn" id="pmTut">Replay tutorial</button>
    <button class="pmBtn" id="pmBanner">Banner</button>
+   <button class="pmBtn" id="pmKing" hidden>Your King</button>
    <button class="pmBtn" id="pmFull" hidden>Full screen</button>
    <button class="pmBtn" id="pmFb" hidden>Send feedback</button>
    <button class="pmBtn" id="pmTel" hidden>Share anonymous stats: On</button>
@@ -904,6 +905,7 @@ const PET=(()=>{
 <script src="longboat_sail.js"></script><!-- LONGBOAT-SAIL: the Viking longboat's baked hull with the sail drawn at runtime -->
 <script src="ship_sail_render.js"></script><!-- SHIP-SAILS-RENDER: PE_SAILS draws the cloth-less ship sets (caravel, cog, carrack) with runtime sails; it loads each set's manifest on first use -->
 <script src="monk.js"></script>
+<script src="king.js"></script>   <!-- the king (docs/KING_SYSTEM.md): dormant unless the king_system flag or ?king is on -->
 <script src="repair.js"></script>   <!-- Repair: the REPAIR table + pure model (docs/REPAIR.md); villagers repair buildings, siege engines and (later) ships for half their build cost -->
 <script src="homepick.js"></script>
 <script src="realm.js"></script>
@@ -1053,6 +1055,7 @@ const DEFS={
     quarters (minRng), which is what let the English storm the French guns at Formigny once they had closed
     the range. */
  cannon:{name:'Bombard',hp:90,atk:34,rng:14,minRng:2.5,cdr:7.5,spd:0.7,ranged:true,siege:true,splash:1.6,lane:0.8,bld:2.0,stoneSp:7.5,stoneH:14,release:0.35,cost:{w:180,g:160},t:26,minAge:3,at:'siege',engine:true},
+ king:{name:'King',hp:130,atk:3,rng:1.1,cdr:1.4,spd:2.73,cost:{},t:0,king:true,noAutoFight:true},   /* king.js (docs/KING_SYSTEM.md): never trained, spawned by PE_KING; stats are rebuilt from his loadout */
  age:{name:'Castle Age',t:100,cost:{f:800,g:200}},   /* a Town Center research, not a unit or a building */
  tc:{name:'Town Center',hp:1400,size:3,hh:52,pop:5,garrison:8,cost:{w:275,s:100},t:60,minAge:3}};   /* the starting one is free; from the Castle Age (III) a villager can build more, 275 wood + 100 stone (owner, 2026-11-19, docs/OVERWORLD_DESIGN.md) */
 /* Ages. Every game starts in the Feudal Age (II); each side advances on its own. AGE[team] is 2 or 3.
@@ -1115,7 +1118,7 @@ function swLine(team,k,def){return CAMP?def:civ(team,k,def)}
 /* ARCH: the archer line, whose shots take the civ's archer attack, reload and range (England's Longbowmen and Mounted Longbowmen,
    everyone else's Crossbowmen and Mounted Crossbowmen) */
 const ARCH={archer:1,mxbow:1,mlong:1,jn:1};
-function uatk(u){return(u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0))+(window.PE_IMP?PE_IMP.dAtk(u):0)}
+function uatk(u){const a=(u.atk||DEFS[u.type].atk+(ARCH[u.type]?civ(u.team,'archerAtk',0):u.type==='swords'?swLine(u.team,'swordsAtk',0):0))+(window.PE_IMP?PE_IMP.dAtk(u):0);return u._kA?PE_KING.atk(u,a):a}   /* _kA: the king's leadership aura (king.js) */
 function ucdr(u){const c=DEFS[u.type].cdr+(ARCH[u.type]?civ(u.team,'archerCdr',0):u.type==='swords'?swLine(u.team,'swordsCdr',0):0)+(window.PE_IMP?PE_IMP.dCdr(u):0);
  return (u.cdrMul?c*u.cdrMul:c)*(window.GUNACC&&GUNACC.artMul?GUNACC.artMul(u,'cdr'):1)}   /* a scenario's own reload multiplier (the Genoese at Crécy) */
 /* Displayed name of a unit type for a side (England's archers are Longbowmen in the Castle Age). */
@@ -1697,7 +1700,7 @@ function mkBuilding(team,type,tx,ty,done,paidCost){const d=DEFS[type];
   if(u.x>=tx&&u.x<tx+b.size&&u.y>=ty&&u.y<ty+b.size){const t=freeTileAround(b);if(t){u.x=t[0]+0.5;u.y=t[1]+0.5;u.path=null}}};recalcPop();return b}
 /* Villagers and archers can shelter in a Town Center (8) or a Guard Tower (5). Everyone inside
    adds an arrow to the building's volley, so a garrison is a defence, not just a hiding place. */
-const canGarrison=u=>u.type==='vill'||u.type==='archer';
+const canGarrison=u=>u.type==='vill'||u.type==='archer'||!!u.king;   /* the king garrisons only when the player says so (king.js) */
 function garrisonVillagers(villagers,tc){
  if(!tc||tc.dead||!tc.done||!tc.gcap)return;
  const room=Math.max(0,tc.gcap-tc.garrison.length);
@@ -2122,7 +2125,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
     it -- arrows included. Without this, idle troops only noticed enemies within 4.2 tiles, so
     archers (range 5.5) could stand just outside and shoot them down unanswered. Villagers flee
     instead (below), and a unit already fighting another unit keeps its target. */
- if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='monk'&&t.type!=='ram'&&!t.ship&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit; nor does a ship */
+ if(t.kind==='unit'&&t.type!=='vill'&&t.type!=='monk'&&!t.king&&t.type!=='ram'&&!t.ship&&src&&src.kind==='unit'&&!src.dead&&src.team!==t.team&&!t.garrisoned){   /* a ram never turns on a unit; nor does a ship */
   const o=t.order;
   /* defensive stance: the player's units only answer a foe they can reach without leaving their
      post; the AI's troops answer from much further (a long leash) */
@@ -2179,6 +2182,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
  /* Terrain and fatigue: the ridge at Crécy and the firm ground at Agincourt blunt blows; a tired
     arm swings weaker. Both are mission data (campGround) and both are shown in the unit panel. */
  const g=campGround(t);if(g&&g.taken)amt*=g.taken;
+ if(t.kdef&&window.PE_KING)amt*=PE_KING.dmgMul(t);   /* a king's armour (capped, king.js) */
  if(src&&src.kind==='unit'&&src.fat)amt*=1-0.25*src.fat;
  /* A capturable commander is taken, not killed, when the net is already closed: this runs before
     the lethal blow so a capture can never lose a race with the death that same frame. */
@@ -2212,7 +2216,8 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
    deliberately brief and only fires on a death, never on a plain hit. */
 function hitStop(seconds){hitStopT=Math.max(hitStopT,seconds)}
 function kill(t){
- if(t.captured)return;   /* a taken commander is a prisoner, not a corpse */
+ if(t.captured)return;
+ if(t.king&&window.PE_KING&&PE_KING.fell(t))return;   /* a king is wounded, never dead: he recovers at his castle (king.js) */   /* a taken commander is a prisoner, not a corpse */
  t.dead=true;t.hp=0;
  if(CAMP&&t.kind==='unit')campKill(t);
  hitStop(t.kind==='unit'?0.12:0.2);
@@ -2274,7 +2279,7 @@ function acquire(u,r){
  let best=null,bd=r*r;
  for(const t of units){if(t.dead||t.captured||t.garrisoned||t.team===u.team)continue;if(t.neu&&u.order.type!=='amove')continue;   /* nor do you auto-attack a neutral garrison (attack-move still engages it) */
   if(u.rdn!==undefined&&t.type==='vill'&&window.PE_RAID&&PE_RAID.spare(u))continue;   /* the first raids leave villagers alone (raid.js) */
-  const d=dist2(u.x,u.y,t.x,t.y);if(d<bd){bd=d;best=t}}
+  const d=dist2(u.x,u.y,t.x,t.y)*(t.king?PE_KING.K.targetMul:1);if(d<bd){bd=d;best=t}}   /* a king draws the eye a little (king.js) */
  if(best)return best;
  bd=r*r+4;
  for(const b of buildings){if(b.dead||b.team===u.team||b.type==='palisade'||b.scenery)continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}   /* stakes are walked through, not hacked down, unless ordered */
@@ -2294,6 +2299,7 @@ function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.tea
  v*=1-elevSlow(u);   /* climbing costs a little: 6% a step, unless the mission already pays for that height */
  if(u.fat)v*=1-0.15*u.fat;   /* fatigue: up to -15% speed */
  if(u.cong)v*=0.85;          /* a dense formation in mud is slower still (campTick sets cong) */
+ if(u._kS)v=PE_KING.spd(u,v);   /* the king's leadership aura (king.js) */
  return v}
 /* Range. Every age adds +1 to every ranged unit (user, 2026-10-19), siege engines excepted; England's archers add their own
    civ bonus on top (+1). Castle Age: Crossbowman 6.5, Longbowman 7.5. Imperial will add another +1 for all, and England's
@@ -2824,7 +2830,7 @@ function updUnit(u,dt){
  /* A routing unit runs for its own rear and will not fight until it rallies (campMorale). */
  if(u.rout>time&&o.type!=='move'){const r=CAMP&&CAMP.M.rear&&CAMP.M.rear[u.nat];if(r){u.order={type:'move'};u.path=null;u.nT=0;setPath(u,r[0],r[1])}}
  switch(o.type){
-  case 'idle':if(u.type==='monk'){if(window.PE_MONK)PE_MONK.idle(u,dt);break}if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||seek(u,u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
+  case 'idle':if(u.king){if(window.PE_KING)PE_KING.idle(u,dt);break}if(u.type==='monk'){if(window.PE_MONK)PE_MONK.idle(u,dt);break}if(u.type!=='vill'||u.acq){const e=acquire(u,u.acq||seek(u,u.team===1?6.5:4.2));if(e)u.order={type:'attack',target:e,auto:true,ax:u.x,ay:u.y}}break;   /* the AI's idle troops watch a wider radius */
   case 'heal':if(window.PE_MONK)PE_MONK.order(u,dt);else u.order={type:'idle'};break;   /* a monk walking to a wounded soldier (monk.js) */
   case 'drive':{const b=u.type==='vill'?nearbyBuild(u):null;if(b)assignBuild(u,b);break}
   case 'move':{
@@ -3630,7 +3636,7 @@ const CHARGE_CD=20;
 function chargeReady(u){return time-(u.chargeT??-1e9)>=CHARGE_CD}
 /* the attack in the stats line: a knight with its charge ready shows the one-time bonus, +14 in gold, until it lands */
 function atkStat(u){const a=Math.round(uatk(u)*10)/10;return u.type==='knight'&&chargeReady(u)?`${a}<b class="pchg" title="${tr('Charge: the first blow after a 2-tile run')}">+${a}</b>`:`${a}`}
-function unitStats(u){if(u.ship&&window.PE_SHIPS)return `<span class="pstat">${PE_SHIPS.stats(u)}</span>`;const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cur)=>{const d=r1(cur-base);return d>0.05?`${r1(base)}+${d}`:`${r1(cur)}`};
+function unitStats(u){if(u.king&&window.PE_KING)return PE_KING.statsHtml(u);if(u.ship&&window.PE_SHIPS)return `<span class="pstat">${PE_SHIPS.stats(u)}</span>`;const D=DEFS[u.type],r1=v=>Math.round(v*10)/10,pb=(base,cur)=>{const d=r1(cur-base);return d>0.05?`${r1(base)}+${d}`:`${r1(cur)}`};
  const I=(d,t,cls)=>`<span class="pst${cls?' '+cls:''}" title="${t}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">${d}</svg>`;
  const HP='<path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/>',
   ATK='<path d="M12.8 2.2 6.4 8.6l1 1 6.4-6.4V2.2zM5.2 8.6l2.2 2.2-1 1-.8-.8-1.8 1.8-1-1 1.8-1.8-.8-.8z" fill="#e8dcc0"/>',
@@ -3670,7 +3676,7 @@ function refreshPanel(force){
     the two prompts below. A soldier's icon already says what he is. */
  let title='',stats='';
  if(selection.length===1){
-  title=first.kind==='unit'?uname(first.type,first.team):first.use&&window.PE_RENC?PE_RENC.title(first):DEFS[first.type].name;
+  title=first.kind==='unit'?(first.king&&window.PE_KING?PE_KING.title(first):uname(first.type,first.team)):first.use&&window.PE_RENC?PE_RENC.title(first):DEFS[first.type].name;
   stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.sc&&window.PE_SCOUT&&PE_SCOUT.label(first)?'<span class="pst pscout">'+PE_SCOUT.label(first)+'</span>':'')+(first.kind==='bld'&&!first.use?bldStats(first):'')+
    (first.kind==='bld'&&!first.done?tr(' (building…)'):'')+
    (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?tr(' · {0}/{1} garrisoned',first.garrison.length,first.gcap):'')+
@@ -4014,6 +4020,7 @@ addEventListener('keydown',e=>{
  if(MAC&&(K==='N'||K==='F2')){e.preventDefault();commandSelected();return}
  if(MAC&&K==='L'){e.preventDefault();lookAtSelection();return}
  if(K==='H'){e.preventDefault();goTC();return}
+ if(K==='K'&&!mod&&window.PE_KING&&PE_KING.on()){e.preventDefault();if(!e.repeat)PE_KING.selectKing();return}   /* K: the king (king.js) */
  /* Keep arbitrary unhandled letters from bubbling into AppKit as a system beep. */
  e.preventDefault()});
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.key==='Meta'||e.key==='Control')keys.clear()});
@@ -4186,7 +4193,7 @@ function buildingSprite(b){
 /* Directional units are baked from eight camera yaws, so they turn instead of mirroring one
    view. The heading is the unit's screen-space direction of travel (or towards its target while
    fighting); DIR_UNIT names the baked set per unit type and the colour per team. */
-const DIR_UNIT={swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',hob:'hobelar',vill:'villager'};   /* hob: light horse on a garron (run_hobelar_v1.sh) */
+const DIR_UNIT={king:'man_at_arms',swords:'man_at_arms',archer:'archer',pike:'pike',knight:'knight',hob:'hobelar',vill:'villager'};   /* hob: light horse on a garron (run_hobelar_v1.sh) */
 /* Hobelars stay out of the game until they have their own art (user, 2026-10-18): no Stable button, no AI scouts, none in
    the campaign. Pointing DIR_UNIT.hob at the hobelar's own sprite set turns them all back on. */
 const HOB_ON=DIR_UNIT.hob!=='knight';
@@ -4198,7 +4205,8 @@ const XBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).crossbow;
 /* England's Longbowmen have theirs too (a red surcoat with the three gold lions, over mail; the lions stay out of the team mask), and so
    do the Castle Age's Two-Handed Swordsmen (the men-at-arms' upgrade: a Zweihander, sallet, brigandine, team sleeves). */
 const LBOW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longbow,TWOH_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).two_hander,LSW_SET=!!(window.POCKET_EMPIRES_SPRITES||{}).longsword;
-function dirSet(u){const s=DIR_UNIT[u.type];
+function dirSet(u){if(u.king&&window.PE_KING)return PE_KING.set(u);   /* the king's set follows his loadout (king.js) */
+ const s=DIR_UNIT[u.type];
  if(s==='pike'&&window.PE_IMP){const k=PE_IMP.pikeSet(u);if(k)return k}   /* the Halberdier research: his own baked set */
  if((s==='mangonel'||s==='ram'||s==='springald')&&window.PE_IMP&&PE_IMP.siegeSet){const k=PE_IMP.siegeSet(u);if(k)return k}   /* Onager / Armoured Ram / Elite Springald once researched (imperial.js siegeSet) */
  if(s==='knight'&&window.PE_IMP){const k=PE_IMP.knightSet(u);if(k)return k}   /* baked Cavalier / Gendarme sets, once they exist */
@@ -5347,7 +5355,8 @@ function drawUnit(u){
  if(u.dism&&!u.garrisoned)drawPony(u,sx,sy);
  const ds=dirSprite(u);
  if(ds){
-  if(!(window.PE_KNIGHTS&&PE_KNIGHTS.unit(KV_G,ctx,ds,sx,sy,u,dirSet(rideSet(u)),u.big||1)))drawDirFrame(ds,sx,sy,u.big||1);   /* the Gendarme: civ steel grade, cloth and plume */
+  if(u.king&&window.PE_KING)PE_KING.draw(u,ds,sx,sy,{frame:drawDirFrame,knights:(f,x,y)=>!!(window.PE_KNIGHTS&&PE_KNIGHTS.unit(KV_G,ctx,f,x,y,u,dirSet(u),u.big||1))});   /* the king: reused set + waddle + crown/cape/banner (king.js) */
+  else if(!(window.PE_KNIGHTS&&PE_KNIGHTS.unit(KV_G,ctx,ds,sx,sy,u,dirSet(rideSet(u)),u.big||1)))drawDirFrame(ds,sx,sy,u.big||1);   /* the Gendarme: civ steel grade, cloth and plume */
   if(window.PE_IMP)PE_IMP.badge(u,sx,sy);   /* the Imperial upgrade pip (imperial.js) */
   if(u.carry>=2){const cc=u.order.ctype==='w'?'#8a5a33':u.order.ctype==='g'?'#e9c352':u.order.ctype==='s'?'#aeb6bd':'#d0544a';
    ctx.fillStyle=cc;ctx.beginPath();ctx.arc(sx-4,sy-18,2.5,0,7);ctx.fill();
@@ -5845,6 +5854,7 @@ function render(){
   if(hid.length&&(d[1]===1||(d[1]===0&&d[2].kind==='tree'))){const bb=occBox(d[2]);
    if(bb)for(const h of hid)if(h.z<d[0]&&h.x1>bb[0]&&h.x0<bb[1]&&h.y1>bb[2]&&h.y0<bb[3]){try{silhouette(h,d[2])}catch(_){ctx=mainCtx}}}}
  PERF.silMax=Math.max(PERF.silMax,PERF.sil-silB);
+ if(window.PE_KING&&PE_KING.on())try{PE_KING.hud(ctx,w2s)}catch(_){}
  if(window.PE_VIKING)try{PE_VIKING.draw(ctx,w2s,time)}catch(_){}   /* the Viking longboat (vector placeholder, viking.js) */
  if(window.PE_MONK)PE_MONK.draw(ctx,w2s,time);   /* the monks' healing light */
  /* an invalid placement shows its red footprint ABOVE the buildings and trees (it was depth-sorted behind the Town Center, so the player saw no warning) */
@@ -6095,6 +6105,7 @@ function update(dt){
  applyJoy(dt);applyKeys(dt);
  followCamera(dt);
  updAnimals(dt);
+ if(window.PE_KING)PE_KING.tick(dt);   /* king.js: aura, recovery, spawn (nothing with the flag off) */
  if(shake>0)shake=Math.max(0,shake-dt*16);
  for(const b of buildings){if(b.dead)continue;
   if(b.flash>0)b.flash-=dt;
