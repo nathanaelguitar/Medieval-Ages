@@ -138,7 +138,9 @@ def main():
         check(0 < sums["patched"] <= 14, f"the decoder's pass patch touches only a few nav cells ({sums['patched']}, at most 14)")
         pr, pn = sums["paris"], sums["parisNode"]
         check(abs(pr[0] - pn["x"] - 0.5) < 1.5 and abs(pr[1] - pn["y"] - 0.5) < 1.5, f"Paris projects onto its node {pr} vs {pn['x']},{pn['y']}")
-        check(not [r for r in reqs if r.startswith("http")], "no network requests")
+        # requests to the production Workers (remote config, telemetry) are aborted by tests/pw_common.py and recorded; they are not what this checks (the world files being fetched)
+        _prod = getattr(sys.modules.get("pw_common"), "PROD", None)
+        check(not [r for r in reqs if r.startswith("http") and not (_prod and _prod.match(r))], "no network requests (other than the blocked production Worker hosts)")
         check(ev(P, "getComputedStyle(document.getElementById('owOv')).display") == "block", "overworld is showing")
 
         def px(page, x, y):
