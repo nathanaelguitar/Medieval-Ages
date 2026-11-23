@@ -889,6 +889,7 @@ const PET=(()=>{
 <script src="home.js"></script>
 <script src="roam.js"></script>
 <script src="civ_unlock.js"></script>   <!-- the paid-civ lock (remote config civ_paid), shared by every civ -->
+<script src="civtheme.js"></script>   <!-- CIV.<id>.theme: which calm music slot plays the civ's own theme (docs/SOUND_DESIGN.md) -->
 <script src="civpicker.js"></script>
 <script src="scout.js"></script>
 <script src="raid.js"></script>
@@ -1069,7 +1070,7 @@ const CIV={
  fra:{bonus:[{knight:{archer:1.5}},{knight:{archer:1.5}}],voice:['fr','fr']},
  /* Spain (spa; added 2026-11-18; the knight bonus vs archers was removed 2026-11-21: only France has it): Crossbowmen at III from CIV._all, Castilian voices
     (voice_es bank) and one unique unit: its Stable trains the Mounted Hand Cannoneer in place of the Mounted Crossbowman (mshoot). */
- spa:{voice:['es','es'],unique:['mhc','mhc']},   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman */
+ spa:{voice:['es','es'],unique:['mhc','mhc'],theme:'music_spa'},   /* the Castle's own unit (CIV.unique): the Conquistador; the Stable keeps the Mounted Crossbowman. theme: the civ's own music (audio/music_spa.js, 'Tierra y memoria'), see the soundtrack below and docs/SOUND_DESIGN.md */
  /* Holy Roman Empire (hre; added 2026-11-21, hre.js): German voices (voice_de bank), the Doppelsoldner as the Castle's unique unit (CIV.unique), infantry Hand Cannoneers at the Castle too (PE_HRE.acts),
     the Gendarme line with GOTHIC armour (gendarme + gothic: imperial.js names it Gothic Gendarme, standard Gendarme HP, no knight bonus vs archers) and the Arquebusier in the Imperial Age. */
  hre:{voice:['de','de'],unique:['dop','dop'],gendarme:1,gothic:true,arquebus:true},
@@ -1392,6 +1393,15 @@ function applyVolumes(){
    same mood there is a short rest. Each track is ~3 min, which is ~75 MB once decoded, so only the
    one playing is held: its base64 is dropped after decoding and fetched again next time. */
 let musicG=null,musicSrc=null,musicOn=true,musicCur=null,musicLoading=null,musicRestUntil=0,calmNext='dusk_a',lastFight=-99,titleMusic=false;
+/* Civ themes (civtheme.js, docs/SOUND_DESIGN.md): CIV.<id>.theme names the civ's own track file ('music_spa' = audio/music_spa.js, key 'spa'). It takes the first calm slot of a
+   new world and then every 2nd calm slot (themeSlot counts the calm pieces started since the world began); a civ without a theme, or a theme that will not load (themeBad),
+   keeps the dusk rotation as it was. The file is fetched only when that civ's turn comes, like any track. The march still takes over whenever people fight. */
+let themeSlot=0,themeBad=false;
+const myTheme=()=>{try{return CIV[TEAM_CIV[0]].theme}catch(_){return undefined}};
+const themeKey=()=>window.PE_CIVTHEME?PE_CIVTHEME.key(myTheme()):'';
+const isCalm=k=>!!k&&k!=='march'&&k!=='noble';
+function themeReset(){themeSlot=0;themeBad=false}   /* a new world (roam.js) or a new match starts with the civ's theme again */
+const calmWant=()=>window.PE_CIVTHEME?PE_CIVTHEME.want(myTheme(),themeSlot,calmNext,themeBad):calmNext;
 try{musicOn=localStorage.getItem('pe_music')!=='off'}catch(_){}
 function b64ToBuf(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
 const trackB64=k=>k==='march'?window.PE_MUSIC_B64:(window.PE_TRACKS||{})[k];
@@ -1404,14 +1414,15 @@ function loadTrack(k,cb){
  sc.onload=()=>{sc.remove();go()};sc.onerror=()=>{sc.remove();cb(null)};document.head.appendChild(sc)}
 function initMusic(){if(!AC||musicG)return;musicG=AC.createGain();musicG.gain.value=0;musicG.connect(audioGateG||AC.destination)}
 function musicWant(){if(!started)return CAMP||!titleMusic||PELoad.busy()?null:'noble';   /* silent under the loading card's drums */
- return time-lastFight<25?'march':calmNext}
+ return time-lastFight<25?'march':calmWant()}
 function musicFade(sec,rest){
  if(!musicSrc)return;const src=musicSrc,t=AC.currentTime;musicSrc=null;musicCur=null;
  musicG.gain.cancelScheduledValues(t);musicG.gain.setValueAtTime(musicG.gain.value,t);musicG.gain.linearRampToValueAtTime(0,t+sec);
  try{src.stop(t+sec+0.05)}catch(_){}musicRestUntil=performance.now()+(sec+rest)*1000}
 function playTrack(k){
  musicLoading=k;
- loadTrack(k,buf=>{musicLoading=null;if(!buf||!musicOn||musicWant()!==k||musicSrc)return;
+ loadTrack(k,buf=>{musicLoading=null;if(!buf&&k===themeKey())themeBad=true;   /* the theme would not load or decode: the dusk pieces carry on */
+  if(!buf||!musicOn||musicWant()!==k||musicSrc||prevKey)return;
   const src=AC.createBufferSource();src.buffer=buf;src.connect(musicG);
   const t=AC.currentTime;musicG.gain.cancelScheduledValues(t);musicG.gain.setValueAtTime(0,t);
   musicG.gain.linearRampToValueAtTime(musicLevel(),t+3);
@@ -1420,12 +1431,35 @@ function playTrack(k){
   src.onended=()=>{if(musicSrc!==src)return;musicSrc=null;musicCur=null;
    if(k.startsWith('dusk'))calmNext=k==='dusk_a'?'dusk_b':'dusk_a';
    musicRestUntil=performance.now()+(k==='noble'?2:rnd(12,30))*1000};
-  musicSrc=src;musicCur=k;src.start(t)})}
+  musicSrc=src;musicCur=k;if(isCalm(k))themeSlot++;src.start(t)})}
 function musicTick(){
  if(!AC||!musicG||!musicOn||paused||document.hidden)return;
  const want=musicWant();
- if(musicSrc){if(want!==musicCur&&!(musicCur.startsWith('dusk')&&want&&want.startsWith('dusk')))musicFade(want==='march'?1.5:3,want==='march'?0.3:4);return}
- if(want&&!musicLoading&&performance.now()>=musicRestUntil)playTrack(want)}
+ if(musicSrc){if(want!==musicCur&&!(isCalm(musicCur)&&isCalm(want)))musicFade(want==='march'?1.5:3,want==='march'?0.3:4);return}
+ if(want&&!musicLoading&&volMusic>0&&performance.now()>=musicRestUntil)playTrack(want)}   /* music volume 0: nothing is fetched or started */
+/* The civ picker's speaker button: 15 s of the civ's theme from where its body begins, at the music level, one at a time; leaving the picker stops it (civpicker.js close()).
+   It holds the title music off while it plays (musicFade + musicRestUntil) so the two never overlap. */
+let prevSrc=null,prevG=null,prevKey=null,prevN=0,prevEnd=null;
+function themePreviewStop(sec){
+ prevN++;const src=prevSrc,g=prevG,e=prevEnd;prevSrc=null;prevG=null;prevKey=null;prevEnd=null;sec=sec==null?0.4:sec;
+ if(src&&g&&AC){const t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+sec);try{src.stop(t+sec+0.05)}catch(_){}}
+ if(e)try{e()}catch(_){}}
+function themePreview(key,onEnd){
+ if(prevKey===key){themePreviewStop();return false}
+ themePreviewStop(0.1);
+ if(!key||!(volMusic>0))return false;
+ initAudio();acResume();initMusic();if(!AC||!musicG)return false;
+ const my=++prevN;prevKey=key;prevEnd=onEnd||null;
+ try{musicFade(0.6,18)}catch(_){}musicRestUntil=Math.max(musicRestUntil,performance.now()+18000);
+ loadTrack(key,buf=>{
+  if(my!==prevN)return;
+  if(!buf){themePreviewStop(0);return}
+  const g=AC.createGain(),src=AC.createBufferSource(),t=AC.currentTime,lv=musicLevel(),len=15;
+  src.buffer=buf;src.connect(g);g.connect(audioGateG||AC.destination);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lv,t+1);g.gain.setValueAtTime(lv,t+len-1.5);g.gain.linearRampToValueAtTime(0,t+len);
+  src.onended=()=>{if(prevSrc===src)themePreviewStop(0)};
+  prevSrc=src;prevG=g;src.start(t,Math.min(buf.duration*0.085,Math.max(0,buf.duration-len)),len)})
+ return true}
 setInterval(musicTick,500);
 /* title music: after the intro film (the iOS app plays it natively and says when it is done) */
 function startTitleMusic(){if(titleMusic)return;titleMusic=true;musicRestUntil=performance.now()+3500;   /* a beat of silence after the film */
@@ -7277,7 +7311,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    if(L.getItem('pe_tut_go')){L.removeItem('pe_tut_go');setTimeout(()=>$('tutBtn').click(),400)}}catch(_){}}
  $('startBtn').addEventListener('click',()=>{
   if(started||PELoad.busy())return;
-  initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
+  themeReset();initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
   /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
   PELoad.gate(tr(wantTut?'Learn to Play':'Skirmish'),()=>{
