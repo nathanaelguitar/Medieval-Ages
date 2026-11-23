@@ -132,7 +132,7 @@
   function render() {
     if (!gate || gate.firstChild) return;
     if (!el('peGateCss')) { var st = doc.createElement('style'); st.id = 'peGateCss'; st.textContent = CSS; doc.head.appendChild(st); }
-    var arms = ['scotland', 'lions3', 'france', 'spain'].map(function (n) { return '<img src="img/herald_' + n + '.png" alt="">'; }).join('');
+    var arms = ['scotland', 'england', 'france', 'spain'].map(function (n) { return '<img src="img/herald_' + n + '.png" alt="">'; }).join('');
     var legal = esc(T('By continuing you agree to the {0} and {1}.')).replace('{0}', '<a href="https://medieval-ages.pages.dev/terms" target="_blank" rel="noopener">' + esc(T('Terms')) + '</a>')
       .replace('{1}', '<a href="https://medieval-ages.pages.dev/privacy" target="_blank" rel="noopener">' + esc(T('Privacy Policy')) + '</a>');
     gate.innerHTML = '<div id="peCard"><div id="peArms">' + arms + '</div><h1>' + esc(T('Sign in to play')) + '</h1>' +

@@ -19,7 +19,7 @@
   var FOE_DEF = { sco: 'eng', eng: 'sco', fra: 'eng', spa: 'fra', hre: 'fra', por: 'spa', ita: 'fra' };
   /* one line of flavour per civ (its CIV bonus in words); a civ added later without one just shows its unique unit */
   var FLAVOUR = { sco: 'Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.', eng: 'Tougher archers with a longer reach: the Longbowman.', fra: 'Knights strike archers 50% harder.', spa: 'Castilian voices and the Conquistador, the Castle\'s mounted gunner.', hre: 'Doppelsoldner swordsmen, hand cannons and the empire\'s gunsmiths.', por: 'Portuguese voices and the Arcabuzeiro, an arquebusier trained at the Castle a whole age early, with the best aim in the game.', ita: 'Genoese pavise crossbowmen, the Condottiero, and mercenaries hired 15% cheaper.' };
-  var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png', ita: 'img/herald_italy.png' };
+  var ARMS_FALLBACK = { sco: 'img/herald_scotland.png', eng: 'img/herald_england.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png', ita: 'img/herald_italy.png' };
 
   function T(s) { return typeof root.tr === 'function' ? root.tr.apply(null, arguments) : s; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }

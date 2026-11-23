@@ -801,14 +801,14 @@ const PET=(()=>{
    <div id="lvRow"></div><div id="lvName"></div>
    <div id="sideBox"><div class="sideLbl">Choose your banner</div><div id="sideRow">
     <button class="sideBtn" data-civ="sco" data-col="blue" aria-label="Scotland, Lion Rampant"><img src="img/herald_scotland.png" alt=""><span><b>Scotland</b><small>Blue &middot; Lion Rampant</small></span></button>
-    <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_lions3.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
+    <button class="sideBtn" data-civ="eng" data-col="red" aria-label="England, Three Lions"><img src="img/herald_england.png" alt=""><span><b>England</b><small>Red &middot; Three Lions</small></span></button>
     <button class="sideBtn" data-civ="fra" data-col="blue" aria-label="France, Fleur-de-lis"><img src="img/herald_france.png" alt=""><span><b>France</b><small>Blue &middot; Fleur-de-lis</small></span></button>
     <button class="sideBtn" data-civ="spa" data-col="blue" aria-label="Spain, Castle and Lion"><img src="img/herald_spain.png" alt=""><span><b>Spain</b><small>Blue &middot; Castle and Lion</small></span></button>
     <button class="sideBtn" data-civ="hre" data-col="red" aria-label="Holy Roman Empire, Imperial Eagle"><img src="img/herald_hre.png" alt=""><span><b>Holy Roman Empire</b><small>Red &middot; Imperial Eagle</small></span></button>
     <button class="sideBtn" data-civ="por" data-col="red" aria-label="Portugal, Royal Arms of Portugal"><img src="img/herald_portugal.png" alt=""><span><b>Portugal</b><small>Red &middot; Royal Arms of Portugal</small></span></button>
     <button class="sideBtn" data-civ="ita" data-col="blue" aria-label="Italy, Cross of St George"><img src="img/herald_italy.png" alt=""><span><b>Italy</b><small>Blue &middot; Cross of St George</small></span></button></div>
     <div id="foeRow"></div></div>
-   <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_lions3.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="howLink" id="skBack">Back</button><button class="soundToggle" id="muteBtn" aria-label="Mute all sound" aria-pressed="false"></button></div>
+   <div class="heroBtns"><button class="bigbtn" id="startBtn">Begin</button><button class="campBtn" id="campBtn" aria-label="Campaign: The Wars of Scottish Independence"><img src="img/herald_scotland.png" alt=""><img src="img/herald_england.png" alt="">Campaign</button><button class="howLink" id="tutBtn">Tutorial</button><button class="howLink" id="skBack">Back</button><button class="soundToggle" id="muteBtn" aria-label="Mute all sound" aria-pressed="false"></button></div>
   </div>
  </div>
 </div>
@@ -4977,7 +4977,7 @@ let standardHits=[];
 const armsImg=src=>{const im=new Image();im.src=src;return im};
 /* Arms by civ. France's standards draw a single gold lis (herald_france_lis.png) three times, two over
    one, on the team-colour cloth (drawStandards); their full banner (herald_france.png) is the picker's. */
-const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_lions3.png'),fra:armsImg('img/herald_france_lis.png'),spa:armsImg('img/herald_spain.png'),hre:armsImg('img/herald_hre.png'),por:armsImg('img/herald_portugal.png'),ita:armsImg('img/herald_italy.png')};
+const CIV_ARMS={sco:armsImg('img/herald_scotland.png'),eng:armsImg('img/herald_england.png'),fra:armsImg('img/herald_france_lis.png'),spa:armsImg('img/herald_spain.png'),hre:armsImg('img/herald_hre.png'),por:armsImg('img/herald_portugal.png'),ita:armsImg('img/herald_italy.png')};
 const ARMS=[CIV_ARMS.sco,CIV_ARMS.eng];
 /* Civ and banner choice. Team 0 is always the player and team 1 the AI (all gameplay keys off that);
    setCivs(player, foe) sets each team's civ (TEAM_CIV) and its colour set / arms. Only blue and red
@@ -6199,10 +6199,10 @@ const CAMP_KEY={scot:{sco:'pe_camp_sco',eng:'pe_camp_eng'},hyw:{eng:'pe_camp_hyw
 const CAMP_NAT={scot:['sco','eng'],hyw:['eng','fra']};
 const CAMP_NAME={scot:tr('The Wars of Scottish Independence'),hyw:tr('The Hundred Years’ War')};
 const CAMP_YEARS={scot:'1297 – 1314',hyw:'1346 – 1450'};
-const CAMP_ARMS={scot:{sco:'img/herald_scotland.png',eng:'img/herald_lions3.png'},
- hyw:{eng:'img/herald_lions3.png',fra:'img/herald_france.png'}};
+const CAMP_ARMS={scot:{sco:'img/herald_scotland.png',eng:'img/herald_england.png'},
+ hyw:{eng:'img/herald_england.png',fra:'img/herald_france.png'}};
 const NAT_NAME={sco:tr('Scotland'),eng:tr('England'),fra:tr('France')};
-const NAT_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png'};
+const NAT_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_england.png',fra:'img/herald_france.png'};
 function campMissions(c){return c==='hyw'&&typeof HYW_MISS!=='undefined'?HYW_MISS:MISS}
 function campUnlocked(c,s){try{const n=parseInt(localStorage.getItem(CAMP_KEY[c][s]),10);return n>=1?Math.min(campMissions(c).length,n):1}catch(_){return 1}}
 function campGo(c,m,s){location.hash='camp='+(c==='scot'?'':c)+m+s;location.reload()}
@@ -7322,7 +7322,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
  let picked=level;
  /* Civ picker: your civ (three banners) and the foe (the other two, the row below). Picking the civ you were
     fighting swaps in its usual foe. Each name shows the colour that civ will wear in that matchup. */
- const FOE_DEF={sco:'eng',eng:'sco',fra:'eng',spa:'fra',hre:'fra',por:'spa',ita:'fra'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_lions3.png',fra:'img/herald_france.png',spa:'img/herald_spain.png',hre:'img/herald_hre.png',por:'img/herald_portugal.png',ita:'img/herald_italy.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis'),spa:tr('Castle and Lion'),hre:tr('Imperial Eagle'),por:tr('Royal Arms of Portugal'),ita:tr('Cross of St George')};
+ const FOE_DEF={sco:'eng',eng:'sco',fra:'eng',spa:'fra',hre:'fra',por:'spa',ita:'fra'},PICK_ARMS={sco:'img/herald_scotland.png',eng:'img/herald_england.png',fra:'img/herald_france.png',spa:'img/herald_spain.png',hre:'img/herald_hre.png',por:'img/herald_portugal.png',ita:'img/herald_italy.png'},ARMS_TXT={sco:tr('Lion Rampant'),eng:tr('Three Lions'),fra:tr('Fleur-de-lis'),spa:tr('Castle and Lion'),hre:tr('Imperial Eagle'),por:tr('Royal Arms of Portugal'),ita:tr('Cross of St George')};
  function drawSides(){
   document.querySelectorAll('.sideBtn').forEach(b=>{const c=b.dataset.civ,col=teamColour(c,c===myCiv?foeCiv:c===foeCiv?FOE_DEF[c]:foeCiv);
    b.classList.toggle('on',c===myCiv);b.dataset.col=col;b.querySelector('small').textContent=tr(col==='red'?'Red':'Blue')+' · '+ARMS_TXT[c]});

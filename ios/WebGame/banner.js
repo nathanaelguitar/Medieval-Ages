@@ -142,7 +142,7 @@
     return canvasFor(key, W * dpr, H * dpr, function (g, w, h) { paint(g, w, h, spec, HEX[spec.bg], initialsInk(spec), 3); });
   };
   /* the civ banner: the herald's coat of arms on the civ colours; automatic */
-  var ARMS_SRC = { sco: 'img/herald_scotland.png', eng: 'img/herald_lions3.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png', ita: 'img/herald_italy.png' }, armsIm = {};
+  var ARMS_SRC = { sco: 'img/herald_scotland.png', eng: 'img/herald_england.png', fra: 'img/herald_france.png', spa: 'img/herald_spain.png', hre: 'img/herald_hre.png', por: 'img/herald_portugal.png', ita: 'img/herald_italy.png' }, armsIm = {};
   function arms(civ) {
     if (!armsIm[civ]) { var im = new Image(); im.onload = function () { cache = {}; if (open) draw(); }; im.src = ARMS_SRC[civ] || ARMS_SRC.sco; armsIm[civ] = im; } return armsIm[civ];
   }
