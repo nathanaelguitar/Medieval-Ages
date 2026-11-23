@@ -5667,6 +5667,7 @@ function render(){
     to be covered by the ground in front of it and never the other way round. Same tiles, same
     culling, one extra add per tile. */
  const RE=window.PE_ENDLESS&&PE_ENDLESS.on();   /* roam: the ghost ground continues the world past the window on every side */
+ if(RE){const ws=PE_WINDOW.state();setGroundOrigin(ws.ox,ws.oy)}else setGroundOrigin(0,0);   /* position-keyed ground variation is GLOBAL (see livePattern) */
  if(RE)PE_ENDLESS.drawGround(ctx,L,R,T,B,zoom);
  for(let v=0;v<=2*(MAP-1);v++){
   const xa=Math.max(0,v-(MAP-1)),xb=Math.min(MAP-1,v);
@@ -5703,7 +5704,6 @@ function render(){
    const cur=o.type==='move'||o.type==='amove'?[u.dx,u.dy]:o.type==='gather'&&o.res?entPos(o.res):o.type==='build'&&o.b?entPos(o.b):o.type==='attack'&&o.target?entPos(o.target):null;
    (cur?[cur]:[]).concat(u.oq.map(ordPt)).forEach((p,i)=>{if(!p)return;const k=Math.round(p[0]*2)+','+Math.round(p[1]*2),f=flags.get(k);
     if(!f||i<f.n)flags.set(k,{x:p[0],y:p[1],n:i})})}
- if(RE){const ws=PE_WINDOW.state();setGroundOrigin(ws.ox,ws.oy)}else setGroundOrigin(0,0);   /* position-keyed ground variation is GLOBAL (see livePattern) */
   ctx.font='bold 8px -apple-system,system-ui,sans-serif';ctx.textAlign='center';
   for(const f of flags.values()){const[sx,sy]=w2s(f.x,f.y);
    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(sx,sy,5,2.5,0,0,7);ctx.stroke();
