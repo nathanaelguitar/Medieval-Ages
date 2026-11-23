@@ -160,28 +160,53 @@
     q.drawImage(s.img, bb[4], 0, bb[2], bb[3], 0, 0, bb[2], bb[3]);   /* twice: the mask's alpha squared, so only unmistakable steel is given back (a velvet highlight caught by the soft mask edge keeps its red) */
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(SC, 0, 0, bb[2], bb[3], bb[0], bb[1], bb[2], bb[3]);
   }
+  /* A clean fabric colour from the baked (dark navy) velvet, keeping its folds: the mask is boosted to a solid, feathered cover (drawn three times, source-over: a soft edge stays soft, the
+     partly covered inside becomes whole, so no navy shows between patches), the frame under it is reduced to its luminance, brightened (colour-dodge), multiplied by a bright shade of the civ
+     colour and screened with a dark shade (so the darkest folds become dark red, not navy). Canvas blends only: no getImageData (file:// canvases are tainted on the phone). */
+  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.min(255, Math.round(r * k)) + ',' + Math.min(255, Math.round(gg * k)) + ',' + Math.min(255, Math.round(b * k)) + ')'; }
+  var CK = K.cloth = { gain: '#808080', hi: 1.2, lo: 0.3, grow: 2 };
+  function region(s, i) {   /* the cloth region of frame i: the baked mask grown by CK.grow px (the mask is a SPARSE speckle: where the velvet differs most between the blue and the red bake), so the gaps close into one solid, feathered cloth (a separable grow: 2R + 2 draws) */
+    var bb = s.bb[i], w = bb[2], h = bb[3], R = CK.grow, T = document.createElement('canvas'); T.width = w; T.height = h; var t = T.getContext('2d');
+    for (var ox = -R; ox <= R; ox++) t.drawImage(s.img, bb[4], 0, w, h, ox, 0, w, h);
+    var M = document.createElement('canvas'); M.width = w; M.height = h; var m = M.getContext('2d');
+    for (var oy = -R; oy <= R; oy++) m.drawImage(T, 0, oy);
+    return M;
+  }
+  function colourize(g, im, s, i, hex, M) {
+    var bb = s && s.bb[i]; if (!bb || !bb[2]) return;
+    var w = bb[2], h = bb[3], A = document.createElement('canvas'); A.width = w; A.height = h; var a = A.getContext('2d');
+    a.drawImage(im, bb[0], bb[1], w, h, 0, 0, w, h);
+    a.globalCompositeOperation = 'color'; a.fillStyle = '#808080'; a.fillRect(0, 0, w, h);            /* the frame's luminance, no hue */
+    a.globalCompositeOperation = 'color-dodge'; a.fillStyle = CK.gain; a.fillRect(0, 0, w, h);         /* lift the dark folds' range */
+    a.globalCompositeOperation = 'multiply'; a.fillStyle = shade(hex, CK.hi); a.fillRect(0, 0, w, h);  /* highlights take the civ colour */
+    a.globalCompositeOperation = 'screen'; a.fillStyle = shade(hex, CK.lo); a.fillRect(0, 0, w, h);    /* the darks become a dark shade of it */
+    var m = M.getContext('2d');
+    m.globalCompositeOperation = 'source-in'; m.drawImage(A, 0, 0);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(M, bb[0], bb[1]);
+  }
   function build(G, f, set, clip, d, v, col) {
     var im = f.img, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var g = c.getContext('2d');
     g.drawImage(im, 0, 0);
-    var cm = strip(G, set, 'cloth', clip, d), mt = strip(G, set, 'metal', clip, d);
-    if ((cm && cm.wait) || (mt && mt.wait)) return null;                               /* a mask still loading: draw the plain frame and try again */
+    var cm = strip(G, set, 'cloth', clip, d), mt = strip(G, set, 'metal', clip, d), RG = null;
+    if ((cm && cm.wait) || (mt && mt.wait)) return null;
+    if (cm && cm.bb[f.i] && cm.bb[f.i][2] && (v.cloth !== 'team' || v.pattern === 'semy')) RG = region(cm, f.i);   /* once per built frame, shared by the recolour and the pattern */                               /* a mask still loading: draw the plain frame and try again */
     if (v.cloth === 'team' && col !== 'blue' && !(f.p && f.p.width) && cm && cm.bb[f.i] && cm.bb[f.i][2]) return null;   /* the team-colour patch of this frame is not made yet: never cache the blue velvet under a red / gold unit */
     if (v.cloth === 'team') { if (f.p && f.p.width) g.drawImage(f.p, f.pb[0], f.pb[1], f.pb[2], f.pb[3]); }
     else if (v.cloth === 'steel') { layer(g, cm, f.i, '#808080', 'color'); layer(g, cm, f.i, 'rgb(90,92,100)', 'screen'); }
-    else { layer(g, cm, f.i, v.cloth, 'color'); layer(g, cm, f.i, v.cloth, 'screen', 0.45); }
+    else colourize(g, im, cm, f.i, v.cloth, RG);
     /* the cloth recolour reaches a little past the velvet (the mask is fitted on the baked red, where steel next to the caparison caught its glow): give the steel its own
        neutral pixels back through the metal mask, then grade it. Skipped for the baked blue, which was never recoloured. */
     if (!(v.cloth === 'team' && col === 'blue')) restore(g, im, mt, f.i);
     var grade = GRADE[v.metal];
     if (grade) layer(g, mt, f.i, grade, 'multiply');
-    if (v.pattern === 'semy') semy(g, cm, f.i);
+    if (v.pattern === 'semy') semy(g, cm, f.i, RG);
     return c;
   }
-  function semy(g, s, i) {   /* small gold motifs over the masked cloth */
+  function semy(g, s, i, RG) {   /* small gold motifs over the cloth region */
     var bb = s && s.bb[i]; if (!bb || !bb[2]) return;
     var t = document.createElement('canvas'); t.width = bb[2]; t.height = bb[3]; var q = t.getContext('2d');
-    q.fillStyle = 'rgba(216,176,74,0.9)'; for (var y = 2; y < bb[3]; y += 5) for (var x = 2 + ((y / 5) & 1) * 2.5; x < bb[2]; x += 5) { q.beginPath(); q.arc(x, y, 0.8, 0, 6.3); q.fill(); }
-    q.globalCompositeOperation = 'destination-in'; q.drawImage(s.img, bb[4], 0, bb[2], bb[3], 0, 0, bb[2], bb[3]);
+    q.fillStyle = 'rgba(224,184,78,0.95)'; for (var y = 2; y < bb[3]; y += 6) for (var x = 2 + ((y / 6) & 1) * 3; x < bb[2]; x += 6) { q.beginPath(); q.arc(x, y, 0.85, 0, 6.3); q.fill(); }
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(RG, 0, 0);
     g.drawImage(t, bb[0], bb[1]);
   }
   K.unit = function (G, ctx, f, sx, sy, u, set, big) {

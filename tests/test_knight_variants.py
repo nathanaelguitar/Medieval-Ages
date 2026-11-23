@@ -4,14 +4,15 @@
     python3 tests/test_knight_variants.py [--browser webkit|chromium] [--out DIR]
 
 The one baked Gendarme body is made into the French / Spanish / Empire (HRE) looks at runtime: a plume at the per-frame head anchor, the steel grade
-through the metal mask, the cloth recolour through the cloth mask. Three skirmishes (fra v spa, spa v hre, hre v fra) put every civ on both teams.
+through the metal mask, the cloth recolour through the cloth mask (grown from its sparse speckle into one solid region, luminance-preserving: Spain crimson, Italy deep red). Four skirmishes (fra v spa, spa v hre, hre v fra, ita v hre) put every civ on both teams.
 a. the script is loaded, the manifest carries head_x / head_y, the metal masks are in manifest_masks.js, and the sprite metadata table has the anchor.
 b. variantFor: France blue/white team feathers, Spain red + gold, the Empire black + yellow with steel cloth; the Chevalier / knight have no variant.
 c. for each civ and team: the Gendarme is drawn from the BAKED frame (PE_KNIGHTS.stat.drawn grows) with a plume (plumes grows); Spain and the Empire are graded
    (graded grows; the graded frames are built once per frame/civ/team and then cached: a second pass builds nothing new).
 d. no page errors, window.__figFallback stays 0, the draw cost of 60 Gendarmes is not worse than the plain Knight's by more than 2x and a graded frame is built once and then drawn from the cache (builds are paced one per 60 ms on a slow device).
 e. the Chevalier set draws without a plume (stat.plumes does not move for it).
-Screenshots: DIR/gendarme_variants.png (3 civs x 2 teams, 5 headings).
+Cloth: Spain and Italy tiles have a mean hue within 10 degrees of the target colour, a hue spread <= 9 degrees and under 2 % dark navy in the footprint (no blotches).
+Screenshots: DIR/gendarme_variants.png (4 civs x 2 teams, 5 headings).
 """
 import argparse, sys
 from pathlib import Path
@@ -74,6 +75,7 @@ PLACE = """(([x, y, team, d, dx, dy]) => { window.IMPERIAL_ON = true; for (const
   zoom = 4.0; const [cx, cy] = w2s(x, y); camX = cx + (dx || 0); camY = cy - 40 + (dy || 0);
   if (team < 0) return -1; const u = mkUnit(team, 'knight', x, y); u.hold = true; u.order = { type: 'idle' }; u.hd = d * Math.PI / 4; return u.id })"""
 CW, CH = 340, 440
+RECOLOURED = {"spa": (179, 38, 46), "ita": (142, 31, 39)}   # the civs whose cloth is recoloured to a fixed colour (knight_variants.js CIV): the target colours
 SPILL_MAX = 2.5   # measured after the fix: 0.1-0.2 % (Empire, red team), 0.7-1.2 % (Spain's red velvet); before it the Empire's red team read 4-6 %
 
 
@@ -121,7 +123,7 @@ def clean_crops(p, civs, o, tiles, out):
 def sheet(tiles, path, check):
     from PIL import Image, ImageDraw
     rows = []
-    for civ in ("fra", "spa", "hre"):
+    for civ in ("fra", "spa", "ita", "hre"):
         for team in (0, 1):
             r = [t for t in tiles if t[0] == civ and t[1] == team]
             if r: rows.append(r)
@@ -145,7 +147,30 @@ def sheet(tiles, path, check):
             spill.setdefault((civ, team), []).append(round(100 * len(red) / max(1, len(fp)), 1))
     for k, v in sorted(spill.items()): print("  red share of the footprint", k, v)
     for (civ, team), v in sorted(spill.items()):
+        if civ in RECOLOURED: continue   # Spain / Italy: the cloth IS red now (a solid recolour): their check is the hue test below
         check(max(v) <= SPILL_MAX, f"{civ} team {team}: no red leak onto the steel (red share of the footprint {v}, max {SPILL_MAX} %)")
+    # the recoloured cloth (Spain crimson, Italy deep red) is a CLEAN fabric colour: its mean hue sits on the target hue and the hue barely varies across the cloth (a blotchy
+    # recolour, the old multiply over the dark navy velvet, left navy between pink patches: wide hue spread, a lot of navy in the footprint); gold dots / plume feathers (hue ~40) are
+    # outside the +-25 degree window; the navy residue is the share of DARK blue-dominant pixels in the footprint (the blued steel is lighter than that)
+    import colorsys, math
+    for civ, target in RECOLOURED.items():
+        th = colorsys.rgb_to_hsv(*[c / 255 for c in target])[0] * 360
+        for team in (0, 1):
+            r = [t for t in tiles if t[0] == civ and t[1] == team and t[3] is not None]
+            if not r: continue
+            hs = []; navy = 0; fpn = 0
+            for civ_, team_, d, im, fb in r:
+                for q in im.getdata():
+                    if q[1] > q[0] + 8 and q[1] > q[2] + 8: continue
+                    fpn += 1
+                    if q[2] > q[0] + 10 and q[2] >= q[1] and max(q) < 95: navy += 1
+                    if q[0] > 70 and q[0] > q[1] + 35 and q[0] > q[2] + 35:
+                        h = colorsys.rgb_to_hsv(q[0] / 255, q[1] / 255, q[2] / 255)[0] * 360; dh = (h - th + 180) % 360 - 180
+                        if abs(dh) <= 25: hs.append(dh)
+            mean = sum(hs) / max(1, len(hs)); sd = math.sqrt(sum((x - mean) ** 2 for x in hs) / max(1, len(hs)))
+            print(f"  cloth {civ} team {team}: {len(hs)} cloth pixels, mean hue offset {mean:.1f} deg, spread {sd:.1f} deg, navy residue {100 * navy / max(1, fpn):.2f} %")
+            check(len(hs) >= 400 and abs(mean) <= 10 and sd <= 9, f"{civ} team {team}: the cloth is one clean colour ({len(hs)} px, hue {mean:+.1f} deg from the target {th:.0f}, spread {sd:.1f} deg)")
+            check(navy / max(1, fpn) <= 0.02, f"{civ} team {team}: no navy showing through the recolour ({100 * navy / max(1, fpn):.2f} % of the footprint)")
     check(bad == 0, f"every Gendarme alone in its crop, whole and clear of the crop edges ({sum(len(r) for r in rows)} crops)")
     S.save(path); print("wrote", path)
 
@@ -162,7 +187,7 @@ def main():
     tiles = []
     with sync_playwright() as pw:
         br = getattr(pw, a.browser).launch()
-        for civ, foe in (("fra", "spa"), ("spa", "hre"), ("hre", "fra")):
+        for civ, foe in (("fra", "spa"), ("spa", "hre"), ("hre", "fra"), ("ita", "hre")):
             ctx = br.new_context(viewport={"width": 1100, "height": 620})
             p = open_game(ctx, civ, foe, errors, "#menu")
             ev = lambda js, arg=None: run(p, js, arg)
@@ -186,7 +211,7 @@ def main():
             st1 = ev("Object.assign({}, PE_KNIGHTS.stat)")
             check(st1["drawn"] > st0["drawn"] and st1["plumes"] > st0["plumes"], f"{civ}/{foe}: the baked Gendarme frames and the plumes are drawn ({st1['drawn']} frames, {st1['plumes']} plumes)")
             civs = ev("[TEAM_CIV[0], TEAM_CIV[1]]")
-            gr = civs[0] in ("spa", "hre") or civs[1] in ("spa", "hre")
+            gr = civs[0] in ("spa", "hre", "ita") or civs[1] in ("spa", "hre", "ita")
             if gr:
                 check(st1["graded"] > 0 and st1["built"] > 0, f"{civs}: graded frames were built ({st1['built']}) and drawn ({st1['graded']})")
                 b1 = st1["built"]; p.wait_for_timeout(1500); b2 = ev("PE_KNIGHTS.stat.built")
