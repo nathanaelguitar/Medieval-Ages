@@ -168,14 +168,14 @@ def main():
         q.evaluate("(f) => PE_ROAM.begin({ fresh: f })", True)
         q.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); q.wait_for_timeout(1200)
         check(not q.evaluate("PE_ROAM.err"), "roam world started")
-        q.evaluate(HELP)
+        q.evaluate(HELP); q.evaluate("() => { paused = true; return 0 }")   # the real-time frames must not move anything between a step and its check
         sh = q.evaluate("""() => { const S = PE_WINDOW.state(); const tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery); const r = RT.mk(0, 'ram', tc.cx + 5, tc.cy + 5); r.hold = true;
           for (let i = 0; i < 4; i++) { const m = RT.mk(0, 'swords', r.x, r.y); enterGarrison(m, r); m.lpx = m.x + 0.3; m.lpy = m.y + 0.2; m.sax = m.x + 0.5; m.say = m.y + 0.4 } window.__rr = r; window.__ox = S.ox; window.__oy = S.oy; window.__CH = S.CH; return [r.garrison.length, S.CH, S.WIN] }""")
         check(sh[0] == 4, "roam: ram with 4 crew placed %s" % sh)
         res = q.evaluate("""() => { const S = PE_WINDOW.state(), r = window.__rr, g0 = [r.x + S.ox, r.y + S.oy]; let tried = 0, S1 = S;
           for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { tried++; PE_WINDOW.shiftTo(window.__ox + a * S.CH, window.__oy + b * S.CH); S1 = PE_WINDOW.state(); if (units.includes(r)) break; PE_WINDOW.shiftTo(window.__ox, window.__oy) }
           const live = units.includes(r), g1 = [r.x + S1.ox, r.y + S1.oy];
-          return { live, tried, fields: r.garrison.every(m => Math.abs(m.lpx - m.x - 0.3) < 1e-6 && Math.abs(m.lpy - m.y - 0.2) < 1e-6 && Math.abs(m.sax - m.x - 0.5) < 1e-6 && Math.abs(m.say - m.y - 0.4) < 1e-6), ok: r.garrison.length === 4 && r.garrison.every(m => m.garrisoned === r && units.includes(m) && Math.abs(m.x - r.x) < 1e-6 && Math.abs(m.y - r.y) < 1e-6), moved: Math.hypot(g0[0] - g1[0], g0[1] - g1[1]) } }""")
+          return { live, tried, fields: r.garrison.every(m => Math.abs(m.lpx - m.x - 0.3) < 1e-6 && Math.abs(m.lpy - m.y - 0.2) < 1e-6 && Math.abs(m.sax - m.x - 0.5) < 1e-6 && Math.abs(m.say - m.y - 0.4) < 1e-6), det: r.garrison.map(m => [m.lpx - m.x, m.lpy - m.y, m.sax - m.x, m.say - m.y].map(v => +v.toFixed(3))), ok: r.garrison.length === 4 && r.garrison.every(m => m.garrisoned === r && units.includes(m) && Math.abs(m.x - r.x) < 1e-6 && Math.abs(m.y - r.y) < 1e-6), moved: Math.hypot(g0[0] - g1[0], g0[1] - g1[1]) } }""")
         check(res["live"] and res["ok"] and res["moved"] < 1e-6 and res["fields"], "a small window shift keeps the crew in the ram at the same world place, lpx/lpy/sax/say shifted too %s" % res)
         q.evaluate("() => { PE_WINDOW.shiftTo(window.__ox, window.__oy); return 0 }")
         party = q.evaluate("""() => { const S = PE_WINDOW.state(), r = window.__rr; const ox0 = S.ox, oy0 = S.oy; PE_WINDOW.shiftTo(ox0 + 6 * S.CH, oy0 + 6 * S.CH); const S2 = PE_WINDOW.state();
