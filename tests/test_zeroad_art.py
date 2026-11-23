@@ -58,7 +58,8 @@ class ZeroADArtTests(unittest.TestCase):
         for path in sorted(sprite_dir.glob("manifest_*.js")):
             # manifest_masks.js is the team-colour mask index (window.PE_TEAM_MASKS), not a
             # sprite manifest; it was added after this test and is not part of the sprite set.
-            if path.name == "manifest_masks.js":
+            # (manifest_masks_<unit>.js, such as manifest_masks_cog_r.js, are the per-unit mask files: same exemption.)
+            if path.name.startswith("manifest_masks"):
                 continue
             # The pipeline emits a variable number of leading comment lines (the generator
             # line, then one per post-processing pass), so drop all of them rather than
