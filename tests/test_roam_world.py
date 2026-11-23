@@ -71,6 +71,9 @@ def main():
         check(s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and s0["age"] == 2, "standard stock, Feudal Age")
         check(s0["aiOff"] and s0["started"] and not s0["over"], "no AI in the open world, the game is running")
         check(s0["scen"] >= 3 and s0["popCap"][1] == 0, "the home region has settlement scenery (%d parts) that adds no pop cap (popCap %s)" % (s0["scen"], s0["popCap"]))
+        ev("if (PE_ROAM.hudNow) PE_ROAM.hudNow(); 0")
+        try: p.wait_for_function("(document.getElementById('roamPlace') || {}).textContent", timeout=30000)   # the caption is filled by the 0.25 s HUD tick: poll, never read it blind
+        except Exception: pass
         hud = ev("document.getElementById('roamPlace').textContent + ' | ' + document.getElementById('roamPos').textContent")
         check("Stirling" in hud and "home" in hud.lower(), "the HUD names the place (%s)" % hud)
         check(ev("(() => { const f = tr('Near {0}', 'Reims'); return typeof tr === 'function' && f.includes('Reims') && ['Map', 'Home', 'Open country', 'At home', '{0} km {1} of home', 'In {0}', 'Near {0}', 'north-east', 'Hamlet'].every(k => window.ES && ES[k]); })()"), "player-facing roam strings have Spanish entries")
@@ -237,6 +240,7 @@ def main():
                 ev("PE_ROAM.ff(150)")
                 if ev("res[0].g") > gold["g0"]: break
             g1 = ev("res[0].g")
+            if g1 <= gold["g0"]: print("   diag:", json.dumps(ev("units.filter(x => x.team === 0 && x.type === 'vill').map(x => ({dead: !!x.dead, hp: Math.round(x.hp), order: x.order && x.order.type, carry: x.carry, kind: x.carryKind || x.ckind, x: +x.x.toFixed(1), y: +x.y.toFixed(1)}))")))
             check(g1 > gold["g0"], "a villager mined gold into the home stock (%d -> %d)" % (gold["g0"], g1))
 
         # ------------------------------------------------------------------ g. the optional Map
