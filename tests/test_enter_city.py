@@ -84,7 +84,8 @@ def main():
         check(info and info["id"] == "sc-stirling" and info["t"] == 4 and not info["restored"], f"a fresh village opened {info}")
         check(ev(P, "buildings.some(b => b.team === 0 && b.type === 'tc' && b.done)") and v["nu"] == 5 and v["nb"] == 1, f"AoE start: a Town Center and 5 villagers only, nothing else built ({v['nb']} buildings, {v['nu']} villagers)")
         check(v["foeB"] == 0 and v["foeU"] == 0, "own realm: no rival neighbour")
-        check(ev(P, "ai.next - time") > 1500 and not ev(P, "over") and ev(P, "!document.getElementById('startOv').offsetParent"), "peaceful start (grace period), match running, title hidden")
+        # the grace is PE_OW.tune.graceMin = 25 min = 1500 s since the pacing model (18e17bf1; it was 45 min when this said > 1500), minus the seconds already played: > 1200
+        check(ev(P, "ai.next - time") > 1200 and not ev(P, "over") and ev(P, "!document.getElementById('startOv').offsetParent"), "peaceful start (grace period), match running, title hidden")
         check(ev(P, "getComputedStyle(document.getElementById('vlBack')).display") != "none", "a visible Back to world button")
         check(ev(P, "PE_OW.isOpen()") is False, "the overworld screen is closed while inside")
         ev(P, STEP, 20)
@@ -143,7 +144,7 @@ def main():
         espec = ev(P, "(id) => PE_OW.spec(id)", eng)
         check(espec and espec["foe"] == "eng", f"an English settlement is rival-held for a Scottish army ({eng})")
         ev(P, "(s) => PE_VILLAGE.generate(s)", espec); e1 = ev(P, SIG)
-        check(e1["foeB"] >= 2 and e1["foeU"] >= 2 and ev(P, "ai.next - time") > 1500, f"rival-held: a quiet neighbour ({e1['foeB']} buildings, {e1['foeU']} villagers), no attack in the grace period")
+        check(e1["foeB"] >= 2 and e1["foeU"] >= 2 and ev(P, "ai.next - time") > 1200, f"rival-held: a quiet neighbour ({e1['foeB']} buildings, {e1['foeU']} villagers), no attack in the grace period")
         P.close()
 
         # ------------------------------------------------ d. walk only: the map button is never touched
