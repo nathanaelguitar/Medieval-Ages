@@ -199,11 +199,17 @@ def main():
         check(all((t["t"].startswith("Comprar ") and t["t"].endswith("g")) or (t["t"].startswith("Vender ") and "+" in t["t"]) for t in pn), "F15 the merchant buttons are Spanish: %s" % [t["t"] for t in pn])
 
         # ---------------------------------------------------------------- e. F22 the Defeat grid
-        ev("PE_ROAM.defeat('resigned'); 0"); p.wait_for_timeout(300); p.click("#rdPick"); p.wait_for_timeout(300)
+        # 'Choose a civ' opens the full civ picker now; the inline grid is its fallback (PE_SKIP_CIVPICK), and that grid is what F22 is about
+        ev("window.PE_SKIP_CIVPICK = true; PE_ROAM.defeat('resigned'); 0"); p.wait_for_timeout(300); p.click("#rdPick"); p.wait_for_timeout(300)
         g = ev("""() => { const card = document.querySelector('#roamDefeat .rdCard').getBoundingClientRect(), bs = [...document.querySelectorAll('#roamDefeat .rdCivs button')].map(b => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, w: r.width }; });
             return { cx: (card.left + card.right) / 2, bs }; }""")
+        # every civ but the current one is a button (7 civs: 6 buttons, two per row); with an even count the last row is full, so also drop the last button to make the count odd
+        check(len(g["bs"]) >= 3 and all(b["w"] > 20 for b in g["bs"]) and abs(g["bs"][0]["t"] - g["bs"][1]["t"]) < 2 and g["bs"][2]["t"] > g["bs"][0]["t"] + 10, "F22 the defeat grid lays out %d civ buttons two per row: %s" % (len(g["bs"]), g))
+        g = ev("""() => { const bs0 = document.querySelectorAll('#roamDefeat .rdCivs button'); if (bs0.length % 2 === 0) bs0[bs0.length - 1].remove();
+            const card = document.querySelector('#roamDefeat .rdCard').getBoundingClientRect(), bs = [...document.querySelectorAll('#roamDefeat .rdCivs button')].map(b => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, w: r.width }; });
+            return { cx: (card.left + card.right) / 2, bs }; }""")
         last = g["bs"][-1]; mid = (last["l"] + last["r"]) / 2
-        check(len(g["bs"]) == 3 and abs(g["bs"][0]["t"] - g["bs"][1]["t"]) < 2 and last["t"] > g["bs"][0]["t"] + 10 and abs(mid - g["cx"]) < 3, "F22 the last (third) civ button is centred under the first row: %s" % g)
+        check(len(g["bs"]) % 2 == 1 and abs(g["bs"][0]["t"] - g["bs"][1]["t"]) < 2 and last["t"] > g["bs"][0]["t"] + 10 and abs(mid - g["cx"]) < 3, "F22 the last (odd) civ button is centred under the row above: %s" % g)
         p.screenshot(path=str(out / "qafix_content_defeat.png"))
         ctx.close()
 
