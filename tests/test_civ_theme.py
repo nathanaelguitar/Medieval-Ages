@@ -15,6 +15,8 @@ e. The civ picker: only the Spain card has the speaker button; a tap starts the 
 import argparse, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 URL = (ROOT / "ios" / "WebGame" / "index.html").as_uri()
