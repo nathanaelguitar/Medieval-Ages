@@ -3,7 +3,7 @@
 
     python3 tests/test_window_spike.py [--browser webkit|chromium] [--win 56|96] [--out DIR] [--bench]
 
-a. #roam starts a Feudal skirmish-like game: Town Center + 5 villagers, standard stock, nothing else; MAP equals the window size.
+a. #roam starts a Feudal skirmish-like game: Town Center + one House + 5 villagers, standard stock, nothing else; MAP equals the window size.
 b. Determinism: the same chunk generated twice (a fresh instance) gives the same tile checksum and the same resource checksum.
 c. The group walks east: at least 8 window shifts; after every shift the villagers (live + dormant) are still 5 and the Town Center still 1.
 d. The Town Center is dormant once the window has left it; walking back west restores the same Town Center (same global tile).
@@ -72,7 +72,7 @@ def run(browser, win, out, bench, G=1024, F=4, start="fr-reims"):
         s0 = ev("({ map: MAP, vill: units.filter(u => u.team === 0 && u.type === 'vill').length, other: units.filter(u => u.team === 0 && u.type !== 'vill').length, foe: units.filter(u => u.team === 1).length, "
                 "bld: buildings.filter(b => !b.scenery).map(b => b.team + b.type), scenery: buildings.filter(b => b.scenery).length, res: res[0], age: AGE[0], tc: buildings.filter(b => b.type === 'tc').length, nres: resources.length, kinds: [...new Set(resources.map(r => r.kind))].sort() })")
         check(s0["map"] == win, "MAP is the window size (%d)" % win)
-        check(s0["vill"] == 5 and s0["other"] == 0 and s0["foe"] == 0 and s0["bld"] == ["0tc"], "Town Center + 5 villagers, nothing else (%s)" % s0["bld"])
+        check(s0["vill"] == 5 and s0["other"] == 0 and s0["foe"] == 0 and sorted(s0["bld"]) == ["0house", "0tc"], "Town Center + one House (the roam start houses the 5 villagers and the scout) + 5 villagers, nothing else (%s)" % s0["bld"])
         check(s0["res"] == {"w": 350, "f": 600, "g": 250, "s": 100} and s0["age"] == 2, "standard stock, Feudal Age")
         check(s0["nres"] > 40 and {"tree", "gold", "stone", "berry"} <= set(s0["kinds"]), "resources around the start: %d (%s)" % (s0["nres"], ",".join(s0["kinds"])))
         info0 = ev("PE_ROAM.info()")
@@ -107,8 +107,8 @@ def run(browser, win, out, bench, G=1024, F=4, start="fr-reims"):
                 break
         cur = ev("PE_ROAM.info()")
         check(cur["shifts"] >= 8, "at least 8 window shifts walking east (%d)" % cur["shifts"])
-        check(all(s["vill"] == 5 and s["bld"] == 1 for s in per_shift), "entity counts preserved across every shift (villagers 5, Town Center 1)")
-        check(cur["dormant"]["buildings"] == 1 and ev("buildings.filter(b => b.type === 'tc').length") == 0, "the Town Center left behind is dormant (%s)" % cur["dormant"])
+        check(all(s["vill"] == 5 and s["bld"] == 2 for s in per_shift), "entity counts preserved across every shift (villagers 5, Town Center and House = 2 buildings)")
+        check(cur["dormant"]["buildings"] == 2 and ev("buildings.filter(b => b.type === 'tc').length") == 0, "the Town Center left behind is dormant (%s)" % cur["dormant"])
         shot("win_far_east.png")
         shifts_east = ev("PE_WINDOW.state().log.map(l => ({ ms: l.ms, genMs: l.genMs, units: l.units, bld: l.bld, res: l.res, parked: l.parked, back: l.back }))")
         res["shifts_east"] = shifts_east
