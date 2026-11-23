@@ -7,7 +7,7 @@
 2. It holds soldier_pt_{select,attack}, vill_m_pt_{select,ack,work} and vill_f_pt_{select,ack,work}, each with >= 3 clips.
 3. Every clip decodes as 16-bit mono 22.05 kHz WAV, 0.15 s to 4 s long, and is not silent.
 4. index.html loads banks as loadBank('voice_'+civ(0,'voice')), and pack_audio.py knows the 'voice_pt' bank name.
-The bank is inert: no civ declares voice:['pt', ...] yet (that arrives with the Portuguese civ).
+The bank is live: the Portuguese civ declares voice:['pt', ...] (it was inert until Portugal became playable).
 """
 import base64, io, json, re, sys, wave
 from pathlib import Path
@@ -46,5 +46,5 @@ html = (ROOT / "ios/WebGame/index.html").read_text()
 check("loadBank('voice_'+vk)" in html, "index.html loads voice_<civ voice key>")
 check("'voice_pt'" in (ROOT / "art/pipeline/pack_audio.py").read_text() or '"voice_pt"' in (ROOT / "art/pipeline/pack_audio.py").read_text(), "pack_audio.py knows voice_pt")
 check("cv==='pt'" in html, "voice() plays the pt set in Spanish UI language")
-check("voice:['pt'" not in html, "inert: no civ declares voice:['pt', ...] yet")
+check("voice:['pt'" in html, "a civ declares voice:['pt', ...] (the bank is live: Portugal is playable)")
 sys.exit(1 if fails else 0)
