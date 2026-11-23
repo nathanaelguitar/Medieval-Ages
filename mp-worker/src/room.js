@@ -58,7 +58,7 @@ export class Room extends DurableObject {
       ready: { host: null, guest: null }, seed: 0, delay: this.c.INPUT_DELAY, cur: 0, logBase: 0, log: [],
       sub: { host: { next: 0, pend: {} }, guest: { next: 0, pend: {} } },
       lastSeq: { host: 0, guest: 0 }, ack: { host: -1, guest: -1 }, hashes: { host: {}, guest: {} },
-      drop: { host: null, guest: null }, snap: null, stallNotified: false,
+      drop: { host: null, guest: null }, snap: null, hashFloor: 0, stallNotified: false,
       startedAt: null, endedAt: null, lastProgressAt: 0, result: null, d1: null,
       rep: { at: t, reqs: 0, gbs: 0 }, st: newStats(),
     };
@@ -221,6 +221,14 @@ export class Room extends DurableObject {
 
   // ---------------------------------------------------------------- incoming messages
   async webSocketMessage(ws, msg) {
+    try {
+      await this.handleMessage(ws, msg);
+    } finally {
+      if (this.s) await this.arm(); // every path: a dirty object must always have a checkpoint alarm pending
+    }
+  }
+
+  async handleMessage(ws, msg) {
     const s = this.s;
     if (!s || s.status === "ended") return;
     const seat = ws.deserializeAttachment()?.seat;
@@ -241,7 +249,6 @@ export class Room extends DurableObject {
       if (size > this.c.MAX_MSG_BYTES) return this.tooBig(ws);
       if (b[0] === F_TURN) {
         this.onTurn(seat, b);
-        if (this.s) await this.arm();
         return;
       }
       return this.strike(ws, seat, "bad_frame");
@@ -352,6 +359,7 @@ export class Room extends DurableObject {
 
   trimLog() {
     const s = this.s;
+    if (s.snap) return; // a snapshot is pending: keep the log so the host's turn S stays replayable
     const base = Math.min(s.ack.host, s.ack.guest) + 1;
     const keepFrom = Math.max(base, s.cur - this.c.LOG_MAX_TURNS, s.delay);
     let i = 0;
@@ -362,6 +370,7 @@ export class Room extends DurableObject {
 
   onHash(seat, n, hash) {
     const s = this.s;
+    if (n < s.hashFloor) return; // before the last snapshot: stale
     const o = s.hashes[other(seat)][n];
     if (o === undefined) {
       s.hashes[seat][n] = hash;
@@ -371,6 +380,7 @@ export class Room extends DurableObject {
     }
     delete s.hashes[other(seat)][n];
     if (o === hash) return;
+    if (s.snap) return; // already resyncing: further mismatches are the same divergence
     const st = s.st;
     st.desyncs++;
     this.broadcastJson({ t: "desync", turn: n, host: seat === "host" ? hash : o, guest: seat === "guest" ? hash : o });
@@ -402,6 +412,8 @@ export class Room extends DurableObject {
     if (f.turn < s.logBase || f.turn > s.cur) return this.err(seat, "bad_snapshot_turn", { logBase: s.logBase, cur: s.cur });
     const to = s.snap.to;
     s.snap = null;
+    s.hashFloor = f.turn;
+    s.hashes = { host: {}, guest: {} };
     s.st.snapshots++;
     s.st.snapBytes += f.data.length;
     const frame = encodeSnapshot(f.turn, f.data);
@@ -519,15 +531,15 @@ export class Room extends DurableObject {
       ds.push(s.endedAt + c.ENDED_RETENTION_MS);
     } else if (s.status === "open" || s.status === "lobby") {
       ds.push(s.expireAt);
+      if (this.dirty) ds.push(Date.now() + c.CHECKPOINT_MS);
     } else {
       ds.push(s.hardExpiresAt);
       for (const seat of SEATS) if (s.drop[seat]) ds.push(s.drop[seat] + c.GRACE_MS);
       if (s.snap) ds.push(s.snap.deadline);
+      // checkpoint whenever dirty, even with a seat offline: hibernation (10 s idle) discards memory
+      if (this.dirty) ds.push(Date.now() + c.CHECKPOINT_MS);
       const both = this.sockets("host").length && this.sockets("guest").length;
-      if (both) {
-        ds.push(s.lastProgressAt + (s.stallNotified ? c.STALL_FORFEIT_MS : c.STALL_MS));
-        if (this.dirty) ds.push(Date.now() + c.CHECKPOINT_MS);
-      }
+      if (both) ds.push(s.lastProgressAt + (s.stallNotified ? c.STALL_FORFEIT_MS : c.STALL_MS));
     }
     return ds.length ? Math.min(...ds) : null;
   }
@@ -567,13 +579,14 @@ export class Room extends DurableObject {
         else if (s.snap && t >= s.snap.deadline) await this.finish(null, "snapshot_timeout");
         else if (this.sockets("host").length && this.sockets("guest").length) {
           const idle = t - s.lastProgressAt;
+          const missing = SEATS.filter((x) => s.sub[x].pend[s.cur] === undefined);
           if (idle >= c.STALL_FORFEIT_MS && s.stallNotified) {
-            const lag = SEATS.find((x) => s.sub[x].pend[s.cur] === undefined) || "host";
-            await this.finish(other(lag), "forfeit_stall");
+            // nobody submitted the current turn: cannot blame either seat, end without a winner
+            if (missing.length === 2) await this.finish(null, "stall_both");
+            else await this.finish(other(missing[0]), "forfeit_stall");
           } else if (idle >= c.STALL_MS && !s.stallNotified) {
             s.stallNotified = true;
-            const lag = SEATS.find((x) => s.sub[x].pend[s.cur] === undefined) || "host";
-            this.broadcastJson({ t: "stall", seat: lag, forfeitAt: s.lastProgressAt + c.STALL_FORFEIT_MS });
+            this.broadcastJson({ t: "stall", seat: missing.length === 1 ? missing[0] : "both", forfeitAt: s.lastProgressAt + c.STALL_FORFEIT_MS });
             this.dirty = true;
           }
         }

@@ -4,7 +4,6 @@
 /** Defaults. Every key can be overridden by a wrangler [vars] entry (strings are parsed to numbers). */
 export const DEFAULTS = {
   MP_DISABLED: "0",
-  REQUIRE_SECRET: "1",
   D1_PLAYERS: "0", // 1 = also upsert two anonymous player rows (3 D1 row writes/match instead of 1)
   TEST_HOOKS: "0", // 1 = enables /v1/mp/admin/evict (local tests only)
   ALLOWED_ORIGINS: "https://medieval-ages.pages.dev",
@@ -12,7 +11,6 @@ export const DEFAULTS = {
   TURN_MS: 200, // advisory turn length the clients should run at
   INPUT_DELAY: 2, // turns; turns [0, INPUT_DELAY) are implicitly empty
   MAX_BATCH: 16, // max turn records per `turns` message
-  MAX_CMDS_PER_TURN: 64,
   MAX_MSG_BYTES: 4096, // any non-snapshot client message
   MAX_SNAPSHOT_BYTES: 393216, // snapshot message cap (gzip+base64 string)
   MAX_AHEAD: 32, // how many turns a seat may run ahead of the barrier

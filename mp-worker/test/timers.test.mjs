@@ -60,3 +60,9 @@ test("snapshot timeout aborts the match with no winner", async () => {
   const e = await m.g.waitMsg("ended", 6000);
   assert.equal(e.reason, "snapshot_timeout"); assert.equal(e.winner, null);
 });
+
+test("stall with nobody submitting ends without a winner (no innocent forfeit)", async () => {
+  const m = await startMatch(srv);
+  const e = await m.g.waitMsg("ended", 8000);
+  assert.equal(e.reason, "stall_both"); assert.equal(e.winner, null);
+});

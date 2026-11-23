@@ -25,8 +25,8 @@ Unresolved in the docs (treated conservatively): whether the Workers 100k and th
 1. **Message-driven barrier lockstep, no per-turn alarm.** An alarm at turn cadence would cost one billed request and one SQLite row per turn (7,500 per 25 min match at 200 ms) versus 1/20 of a request per incoming message. See the "rejected design" line below.
 2. **No `setTimeout`/`setInterval` in the Room.** A pending timer blocks hibernation. The only timer is one DO alarm, re-armed only when an earlier deadline appears or after it fires (late is free: the handler recomputes).
 3. **Hibernation does not reduce the bill while a match is active.** Each seat sends 5 turn frames/s, so the object is never idle for 10 s: it is billed for the full wall-clock of the match (25 min x 60 x 0.125 = 187.5 GB-s). The pessimistic bound (always awake) therefore equals the realistic one for active play; hibernation only saves the pauses (a seat dropped, lobby) and the guard/model do not count those. The Hibernation API is still used so that idle gaps cost nothing, and `setWebSocketAutoResponse("ping"->"pong")` handles keepalive without waking the object.
-4. **State must survive eviction (hibernation wipes memory).** The relay checkpoints its turn log and cursors to DO storage on every seat drop and from a **checkpoint alarm every 8 s while playing and dirty** (below the 10 s idle threshold, so a checkpoint always lands before the runtime can evict). Cost: ~188 alarm invocations and ~376 rows per match, included below. If memory is lost anyway the relay detects it (`relay_state_lost`) instead of corrupting the match.
-5. **Unauthenticated traffic never wakes a Durable Object.** Room code format, join secret HMAC, seat-token HMAC and Origin are verified in the Worker; per-isolate per-IP rate limits run before any stub call; the Registry singleton counts rooms/day.
+4. **State must survive eviction (hibernation wipes memory).** The relay checkpoints its state (lobby readiness, turn log, cursors, pending turns) to DO storage on every seat drop and from a **checkpoint alarm 8 s after any change while dirty, in every non-ended status** (below the 10 s idle threshold, so a checkpoint always lands before the runtime can evict, including in the lobby and while a seat is offline). Cost: ~190 alarm invocations and ~570 rows per match (up to two `setAlarm` plus one checkpoint put per cycle), included below. If memory is lost anyway the relay detects it (`relay_state_lost`) instead of corrupting the match.
+5. **Invalid join and WebSocket traffic never wakes a Room.** Room code format, join secret HMAC, seat-token HMAC and Origin are verified in the Worker before any stub call, and per-isolate per-IP rate limits run first. `POST /create` is the one unauthenticated path that does reach a Durable Object (the Registry, which writes one row per accepted or refused create); it is bounded by the per-IP per-minute limit, the per-IP and global daily caps, and the kill switch.
 6. **D1 only for results:** one `INSERT OR IGNORE` into a `WITHOUT ROWID` table = **1 row written per match** (3 with the optional anonymous players table). The test asserts the rows_written reported by D1.
 
 ## 3. Usage guard (automatic) and kill switches
@@ -63,7 +63,7 @@ Parameters: {"matchMin":25,"turnMs":200,"idleCmdsPerSec":1.5,"battleCmdsPerSec":
 | Worker HTTP requests | 4.3 |
 | total billed requests (pooled) | 1012 |
 | DO duration GB-s (128 MB x awake seconds) | 187.5 |
-| DO SQLite rows written | 437 |
+| DO SQLite rows written | 628 |
 | D1 rows written | 1 |
 
 ### Matches per day each limit allows (one limit at a time)
@@ -72,7 +72,7 @@ Parameters: {"matchMin":25,"turnMs":200,"idleCmdsPerSec":1.5,"battleCmdsPerSec":
 |---|---|---|
 | DO duration (13,000 GB-s/day) | 187.5 | 69 |
 | Requests (100,000/day, DO+Worker pooled) | 1,011.8 | 98 |
-| DO SQLite rows written (100,000/day) | 437 | 228 |
+| DO SQLite rows written (100,000/day) | 628 | 159 |
 | D1 rows written (100,000/day) | 1 | 100,000 |
 
 **First limit hit: DO duration (13,000 GB-s/day), at 69 matches/day (~138 player-matches/day).**
@@ -126,10 +126,10 @@ Run A: defaults above, turnMs 200. (The model's command-packet row is higher tha
 | bytes out | 446,947 | 458,300 |
 | command packets | 6,301 | 9,342.1 |
 | turn wait p50 ms (upper bucket bound) | 5 | n/a |
-| turn wait p95 ms (upper bucket bound) | 5 | n/a |
+| turn wait p95 ms (upper bucket bound) | 10 | n/a |
 | D1 rows written | 1 | 1 |
 | duplicate turns / cmds dropped | 0 / 0 | 0 / 0 |
-
+workerd CPU over the run: 12.48 s for 30,014 messages in+out = 0.416 ms per message (includes the runtime's WebSocket transport, idle overhead and alarms; wrangler's node proxy is not counted). Free-plan CPU limit: 10 ms per invocation.
 billed requests from messages: 750 (incoming/20). Keepalive pings and alarms are added by the model.
 
 Run B: turnMs 100, battle 100% of the time at 20 cmds/s per player (worst case).
@@ -146,16 +146,16 @@ Run B: turnMs 100, battle 100% of the time at 20 cmds/s per player (worst case).
 | turn wait p95 ms (upper bucket bound) | 5 | n/a |
 | D1 rows written | 1 | 1 |
 | duplicate turns / cmds dropped | 0 / 0 | 0 / 0 |
-
+workerd CPU over the run: 16.35 s for 60,014 messages in+out = 0.272 ms per message (includes the runtime's WebSocket transport, idle overhead and alarms; wrangler's node proxy is not counted). Free-plan CPU limit: 10 ms per invocation.
 billed requests from messages: 1500 (incoming/20). Keepalive pings and alarms are added by the model.
 
-CPU: workerd does not expose per-invocation CPU; the handler does one bounded frame decode, a map insert and a send (no JSON for turn frames), and the relay sustained ~250 incoming messages/s (run A) to ~500/s (run B) in one workerd process on a shared, loaded machine, which bounds the per-message cost to a few ms at worst (an upper bound, not a measurement of CPU time). The 10 ms Free CPU limit is not expected to bind; the C/wasm codec was deliberately NOT put in the Durable Object (see below). Re-measure with real `wrangler tail` CPU numbers when the owner approves a first deploy.
+CPU (measured): the loadsim reads the workerd process's user+system CPU from /proc before and after the run: **0.27 to 0.42 ms of CPU per WebSocket message (in+out) for the whole runtime**, including its WebSocket transport, alarms and idle overhead, on a shared and loaded machine (the figure is for the whole process and is not per invocation; wrangler's node proxy is not counted; a real deployment will differ). That is 25 to 40 times below the 10 ms Free limit, and the DO limits page quotes 30 s for Durable Object requests anyway. Re-measure with `wrangler tail` after the first approved deploy.
 
 Why the relay is JS and not the C wasm module: the relay never decodes the payload (it copies opaque bytes, compares 8-byte hashes, counts), so there is no codec or hash work to reuse; a wasm module would add start-up cost (1 s startup limit, larger bundle) and a second build artefact for zero gain. The C code belongs in the clients. If the owner later wants server-side validation or a headless referee, the Worker supports pre-compiled wasm and the module can be bound then.
 
 ## 6. Reading the result
 
-* **First limit hit: Durable Object duration (13,000 GB-s/day), at about 69 matches of 25 minutes per day (~138 players).** Second: requests (~98 matches/day, pooled). DO SQLite rows (~228 matches) and D1 rows (100,000 matches) are not binding. Bandwidth is free in both directions on Workers/DOs (outgoing WS is free).
+* **First limit hit: Durable Object duration (13,000 GB-s/day), at about 69 matches of 25 minutes per day (~138 players).** Second: requests (~98 matches/day, pooled). DO SQLite rows (~159 matches) and D1 rows (100,000 matches) are not binding. Bandwidth is free in both directions on Workers/DOs (outgoing WS is free).
 * One match at a time can run for 28.9 h/day on the duration limit, i.e. around the clock; 5 simultaneous matches (10 players) for 5.8 h/day; 50 simultaneous matches (100 players) for ~35 minutes/day. The free plan is fine for friend tests and a TestFlight cohort, not for public 100-player load.
 * 1,000 daily players fit only if at most about 13% of them play a 25-minute live match per day (duration limit); at 10% (the assumption used in docs/MULTIPLAYER_COSTS.md) it fits with 72% of GB-s used.
 * Levers if the free duration limit binds: shorter matches (10 min = 173 matches/day), or the paid Workers plan ($5/month, owner decision) which raises both limits; turn length matters only for requests (100 ms turns: 56 matches/day on requests) and not for duration.

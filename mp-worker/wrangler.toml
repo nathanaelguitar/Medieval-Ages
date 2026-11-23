@@ -26,8 +26,9 @@ database_id = "00000000-0000-0000-0000-000000000000" # placeholder
 migrations_dir = "migrations"
 
 [vars]
-# Kill switch (manual): set to "1" and redeploy, or POST /v1/mp/admin/kill.
-MP_DISABLED = "0"
+# Kill switch (manual): "1" refuses everything. Committed as "1" so a first deploy is inert;
+# the owner flips it to "0" when the client flag is ready. Also POST /v1/mp/admin/kill.
+MP_DISABLED = "1"
 ALLOWED_ORIGINS = "https://medieval-ages.pages.dev"
 # Everything below is optional; defaults live in src/lib.js (DEFAULTS).
 # Secrets (never in this file): MP_SECRET, ADMIN_SECRET  (wrangler secret put, or .dev.vars locally)

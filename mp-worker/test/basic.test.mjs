@@ -191,3 +191,55 @@ test("hibernation/eviction: state survives a checkpointed reload; lost state is 
   assert.equal(end.reason, "relay_state_lost");
   m.g.close();
 });
+
+test("lobby survives eviction with unflushed state (checkpoint alarm while dirty in the lobby)", async () => {
+  const r = await srv.makeRoom();
+  const h = await new Client(srv, r.room, r.hostToken, "host").connect();
+  const g = await new Client(srv, r.room, r.guestToken, "guest").connect();
+  await h.waitMsg("welcome"); await g.waitMsg("welcome");
+  h.sendJson({ t: "ready", info: { civ: "france" } });
+  await g.waitMsg("lobby");
+  await sleep(1800); // > CHECKPOINT_MS: the alarm must have persisted the ready flag
+  await srv.admin(`/v1/mp/admin/evict?room=${r.room}&lose=1`, "POST");
+  g.sendJson({ t: "ready", info: { civ: "scotland" } });
+  const st = await g.waitMsg("start", 4000);
+  assert.equal(st.info.host.civ, "france");
+  h.close(); g.close();
+});
+
+test("pause survives eviction: turns submitted by the remaining seat are not lost", async () => {
+  const m = await startMatch(srv);
+  m.h.hard();
+  await m.g.waitMsg("peer", 3000, (x) => x.online === false);
+  for (let n = 2; n < 5; n++) m.g.sendTurn(n, bytes(9, n), { cmdSeq: n });
+  await sleep(1800);
+  await srv.admin(`/v1/mp/admin/evict?room=${m.room}&lose=1`, "POST");
+  const h2 = await new Client(srv, m.room, m.hostToken, "host").connect(-1);
+  const w = await h2.waitMsg("welcome");
+  for (let n = w.expect; n < 5; n++) h2.sendTurn(n, bytes(1, n), { cmdSeq: n });
+  await h2.waitTurn(4); await m.g.waitTurn(4);
+  assert.ok(eq(m.g.turns.find((x) => x.n === 3).g, bytes(9, 3)), "guest's pending turns survived");
+  assert.equal(m.g.msgs.some((x) => x.t === "ended"), false);
+  h2.close(); m.g.close();
+});
+
+test("desync with acking clients and repeated bad hashes: ONE desync, snapshot still accepted after the log would have trimmed", async () => {
+  const m = await startMatch(srv);
+  const H = (b) => new Uint8Array(8).fill(b);
+  for (let n = 2; n < 12; n++) {
+    m.h.applied = m.g.applied = n - 1;
+    const bad = n >= 6;
+    m.h.sendTurn(n, undefined, bad ? { hashTurn: n - 1, hash: H(1) } : {});
+    m.g.sendTurn(n, undefined, bad ? { hashTurn: n - 1, hash: H(2) } : {});
+    await sleep(30);
+  }
+  await m.h.waitTurn(11); await m.g.waitTurn(11);
+  await m.h.waitMsg("snapshot_req");
+  const st = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room.stats;
+  assert.equal(st.desyncs, 1, "later mismatches are the same divergence");
+  m.h.sendSnapshot(6, bytes(1, 2, 3));
+  await m.g.waitFor(() => m.g.snapshots[0], 4000, "snapshot");
+  assert.equal(m.g.snapshots[0].turn, 6);
+  assert.equal(m.g.msgs.some((x) => x.t === "ended"), false);
+  m.h.close(); m.g.close();
+});

@@ -47,7 +47,7 @@ export function matchCost(p = {}) {
   const doReq = connects + msgIn / FREE.incomingPerBilledReq + alarms + 3 /*init, join, reserve*/ + regReports;
   const workerReq = 4 + p.reconnects; // create, join, 2 ws upgrades (+ reconnect upgrades)
   const gbs = sec * FREE.doMemGb; // pessimistic AND realistic: 5 msgs/s per seat => never idle 10 s => never hibernates
-  const doRowsW = alarms /*setAlarm*/ + alarms /*checkpoint put*/ + regReports + 4;
+  const doRowsW = alarms * 3 /*2 setAlarm (far deadline, then re-armed earlier) + 1 checkpoint put per cycle*/ + regReports + 4;
   const d1Rows = p.d1Players ? 3 : 1;
   return { ...p, sec, turns, cmdsPerTurn, turnFrameBytes, msgIn, msgOut, bytesIn, bytesOut, alarms, regReports, connects, doReq, workerReq, billedReq: doReq + workerReq, gbs, doRowsW, d1Rows };
 }

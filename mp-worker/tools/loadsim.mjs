@@ -21,6 +21,8 @@ const srv = await startServer({ MAX_MSG_BYTES: 4096, LOG_MAX_TURNS: 4000 });
 try {
   const m = await startMatch(srv);
   const t0 = Date.now();
+  await sleep(1500);
+  const cpu0 = srv.cpuSeconds();
   const blockTurns = Math.round(30000 / P.turnMs); // 30 s blocks, battle blocks chosen by fraction
   let seqH = 0, seqG = 0, applied = -1;
   const interval = Math.max(2, P.turnMs / speed);
@@ -43,6 +45,7 @@ try {
   m.h.sendJson({ t: "end", winner: "host" });
   await m.g.waitMsg("ended", 10000);
   await sleep(300);
+  const cpu1 = srv.cpuSeconds();
   const info = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room;
   const model = matchCost({ ...P, reconnects: 0 });
   const s = info.stats;
@@ -60,5 +63,7 @@ try {
   console.log(row("turn wait p95 ms (upper bucket bound)", s.turnWaitMsP95, "n/a"));
   console.log(row("D1 rows written", s.d1Rows, model.d1Rows));
   console.log(row("duplicate turns / cmds dropped", `${s.dupTurns} / ${s.dupCmds}`, "0 / 0"));
-  console.log(`\nbilled requests from messages: ${(s.msgIn / 20).toFixed(0)} (incoming/20). Keepalive pings and alarms are added by the model.`);
+  const msgs = s.msgIn + s.msgOut;
+  console.log(`\nworkerd CPU over the run: ${(cpu1 - cpu0).toFixed(2)} s for ${msgs.toLocaleString()} messages in+out = ${(((cpu1 - cpu0) * 1000) / msgs).toFixed(3)} ms per message (includes the runtime's WebSocket transport, idle overhead and alarms; wrangler's node proxy is not counted). Free-plan CPU limit: 10 ms per invocation.`);
+  console.log(`billed requests from messages: ${(s.msgIn / 20).toFixed(0)} (incoming/20). Keepalive pings and alarms are added by the model.`);
 } finally { await srv.stop(); }

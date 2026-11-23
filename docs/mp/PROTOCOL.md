@@ -10,7 +10,7 @@ The relay is **game-agnostic and never simulates**: it relays opaque command pac
 * `delay` (default 2) turns of input delay: turns `0..delay-1` are implicitly empty and never sent. The first turn each seat submits is `firstTurn = delay`.
 * Every seat sends exactly **one TURN frame per turn, in order**, even when it has no commands (empty payload). When both seats have submitted turn `n`, the relay appends `{n, host payload, guest payload}` to its log and sends a TURNS frame to both. Nothing runs on a timer: if a seat is silent the barrier simply holds (that is the pause).
 * The simulation applies turn `n` as: apply host payload, then guest payload (fixed order), advance sim ticks for that turn.
-* Commands are idempotent per (seat, turn) and per (seat, `cmdSeq`): see section 5.
+* Commands are relayed at most once per (seat, turn) and per (seat, `cmdSeq`): see section 5.
 
 ## 2. Transport and auth
 
@@ -36,7 +36,7 @@ Relay to client:
 
 | `t` | Fields | Meaning |
 |---|---|---|
-| `welcome` | `v:1, room, seat:"host"\|"guest", status:"lobby"\|"playing", now, turnMs, delay, maxBatch, limits:{maxMsgBytes,maxSnapshotBytes,maxAhead}, peer:{joined,online}, ready:{host,guest}, cur, expect, seed, info` | first message on every (re)connect. `expect` = the next turn index the relay wants from this seat (`null` before start). `cur` = next turn the relay will finalise. |
+| `welcome` | `v:1, room, seat:"host"\|"guest", status:"open"\|"lobby"\|"playing", now, turnMs, delay, maxBatch, limits:{maxMsgBytes,maxSnapshotBytes,maxAhead}, peer:{joined,online}, ready:{host,guest}, cur, expect, seed, info` | first message on every (re)connect. `expect` = the next turn index the relay wants from this seat (`null` before start). `cur` = next turn the relay will finalise. |
 | `peer` | `seat, joined, online, forfeitAt?` | the other seat connected or dropped; `forfeitAt` (unix ms) while it is offline during play |
 | `lobby` | `ready:{host,guest}, info?:{host,guest}` | readiness changed |
 | `start` | `seed (uint32), delay, firstTurn, turnMs, startedAt, info:{host,guest}` | both ready: begin. `seed` comes from the relay, use it for the deterministic RNG. `info` = the opaque `info` each seat sent in `ready` (civ, name, map choice...). |
@@ -44,14 +44,14 @@ Relay to client:
 | `snapshot_req` | `reason:"desync"\|"log_gap", turn:int\|null, to` | send a SNAPSHOT frame (binary) for the relay to forward to `to` |
 | `snapshot_pending` | `reason` | you will receive a SNAPSHOT frame, load it, then continue with the TURNS that follow |
 | `stall` | `seat, forfeitAt` | `seat` is connected but not submitting turns |
-| `ended` | `winner:"host"\|"guest"\|"draw"\|null, reason, turns, durationS, desyncs, by?` | match over; the relay closes the socket (1000). `reason`: `reported, forfeit_disconnect, forfeit_stall, abandoned, desync, snapshot_timeout, expired, hard_expiry, relay_state_lost, log_gap` |
+| `ended` | `winner:"host"\|"guest"\|"draw"\|null, reason, turns, durationS, desyncs, by?` | match over; the relay closes the socket (1000). `reason`: `reported, forfeit_disconnect, forfeit_stall, stall_both, abandoned, desync, snapshot_timeout, expired, hard_expiry, relay_state_lost, log_gap` |
 | `error` | `code, ...` | `gap` (+`expect`), `too_far_ahead`, `not_playing`, `not_lobby`, `bad_turn`, `bad_json`, `bad_frame`, `unknown_type`, `unexpected_snapshot`, `bad_snapshot_turn`, `bad_winner` |
 
 Client to relay:
 
 | `t` | Fields | Meaning |
 |---|---|---|
-| `ready` | `info?:any, on?:false` | in the lobby: ready (with opaque `info`) or un-ready. When both are ready and both connected the relay sends `start`. |
+| `ready` | `info?:any, on?:false` | only once the guest has joined (status `lobby`; before that `error not_lobby`): ready (with opaque `info`) or un-ready. When both are ready and both connected the relay sends `start`. |
 | `end` | `winner:"host"\|"guest"\|"draw"` | report the result. First valid report wins and is final (idempotent). Both clients may send it; the second is ignored. |
 
 Keepalive and latency: send the **text frame `ping`**; the runtime answers `pong` without waking the object. Measure RTT locally and report it in the next TURN frame (`rtt` field). Suggested every 15 s.
@@ -86,7 +86,7 @@ SNAPSHOT (host -> relay -> guest)   after snapshot_req
 
 * The relay accepts only `n == next expected` from a seat. `n` lower than expected is a resend (ignored, counted); higher is `error gap` with the expected value (the client resends from `expect`).
 * A seat may run at most `maxAhead` (32) turns ahead of the barrier.
-* Commands: `cmdSeq` must increase across a seat's packets. A payload whose non-zero `cmdSeq` is not greater than the last accepted one is **dropped (the turn is kept, empty)**. So a client may safely include still-unacknowledged commands again after a reconnect: they are applied at most once. Clients should not reuse ids.
+* Commands: `cmdSeq` must increase across a seat's packets. A payload whose non-zero `cmdSeq` is not greater than the last accepted one is **dropped (the turn is kept, empty)**. After a reconnect the client resends its **identical** TURN packets starting at `welcome.expect`; it must **never merge old and new commands into one packet** (such a packet carries a higher `cmdSeq` and would be relayed whole, applying the old commands twice). Do not reuse ids.
 * A client must treat TURNS records as authoritative and apply each turn index once (it may receive a turn twice after resync or reconnect: ignore `n <= lastApplied`).
 
 ## 6. Sequences
@@ -122,7 +122,7 @@ either client {"t":"end","winner":"host"}  -> relay ended to both, closes, ONE D
 
 ## 7. What the relay does NOT do
 
-No game rules, no command validation (clients validate on apply), no anti-cheat (a friend-test trust model: the first `end` report is final; a later hardening is to require both seats to agree), no state storage other than a short turn log kept in memory and checkpointed to Durable Object storage every 8 s while playing.
+No game rules, no command validation (clients validate on apply), no anti-cheat (a friend-test trust model: the first `end` report is final; a later hardening is to require both seats to agree), no state storage other than a short turn log kept in memory and checkpointed to Durable Object storage within 8 s of any change (lobby, play and pause alike) and immediately when a seat drops.
 
 ## 8. What the C codec (mp-core) must provide to fit this
 

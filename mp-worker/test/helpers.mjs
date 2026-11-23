@@ -1,7 +1,7 @@
 // Test harness: spawns `wrangler dev --local` on 127.0.0.1 (never touches Cloudflare) and gives
 // scripted fake clients. Wrangler runs in its own process group; we kill the GROUP (never by name).
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +20,7 @@ export async function startServer(vars = {}) {
   const env = { ...process.env, WRANGLER_SEND_METRICS: "false", CLOUDFLARE_API_TOKEN: "", CLOUDFLARE_ACCOUNT_ID: "", NO_COLOR: "1" };
   const mig = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", persist], { cwd: ROOT, env, encoding: "utf8" });
   if (mig.status !== 0) throw new Error("migrate failed: " + mig.stdout + mig.stderr);
-  const all = { MP_SECRET: SECRET, ADMIN_SECRET: ADMIN, TEST_HOOKS: "1", CREATE_PER_MIN_IP: 1000, JOIN_PER_MIN_IP: 1000, WS_PER_MIN_IP: 1000, MAX_ROOMS_PER_DAY: 1000, ROOMS_PER_IP_DAY: 1000, ...vars };
+  const all = { MP_SECRET: SECRET, ADMIN_SECRET: ADMIN, TEST_HOOKS: "1", MP_DISABLED: "0", CREATE_PER_MIN_IP: 1000, JOIN_PER_MIN_IP: 1000, WS_PER_MIN_IP: 1000, MAX_ROOMS_PER_DAY: 1000, ROOMS_PER_IP_DAY: 1000, ...vars };
   const args = ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--inspector-port", String(port + 1000)];
   for (const [k, v] of Object.entries(all)) args.push("--var", `${k}:${v}`);
   const child = spawn("npx", args, { cwd: ROOT, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -39,6 +39,21 @@ export async function startServer(vars = {}) {
   const base = `http://127.0.0.1:${port}`;
   const srv = {
     base, persist, log: () => log,
+    /** CPU seconds (user+system) used so far by the workerd process(es) of this server (Linux /proc). */
+    cpuSeconds() {
+      const g = spawnSync("pgrep", ["-g", String(child.pid)], { encoding: "utf8" });
+      let ticks = 0;
+      for (const pid of g.stdout.split(/\s+/).filter(Boolean)) {
+        try {
+          const st = readFileSync(`/proc/${pid}/stat`, "utf8");
+          const comm = st.slice(st.indexOf("(") + 1, st.lastIndexOf(")"));
+          if (!/workerd/.test(comm)) continue;
+          const f = st.slice(st.lastIndexOf(")") + 2).split(" ");
+          ticks += Number(f[11]) + Number(f[12]); // utime, stime
+        } catch {}
+      }
+      return ticks / 100;
+    },
     async stop() {
       try { process.kill(-child.pid, "SIGTERM"); } catch {}
       await sleep(300);
