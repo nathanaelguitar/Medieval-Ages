@@ -420,13 +420,14 @@
     for (i = 0; i < units.length; i++) {
       var u = units[i]; if (u.dead) continue;
       var gh = u.garrisoned && typeof u.garrisoned === 'object' ? u.garrisoned : null, inside;
-      if (gh && gh.ship) { aboardL.push(u); continue; }   /* a man aboard a ship follows the ship (below, ships.js) */
+      if (gh && (gh.ship || gh.kind === 'unit')) { aboardL.push(u); continue; }   /* a man aboard a ship, or the crew of a ram, follows his holder (below, ships.js / index.html RAMX) */
       if (gh && gh.kind === 'bld') inside = liveB.has(gh); else inside = inSet(newSet, u.x + oxO, u.y + oyO, CH);   /* a garrisoned man follows his building */
       if (inside) { trUnit(u, oxO - nox, oyO - noy); keepU.push(u); liveU.add(u); }
       else { trUnit(u, oxO, oyO); parkRec(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; if (u.team === 0 && !u.garrisoned) (parked.own || (parked.own = [])).push(u); }   /* home.js onShift: your soldiers left behind by this shift are never lost (parked.own) */
     }
     aboardL.forEach(function (u) {   /* the cargo of a ship: with the ship, in the ship's window or in the ship's parked chunk (ships.js) */
-      var gh = u.garrisoned; u.x = gh.x; u.y = gh.y; u.lx = u.x; u.ly = u.y; u.dx = u.x; u.dy = u.y; u.path = null;
+      var gh = u.garrisoned; if (gh.kind === 'unit' && !gh.ship) { var sh = liveU.has(gh); trUnit(u, sh ? oxO - nox : oxO, sh ? oyO - noy : oyO); }   /* a ram's crew is shifted by trUnit like any unit (every positional field), then snapped to the ram */
+      u.x = gh.x; u.y = gh.y; u.lx = u.x; u.ly = u.y; u.dx = u.x; u.dy = u.y; u.path = null;
       if (liveU.has(gh)) { keepU.push(u); liveU.add(u); } else { parkRec(st, chunkKey(Math.floor(u.x / CH), Math.floor(u.y / CH))).units.push(u); parked.u++; }
     });
     var keepR = [], liveR = new Set(), leave = new Map();
@@ -527,7 +528,7 @@
     S.dormant.forEach(function (rec, key) {
       if (!rec.units.length && !rec.buildings.length && !(rec.res && rec.res.length) && !rec.resGen) return;
       out.chunks.push({ k: key, resGen: rec.resGen, sl: rec.t !== undefined && typeof time === 'number' ? Math.max(0, time - rec.t) : undefined,
-        units: rec.units.map(function (u) { var c = plain(u, ['garrisoned', 'gres', 'lastRes', 'garrison']); if (u.garrisoned && u.garrisoned.ship) c.abd = u.garrisoned.id; if (u.ship && u.garrison) c.cargo = u.garrison.map(function (g) { return g.id; }); if (root.PE_HOME && root.PE_HOME.pack) c.job = root.PE_HOME.pack(u); c.order = { type: 'idle' }; c.lastTask = null; c.path = null; return c; }),
+        units: rec.units.map(function (u) { var c = plain(u, ['garrisoned', 'gres', 'lastRes', 'garrison']); if (u.garrisoned && (u.garrisoned.ship || u.garrisoned.kind === 'unit')) c.abd = u.garrisoned.id; if ((u.ship || u.type === 'ram') && u.garrison) c.cargo = u.garrison.map(function (g) { return g.id; }); if (root.PE_HOME && root.PE_HOME.pack) c.job = root.PE_HOME.pack(u); c.order = { type: 'idle' }; c.lastTask = null; c.path = null; return c; }),
         buildings: rec.buildings.map(function (b) { var c = plain(b, ['focus']); c.garrison = []; c.rallyRes = null; return c; }),
         res: rec.res ? rec.res.map(function (r) { return plain(r, []); }) : null });
     });
@@ -536,8 +537,8 @@
   function importDormant(json) {
     var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map(); S.dp = null;
     o.chunks.forEach(function (c) { var r = { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }; if (c.sl !== undefined && typeof time === 'number') r.t = time - c.sl; S.dormant.set(c.k, r); });
-    var byId = {}; S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship) { byId[u.id] = u; u.garrison = []; } }); });   /* ships.js: relink the men aboard a parked ship */
-    S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.abd !== undefined && byId[u.abd]) { u.garrisoned = byId[u.abd]; byId[u.abd].garrison.push(u); } delete u.abd; }); });
+    var byId = {}; S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship || (u.type === 'ram' && u.gcap)) { byId[u.id] = u; u.garrison = []; } }); });   /* ships.js: relink the men aboard a parked ship (or the crew in a parked ram) */
+    S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.abd !== undefined && byId[u.abd]) { u.garrisoned = byId[u.abd]; byId[u.abd].garrison.push(u); if (byId[u.abd].type === 'ram') u.order = { type: 'garrison', building: byId[u.abd] }; } delete u.abd; }); });
     return S.dormant.size;
   }
   /* the pop cap and the pop of what sleeps in dormant chunks still count for the player (a House or Town Center far behind you still houses people) */
@@ -553,8 +554,10 @@
   function memory(st) { st = st || S; return { G: st.G, bytesPerTile: NLAYER, bytes: st.T.byteLength * NLAYER, mb: +(st.T.byteLength * NLAYER / 1048576).toFixed(2) }; }
 
   /* wake dormant units of the player by hand (home.js: the marching party arrives in the window): they leave their chunk record and become live, in local coordinates */
+  function crewOf(u) { return u && u.type === 'ram' && u.garrison && u.garrison.length ? u.garrison : null; }   /* the infantry riding in a ram sleep, walk and wake with it */
   function wakeUnits(list) {
     var st = S, n = 0; if (!st) return 0;
+    list = list.slice(); list.slice().forEach(function (c) { var cr = crewOf(c); if (cr) cr.forEach(function (m) { if (list.indexOf(m) < 0) list.push(m); }); });
     st.dormant.forEach(function (rec) {
       for (var i = rec.units.length - 1; i >= 0; i--) { var u = rec.units[i]; if (list.indexOf(u) < 0) continue; rec.units.splice(i, 1); trUnit(u, -st.ox, -st.oy); u.x = clampn(u.x, 1.5, MAP - 2.5); u.y = clampn(u.y, 1.5, MAP - 2.5); u.lx = u.x; u.ly = u.y; units.push(u); n++; }
     });
@@ -574,7 +577,11 @@
     if (n) { rebuildIndex(); ptc = buildings.find(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; }) || ptc; st.dp = null; recalcPop(); }
     return n;
   }
-  function moveUnit(u, nx, ny) {   /* a sleeping unit walks on in global coordinates and changes chunk record when it crosses a chunk edge */
+  function moveUnit(u, nx, ny) {
+    var cr = crewOf(u), dx0 = nx - u.x, dy0 = ny - u.y; moveOne(u, nx, ny);
+    if (cr) cr.forEach(function (m) { moveOne(m, m.x + dx0, m.y + dy0); });
+  }
+  function moveOne(u, nx, ny) {   /* a sleeping unit walks on in global coordinates and changes chunk record when it crosses a chunk edge */
     var st = S, CH = st.CH, ok = Math.floor(u.x / CH) + ',' + Math.floor(u.y / CH), dx = nx - u.x, dy = ny - u.y;
     u.x = nx; u.y = ny; u.lx += dx; u.ly += dy; u.dx += dx; u.dy += dy;
     var nk = Math.floor(nx / CH) + ',' + Math.floor(ny / CH); if (nk === ok) return;

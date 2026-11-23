@@ -1130,8 +1130,16 @@ BONUS.mhc={swords:1.5,knight:1.5};
 Object.assign(BONUS,{mxbow:{swords:3,pike:1.5},mlong:{swords:3,pike:1.5},jn:{swords:3,pike:1.5},hob:{mxbow:2,mlong:2,jn:2,mhc:2}});
 /* siege engines (and the campaign-only trebuchet): no blood, no brace, not a melee fighter for return fire */
 const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
-/* foot soldiers that can ride in a ram (user, 2026-10-18): men-at-arms, pikemen, archers; not cavalry, not villagers */
-const canRam=u=>u.type==='swords'||u.type==='pike'||u.type==='archer';
+/* RAM CREW (owner 2026-11-22: 'let infantry garrison inside rams to increase speed and attack'; docs/IMPERIAL_AGE.md "Ram crew"). Only INFANTRY ride in a ram: the
+   swordsmen line (men-at-arms, long and two-handed swordsmen), the pikemen (halberdiers too), the civs' foot shock troops and Norse axemen. NOT archers or crossbowmen, gunners,
+   cavalry, monks, villagers or engines. cap: the Ram carries 4, the Armoured Ram (the Imperial upgrade) 5. Each man inside adds atkPer to the ram's attack (capped at atkMax)
+   and spdPer to its speed (capped at spdMax); base stats are untouched. Full Ram: +60% attack, +24% speed; Armoured: +60% (5 men would be +75%), +25% (+30%). A broken ram
+   lets its crew out at ejectHp of their health at most. seek: how far (tiles) the Crew button looks for idle infantry. */
+const RAMX={cap:{ram:4,armoured:5},atkPer:0.15,atkMax:0.60,spdPer:0.06,spdMax:0.25,ejectHp:0.8,seek:14,
+ crew:new Set(['swords','pike','highlander','dop','condottiero','vaxe','berserker','varangian'])};
+const canRam=u=>RAMX.crew.has(u.type);
+const ramCap=r=>window.PE_IMP&&PE_IMP.has&&PE_IMP.has(r.team,'armoured_ram')?RAMX.cap.armoured:RAMX.cap.ram;
+const ramCrew=r=>{const n=Math.min(r.garrison?r.garrison.length:0,ramCap(r));return{n,cap:ramCap(r),atk:Math.min(RAMX.atkMax,RAMX.atkPer*n),spd:Math.min(RAMX.spdMax,RAMX.spdPer*n)}};
 /* Buildings that shoot: Town Center, Guard Tower and Castle. */
 const SHOOTS={tc:1,tower:1,castle:1};
 const shootR2=b=>(DEFS[b.type].range||36)+(window.PE_IMP?PE_IMP.dRange2(b):0);
@@ -1288,7 +1296,7 @@ const HK={bEco:'Q',bMil:'W',garrison:'T',ground:'T',house:'Q',mill:'W',mine:'E',
  barracks:'Q',palisade:'S',stonewall:'D',tower:'F',castle:'C',stable:'E',siege:'R',age:'T',gate:'Z',vill:'Q',swords:'Q',archer:'W',pike:'E',hob:'Q',explore:'Q',knight:'W',ram:'Q',mangonel:'W',springald:'E',ungarrison:'G',back:'Esc'};
 HK.tc='Z';HK.mxbow='E';HK.mlong='E';HK.mhc='Q';   /* the Stable: Q Hobelar, W Mounted Knight, E the civ's mounted shooter */
 HK.monastery='T';HK.monk='Q';   /* the military build page: T the Monastery; the Monastery trains the Monk on Q */
-HK.repair='R';   /* the villager's root card and a damaged building's or engine's card: R Repair */
+HK.crew='C';HK.repair='R';   /* the villager's root card and a damaged building's or engine's card: R Repair */
 HK.jn='D';   /* the Stable: D the jinete (dev roster, shows only when its set loads) */
 const ECO=['house','mill','mine','woodyard','farm','market','tc'];
 const hkOf=a=>a.t==='trade'?(a.sell?'QWE':'ASD')['wfs'.indexOf(a.k)]:HK[a.t];
@@ -1703,6 +1711,7 @@ function enterGarrison(u,h){
 /* Soldiers board a ram: those beside it step in at once, the rest walk to it (order 'board', updUnit) and step in on arrival. */
 function boardRam(list,r){
  if(!r||r.dead||r.type!=='ram')return 0;
+ r.gcap=ramCap(r);
  const room=r.gcap-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r&&!list.includes(u)).length;
  if(room<=0){if(r.team===0){toast(tr('The ram is full · {0}/{1} inside',r.garrison.length,r.gcap));sfx('no')}return 0}
  const put=list.filter(u=>u.team===r.team&&!u.dead&&!u.garrisoned&&canRam(u)).sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,room);
@@ -2146,7 +2155,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
  /* Ram (user, 2026-10-18): every soldier inside swings with the crew, +20% a man (40/48/56/64/72 vs a building). Arrows barely scratch it:
     x0.2 from any arrow-shooting unit, the springald's bolt and every building's volley; the mangonel's stone and melee do full damage. */
  if(t.ship&&window.PE_SHIPS)amt=PE_SHIPS.hull(t,src,amt);   /* planks: arrows and volleys do 35% to a hull (ships.js) */
- if(src&&src.type==='ram'&&src.garrison)amt*=1+0.2*src.garrison.length;
+ if(src&&src.type==='ram'&&src.garrison)amt*=1+ramCrew(src).atk;   /* +15% a man inside, up to +60% (RAMX) */
  if(t.type==='ram'&&t.kind==='unit'&&src&&(src.kind==='bld'||(src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)))amt*=0.2*(window.PE_IMP?PE_IMP.arrowMul(t):1); if(window.PE_IMP)amt*=PE_IMP.paviseMul(t,src);
  /* the AI's soldiers step out of a ram that men are hacking at, and fight them */
  if(t.type==='ram'&&t.team===1&&t.garrison&&t.garrison.length&&src&&src.kind==='unit'&&!DEFS[src.type].ranged)releaseGarrison(t);   /* the attacker's civ row (France's knights x1.5 vs archers) over the base table */
@@ -2201,7 +2210,7 @@ function kill(t){
  hitStop(t.kind==='unit'?0.12:0.2);
  if(t.kind==='unit'&&t.ship&&window.PE_SHIPS){PE_SHIPS.onSink(t);return}   /* a sunk ship: half the men aboard are lost, planks and spray, no blood or corpse (ships.js) */
  if(t.kind==='unit'){burst(t.x,t.y,TEAMC[t.team].m,10,55);shake=Math.max(shake,2.4);hitFx(t.x,t.y);
-  if(t.garrison&&t.garrison.length)releaseGarrison(t);   /* the soldiers in a broken ram step out */
+  if(t.garrison&&t.garrison.length){const out=releaseGarrison(t);if(t.type==='ram')out.forEach(m=>{m.hp=Math.min(m.hp,m.maxhp*RAMX.ejectHp)})}   /* the crew of a broken ram step out, at 80% of their health at most */
   if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
   else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
  else{playAt('building_collapse',t.cx,t.cy,0.8);try{if(t.team===1&&window.PE_ROAM&&PE_ROAM.onRaze)PE_ROAM.onRaze(t)}catch(_){}if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
@@ -2271,7 +2280,7 @@ function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /
 /* Move speed with civ bonuses. Scotland (the blue Lion Rampant side) answers the longbow with quick,
    lightly burdened foot: its men-at-arms move 10% faster. */
 function uspd(u){const s=u.spd||DEFS[u.type].spd+(u.type==='swords'?swLine(u.team,'swordsSpd',0):0),m=civ(u.team,'infSpd',1);
- let v=u.type==='ram'?s*(1+0.08*(u.garrison?u.garrison.length:0)):(m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s);   /* each soldier in a ram pushes: +8% */
+ let v=u.type==='ram'?s*(1+ramCrew(u).spd):(m!==1&&(civ(u.team,'infTypes')||[]).includes(u.type)?s*m:s);   /* each man in a ram pushes: +6%, up to +25% (RAMX) */
  if(window.PE_IMP)v*=PE_IMP.spdMul(u);
  const g=campGround(u);if(g&&g.spd)v*=g.spd;
  v*=1-elevSlow(u);   /* climbing costs a little: 6% a step, unless the mission already pays for that height */
@@ -2785,6 +2794,7 @@ function updUnit(u,dt){
     verdict instead of clearing it -- otherwise they glide across the map in their idle pose. */
  u.moving=!!u.drove;u.drove=false;u.cd-=dt;if(u.flash>0)u.flash-=dt;
  if(u.ship&&window.PE_SHIPS){PE_SHIPS.upd(u,dt);return}   /* a ship sails on its own rules (ships.js) */
+ if(u.type==='ram'&&u.garrison)u.gcap=ramCap(u);   /* 4, or 5 once the Armoured Ram is researched */
  if(u.garrisoned&&u.garrisoned.kind==='unit'){u.x=u.garrisoned.x;u.y=u.garrisoned.y}   /* riding in a ram */
  if(u.gl&&time>=u.gl.at)gunFire(u);   /* the hand cannon's charge goes off, one beat after the priming caught */
  if(u.tp&&time>=u.tp.t){if(!u.dead&&!(window.PE_IMP&&PE_IMP.volley(u,u.tp.x,u.tp.y)))(u.type==='cannon'?spawnCannon:spawnStone)(u,u.tp.x,u.tp.y,u.tp.b);u.tp=null}   /* the stone leaves the sling; the bombard's ball leaves the muzzle */
@@ -2851,7 +2861,7 @@ function updUnit(u,dt){
   case 'repair':repairStep(u,dt);break;
   case 'boardship':PE_SHIPS.boardStep(u,dt);break;   /* walking to the shore beside a ship to step aboard (ships.js) */
   case 'board':{const r=o.ram;   /* walking to a ram to ride in it (boardRam) */
-   if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap){u.order={type:'idle'};break}
+   if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap||!units.includes(r)){u.order={type:'idle'};u.path=null;break}   /* the ram broke, is full, or was left behind by a window shift */
    if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast(tr('Ram · {0}/{1} inside',r.garrison.length,r.gcap))}break}
    if(time>u.nT){u.nT=time+0.6;setPath(u,r.x,r.y)}if(u.path)followPath(u,dt);break}}
  /* Stuck means no real headway for a while: the unit is trying to move but has stayed within a
@@ -3158,8 +3168,19 @@ function entityAt(wx,wy){
  return br}
 const garrisonInto=g=>{const gv=selUnits(0).filter(canGarrison);garrisonVillagers(gv,g);ping(g.cx,g.cy,'#7fd4ff');if(gv[0])voice('ack',gv[0])};
 /* the selected foot soldiers board one of your rams */
-const boardInto=r=>{const f=selUnits(0).filter(canRam);if(!f.length){toast(tr('Only foot soldiers ride in a ram'));sfx('no');return}
+const boardInto=r=>{const f=selUnits(0).filter(canRam);if(!f.length){toast(tr('Only infantry ride in a ram'));sfx('no');return}
  if(boardRam(f,r)){ping(r.x,r.y,'#7fd4ff');voice('ack',f[0])}};
+/* the Crew button / C: every selected ram of yours with room takes the nearest idle infantry (within RAMX.seek tiles) of yours, nearest ram first */
+function crewRams(){
+ const rams=selection.filter(r=>r.kind==='unit'&&r.team===0&&r.type==='ram'&&!r.dead&&r.garrison&&r.garrison.length<ramCap(r));
+ if(!rams.length){toast(tr('Nobody to crew: the ram is full'));sfx('no');return 0}
+ const taken=new Set();let n=0,first=null;
+ rams.forEach(r=>{const want=ramCap(r)-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r).length;if(want<=0)return;
+  const men=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&canRam(u)&&!taken.has(u)&&u.order.type==='idle'&&!u.oq&&dist2(u.x,u.y,r.x,r.y)<=RAMX.seek*RAMX.seek)
+   .sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,want);
+  men.forEach(m=>taken.add(m));if(men.length&&!first)first=men[0];n+=boardRam(men,r)});
+ if(!n){toast(tr(DESK?'No idle infantry near: select men, then right-click the ram':'No idle infantry near: select men, tap Garrison, then the ram'));sfx('no');return 0}
+ ping(rams[0].x,rams[0].y,'#7fd4ff');if(first)voice('ack',first);refreshPanel(true);return n}
 /* a ram of yours on the field: the Garrison button then also takes foot soldiers */
 const myRam=()=>units.some(u=>u.type==='ram'&&u.team===0&&!u.dead);
 /* mode: undefined for touch, where one tap both selects and orders, as it always has. The mouse
@@ -3222,6 +3243,7 @@ function tap(px,py,mode){
  /* Right click: a target the selection cannot act on (your own unit or finished building, a tree
     with no villagers) is just the ground under the cursor, so it moves or plants the flag there.
     Your Town Center or a tower takes villagers and archers in -- no Garrison button needed. */
+ if(!cmd&&!sel&&e&&e.kind==='unit'&&e.team===0&&e.type==='ram'&&!e.dead&&!selection.includes(e)&&selUnits(0).some(canRam)){boardInto(e);refreshPanel(true);return}   /* touch: tap your ram with infantry selected and they climb in (to select the ram itself, clear the selection first) */
  if(cmd&&e){const v=selUnits(0).some(u=>u.type==='vill');
   if(e.kind==='bld'&&e.team===0&&e.done&&e.gcap&&selUnits(0).some(canGarrison)){garrisonInto(e);refreshPanel(true);return}
   if(e.kind==='unit'&&e.team===0&&e.type==='ram'&&!selection.includes(e)&&selUnits(0).some(canRam)){boardInto(e);refreshPanel(true);return}
@@ -3643,7 +3665,7 @@ function refreshPanel(force){
   stats=(first.kind==='unit'&&!first.animal?unitStats(first):'')+(first.sc&&window.PE_SCOUT&&PE_SCOUT.label(first)?'<span class="pst pscout">'+PE_SCOUT.label(first)+'</span>':'')+(first.kind==='bld'&&!first.use?bldStats(first):'')+
    (first.kind==='bld'&&!first.done?tr(' (building…)'):'')+
    (first.kind==='bld'&&SHOOTS[first.type]&&first.garrison.length?tr(' · {0}/{1} garrisoned',first.garrison.length,first.gcap):'')+
-   (first.type==='ram'&&first.garrison?tr(' · {0}/{1} inside',first.garrison.length,first.gcap):'')+
+   (first.type==='ram'&&first.garrison?(()=>{const c=ramCrew(first);return`<span class="pst pcrew" title="${tr('Infantry inside push and swing: +15% attack and +6% speed a man')}">`+tr('Crew {0}/{1}: +{2}% attack, +{3}% speed',c.n,c.cap,Math.round(c.atk*100),Math.round(c.spd*100))+'</span>'})():'')+
    (first.type==='farm'&&first.done?tr(' · {0} food',Math.ceil(first.amt)):'')}
  else title=sameBlds()?selection.length+' × '+DEFS[first.type].name:tr('{0} units',selection.length);
  const showName=true;   /* every card names what is selected, so the red close button always sits at the right end of the row */
@@ -3688,6 +3710,7 @@ function refreshPanel(force){
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
   if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
   if(window.PE_IMP&&selection.length===1)acts.push(...PE_IMP.acts(first));   /* Imperial Age button + researches (imperial.js) */
+  if(selection.some(u=>u.kind==='unit'&&u.team===0&&u.type==='ram'&&!u.dead&&u.garrison&&u.garrison.length<ramCap(u)))acts.push({l:'Crew',s:'Crew',c:'',t:'crew',ic:ICON.garrison,tip:()=>tr('Idle infantry nearby climb in')});   /* a ram selected: the nearest idle infantry board it (crewRams) */
   if(selection.length===1&&first.garrison&&first.garrison.length&&!first.ship)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram (a ship has its own Unload all / Unload, ships.js) */
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:tr('Sell 100 {0} for {1} gold',RESLABEL[k],mktSell(k)),s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
@@ -3742,6 +3765,7 @@ function refreshPanel(force){
    if(a.fn){a.fn();return}
    if(DEFS[a.t]&&DEFS[a.t].size)startPlace(a.t);
    else if(a.t==='ungarrison')ungarrison(selection[0]);
+   else if(a.t==='crew')crewRams();
    else if(a.t==='ground')armGround();
    else if(a.t==='stakes')campStakes();
    else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?(selUnits(0).some(canRam)&&myRam()?tr('Tap your Town Center, a tower or a castle, or a ram'):tr('Tap your Town Center, a tower or a castle')):tr('Tap one of your rams'))}}
@@ -4006,6 +4030,7 @@ const KEYMAP=()=>[
  ['Groups','<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>1</kbd>–<kbd>9</kbd> make · <kbd>Shift</kbd>+digit add · digit selects, twice or <kbd>Alt</kbd>+digit goes there'],
  ['#','Orders'],
  ['Right-click','Move, gather, attack, build, repair, garrison · with a building selected: its gather point'],
+ ['Ram crew','Infantry selected: right-click your ram to climb in (or <kbd>T</kbd> / the Garrison button, then the ram) · a ram selected: <kbd>C</kbd> Crew calls the nearest idle infantry, <kbd>G</kbd> unloads · 4 men in a Ram, 5 in an Armoured Ram: +15% attack and +6% speed each'],
  ['Repair','Villagers selected: right-click a damaged building or siege engine (the cursor turns to a hammer) · <kbd>R</kbd> or the hammer arms it, then click one · costs half its build cost, paid as it heals'],
  ...(MAC?[['Keyboard orders','<kbd>K</kbd> whole army · <kbd>N</kbd> or <kbd>Fn</kbd>+<kbd>F2</kbd> attack the nearest discovered enemy · <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd> from the Game menu']]:[]),
  ['Queue','<kbd>Shift</kbd>+right-click: waypoints and orders in turn (dotted line)'],
@@ -5181,6 +5206,10 @@ function mangPose(u){const D=DEFS.mangonel,REST=Math.PI+0.2,UP=Math.PI*1.5+0.42,
  if(T<0.35)return{a:REST+(UP-REST)*sm(T/0.35),T,loaded:T<D.release};
  if(T<w0)return{a:UP+Math.sin((T-0.35)*14)*0.05*Math.exp(-(T-0.35)*3),T,loaded:false};
  const f=sm((T-w0)/(w1-w0));return{a:UP+(REST-UP)*f,T,loaded:f>0.85,crank:true}}
+/* the crew-count pip under a ram's health bar (cheap; nothing while it is empty) */
+function crewPip(u,sx,sy){if(u.type!=='ram'||!u.garrison||!u.garrison.length)return;
+ const tx=u.garrison.length+'/'+ramCap(u);ctx.save();ctx.font='bold 9px system-ui,sans-serif';const w=ctx.measureText(tx).width+8;
+ ctx.fillStyle='rgba(20,16,10,.72)';ctx.fillRect(sx-w/2,sy-HP_ENGINE+5,w,11);ctx.fillStyle=u.garrison.length>=ramCap(u)?'#ffb070':'#f0e6c8';ctx.textAlign='center';ctx.fillText(tx,sx,sy-HP_ENGINE+14);ctx.restore()}
 function drawEngine(u,sx,sy){
  const C=ENG_C,tc=TEAMC[u.team],fc=engFace(u),F=fc.F,S=1.12,T=time-u.fire,mv=u.moving,ph=u.anim,rot=-ph*0.45;
  const fighting=!mv&&time-u.engaged<0.9&&u.fire>=0;
@@ -5195,7 +5224,7 @@ function drawEngine(u,sx,sy){
   /* the four men inside, two seen on this side, swinging the log or pushing; soldiers riding along show as more helmets */
   const lean=mv?0.9:fighting?(sw>0?0.8:-0.5):0.2;
   engMan(-4.5+dx*0.5,-1+dy*0.5,lean,mv?st:0.3,-1+sw,-13,tc,1);engMan(7+dx*0.5,-1+dy*0.5,lean,mv?-st:0.3,10+sw,-13,tc,1);
-  for(let k=0;k<Math.min(n,4);k++){ctx.fillStyle='#8c949c';ctx.strokeStyle=C.INK;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(-10+k*6.5,-19.5,2.3,Math.PI,0);ctx.fill();ctx.stroke()}
+  for(let k=0;k<Math.min(n,5);k++){ctx.fillStyle='#8c949c';ctx.strokeStyle=C.INK;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(-10+k*6.5,-19.5,2.3,Math.PI,0);ctx.fill();ctx.stroke()}
   /* chains and the log with its iron head */
   ctx.strokeStyle='#4a4f56';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-5,-30);ctx.lineTo(-5+sw*0.85,-14);ctx.moveTo(9,-30);ctx.lineTo(9+sw*0.85,-14);ctx.stroke();
   engBeam(-16+sw,-13,19+sw,-13,4.6,'#7a5631');ctx.strokeStyle=C.IRON;ctx.lineWidth=1.2;[-8,4,14].forEach(x=>{ctx.beginPath();ctx.moveTo(x+sw,-15.6);ctx.lineTo(x+sw,-10.4);ctx.stroke()});
@@ -5301,11 +5330,11 @@ function drawUnit(u){
  /* Directional units (dirSprite) carry their own facing, team colours and swing. Until a clip's
     frames have decoded the procedural figure below stands in. */
  if(u.type==='treb'){if(!(window.PE_TREB&&PE_TREB.draw(u,sx,sy)))drawTreb(u,sx,sy);return}   /* the baked set (treb.js); the canvas figure is only the fallback while it loads */
- if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
+ if(isEngine(u)&&!DIR_UNIT[u.type]){drawEngine(u,sx,sy);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);crewPip(u,sx,sy);return}   /* siege engines: canvas placeholders until their sprites are baked */
  if(isEngine(u)){const de=dirSprite(u);   /* a baked engine with its crew; its bar sits above the roof / the posts */
   if(de){drawDirFrame(de,sx,sy,window.PE_IMP?PE_IMP.engineScale(u):1);if(window.PE_IMP)PE_IMP.engineMark(u,sx,sy);if(u.flash>0){ctx.globalAlpha=Math.min(0.7,u.flash*5);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx,sy-14,14,10,0,0,7);ctx.fill();ctx.globalAlpha=1}
-   if(showHP(u))drawBar(sx,sy-HP_ENGINE,22,u.hp/u.maxhp);return}
-  if(u._hold){if(started)PELoad.stat.hidden++;if(setKnown(dirSet(u)))drawLoadingFigure(u,sx,sy);else drawEngine(u,sx,sy)}else drawEngine(u,sx,sy);return}
+   if(showHP(u))drawBar(sx,sy-HP_ENGINE,22,u.hp/u.maxhp);crewPip(u,sx,sy);return}
+  if(u._hold){if(started)PELoad.stat.hidden++;if(setKnown(dirSet(u)))drawLoadingFigure(u,sx,sy);else drawEngine(u,sx,sy)}else drawEngine(u,sx,sy);crewPip(u,sx,sy);return}
  if(u.dism&&!u.garrisoned)drawPony(u,sx,sy);
  const ds=dirSprite(u);
  if(ds){

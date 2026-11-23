@@ -368,3 +368,21 @@ quantize -> `make_team_masks.py --prune` -> `install_unit_sprites.py`. Keys and 
 Wiring: `imperial.js siegeSet(u)` (researched upgrade AND the manifest loaded; a foe without the research keeps the old set), the one-line hook in `index.html dirSet`, one script tag
 per manifest next to the siege manifests; the vector marks (`engineMark`) stand down over a baked set. Tests: `tests/test_imperial_siege_sprites.py`, `test_mask_alignment --sets onager,ram_armoured,springald_elite`.
 Eye-check: the new bodies bake darker and less saturated than the old rawhide / oak engines (TRELLIS texture), the Armoured Ram's plates read as dark slate, its ram's head is small at game scale.
+
+## Ram crew (owner, 2026-11-22: "why can i not garrison my rams? i should be able to with infantry units to increase speed and attack of ram")
+The Ram has carried foot soldiers since the Siege Workshop (docs/CASTLE_AGE.md "Ram garrison", the building garrison code with the ram as holder). This pass narrows who rides and retunes the effect. The numbers live in one table, `RAMX` in `index.html`.
+
+| | Ram | Armoured Ram (`armoured_ram` researched) |
+|---|---|---|
+| Capacity (`ramCap`) | 4 | 5 |
+| Attack per man (`atkPer`) / cap (`atkMax`) | +15% / +60% | +15% / +60% (the 5th man adds nothing) |
+| Speed per man (`spdPer`) / cap (`spdMax`) | +6% / +25% | +6% / +25% |
+| Full crew | 1.2 -> 1.49 tiles/s (+24%), 40 -> 64 a blow vs a building | 1.08 -> 1.35 tiles/s (the upgrade's own x0.9 stays), 64 a blow |
+
+- **Who:** infantry only (`canRam`, `RAMX.crew`): men-at-arms and the long / two-handed swordsmen (`swords`), pikemen and halberdiers (`pike`), Highlanders, Doppelsoldner, Condottieri, Viking axemen, Berserkers, Varangians. Not archers or crossbowmen (this changed: archers used to ride), gunners, cavalry, monks, villagers or engines.
+- **Effect:** +15% attack and +6% speed per man inside, capped (`ramCrew`); base stats are never edited. `damage()` multiplies the ram's blow by `1 + atk`, `uspd()` its speed by `1 + spd`. This replaces the old +20% / +8% a man (a full ram was +80% / +32%); a full Ram now takes a Castle (4800 HP) in about 225 s against 360 s empty (1.6x, not 1.8x), so the Castle stays a real fight (its arrows do x0.2, x0.08 to an Armoured Ram, so it must sally out with melee).
+- **Panel:** `Crew 3/4: +45% attack, +18% speed`. A small `3/4` pip sits under the health bar of a crewed ram (`crewPip`).
+- **Keys:** infantry selected -> right-click the ram (desktop), tap the ram (touch) or **Garrison** (`T`) then the ram. A ram selected -> **Crew** (`C`, the card button on touch): the nearest idle infantry within 14 tiles (`RAMX.seek`) of yours board, up to the free slots. **Unload** (`G`) puts the crew out beside the ram. `T` is Attack Ground for the mangonel / springald and Garrison for infantry, so Crew sits on `C`. On touch, tapping your ram with infantry selected sends them straight in (to select the ram itself, clear the selection first); the Garrison button then the ram still works too.
+- **Rules:** men inside are not targetable and do not fight; they move with the ram (cargo) and count in the population as before. A ram that breaks lets the crew out around the wreck at 80% of their health at most (`RAMX.ejectHp`). An AI ram that men hack at still lets its soldiers out; the AI loads its rams (`LV.ramLoad`) with swordsmen and pikemen only, up to the ram's capacity. Raiders' rams do not carry crews (skipped: not needed).
+- **Saves and the open-world window:** crew persist through the generic `garrisoned` / `garrison` / `gcap` entity fields (save.js), old saves load empty rams. `window.js` moves the crew with their ram when the roam window shifts (live, parked in the ram's chunk, and in the exported dormant JSON through `abd` / `cargo`, as ship cargo does); a man walking to a ram that was left behind drops the order. No positional field was added.
+- **Tests:** `tests/test_ram_garrison.py` (capacity, refusals, measured bonuses, unload, ejection, save round trip, window shift, Spanish strings).
