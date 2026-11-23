@@ -484,7 +484,7 @@
   };
   var panel = null, CSS = '#rtTargets{position:absolute;right:calc(64px + env(safe-area-inset-right));top:calc(54px + env(safe-area-inset-top));width:min(260px,calc(100% - 140px - env(safe-area-inset-right)));box-sizing:border-box;background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:12px;padding:8px 10px;z-index:2;max-height:56%;overflow:auto;font:12px/1.3 Palatino,Georgia,serif;color:#d9d1bd}' +
     '#rtTargets h4{margin:0 0 4px;font-size:13px;color:#ecd29a;letter-spacing:.03em}#rtTargets .rtRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(201,162,83,.25)}' +
-    '#rtTargets .rtPips{color:#e5534b;letter-spacing:1px;white-space:nowrap}#rtTargets .rtRow>div:first-child{min-width:0}#rtTargets .rtNo{white-space:nowrap}#rtTargets b{color:#f3e6c0;font-size:12px}#rtTargets button{font:700 11px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}' +
+    '#rtTargets .rtPips{color:#e5534b;letter-spacing:1px;white-space:nowrap}#rtTargets .rtRow>div:first-child{min-width:0}#rtTargets .rtNo{white-space:normal}#rtTargets .rtRow>button{flex:none}#rtTargets b{color:#f3e6c0;font-size:12px}#rtTargets button{font:700 11px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}' +
     '#rtTargets .rtNone{opacity:.7}';
   function renderTargets() {
     var e = OWE(), ov = e && e.dom(); if (!ov || !S || !root.PE_ROAM) return;
