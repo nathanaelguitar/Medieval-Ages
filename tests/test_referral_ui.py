@@ -89,7 +89,7 @@ def make_server(mock):
 
 def init_script(api, flags, catalog=None, extra=""):
     s = "window.PE_SKIP_INTRO=true;try{localStorage.setItem('pe_tutorial_done','1')}catch(_){}"
-    s += f"window.PE_REFERRAL_API={json.dumps(api)};"
+    s += f"window.PE_REFERRAL_API={json.dumps(api)};try{{localStorage.setItem('pe_telforce','https://tel-mock.test')}}catch(_){{}};"   # webdriver mutes the Workers (ios/WebGame/notel.js): telemetry goes to a dead mock host (the beacon stub reads it); the referral calls use PE_REFERRAL_API, an explicit mock, which wins
     if flags is not None: s += f"window.PE_FLAGS_LOCAL={json.dumps(flags)};"
     if catalog is not None: s += f"window.PE_REFERRAL_CATALOG={json.dumps(catalog)};"
     s += "window.__beacons=[];navigator.sendBeacon=(u,b)=>{b.text().then(t=>{try{__beacons.push(JSON.parse(t))}catch(_){}});return true};"

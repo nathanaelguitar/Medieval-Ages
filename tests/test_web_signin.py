@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
 except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
 from playwright.sync_api import sync_playwright
-from _retention_helpers import BEACON, HOST, Net, Checker, base_ls, beacons
+from _retention_helpers import BEACON, PROD_HOST as HOST, Net, Checker, base_ls, beacons
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "ios" / "WebGame"
@@ -89,7 +89,7 @@ class Site:
         self.p = self.ctx.new_page()
         self.p.on("pageerror", lambda e: None if ("EncodingError" in str(e) or "Fetch API cannot load" in str(e) or "access control checks" in str(e)) else errors.append(str(e)))
         seed = "" if ls is None else "if(!sessionStorage.__seed){sessionStorage.__seed=1;var S=%s;for(var k in S)localStorage.setItem(k,S[k])}" % json.dumps(ls)
-        self.p.add_init_script("try{" + seed + "}catch(_){};window.PE_SKIP_INTRO=true;" + BEACON + PERSIST + init)
+        self.p.add_init_script("try{" + seed + "}catch(_){};" + REAL_BROWSER + "window.PE_SKIP_INTRO=true;" + BEACON + PERSIST + init)
 
     def _gis(self, route): self.gis += 1; route.fulfill(status=200, content_type="application/javascript", body=GIS_STUB)
 
@@ -106,6 +106,8 @@ class Site:
     def close(self): self.ctx.close()
 
 
+# This test plays a real visitor on the live site against route mocks (nothing leaves the machine): navigator.webdriver is hidden so the game does not treat the run as automation (ios/WebGame/notel.js), pe_telforce=1 lifts the local-host block for the mocked PE_AUTH_API.
+REAL_BROWSER = "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false},configurable:true})}catch(_){};try{localStorage.setItem('pe_telforce','1')}catch(_){};"
 PERSIST = """(function(){var o=navigator.sendBeacon;navigator.sendBeacon=function(u,b){try{b.text().then(function(t){var a=JSON.parse(sessionStorage.__bcs||'[]');a.push(t);sessionStorage.__bcs=JSON.stringify(a)})}catch(e){}return true}})();"""
 
 

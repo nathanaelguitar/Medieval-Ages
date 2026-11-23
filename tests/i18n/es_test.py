@@ -21,7 +21,7 @@ def english(label,text):
     hits=sorted({m.group(0).lower() for m in EN_WORDS.finditer(text)})
     check('no English words in '+label,not hits,hits)
 errs=[];posts=[]
-INIT="window.PE_TRLOG=new Set();window.__bt=[];const OB=window.Blob;window.Blob=function(parts,o){try{if(o&&o.type==='text/plain'&&typeof parts[0]==='string')window.__bt.push(parts[0])}catch(e){}return new OB(parts,o)};window.Blob.prototype=OB.prototype"
+INIT="try{localStorage.setItem('pe_telforce','https://tel-mock.test')}catch(e){};window.PE_TRLOG=new Set();window.__bt=[];const OB=window.Blob;window.Blob=function(parts,o){try{if(o&&o.type==='text/plain'&&typeof parts[0]==='string')window.__bt.push(parts[0])}catch(e){}return new OB(parts,o)};window.Blob.prototype=OB.prototype"
 async def boot(ctx,hash_=''):
     pg=await ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     async def route(r):

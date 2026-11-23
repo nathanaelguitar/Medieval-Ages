@@ -29,6 +29,7 @@ GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftsh
 STUBS = """
 try{localStorage.setItem('pe_tutorial_done','1')}catch(_){}
 window.PE_SKIP_INTRO=true;
+try{localStorage.setItem('pe_telforce','https://tel-mock.test')}catch(_){}   // webdriver mutes telemetry (notel.js); this mock host lets the beacon stub see the events, nothing is sent
 window.__rej=[];window.__calls=0;window.__scalls=0;window.__fail=true;window.__state='suspended';window.__beacons=[];
 addEventListener('unhandledrejection',e=>__rej.push(String(e.reason&&e.reason.message||e.reason)));
 (function(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;

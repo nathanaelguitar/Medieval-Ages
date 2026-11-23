@@ -48,6 +48,7 @@
     return flagOn();
   }
   var api = (local && root.PE_AUTH_API) ? String(root.PE_AUTH_API).replace(/\/$/, '') : DEFAULT_API;
+  if (root.PE_NOTEL) api = root.PE_NOTEL.url(api, local ? root.PE_AUTH_API : '').replace(/\/$/, '');   /* '' under PE_NOTEL (notel.js): the gate never opens and call() makes no request */
 
   function load() {
     var s = ls(function (L) { return JSON.parse(L.getItem(SKEY) || 'null'); });
@@ -61,6 +62,7 @@
 
   function call(method, path, body, token, ms) {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl && setTimeout(function () { try { ctl.abort(); } catch (_) { } }, ms || 8000);
+    if (!api) return Promise.resolve({ s: 0, j: { error: 'network' } });
     var h = { 'content-type': 'application/json' }; if (token) h.authorization = 'Bearer ' + token;
     return fetch(api + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(tm); return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j || {} }; }); },

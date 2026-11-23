@@ -67,7 +67,7 @@
   }
 
   const plat = () => (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.oelog ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web');
-  const api = () => String(window.PE_REFERRAL_API || DEFAULT_API).replace(/\/+$/, '');
+  const api = () => String(window.PE_NOTEL ? PE_NOTEL.url(DEFAULT_API, window.PE_REFERRAL_API) : (window.PE_REFERRAL_API || DEFAULT_API)).replace(/\/+$/, '');   /* '' under PE_NOTEL: http() then reports offline and nothing is sent (notel.js) */
   const ev = (e, p) => { try { if (typeof PET !== 'undefined' && PET.ev) PET.ev(e, p || {}); } catch (_) { /* telemetry never breaks the screen */ } };
   const catalog = () => Object.assign({}, window.PE_REFERRAL_CATALOG || {});
   const catTitle = (id) => { const c = catalog()[id]; if (!c) return ''; const t = c.title; return t && typeof t === 'object' ? (typeof LANG !== 'undefined' && LANG === 'es' && t.es) || t.en || '' : String(t || ''); };
@@ -79,6 +79,7 @@
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const tm = ctl ? setTimeout(() => ctl.abort(), 9000) : 0;
     try {
+      if (!api()) return { offline: true };   /* PE_NOTEL: no request at all */
       const h = { 'content-type': 'application/json' };
       if (auth) h.authorization = 'Bearer ' + auth.iid + '.' + auth.token;
       const r = await fetch(api() + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl ? ctl.signal : undefined });

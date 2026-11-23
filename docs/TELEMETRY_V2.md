@@ -90,3 +90,6 @@ Before the build ships: update `privacy.html` and the store forms (`docs/PRIVACY
 
 ## Tests
 `node telemetry-worker/test.mjs` (validation of every event, sampling, kill switch, once-per-install guard and idempotent upserts against a real SQLite, purge, dashboard SQL, the v1.1 contract block) and `python3 tests/test_telemetry_v2.py` (WebKit, mock Worker). Run on the Spark through `~/bin/spark-claim`.
+
+## Test and automation traffic is muted client side (2026-11-22)
+`docs/STATS_2026-11-22.md` (correction): 94% of the "new web players" on 20-22 Nov were our own Playwright runs. From the next release the client sends nothing to the production Workers under `navigator.webdriver`, `?notel`, `localStorage.pe_notel=1`, on localhost / `*.test` / `file://` outside the native apps (`ios/WebGame/notel.js`, `PE_NOTEL()`); the iOS, Mac and Android apps are unaffected. Every Worker call is gated (batches, feedback, notify, `/v1/config`, referral, sign-in). Already-written rows are untouched; until the release ships, old test rows stay in D1 and can be told apart by build tag `deploy-check` and the test viewports. See `docs/TELEMETRY_TESTING.md`.

@@ -32,7 +32,8 @@
   var fetchedAt = stored && +stored.t || 0;
   cache = sane(stored && stored.c);
   function get(k) { return Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : DEFAULTS[k]; }
-  function url() { var b = root.PE_CFG_URL || (typeof PET !== 'undefined' && PET.has && PET.url); return b ? String(b).replace(/\/$/, '') + '/v1/config' : ''; }
+  function url() { var b = root.PE_CFG_URL || (typeof PET !== 'undefined' && PET.has && PET.url);
+    if (root.PE_NOTEL) b = root.PE_NOTEL.url(b, root.PE_CFG_URL);   /* PE_NOTEL (notel.js): webdriver / ?notel / file:// outside the apps never fetch the production config */ return b ? String(b).replace(/\/$/, '') + '/v1/config' : ''; }
   function apply(o) {
     cache = sane(o); fetchedAt = Date.now();
     ls(function (L) { L.setItem(KEY, JSON.stringify({ t: fetchedAt, c: cache })); });

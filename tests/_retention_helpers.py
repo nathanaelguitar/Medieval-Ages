@@ -1,13 +1,15 @@
 """Shared helpers for the retention tests (test_remote_config / test_telemetry_events / test_settings_updates / test_review_prompt).
-Pages load file:// like the apps; the stats Worker is never contacted: sendBeacon is captured in the page and every request to the
-Worker host is fulfilled by a route (config, /notify, /feedback ...), so no test data leaves the machine."""
+Pages load file:// like the apps. Playwright sets navigator.webdriver, so the game (notel.js) sends nothing to a Worker unless the page is told
+where the mock is: new_page seeds localStorage.pe_telforce=https://HOST, a mock host. The stats Worker is never contacted: sendBeacon is captured in the page and every request to the
+mock host is fulfilled by a route (config, /notify, /feedback ...), so no test data leaves the machine."""
 import json, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = (ROOT / "ios" / "WebGame" / "index.html").as_uri()
 WORKER = ROOT / "telemetry-worker"
-HOST = "medieval-ages-stats.iamrapidrocket.workers.dev"
+PROD_HOST = "medieval-ages-stats.iamrapidrocket.workers.dev"   # the real Worker: no test may reach it (tests/pw_common.py aborts it; the game refuses it under webdriver, ios/WebGame/notel.js)
+HOST = "tel-mock.test"   # the mock endpoint these tests force the game to use (?telforce / localStorage.pe_telforce), see docs/TELEMETRY_TESTING.md
 
 BEACON = """window.__bc=[];window.__bn=0;navigator.sendBeacon=function(u,b){window.__bn++;try{b.text().then(function(t){window.__bc.push({u:String(u),b:t})})}catch(e){}return true};"""
 
@@ -52,7 +54,7 @@ def new_page(br, net=None, ls=None, hash_="#menu", ua=None, bridge=None, viewpor
     if bridge:
         br_js = "window.__posts={};window.webkit={messageHandlers:{%s}};" % ",".join(
             "%s:{postMessage:function(m){(window.__posts['%s']=window.__posts['%s']||[]).push(m)}}" % (n, n, n) for n in bridge)
-    p.add_init_script("try{" + seed + "}catch(_){};window.PE_SKIP_INTRO=true;" + BEACON + br_js + init)
+    p.add_init_script("try{" + seed + "}catch(_){};try{localStorage.setItem('pe_telforce','https://%s')}catch(_){};window.PE_SKIP_INTRO=true;" % HOST + BEACON + br_js + init)
     p.goto(URL + hash_)
     p.wait_for_timeout(2500)
     return p

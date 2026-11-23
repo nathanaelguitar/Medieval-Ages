@@ -49,8 +49,10 @@ def check_assets():
 
 def check_endpoints():
     idx = read(os.path.join(W, "index.html"))
-    m = re.search(r"const PET_URL\s*=\s*'([^']*)'", idx)
-    say("ok" if m and m.group(1) == PROD_STATS else "fail", "telemetry endpoint PET_URL = %s (expected production %s)" % (m.group(1) if m else None, PROD_STATS))
+    m = re.search(r"const PET_PROD\s*=\s*'([^']*)'", idx)   # PET_URL = PE_NOTEL.url(PET_PROD): '' for automation (notel.js)
+    say("ok" if m and m.group(1) == PROD_STATS else "fail", "telemetry endpoint PET_PROD = %s (expected production %s)" % (m.group(1) if m else None, PROD_STATS))
+    fs = re.findall(r'<script src="([^"]+)"', idx)
+    say("ok" if fs[:1] == ["notel.js"] and "PE_NOTEL.url(PET_PROD)" in idx else "fail", "notel.js is the first script and gates PET (PE_NOTEL: test traffic never reaches the Workers, docs/TELEMETRY_TESTING.md)")
     for f, pat in (("referral.js", r"DEFAULT_API\s*=\s*'([^']*)'"), ("signin.js", r"DEFAULT_API\s*=\s*'([^']*)'")):
         m = re.search(pat, read(os.path.join(W, f)))
         say("ok" if m and m.group(1) == PROD_PLAY else "fail", "%s DEFAULT_API = %s" % (f, m.group(1) if m else None))

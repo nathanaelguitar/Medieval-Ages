@@ -609,6 +609,7 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
+<script src="notel.js"></script>   <!-- PE_NOTEL: the one guard that keeps automated / developer runs away from the production Workers (docs/TELEMETRY_TESTING.md). Must stay the FIRST script -->
 <script src="lang_es.js"></script>
 <script src="signin.js"></script>   <!-- browser build only: the sign-in gate (docs/WEB_SIGNIN_SETUP.md); a no-op in the apps, on file:// and on localhost. Must stay before the first-launch script below -->
 <script>
@@ -668,10 +669,10 @@ setTimeout(()=>{if(!window.PE_LOAD_UP)document.documentElement.classList.remove(
    (the Worker discards it). Sent as text/plain via sendBeacon so no CORS preflight fires under file://. The
    privacy policy and both store labels must be updated BEFORE a build ships with PET_URL set. */
 const PET=(()=>{
- const PET_URL='https://medieval-ages-stats.iamrapidrocket.workers.dev';
+ const PET_PROD='https://medieval-ages-stats.iamrapidrocket.workers.dev',PET_URL=window.PE_NOTEL?PE_NOTEL.url(PET_PROD):PET_PROD;   /* '' under webdriver / ?notel / file:// outside the apps (notel.js): PET is then inert and nothing reaches a Worker */
  let iid='',sid=Math.random().toString(36).slice(2,10),q=[],tmr=0,nerr=0,day=0;const t0=Date.now();
  const lsg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
- const enabled=()=>!!PET_URL&&lsg('pe_tel')!=='off';
+ const enabled=()=>!!PET_URL&&lsg('pe_tel')!=='off'&&!(window.PE_NOTEL&&PE_NOTEL.url(PET_PROD)==='');
  if(PET_URL){
   iid=lsg('pe_iid');if(!iid){iid=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');lss('pe_iid',iid)}
   let f=parseInt(lsg('pe_first'),10);if(!f){f=Date.now();lss('pe_first',String(f))}
