@@ -14,6 +14,7 @@ extern "C" {
 #define MP_MAXSEATS 4
 #define MP_RING 64            /* turns kept per seat (retransmit window) */
 #define MP_TURN_BYTES 480     /* max encoded command bytes per seat per turn */
+#define MP_MAX_ARGS 24        /* args per command: one limit for encode, validate and decode */
 #define MP_IO_BYTES 8192
 #define MP_F64_N 2048
 #define MP_SNAP_MAX 131072    /* compressed snapshot bytes */
@@ -69,6 +70,9 @@ int mp_cmd(int type, int argc);               /* args = mp_io() int32[0..argc); 
 int mp_run_poll(void);                        /* MP_R_* flags; MP_R_WAIT = a seat's commands for this turn are missing */
 int mp_payload_take(void);                    /* relay mode: payload of the turn just closed -> mp_io(); length. Pair with mp_payload_turn / mp_payload_cmdseq */
 int mp_payload_turn(void);
+int mp_payload_get(int turn);                 /* relay mode: our own payload for a retained turn -> mp_io(); length or -1 (resend after reconnect) */
+void mp_run_relay(int on);                    /* relay mode: own commands come back from the relay's TURNS record; the relay owns the delay */
+void mp_run_relay_resume(int turn, int expect, int new_epoch);   /* after a snapshot load in relay mode (welcome.expect = first turn the relay still needs from us) */
 uint32_t mp_payload_cmdseq(void);
 int mp_payload_in(int seat, int turn, int len); /* relay mode: a TURNS record's seat payload (empty = no commands); status like mp_tb_put */
 int mp_pkt_take(void);                        /* after MP_R_PACKET: copies the outgoing TURN packet to mp_io(), returns length */

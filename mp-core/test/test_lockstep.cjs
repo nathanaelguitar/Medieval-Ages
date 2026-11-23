@@ -65,20 +65,29 @@ class Client {
   let miss; while ((miss = D.X.mp_snap_missing()) >= 0) { const l = S.X.mp_snap_pkt(miss); D.io8.set(S.io8.slice(0, l)); D.X.mp_pkt_in(l); D.io8.set(S.io8.slice(0, l)); D.X.mp_pkt_in(l); }
   ok(D.X.mp_snap_done() === 1 && D.X.mp_snap_len() === payload.length, 'snapshot reassembled'); 
   ok(Buffer.compare(Buffer.from(new Uint8Array(D.X.memory.buffer, D.X.mp_snapbuf(), payload.length)), Buffer.from(payload)) === 0, 'snapshot bytes equal');
-  // relay mode: a barrier relay merges the payloads; both clients feed the TURNS records and must apply the same stream
-  { const A3 = new Client(await inst(), 0, { delay: 2, tpt: 2 }), B3 = new Client(await inst(), 1, { delay: 2, tpt: 2 }), got = [new Map(), new Map()], logA = [], logB = [];
-    const relayLog = new Map(); const cl = [A3, B3];
-    for (let r = 0; r < 300; r++) for (let i = 0; i < 2; i++) {
+  // relay mode: a barrier relay merges the payloads (and may EMPTY one: cmdSeq rule / ignored resend); own commands come back from TURNS, so both clients apply the same stream
+  { const A3 = new Client(await inst(), 0, { delay: 2, tpt: 2 }), B3 = new Client(await inst(), 1, { delay: 2, tpt: 2 }), got = [new Set(), new Set()], logA = [], logB = [];
+    const relayLog = new Map(), cl = [A3, B3]; let emptied = 0, resent = 0; cl.forEach(c => c.m.X.mp_run_relay(1));
+    for (let r = 0; r < 400; r++) for (let i = 0; i < 2; i++) {
       if (R() < 0.4) cl[i].cmd(3, [r, i]);
+      if (R() < 0.05) { const a = []; for (let k = 0; k < 24; k++) a.push(1000 * k + r); cl[i].cmd(9, a); }   // a maximum-size (24 arg) command
       for (let k = 0; k < 2; k++) {
         const X = cl[i].m.X; const f = X.mp_run_poll(); if (!f) break;
-        if (f & 2) { let n; while ((n = X.mp_turn_next()) >= 0) (i ? logB : logA).push([X.mp_run_turn(), cl[i].m.io32[0], cl[i].m.io32[2], cl[i].m.io32[4]]); }
-        if (f & 4) { const n = X.mp_payload_take(); const t = X.mp_payload_turn(); const pay = cl[i].m.io8.slice(0, n); X.mp_pkt_take(); const e = relayLog.get(t) || [null, null]; e[i] = pay; relayLog.set(t, e); }
+        if (f & 2) { let n; while ((n = X.mp_turn_next()) >= 0) { const a = []; for (let q = 0; q < n; q++) a.push(cl[i].m.io32[4 + q]); (i ? logB : logA).push([X.mp_run_turn(), cl[i].m.io32[0], cl[i].m.io32[2], n, a.join(',')]); } }
+        if (f & 4) { const n = X.mp_payload_take(); const t = X.mp_payload_turn(); const pay = Array.from(cl[i].m.io8.slice(0, n)); X.mp_pkt_take();
+          const e = relayLog.get(t) || [null, null]; if (e[i] === null) { if (n > 1 && R() < 0.15) { e[i] = [0]; emptied++; } else e[i] = pay; } relayLog.set(t, e);   // first payload per (seat,turn) wins; some are emptied
+          if (R() < 0.3) { const tt = Math.max(0, t - 3); const gn = X.mp_payload_get(tt); if (gn > 0) { resent++; /* a reconnect re-sends: the relay already has (seat,turn), ignores it */ } } }
         X.mp_run_tick_done();
       }
-      for (const [t, e] of relayLog) if (e[0] && e[1]) for (let s = 0; s < 2; s++) { if (got[s].has(t)) continue; got[s].set(t, 1); for (let q = 0; q < 2; q++) { cl[s].m.io8.set(e[q]); ok(cl[s].m.X.mp_payload_in(q, t, e[q].length) <= 1, 'payload_in'); } }
+      for (const [t, e] of relayLog) if (e[0] && e[1]) for (let s = 0; s < 2; s++) { const key = s + ':' + t; if (got[s].has(key)) continue; got[s].add(key);
+        for (let q = 0; q < 2; q++) { cl[s].m.io8.set(Uint8Array.from(e[q])); ok(cl[s].m.X.mp_payload_in(q, t, e[q].length) <= 1, 'payload_in'); }
+        if (R() < 0.3) for (let q = 0; q < 2; q++) { cl[s].m.io8.set(Uint8Array.from(e[q])); ok(cl[s].m.X.mp_payload_in(q, t, e[q].length) <= 1, 'duplicate delivery is idempotent'); } }   // duplicate TURNS record
     }
-    ok(logA.length > 50 && JSON.stringify(logA.slice(0, Math.min(logA.length, logB.length))) === JSON.stringify(logB.slice(0, Math.min(logA.length, logB.length))), 'relay mode: identical command streams (' + logA.length + ' commands)');
+    const n2 = Math.min(logA.length, logB.length);
+    ok(logA.length > 50 && JSON.stringify(logA.slice(0, n2)) === JSON.stringify(logB.slice(0, n2)), 'relay mode: identical command streams despite emptied payloads (' + logA.length + ' commands, ' + emptied + ' payloads emptied, ' + resent + ' resends)');
+    ok(logA.some(x => x[3] === 24), 'a 24-argument command arrives intact (all 24 args decoded)');
+    ok(logA.filter(x => x[3] === 24).every(x => x[4].split(',').length === 24 && x[4].split(',')[23] !== ''), 'args 20..23 are real');
+    const big = new Client(await inst(), 0, { delay: 2, tpt: 2 }); for (let k = 0; k < 25; k++) big.m.io32[k] = k; ok(big.m.X.mp_cmd(9, 25) === -1, 'argc above MP_MAX_ARGS is refused');
   }
   // golden checksum equals native
   const T = await inst(); let ck = 2166136261; const dv = new DataView(new ArrayBuffer(8));

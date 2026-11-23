@@ -169,7 +169,8 @@ static Slot slots[MP_MAXSEATS][MP_RING];
 static int n_seats = 2, my_seat = 0, delay = 2, tpt = 3;
 static int cur_turn, tick_in_turn, g_tick, announced, closed_to, stall;
 static uint32_t applied_id[MP_MAXSEATS], next_id = 1;
-static int epoch;
+static int epoch, relay_mode;
+static struct { int32_t turn; uint16_t len; uint8_t data[MP_TURN_BYTES + 8]; } own_ring[MP_RING];   /* relay mode: our own payloads, for a resend after a reconnect */
 static uint8_t pend[MP_TURN_BYTES]; static int pend_len, pend_n;
 static uint8_t outp[MP_IO_BYTES / 2]; static int outlen;
 static uint8_t outpay[MP_TURN_BYTES + 8]; static int outpay_len, out_turn_n = -1; static uint32_t out_last_id;   /* relay mode: the payload of the last closed turn */
@@ -182,11 +183,12 @@ static int hash_marked;
 
 static Slot *slot(int seat, int turn) { return &slots[seat][turn & (MP_RING - 1)]; }
 static int validate_cmds(const uint8_t *p, int len, int ncmd) {
-  int at = 0, i, a; uint32_t v;
+  int at = 0, i, a; uint32_t v;   /* argc is bounded by MP_MAX_ARGS: a peer cannot make the decoder read past the io words */
   for (i = 0; i < ncmd; i++) {
     if (at >= len) return 0; at++;                          /* type */
     if (!rv(p, &at, len, &v)) return 0;                      /* id */
     if (at >= len) return 0; a = p[at++];                    /* argc */
+    if (a > MP_MAX_ARGS) return 0;
     while (a--) if (!rv(p, &at, len, &v)) return 0;
   }
   return at == len;
@@ -210,7 +212,8 @@ EXPORT void mp_run_init(int seats, int local_seat, int delay_turns, int ticks_pe
   tpt = ticks_per_turn < 1 ? 1 : ticks_per_turn; cur_turn = tick_in_turn = g_tick = announced = stall = 0; epoch = 0; pend_len = pend_n = 0; next_id = 1; outlen = 0;
   for (i = 0; i < MP_MAXSEATS; i++) { applied_id[i] = 0; for (j = 0; j < MP_RING; j++) slots[i][j].turn = -1; }
   for (i = 0; i < 64; i++) hrec[i].turn = -1;
-  bad_turn = bad_seat = -1; hash_marked = -1;
+  bad_turn = bad_seat = -1; hash_marked = -1; relay_mode = 0;
+  for (i = 0; i < MP_RING; i++) own_ring[i].turn = -1;
   for (i = 0; i < delay; i++) fill_empty(i);   /* turns 0..delay-1 are empty for everyone, no network needed */
   closed_to = delay - 1;
 }
@@ -226,7 +229,7 @@ EXPORT void mp_run_seek(int turn, int new_epoch) {
 EXPORT int mp_epoch(void) { return epoch; }
 EXPORT int mp_cmd(int type, int argc) {
   int at = pend_len, i;
-  if (argc < 0 || argc > 24) return -1;
+  if (argc < 0 || argc > MP_MAX_ARGS) return -1;
   if (at >= MP_TURN_BYTES) return -1;
   pend[at++] = (uint8_t)type; at = wv(pend, at, MP_TURN_BYTES, next_id); if (at < 0 || at >= MP_TURN_BYTES) return -1;
   pend[at++] = (uint8_t)argc;
@@ -246,9 +249,11 @@ static void close_local(void) {
   if (t <= closed_to) return;
   /* a gap left by a delay increase was filled empty at apply time; otherwise this turn is ours to close */
   s = slot(my_seat, t);
-  if (s->turn != t) { s->turn = t; s->len = (uint16_t)pend_len; s->ncmd = (uint16_t)pend_n; CP(s->data, pend, pend_len); }
+  /* relay mode: our own commands come back in the relay's TURNS record (it may have emptied them: cmdSeq rule, ignored resend), so we never fill our own slot */
+  if (!relay_mode && s->turn != t) { s->turn = t; s->len = (uint16_t)pend_len; s->ncmd = (uint16_t)pend_n; CP(s->data, pend, pend_len); }
   closed_to = t;
-  { int at = wv(outpay, 0, (int)sizeof outpay, (uint32_t)pend_n); CP(outpay + at, pend, pend_len); outpay_len = at + pend_len; out_turn_n = t; out_last_id = next_id - 1; }
+  { int at = wv(outpay, 0, (int)sizeof outpay, (uint32_t)pend_n); CP(outpay + at, pend, pend_len); outpay_len = at + pend_len; out_turn_n = t; out_last_id = next_id - 1;
+    own_ring[t & (MP_RING - 1)].turn = t; own_ring[t & (MP_RING - 1)].len = (uint16_t)outpay_len; CP(own_ring[t & (MP_RING - 1)].data, outpay, outpay_len); }
   outlen = build_turn(outp, (int)sizeof outp, my_seat, t, pend_n, pend, pend_len); pend_len = pend_n = 0;
 }
 EXPORT int mp_run_poll(void) {
@@ -265,6 +270,15 @@ EXPORT int mp_run_poll(void) {
 /* ---- relay mode (docs/mp/PROTOCOL.md): the relay merges turns, the client sends one payload per turn and applies the relay's TURNS records ---- */
 EXPORT int mp_payload_take(void) { CP(g_io, outpay, outpay_len); return outpay_len; }   /* after MP_R_PACKET: the opaque payload (varint ncmd + commands) to put in the TURN frame */
 EXPORT int mp_payload_turn(void) { return out_turn_n; }
+EXPORT int mp_payload_get(int turn) { int i = turn & (MP_RING - 1); if (own_ring[i].turn != turn) return -1; CP(g_io, own_ring[i].data, own_ring[i].len); return own_ring[i].len; }   /* resend our payload for a turn (reconnect) */
+EXPORT void mp_run_relay(int on) { relay_mode = on ? 1 : 0; }   /* call right after mp_run_init */
+/* relay mode after a snapshot load: the state is the START of `turn`; the relay replays real payloads from there, so nothing is filled; we have already submitted turns < expect */
+EXPORT void mp_run_relay_resume(int turn, int expect, int new_epoch) {
+  int i, j;
+  for (i = 0; i < MP_MAXSEATS; i++) { applied_id[i] = 0; for (j = 0; j < MP_RING; j++) slots[i][j].turn = -1; }
+  for (i = 0; i < 64; i++) hrec[i].turn = -1;
+  epoch = new_epoch & 255; cur_turn = turn; tick_in_turn = 0; announced = 0; stall = 0; outlen = 0; bad_turn = bad_seat = -1; hash_marked = turn; closed_to = expect - 1;
+}
 EXPORT uint32_t mp_payload_cmdseq(void) { return out_last_id; }                       /* the TURN frame's cmdSeq (id of the last command issued so far) */
 EXPORT int mp_payload_in(int seat, int turn, int len) {                                /* a seat's payload from a TURNS record, bytes in mp_io() */
   int at = 0; uint32_t n; if (len < 0 || len > MP_TURN_BYTES + 8) return MP_BIG;
@@ -280,12 +294,13 @@ EXPORT int mp_turn_next(void) {
       int at = it_off, a, i; uint32_t id, v, type; int32_t *o = io32();
       type = s->data[at++]; rv(s->data, &at, s->len, &id); a = s->data[at++];
       o[0] = it_seat; o[1] = (int32_t)type; o[2] = (int32_t)id; o[3] = a;
-      for (i = 0; i < a; i++) { rv(s->data, &at, s->len, &v); if (i < 20) o[4 + i] = unzz(v); }
+      for (i = 0; i < a; i++) { rv(s->data, &at, s->len, &v); o[4 + i] = unzz(v); }
       it_off = at; it_left--;
       if (id <= applied_id[it_seat]) continue;           /* a re-sent command is never applied twice */
       applied_id[it_seat] = id;
       if (type == MP_CMD_DELAY && a >= 1) {              /* handled in the core so every client changes together */
         int nd = o[4]; if (nd < 1) nd = 1; if (nd > 8) nd = 8;
+        if (relay_mode) nd = delay;                        /* relay mode: the relay owns the delay (it accepts only turn == expected) */
         if (nd > delay) { int t; for (t = cur_turn + delay + 1; t <= cur_turn + nd; t++) fill_empty(t); if (closed_to < cur_turn + nd) closed_to = cur_turn + nd; }
         delay = nd;
       }
