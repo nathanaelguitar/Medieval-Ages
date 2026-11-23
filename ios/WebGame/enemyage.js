@@ -42,7 +42,8 @@
   };
   X.LEVELS = LEVELS;
   var ADAPT = { floor: 0.7, cap: 1.35, step: 0.05, everySec: 300, gain: 0.35, smooth: 0.7, decay: 0.02, minWarn: 20,
-    par: { vill0: 6, villPerMin: 1.5, villMax: 70, castleMin: 14, imperialMin: 30 }, w: { raid: 0.35, eco: 0.3, age: 0.2, idle: 0.15 } };
+    par: { vill0: 6, villPerMin: 1.5, villMax: 70, castleMin: 14, imperialMin: 30 }, w: { raid: 0.35, eco: 0.3, age: 0.2, idle: 0.15, mmr: 0.2 },   /* mmr: the hidden local rating (ratinglocal.js), only once it is confident; absent = the four signals as before */
+    seedMax: 0.6 };                                                /* a new world starts at most this far along the score from the rating (multiplier 0.79 .. 1.21) */
   X.ADAPT = ADAPT;
   var DF = { level: 'medium', ad: null, mul: 1, score: 0, t: 0, rn: 0, hist: [] }, subs = [];   /* ad: null = the level's default (on for Easy / Medium, off for Hard) */
   X.DF = DF;
@@ -59,7 +60,12 @@
   X.setLevel = function (l) { if (!LEVELS[l]) return false; DF.level = l; remember(); fire(); return true; };
   X.setAdaptive = function (b) { DF.ad = b === null || b === undefined ? null : !!b; remember(); fire(); return true; };
   X.remembered = function () { var o = ls(function (L) { return JSON.parse(L.getItem('pe_diff') || 'null'); }); return o && LEVELS[o.level] ? { level: o.level, ad: o.ad === true || o.ad === false ? o.ad : null } : { level: 'medium', ad: null }; };
-  X.fresh = function () { var r = X.remembered(); DF.level = r.level; DF.ad = r.ad; DF.mul = 1; DF.score = 0; DF.t = 0; DF.rn = 0; DF.hist = []; fire(); };   /* a new world: the remembered choice, a neutral adaptive state */
+  X.mmrSignal = function (lv) { var L = root.PE_RATING_LOCAL; try { return L && L.signal ? L.signal(lv || X.levelKey()) : null; } catch (_) { return null; } };   /* the hidden local rating as a skill signal in [-1, 1] (null: no rating yet / kill switch rating_local off) */
+  X.fresh = function () {
+    var r = X.remembered(); DF.level = r.level; DF.ad = r.ad; DF.mul = 1; DF.score = 0; DF.t = 0; DF.rn = 0; DF.hist = [];
+    var s = X.mmrSignal(r.level); if (typeof s === 'number') { DF.score = clampn(s, -ADAPT.seedMax, ADAPT.seedMax); DF.mul = clampn(1 + ADAPT.gain * DF.score, ADAPT.floor, ADAPT.cap); }   /* a new world starts near the level the rating suggests (Easy / Medium / Hard tables untouched) */
+    fire();
+  };   /* a new world: the remembered choice, a neutral adaptive state */
   X.exportState = function () { return { v: 1, level: DF.level, ad: DF.ad, mul: Math.round(DF.mul * 1e4) / 1e4, score: Math.round(DF.score * 1e4) / 1e4, t: DF.t ? Math.max(0, Math.round((typeof time === 'number' ? time : 0) - DF.t)) : 0,   /* seconds since the last update (the game clock restarts with the load) */ rn: DF.rn, hist: DF.hist.slice(-12) }; };
   X.restore = function (o) {   /* an old save has none: Medium, adaptive by default */
     if (!o || o.v !== 1) { DF.level = 'medium'; DF.ad = null; DF.mul = 1; DF.score = 0; DF.t = 0; DF.rn = 0; DF.hist = []; fire(); return; }
@@ -165,10 +171,10 @@
   };
   function countVill() { var n = 0; eachUnit(function (u) { if (u.team === 0 && u.type === 'vill' && !u.dead) n++; }); return n; }
   X.signals = function () {   /* the signals the game has: raid outcomes, villagers against a par for the minute, age against a par, idle villagers */
-    var P = ADAPT.par, min = (typeof time === 'number' ? time : 0) / 60, sg = { raid: null, eco: null, age: null, idle: null };
+    var P = ADAPT.par, min = (typeof time === 'number' ? time : 0) / 60, sg = { raid: null, eco: null, age: null, idle: null, mmr: null };
     try { var h = root.PE_RAID && root.PE_RAID.history ? root.PE_RAID.history() : [], fresh = h.filter(function (e) { return e.n > DF.rn; });
       if (fresh.length) { sg.raid = fresh.reduce(function (a, e) { return a + (e.out === 'repelled' ? 1 : e.out === 'breached' ? -1 : 0); }, 0) / fresh.length; DF.rn = Math.max(DF.rn, fresh.reduce(function (m, e) { return Math.max(m, e.n); }, 0)); } } catch (_) {}
-    var v = countVill(), par = Math.min(P.villMax, P.vill0 + P.villPerMin * min); sg.eco = clampn((v - par) / Math.max(1, par), -1, 1);
+    sg.mmr = X.mmrSignal(); var v = countVill(), par = Math.min(P.villMax, P.vill0 + P.villPerMin * min); sg.eco = clampn((v - par) / Math.max(1, par), -1, 1);
     var exp = min < P.castleMin ? 2 : min < P.imperialMin ? 3 : 4; sg.age = clampn((playerAge() - exp) * 0.6, -1, 1);
     try { var idle = root.PE_HOME && root.PE_HOME.idleList ? root.PE_HOME.idleList().length : 0; var live = 0; try { units.forEach(function (u) { if (u.team === 0 && u.type === 'vill' && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job) live++; }); } catch (_) {}
       sg.idle = clampn(0.5 - 2 * (idle + live) / Math.max(1, v), -1, 0.5); } catch (_) {}
