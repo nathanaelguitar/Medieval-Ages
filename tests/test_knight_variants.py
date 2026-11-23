@@ -100,6 +100,14 @@ def clean_crops(p, civs, o, tiles, out):
                 b = Image.open(io.BytesIO(p.screenshot())).convert("RGB")
                 m = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 28 else 0)
                 R = (150, 90, 950, 520); bb = m.crop(R).getbbox()      # the game area only: the HUD (banner, bars, counters) changes between the two shots
+                tries = 0
+                while not bb and tries < 6:      # a frame that is not drawn yet on a loaded machine shows no difference: poll (new shots) instead of calling the crop empty
+                    tries += 1; p.wait_for_timeout(700)
+                    p.evaluate(PLACE, [o[0], o[1], team, d, dx, dy]); p.wait_for_timeout(500)
+                    a = Image.open(io.BytesIO(p.screenshot())).convert("RGB")
+                    p.evaluate(PLACE, [o[0], o[1], -1, d, dx, dy]); p.wait_for_timeout(250)
+                    b = Image.open(io.BytesIO(p.screenshot())).convert("RGB")
+                    m = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 28 else 0); bb = m.crop(R).getbbox()
                 if bb: bb = (bb[0] + R[0], bb[1] + R[1], bb[2] + R[0], bb[3] + R[1])
                 if not bb or rnd: break
                 dx += ((bb[0] + bb[2]) / 2 - 550) / 4.0; dy += ((bb[1] + bb[3]) / 2 - 310) / 4.0
