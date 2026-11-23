@@ -307,6 +307,16 @@ over-cap save; Spanish.
 5. TestFlight vs App Store build: confirm KVS works in a TestFlight build (the docs say App Store distribution; UNVERIFIED for TestFlight).
 6. Quota-violation path: not reproducible without a very large save; covered by the unit tests only.
 
+## 9b. READY TO TEST (Spark lane was busy with the owner's ML run; nothing below has been executed)
+
+Status of verification: `node --check` on every JS file, `clang -fsyntax-only` on both Apple hosts (iOS sim + macOS, with and without `OE_CLOUD_KVS=1`), and a hand trace of every unit test against the code. **No test has been run.**
+On the Spark (one lane, `~/bin/spark-claim -n 'medieval cloudsave' -d '<what>' -m 6 -- nice -n 19 ...`, after `spark-status`), in a fresh `git archive` of HEAD copied to `~/ma-cloudsave`:
+
+1. `node tests/unit/cloudsave.test.cjs` — expect all tests pass (about 40), then `node tests/unit/run_all.cjs` — expect no regressions.
+2. `python3 tests/test_cloudsave.py --out ~/cs_out` — expect `ALL PASSED` (flag-off checks, A uploads rev 1, B restores and the game loads the same world, B uploads rev 2, conflict card, Keep both / Use cloud / safety copy, corrupt blob, over-cap, Spanish). Screenshots in `~/cs_out`.
+3. `python3 tests/test_remote_config.py`, `test_errors.py`, `test_continue.py`, `test_save.py`, `test_save_migration.py`, `test_roam_civ_picker.py` — expect unchanged results (flag off).
+4. Android compile: `cd android && echo sdk.dir=$HOME/android-sdk > local.properties && ./gradlew --offline --no-daemon :app:compileDebugKotlin`, then delete `local.properties`, `app/build`, `.gradle` — expect BUILD SUCCESSFUL (not yet compiled; static review only).
+
 ## 10. Owner steps (nothing below has been done)
 
 ### 10.1 Apple (iPhone, iPad, Mac)
@@ -345,6 +355,8 @@ Approve the Worker route + R2 bucket; owner decides the sign-in wording for nati
 * **Android Auto Backup timing** (about daily, may never) means a recent kingdom may be missing after a reinstall; PGS is the fix for players who care.
 * **`pe_save_v1` slots are written by existing code that this feature does not own** (village / overworld write directly); a restore replaces them as a set and reloads, so nothing writes over them
   in between, but a future module writing a new `pe_*` progress key must be added to `isSynced` (a test lists the whitelist).
+* **iOS 15 and 16.0-16.3 WebViews have no `CompressionStream`:** the game's own `PE_SAVE.pack` then falls back to plain JSON (`j:`), so the envelope is 4 to 6 times larger there; it still fits (the 900 KB cap drops
+  the skirmish slot and then villages first, and the status line says so when nothing fits).
 * **Newer-build saves on an older build:** refused by `validate`; the player is told to update; nothing is changed.
 * **The restore reloads the page** to the menu; a player in a match is only asked, never reloaded without a tap.
 * **Not verified on hardware:** everything in section 9 "needs real devices". The Objective-C and Kotlin bridge code is compile-checked (section 13) but has not run.

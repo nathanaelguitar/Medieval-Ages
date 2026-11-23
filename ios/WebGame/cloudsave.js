@@ -402,7 +402,11 @@
       try { raw = d.store.getItem(C.BK + id); } catch (x) { raw = null; }
       return open(raw, d.codec).then(function (o) {
         if (!o.ok) return { ok: false, reason: o.reason };
-        return applyBundle(o, 'backup').then(function (r) { if (r.ok) { st.force = true; st.base = st.base ? { saveId: st.base.saveId, rev: st.base.rev, csum: st.base.csum, lsum: '', anc: st.base.anc || [] } : st.base; set('synced', { prompt: null }); return { ok: true, reload: true }; } return r; });
+        var was = st.base;   /* the lineage position BEFORE the restore: an old backup must not rewrite it (a 'before a restore' copy even carries a placeholder id) */
+        return applyBundle(o, 'backup').then(function (r) {
+          if (r.ok) { st.force = true; st.base = was ? { saveId: was.saveId, rev: was.rev, csum: was.csum, lsum: '', anc: was.anc || [] } : null; set('synced', { prompt: null }); return { ok: true, reload: true }; }
+          return r;
+        });
       });
     }
     function backups() { return ringList().slice().reverse(); }
@@ -609,11 +613,12 @@
     syncButtons();
   }
   /* an unsolicited prompt (a conflict found on launch) is shown only away from the match; during play it waits as a status line + toast */
-  var toasted = false;
+  var toasted = false, shownKey = '';
   function onStatus(s) {
     try { if ($('csOv') && $('csOv').style.display === 'flex') render(); } catch (e) { }
     if (s.prompt && s.prompt.kind && /conflict|restore|pull/.test(s.prompt.kind) && s.prompt.ask !== false) {
-      if (!inMatch()) { if (!$('csOv') || $('csOv').style.display !== 'flex') open_('noSync'); }
+      var key = s.prompt.kind + ':' + (s.prompt.cloud && s.prompt.cloud.rev);   /* each distinct question opens by itself once per session; "Decide later" is respected until the next launch */
+      if (!inMatch()) { if (key !== shownKey && (!$('csOv') || $('csOv').style.display !== 'flex')) { shownKey = key; open_('noSync'); } }
       else if (!toasted) { toasted = true; try { if (typeof root.toast === 'function') root.toast(T('Cloud save: choose in Settings > Cloud save')); } catch (e) { } }
     }
   }

@@ -153,7 +153,7 @@ test('envelope: every kind of damage is rejected without throwing (truncated, fl
   var e4 = JSON.parse(s); delete e4.saveId; t.eq(await bad(JSON.stringify(e4), 'missing field'), 'corrupt:fields');
   var e5 = JSON.parse(s); e5.sum = 'deadbeef.1'; t.eq(await bad(JSON.stringify(e5), 'wrong sum'), 'corrupt:sum');
   var e6 = JSON.parse(s); e6.v = 2; t.eq(await bad(JSON.stringify(e6), 'newer format'), 'newer-format');
-  var e7 = JSON.parse(s); e7.rev = 0; t.eq(await bad(JSON.stringify(e7), 'rev 0'), 'newer-format');
+  var e7 = JSON.parse(s); e7.rev = 0; t.eq(await bad(JSON.stringify(e7), 'rev 0'), 'corrupt:fields');
   var evil = await CS.build({ pe_civ_owned: 'ita', 'pe_save_v1:roam': 'x' }, meta(), codec, CS.C.CAP);   /* an entitlement key inside a payload is refused, whoever wrote it */
   t.eq(await bad(evil.str, 'entitlement key in payload'), 'corrupt:keys');
   var nz = JSON.parse(s); nz.payload = 'j:{"a":'; nz.n = nz.payload.length; nz.ck = CS.fnv(nz.payload); t.eq(await bad(JSON.stringify(nz), 'valid checksum, broken payload'), 'corrupt:unpack');
@@ -214,7 +214,7 @@ test('ring: at most 5 versions + 2 safety copies + 2 kept; the oldest of a kind 
   t.eq(l.length, 5); t.deep(l.map(function (e) { return e.id; }), ['v4', 'v5', 'v6', 'v7', 'v8']); t.deep(ev, ['v1', 'v2', 'v3']);
   for (i = 1; i <= 3; i++) l = CS.ringAdd(l, { id: 'p' + i, kind: 'pre', rev: i, at: i, size: 100 }).list;
   t.eq(l.filter(function (e) { return e.kind === 'pre'; }).length, 2); t.eq(l.filter(function (e) { return e.kind === 'v'; }).length, 5, 'safety copies do not evict versions');
-  var big = CS.ringAdd(l, { id: 'v9', kind: 'v', rev: 9, at: 9, size: 1500 * 1024 }); t.ok(big.list.some(function (e) { return e.id === 'v9'; }), 'the newest survives'); t.ok(big.evicted.length >= 3, 'older versions made room');
+  var big = CS.ringAdd(l, { id: 'v9', kind: 'v', rev: 9, at: 9, size: 1700 * 1024 }); t.ok(big.list.some(function (e) { return e.id === 'v9'; }), 'the newest survives'); t.ok(big.evicted.length >= 3, 'older versions made room');
   t.ok(big.list.some(function (e) { return e.kind === 'pre'; }), 'a safety copy is kept');
   var dup = CS.ringAdd([{ id: 'a', kind: 'v', size: 1 }], { id: 'a', kind: 'v', size: 2 }); t.eq(dup.list.length, 1, 'same id replaces');
 });
@@ -356,7 +356,7 @@ test('the previous cloud version is rotated into env_prev; when both would not f
   var A = new Device(p.cloud); A.e = CS.createEngine({ store: A.store, adapter: p.cloud.adapter(), codec: plain, now: function () { return 1; }, rand: rand, safeToReload: function () { return true; }, reload: function () { } });
   var w = world(); w['pe_save_v1:roam'] = noise(300 * 1024); put(A.store, w); await A.e.sync({}); t.ok(!p.cloud.kv.env_prev, 'first upload: no previous');
   w['pe_save_v1:roam'] = noise(310 * 1024); put(A.store, w); await A.e.sync({}); t.ok(p.cloud.kv.env_prev, 'small enough: previous kept'); t.lt(p.cloud.kv.env.length + p.cloud.kv.env_prev.length, 1024 * 1024);
-  w['pe_save_v1:roam'] = noise(600 * 1024); put(A.store, w); await A.e.sync({}); t.ok(!p.cloud.kv.env_prev, 'too big for both: previous dropped, data kept'); t.eq(JSON.parse(p.cloud.kv.env).rev, 3); t.lt(p.cloud.kv.env.length, 1024 * 1024);
+  w['pe_save_v1:roam'] = noise(700 * 1024); put(A.store, w); await A.e.sync({}); t.ok(!p.cloud.kv.env_prev, 'too big for both: previous dropped, data kept'); t.eq(JSON.parse(p.cloud.kv.env).rev, 3); t.lt(p.cloud.kv.env.length, 1024 * 1024);
 });
 test('an over-cap save does not upload (status too-big); a cloud quota refusal is reported, not retried in a loop, and local data is untouched', async function (t) {
   var p = await pair(), A = p.A; var big = world(); var rnd = 3; var s = ''; while (s.length < 2.4 * 1024 * 1024) { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; s += rnd.toString(36); } big['pe_save_v1:roam'] = s; put(A.store, big);

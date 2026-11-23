@@ -2,11 +2,9 @@
 #import "OEWebGame.h"
 #import <WebKit/WebKit.h>
 #import <StoreKit/StoreKit.h>
-#import "OECloudKVS.h"   /* native cloud save (docs/CLOUD_SAVE.md); compiled only with OE_CLOUD_KVS=1 */
 
-@interface OEWebGame () <WKNavigationDelegate,WKScriptMessageHandler,WKScriptMessageHandlerWithReply>
+@interface OEWebGame () <WKNavigationDelegate,WKScriptMessageHandler>
 @property(nonatomic,readwrite,getter=isRunning) BOOL running;
-@property(nonatomic,strong) id cloudObserver;
 @property(nonatomic,strong) WKWebView *webView;
 @property(nonatomic) BOOL muted;
 @end
@@ -17,8 +15,7 @@
    oelog          print a string to stderr, which `devicectl device process launch --console` streams.
    openURL        open a https URL on medieval-ages.pages.dev (or the old nathanaelguitar.github.io) in Safari.
    requestReview  ask StoreKit for the system rating prompt, at most once per app version.
-   audioMute      persist the game's all-sound switch for the next native intro.
-   oecloud        (only when built with OE_CLOUD_KVS=1) cloud save: {op:info|get|set|remove,key,val}, answered with a reply dictionary (OECloudKVS.h). */
+   audioMute      persist the game's all-sound switch for the next native intro. */
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     (void)controller;
     if ([message.name isEqualToString:@"openURL"]) { [self openExternalURL:message.body]; return; }
@@ -32,16 +29,6 @@
     if ([message.name isEqualToString:@"oefile"]) { [self writeProbeFile:message.body]; return; }
 #endif
     fprintf(stderr,"[page] %s\n",[[message.body description] UTF8String]); fflush(stderr);
-}
-
-/* WKScriptMessageHandlerWithReply: only `oecloud` is registered with a reply, and only in builds with OE_CLOUD_KVS=1. */
-- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message replyHandler:(void (^)(id _Nullable, NSString *_Nullable))replyHandler {
-    (void)controller;
-#if OE_CLOUD_KVS
-    replyHandler([message.name isEqualToString:@"oecloud"]?OECloudHandle(message.body):@{@"ok":@NO,@"reason":@"bad-handler"},nil);
-#else
-    (void)message; replyHandler(@{@"ok":@NO,@"reason":@"not-enabled"},nil);
-#endif
 }
 
 #if DEBUG
@@ -130,9 +117,6 @@
     [configuration.userContentController addScriptMessageHandler:self name:@"openURL"];
     [configuration.userContentController addScriptMessageHandler:self name:@"requestReview"];
     [configuration.userContentController addScriptMessageHandler:self name:@"audioMute"];
-#if OE_CLOUD_KVS
-    [configuration.userContentController addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:@"oecloud"];
-#endif
 #if DEBUG
     if ([self mpProbeRequested]) [configuration.userContentController addScriptMessageHandler:self name:@"oefile"];
 #endif
@@ -157,10 +141,6 @@
     self.webView.allowsBackForwardNavigationGestures=NO;
     self.webView.navigationDelegate=self;
     [host insertSubview:self.webView atIndex:0];
-#if OE_CLOUD_KVS
-    __weak OEWebGame *weakSelf=self;
-    self.cloudObserver=OECloudObserve(^(NSString *why){ [weakSelf.webView evaluateJavaScript:[NSString stringWithFormat:@"window.OE_CLOUD_NATIVE&&OE_CLOUD_NATIVE.changed&&OE_CLOUD_NATIVE.changed('%@')",why] completionHandler:nil]; });
-#endif
 
     NSURL *url=[[NSBundle mainBundle] URLForResource:@"index" withExtension:@"html" subdirectory:@"open-empire-mobile"];
     if (url) {
@@ -174,9 +154,6 @@
 
 - (void)stop {
     if (!self.running) return;
-#if OE_CLOUD_KVS
-    if (self.cloudObserver) { [NSNotificationCenter.defaultCenter removeObserver:self.cloudObserver]; self.cloudObserver=nil; }
-#endif
     self.webView.navigationDelegate=nil;
     [self.webView stopLoading];
     [self.webView removeFromSuperview];

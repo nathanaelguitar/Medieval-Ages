@@ -178,7 +178,6 @@ class MainActivity : ComponentActivity() {
         }
         if (BuildConfigFlags.debuggable(this)) WebView.setWebContentsDebuggingEnabled(true)
         wv.addJavascriptInterface(Bridge(), "OEAndroid")
-        wv.addJavascriptInterface(CloudBridge(), "OEAndroidCloud")   // cloud save (docs/CLOUD_SAVE.md); the page uses it only when the remote flag cloud_save is on
         val docStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         if (docStart) WebViewCompat.addDocumentStartJavaScript(wv, BRIDGE_JS, setOf(ORIGIN))
 
@@ -255,42 +254,6 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun openURL(s: String) { runOnUiThread { openExternal(s) } }
         @JavascriptInterface fun requestReview(s: String) { runOnUiThread { requestReviewOncePerVersion(s) } }
         @JavascriptInterface fun takeIntroDone(): Boolean = introDonePending.also { introDonePending = false }
-    }
-
-    /**
-     * Cloud save, Android side (docs/CLOUD_SAVE.md). The page keeps ONE versioned save envelope here, as plain files under filesDir/oe_cloud/ (keys "env" and "env_prev" only).
-     * Android Auto Backup includes filesDir by default (android:allowBackup="true", no rules), so Google backs the files up to the player's Drive (25 MB per app, not counted
-     * against their Drive quota, end-to-end encrypted on Android 9+) and restores them on reinstall or on a new phone BEFORE the first launch; the page then offers the restore.
-     * Auto Backup is a restore path, not a live sync between two phones. Calls arrive on a binder thread; the files are tiny. Writes are atomic (temp file, then rename).
-     */
-    private inner class CloudBridge {
-        private val dir by lazy { java.io.File(filesDir, "oe_cloud").also { it.mkdirs() } }
-        private fun keyOk(k: String) = k == "env" || k == "env_prev"
-        private fun file(k: String) = java.io.File(dir, "$k.env")
-
-        @JavascriptInterface fun info(): String =
-            """{"ok":true,"kind":"android-backup","available":true,"reason":""}"""
-
-        /** The stored string, or "" when there is none. */
-        @JavascriptInterface fun get(key: String): String = try {
-            if (!keyOk(key)) "" else file(key).takeIf { it.isFile }?.readText(Charsets.UTF_8) ?: ""
-        } catch (e: Exception) { Log.w(TAG, "cloud get failed: $e"); "" }
-
-        @JavascriptInterface fun set(key: String, value: String): String = try {
-            if (!keyOk(key)) """{"ok":false,"reason":"bad-key"}"""
-            else if (value.toByteArray(Charsets.UTF_8).size > 900 * 1024) """{"ok":false,"reason":"quota"}"""
-            else {
-                val tmp = java.io.File(dir, "$key.tmp")
-                tmp.writeText(value, Charsets.UTF_8)
-                if (!tmp.renameTo(file(key))) { file(key).delete(); tmp.renameTo(file(key)) }
-                """{"ok":true}"""
-            }
-        } catch (e: Exception) { Log.w(TAG, "cloud set failed: $e"); """{"ok":false,"reason":"io"}""" }
-
-        @JavascriptInterface fun remove(key: String): String = try {
-            if (keyOk(key)) file(key).delete()
-            """{"ok":true}"""
-        } catch (e: Exception) { """{"ok":false,"reason":"io"}""" }
     }
 
     /** Only the game's own site opens, in the browser, as on iOS; anything else is refused. */
