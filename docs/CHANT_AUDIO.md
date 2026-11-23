@@ -182,8 +182,7 @@ and fade OGG, loop MP3): -23 LUFS (limiter at -1 dBFS), +1.5 s of silence append
 its end, so the loop has about 3 s of rest) and a 0.25 s fade-in. The loop is simply the recording repeated, not a
 reverb-folded seamless loop.
 
-COMMERCIAL USE: the owner must confirm the terms of the tool that made this recording before it ships in the paid game.
-This is not checked here.
+Licence: Made by the owner under his paid plan, 2026-11-22; no tool name in player-facing text.
 
 Measured (`chant_owner_analyse.py`, `neon_critiques/owner_recording_measurements.txt`): voiced 82 % of frames; f0 median
 117 Hz, 5-95 % range 24 semitones (a wide range, or a low drone/octave doubling confusing the tracker); vibrato 3.5-7 Hz
@@ -205,8 +204,7 @@ Ave Maria. Pick any and the render takes about a minute.
 
 `art/source/chant/owner/kyrie_eleison_owner.m4a` (Opus, 48 kHz stereo, 97.3 s; tagged Intro Kyrie x2, Chant Christe x2,
 Response Kyrie). Processed as `b_owner_kyrie_eleison_*` (-23 LUFS, 0.25 s fade-in, last 1.8 s faded out because the file
-did not decay to silence on its own, then 2.5 s of rest). The loop is a straight repeat. COMMERCIAL USE: the owner must
-confirm the terms of the tool that made it before it ships in the paid game (not checked here).
+did not decay to silence on its own, then 2.5 s of rest). The loop is a straight repeat. Licence: Made by the owner under his paid plan, 2026-11-22; no tool name in player-facing text.
 
 Measured (`neon_critiques/owner_kyrie_measurements.txt`): voiced 87 %; f0 median 87 Hz, 5-95 % range 23.6 semitones;
 vibrato 3.5-7 Hz on runs over 1 s median 3.7 cents, p90 15, max 20; pitch track fits our Kyrie arrangement loosely
@@ -224,3 +222,69 @@ Which suits what: Christ ist erstanden (65 s, singing from the first second, Teu
 monastery" (a Teutonic army) because its start is a clear moment; the Kyrie (97 s, quieter first second, steady and
 meditative) for ambient near the walls, where a long unobtrusive piece fits. Our rendered short loops remain the cheap
 default for any monastery that is not the arrival moment.
+
+### Owner's own recording of Custodi hanc domum (2026-11-22)
+
+`art/source/chant/owner/custodi_hanc_domum_owner.m4a` (AAC 112 kb/s, 48 kHz stereo, 163.6 s, 2.3 MB; the owner's 31 MB WAV is
+not in the repo, the tool tag was stripped). 'Custodi hanc domum' = 'Guard this house' (Latin, a house blessing, probably an
+original text). Licence: Made by the owner under his paid plan, 2026-11-22; no tool name in player-facing text.
+
+Measured (`neon_critiques/owner_custodi_measurements.txt`, `chant_owner_analyse.py` + `chant_structure.py`): voiced 78 %;
+f0 median 88 Hz, 5-95 % 26 semitones; vibrato median 3.5 cents, p90 19.8, max 57; centroid 1291 Hz; short-term level
+range 11.4 dB; crest 17.2 dB; 2.3 % of the first 60 s more than 20 dB below the median.
+
+Structure: 1.3 s of silence, then 0-10 s a higher voice (f0 about 176 Hz, quieter, -14 dB under the body); the low
+unison (88 Hz) enters at about 10 s and carries to the end, with a louder passage at 20-110 s and a higher-pitched
+episode at 120-130 s (f0 94 Hz median, only 38 % voiced: fewer clean tones). Phrase pauses (6 dB or deeper dips) at 8,
+16, 27, 61, 70, 117, 145, 149, 154 s; no silence of 1.2 s or more after the start. Section changes by timbre at 18, 42,
+90, 98, 112, 133, 145, 154 s. THE ENDING: it does not end, it is cut: the last second is at -15 dB under the body and
+the file stops at 163.5 s. The full version therefore gets a 1.8 s fade-out.
+
+Clips (`chant_owner_make.sh`): `f_owner_custodi_hanc_domum_*`. full (-23 LUFS, leading silence trimmed to 0.15 s, 0.25 s
+fade-in, 1.8 s fade-out, 2.5 s rest, 165 s), near loop (47.2 s, source 70.4-117.6 s: both ends on phrase pauses 12-13 dB
+down, level mismatch 0.15 dB, chroma correlation 0.91 between the start and the end; a 1.2 s equal-power cross-fade of the
+material after the end under the head, so the join is continuous: step at the seam 546 against a typical 115 and a
+maximum of 2541), 1.5 s fade version, OGG and MP3. The alternative 61 s passage (30.1-91.3 s, chroma 0.93) is the one to
+use if a longer loop is wanted.
+
+### Owner's own recording of Ave, mater, lumen pacis (2026-11-22)
+
+`art/source/chant/owner/ave_mater_lumen_pacis_owner.m4a` (Opus, 127.6 s, 2.1 MB; tool tag removed, tagged lyrics kept:
+'Ave, mater, lumen pacis, Mane nobiscum'). An original Latin hymn. Never processed before (the earlier agent was
+stopped); processed now like Custodi, clips `g_owner_ave_mater_lumen_pacis_*`. Licence: Made by the owner under his paid plan, 2026-11-22; no tool name in player-facing text.
+
+Measured (`neon_critiques/owner_ave_measurements.txt`): voiced 83 %; f0 median 88 Hz, 5-95 % 24.1 semitones; vibrato
+median 4.8 cents, p90 23, max 35; centroid 941 Hz (darker than Custodi's 1291); short-term level range 13.3 dB; crest
+17.1 dB; 2.8 % of the first 60 s more than 20 dB below the median.
+
+Structure: no silence of 1.2 s anywhere. 0-10 s a higher voice (178 Hz), the low unison from 10 s; a real pause at 41.6 s
+(34 dB deep dip, the one hard break), higher voices again at 20-40 s (f0 130-170 Hz) and a brighter bar at 70-80 s. Section
+changes at 11, 20, 33, 42, 56, 65, 100, 108, 117 s. THE ENDING: it ends properly, decaying to -26 dB under the body in the
+last second (-30 dB in the last 0.5 s), so the full version has no extra fade. Near loop: 49.1 s from 19.25-68.36 s (both
+ends on phrase pauses at -10 dB, level mismatch 0.4 dB, chroma 0.92), 1.2 s cross-fade, the same recipe. Alternative:
+19.25-101.6 s (82 s, chroma 0.99) if one long ambient is wanted.
+
+### The four owner recordings and a combined in-game proposal
+
+Made so far: Christ ist erstanden (65 s, d_owner_christ_erstanden), Kyrie eleison (97 s, b_owner_kyrie_eleison), Ave,
+mater, lumen pacis (128 s, g_owner_ave_mater_lumen_pacis), Custodi hanc domum (164 s, f_owner_custodi_hanc_domum).
+All four were made by the owner (licence line above), they are all one low male unison around 88 Hz with a higher
+voice in the opening seconds, so they sit together without clashing in pitch.
+
+Where each plays:
+- Arrival at a monastery: the two with a clear start moment, Christ ist erstanden (Teutonic army, sings from the first
+  second) and Ave, mater, lumen pacis (a soft opening with one higher voice in the first 10 s). Play the full version once.
+- Ambient near the walls: the near loops, Custodi hanc domum first (steady, 47 s, no climax: it reads as a house at
+  prayer), Kyrie eleison as the second, Ave's near loop third.
+- Night / rest: Custodi full or its 61 s loop, at a lower gain than the day (about -6 dB under the slider's default) and
+  with the high-pitched passages left out (play from 10 s to 110 s; the 120-130 s episode is the brightest). 'Guard this
+  house' is the right text for a rest building.
+- Relics / blessing: Ave, mater, lumen pacis full, played once when the relic is acquired or the building is blessed
+  (it ends on a real tail, so it can stop on its own without a fade).
+
+Alternation scheme so it never reads as one loop: keep a per-monastery playlist of the four near loops and pick the
+next at random but never the one just played and never the same one twice within the last two picks (a no-repeat-in-2
+shuffle). Join them with 3-5 s of rest (a timer, not silence in the file), start each at a random one of its phrase
+pauses (the dip times listed above) instead of always at its beginning, shift the playback rate by a random +-2 % per
+play, and swap the order after every full pass. Once per about 10 passes substitute a full piece for a loop. The
+rendered short loops (a, b, c, d, e) remain the default for monasteries that are not special.
