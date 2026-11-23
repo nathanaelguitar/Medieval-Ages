@@ -28,6 +28,7 @@ export const CONFIG_DEFAULTS = {
   // Paid civs (ios/WebGame/civ_unlock.js): a comma-separated list of civ keys ('ita,por') whose picker card is locked ('Play as ...: unlock'); '' = every civ selectable. A locked civ still shows up in the world as an enemy or neighbour.
   enemy_age_scale: 1,          // enemyage.js (roam world): enemy armies scale with the player's age. 1 = on (owner 2026-11-22), 0 = the old Feudal armies; a kill switch, no app update needed
   enemy_strength_mul: 1,       // enemyage.js: strength multiplier on enemy forces, garrison size and the raid budget (1 = as designed; lower it if the owner finds it too hard)
+  difficulty_ui: true,         // the Easy / Medium / Hard chips + Adaptive toggle (ios/WebGame/difficulty.js); false = hidden, Medium, no adaptive (kill switch)
   civ_paid: '',
 };
 // D1 table config(k PRIMARY KEY, v, updated_at): the owner changes a value with one SQL line (see docs/RETENTION_PHASE1.md).

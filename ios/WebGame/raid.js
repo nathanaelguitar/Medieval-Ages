@@ -132,7 +132,7 @@
   function anyVillage() { var yes = false; eachOwn(function (e, kind) { if (kind === 'b' && e.type === 'tc') yes = true; }); return yes; }
   function raidP(first) {
     var k = K(); if (first) return k.firstP;
-    return clampn(k.pBase + k.pAge * (ageNow() - 2) + k.pPop * popNow(), 0, k.pMax);
+    return clampn((k.pBase + k.pAge * (ageNow() - 2) + k.pPop * popNow()) * (root.PE_ENEMY ? root.PE_ENEMY.raidFreq() : 1), 0, k.pMax);   /* enemyage.js: the level's raid frequency */
   }
   X.tick = function () {
     if (!on() || (typeof paused !== 'undefined' && paused) || (R().defeated)) return;
@@ -145,8 +145,9 @@
     var a = S.act;
     if (a) { if (a.mode === 'warn') { if (tn >= a.arriveAt) arrive(); } else liveTick(); return; }
     if (tn < S.cd) return;
-    if (graceOn()) { S.next = tn + k.intervalMin * 60 * jitter(0); return; }
-    if (S.next === null || S.next === undefined || tn - S.next > 30) S.next = tn + k.intervalMin * 60 * jitter(0);   /* never set, or the clock jumped past it (a test, a long pause): the first roll is a full interval away, not at once */
+    var dl = S.n === 0 && root.PE_ENEMY ? root.PE_ENEMY.firstRaidSec() : 0;   /* the level (Easy): the first raid comes later */
+    if (graceOn()) { S.next = tn + k.intervalMin * 60 * jitter(0) + dl; return; }
+    if (S.next === null || S.next === undefined || tn - S.next > 30) S.next = tn + k.intervalMin * 60 * jitter(0) + dl;   /* never set, or the clock jumped past it (a test, a long pause): the first roll is a full interval away, not at once */
     if (tn >= S.next) roll();
   };
   function roll() {
@@ -169,7 +170,7 @@
   }
   /* start a raid now from a source (tests and the roll): the warning begins, the raiders arrive raidWarnSec (+ up to 30 s) later */
   function launch(src, warn) {
-    var k = K(), a = plan(src, S.n + 1), tn = now(), w = warn !== undefined && warn !== null ? warn : k.warnSec + Math.floor(rnd(4, S.n, S.rolls) * 31);
+    var k = K(), a = plan(src, S.n + 1), tn = now(), w = warn !== undefined && warn !== null ? warn : (root.PE_ENEMY ? root.PE_ENEMY.warnAdd(k.warnSec) : k.warnSec) + Math.floor(rnd(4, S.n, S.rolls) * 31);
     S.n++; a.warnAt = tn; a.arriveAt = tn + w; a.total = w; S.act = a;
     var eta = Math.max(1, Math.round(w / 60)), etaT = eta === 1 ? T('1 minute') : T('{0} minutes', eta), dw = T(dirWord(a.dir));
     var km = armyKm();   /* owner 2026-11-21: warned while the army was 90 km out and did not know what to do: say how far it is and that » sends it home */
@@ -189,7 +190,7 @@
   /* a Viking raid (viking.js): the roster, the sea route and the warning time come from the caller; the same plan(), arrival, fight and resolver (docs/VIKINGS.md) */
   X.launchVk = function (o) {
     o = o || {}; if (!on() || S.act || !o.src || !o.force) return null;
-    var a = plan(o.src, S.n + 1, { force: o.force, tier: o.tier, minMen: o.minMen, first: o.first }), tn = now(), w = o.warn || K().warnSec;
+    var a = plan(o.src, S.n + 1, { force: o.force, tier: o.tier, minMen: o.minMen, first: o.first }), tn = now(), w = root.PE_ENEMY ? root.PE_ENEMY.warnAdd(o.warn || K().warnSec) : (o.warn || K().warnSec);
     S.n++; a.warnAt = tn; a.arriveAt = tn + w; a.total = w; a.vk = o.vk || {}; S.act = a;
     X.lastWarn = { n: a.n, sec: w, at: tn, dir: dirWord(a.dir), vk: 1 };
     return a;
@@ -197,7 +198,7 @@
   /* a Saracen raid (saracen.js): fast riders from the south; the same plan(), arrival, fight and resolver, a shorter stay (a.sx.live) and a ride away (docs/RAIDS.md) */
   X.launchSx = function (o) {
     o = o || {}; if (!on() || S.act || !o.src || !o.force) return null;
-    var a = plan(o.src, S.n + 1, { force: o.force, tier: o.tier, minMen: o.minMen, first: o.first }), tn = now(), w = o.warn || K().warnSec;
+    var a = plan(o.src, S.n + 1, { force: o.force, tier: o.tier, minMen: o.minMen, first: o.first }), tn = now(), w = root.PE_ENEMY ? root.PE_ENEMY.warnAdd(o.warn || K().warnSec) : (o.warn || K().warnSec);
     S.n++; a.warnAt = tn; a.arriveAt = tn + w; a.total = w; a.sx = o.sx || { r: 1 }; S.act = a;
     X.lastWarn = { n: a.n, sec: w, at: tn, dir: dirWord(a.dir), sx: 1 };
     return a;

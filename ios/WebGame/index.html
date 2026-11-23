@@ -757,6 +757,7 @@ const PET=(()=>{
   <div id="pmLevel"></div>
   <div id="pmMain">
    <button class="pmBtn" id="pmResume">Resume</button>
+   <div id="pmDiff"></div>
    <label class="pmSlider"><span>Sound</span><input type="range" id="pmVolSfx" min="0" max="100" step="1"></label>
    <label class="pmSlider"><span>Music</span><input type="range" id="pmVolMusic" min="0" max="100" step="1"></label>
    <button class="pmBtn" id="pmMusic">Music: On</button>
@@ -7595,6 +7596,7 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
 <script src="enemyage.js"></script>   <!-- enemy armies scale with the player's age in the roam world (docs/ENEMY_REALMS.md "Age scaling"); wraps PE_ENC.banditForce / PE_REALM.garrisonSize, feeds the team-1 stat layer in imperial.js -->
+<script src="difficulty.js"></script>   <!-- the Easy / Medium / Hard chips + Adaptive toggle: kingdom picker and Settings (docs/DIFFICULTY.md) -->
 <script src="treb.js"></script>   <!-- the Trebuchet's baked sprite set (lazy manifest, fire / wind / move / death clips); drawTreb is only its fallback -->
 <script src="italy.js"></script>   <!-- Italy: Condottieri tradition (mercenary hire discount), home pool (docs/OVERWORLD_DESIGN.md) -->
 <script src="hre.js"></script>   <!-- the Holy Roman Empire: Doppelsoldner, infantry Hand Cannoneer, home pool (docs/OVERWORLD_DESIGN.md) -->

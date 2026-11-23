@@ -13,7 +13,7 @@
     referral_ui: false, referral_promo_card: false, notify_prompt: false, push_ui: false, store_ui: false,
     review_min_sessions: 0, review_min_days: 0, review_min_gap_days: 0, review_crash_days: 0, review_max_per_year: 3,
     telemetry_v2: true, telemetry_sample: 100, telemetry_legacy_pct: 100, telemetry_legacy_ms: false, telemetry_raw_days: 365,   /* telemetry V2 cost control (analytics.js reads the first two) */
-    enemy_age_scale: 1, enemy_strength_mul: 1,   /* enemyage.js: roam enemies scale with the player's age (1 = on, 0 = the old Feudal armies); strength multiplier on forces, garrisons and the raid budget */
+    enemy_age_scale: 1, enemy_strength_mul: 1, difficulty_ui: true,   /* enemyage.js: roam enemies scale with the player's age (1 = on, 0 = the old Feudal armies); strength multiplier on forces, garrisons and the raid budget */
     civ_paid: ''   /* comma-separated civ keys whose picker card is locked ('ita,por'); '' = all selectable (civ_unlock.js) */
   };
   var KEY = 'pe_cfg', TTL = 6 * 3600e3, TIMEOUT = 2000;

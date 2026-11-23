@@ -76,7 +76,7 @@
     o = o || {}; if (R.active || R.starting) return R.ready; R.starting = true;
     /* developer flags (URL only, file:// or localhost, never reachable from the app UI): ?fresh clears every saved world key once, ?cheat tops the stock up to 99999 */
     try {
-      var devOk = /^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(root.location.href) && !(root.OE_NATIVE_INTRO || root.OE_MAC || root.OEAndroid), q = root.location.search + root.location.hash;
+      var devOk = /^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(root.location.href), q = root.location.search + root.location.hash;
       if (devOk && /[?&#]fresh\b/.test(q)) {
         var ks = []; for (var ki = 0; ki < root.localStorage.length; ki++) { var kk = root.localStorage.key(ki); if (/^(pe_save_v1|pe_roam_v1|pe_world_v1)/.test(kk)) ks.push(kk); }
         ks.forEach(function (k) { root.localStorage.removeItem(k); });
@@ -125,6 +125,7 @@
           if (root.PE_REALM) { try { PE_REALM.restoreAway(side.savedAt); } catch (_) {} }   // the tribute of the captured towns while the app was closed
           if (root.PE_VIKING) { try { PE_VIKING.restore(side.vk); } catch (_) {} }   // the Vikings' threat clock, truce and the active demand (an old save has none)
           if (root.PE_SARACEN) { try { PE_SARACEN.restore(side.sx); } catch (_) {} }   // the Saracen raids' count, hint and Enemy clock (an old save has none)
+          if (root.PE_ENEMY) { try { PE_ENEMY.restore(side.df); } catch (_) {} }    // the difficulty level, adaptive flag and multiplier (enemyage.js): an old save has none = Medium, adaptive
           if (root.PE_RAID) { try { PE_RAID.restore(side.rd); } catch (_) {} }    // the raid state (next roll, a raid on its way, the last five): an old save has none
         } else { try { PE_SAVE.clear(SLOT); } catch (_) {} side = null; }
       }
@@ -149,6 +150,8 @@
         if (root.PE_SCOUT && !DEMO) PE_SCOUT.pend = true;                  // the start kit: ONE Hobelar beside the Town Center (made as soon as his sprite set is loaded: scout.js)
         var c = w2s(tc.cx, tc.cy); camX = c[0]; camY = c[1]; clampCam();
       }
+      if (!restored) { try { themeReset(); } catch (_) {} }                  // a new world: the civ's own theme (CIV.<id>.theme, civtheme.js) is the first calm music again
+      if (root.PE_ENEMY && !restored) { try { PE_ENEMY.fresh(); } catch (_) {} }   // a new world: the level the picker remembered
       if (root.PE_RAID && !restored) { try { PE_RAID.reset(); } catch (_) {} }
       if (root.PE_VIKING && !restored) { try { PE_VIKING.reset(); } catch (_) {} }
       if (root.PE_SARACEN && !restored) { try { PE_SARACEN.reset(); } catch (_) {} }
@@ -184,7 +187,7 @@
     try { r = PE_SAVE.autosave(SLOT); } finally { buildings = keep; }
     if (!r || !r.ok) { R.saveErr = r && r.reason; return r || { ok: false }; }
     var st = PW.state();
-    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, hid: R.node && R.node.id, hs: R.homeSeed, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, sx: root.PE_SARACEN ? PE_SARACEN.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
+    try { root.localStorage.setItem(SIDE, JSON.stringify({ v: 1, mode: 'world', civ: R.civ, hid: R.node && R.node.id, hs: R.homeSeed, G: st.G, F: st.F, ox: st.ox, oy: st.oy, shifts: st.shifts, ag: AGE[0], imp: root.PE_IMP ? PE_IMP.exportState() : undefined, home: R.home, dormant: PW.exportDormant(), enc: root.PE_RENC ? PE_RENC.export() : null, fog: root.PE_ENDLESS ? PE_ENDLESS.exportFog() : null, hm: root.PE_HOME ? PE_HOME.exportState() : null, dip: root.PE_DIPLO ? PE_DIPLO.exportState() : null, sc: root.PE_SCOUT ? PE_SCOUT.exportState() : null, rd: root.PE_RAID ? PE_RAID.exportState() : null, df: root.PE_ENEMY ? PE_ENEMY.exportState() : null, vk: root.PE_VIKING ? PE_VIKING.exportState() : null, sx: root.PE_SARACEN ? PE_SARACEN.exportState() : null, rl: root.PE_REALM ? PE_REALM.exportState() : null, bn: root.PE_BANNER ? PE_BANNER.exportState() : null, savedAt: Date.now() })); R.saves++; }
     catch (e) { R.saveErr = 'sidecar: ' + (e && e.name || e); return { ok: false, reason: R.saveErr }; }
     R.saveErr = null; return r;
   };

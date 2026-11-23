@@ -1230,7 +1230,7 @@ window.ES=Object.assign(window.ES||{},{
 });
 /* the open world's kingdom picker (civpicker.js) */
 window.ES=Object.assign(window.ES||{},{
-"Choose your kingdom":"Elige tu reino","Start here":"Empieza aquí",
+"Choose your kingdom":"Elige tu reino","Hear the theme":"Escuchar el tema","Medium":"Normal","Adaptive":"Adaptativa","Fixed":"Fija","On":"Sí","Off":"No","Relaxed: smaller, slower enemies":"Relajada: enemigos más pequeños y lentos","Balanced":"Equilibrada","For veterans: elite, fast enemies":"Para veteranos: enemigos de élite y rápidos","Start here":"Empieza aquí",
 "Unique unit: {0}":"Unidad única: {0}",
 "Swift infantry; pikemen from the Castle Age that hold the line in schiltrons.":"Infantería veloz; piqueros desde la Edad de los Castillos que mantienen la línea en schiltrons.",
 "Tougher archers with a longer reach: the Longbowman.":"Arqueros más duros y de mayor alcance: el arquero de arco largo.",

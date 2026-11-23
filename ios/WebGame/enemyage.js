@@ -31,6 +31,41 @@
     arqN: { 1: 0, 2: 0, 3: 2, 4: 4 }
   };
   X.K = K; X.over = {};
+  /* DIFFICULTY (docs/DIFFICULTY.md): ONE table. Every row is read at the moment something spawns or rolls (raids, garrisons, rosters, stat layer): changing the level takes effect for the NEXT ones, nothing on the map is reset.
+     strength: counts of a force and the raid budget; ageOff: the enemy's age against yours (min Feudal; hamlets / camps keep their one-age backwater lag on top); ahead: towns of tier 3+ field the NEXT age when you are Castle+;
+     garMul: garrison size; stat: the per-age stat layer (0 = none, 1.5 = half again); raidFreq: raid probability; firstRaidMin: minutes added before the first raid roll; warnAdd: seconds on every raid warning
+     (raids, Vikings, Saracens); siege: multiplier on the siege pieces of the big raids; regrow: garrison regrow time (< 1 = reinforced faster). Remote config enemy_age_scale / enemy_strength_mul stay global multipliers on top. */
+  var LEVELS = {
+    easy:   { strength: 0.6, ageOff: -1, ahead: 0, garMul: 0.7, stat: 0,   raidFreq: 0.6,  firstRaidMin: 6, warnAdd: 30,  siege: 0,   regrow: 1.3 },
+    medium: { strength: 1,   ageOff: 0,  ahead: 0, garMul: 1,   stat: 1,   raidFreq: 1,    firstRaidMin: 0, warnAdd: 0,   siege: 1,   regrow: 1 },
+    hard:   { strength: 1.5, ageOff: 0,  ahead: 1, garMul: 1.3, stat: 1.5, raidFreq: 1.35, firstRaidMin: 0, warnAdd: -20, siege: 1.5, regrow: 0.7 }
+  };
+  X.LEVELS = LEVELS;
+  var ADAPT = { floor: 0.7, cap: 1.35, step: 0.05, everySec: 300, gain: 0.35, smooth: 0.7, decay: 0.02, minWarn: 20,
+    par: { vill0: 6, villPerMin: 1.5, villMax: 70, castleMin: 14, imperialMin: 30 }, w: { raid: 0.35, eco: 0.3, age: 0.2, idle: 0.15 } };
+  X.ADAPT = ADAPT;
+  var DF = { level: 'medium', ad: null, mul: 1, score: 0, t: 0, rn: 0, hist: [] }, subs = [];   /* ad: null = the level's default (on for Easy / Medium, off for Hard) */
+  X.DF = DF;
+  function ls(f) { try { return f(root.localStorage); } catch (_) { return null; } }
+  function cfgBool(k, d) { var v; try { if (root.PE_CFG) v = root.PE_CFG.get(k); } catch (_) {} return typeof v === 'boolean' ? v : d; }
+  X.uiOn = function () { return cfgBool('difficulty_ui', true); };   /* remote kill switch: off = Medium, no adaptive, no chips */
+  X.levelKey = function () { var l = X.over.level || DF.level; return X.uiOn() && LEVELS[l] ? l : 'medium'; };
+  X.L = function () { return LEVELS[X.levelKey()]; };
+  X.adaptive = function () { if (!X.uiOn()) return false; var a = X.over.adaptive !== undefined ? X.over.adaptive : DF.ad; return a === null || a === undefined ? X.levelKey() !== 'hard' : !!a; };
+  X.adaptMul = function () { return X.adaptive() ? (X.over.adaptMul !== undefined ? X.over.adaptMul : DF.mul) : 1; };
+  X.onChange = function (f) { if (typeof f === 'function') subs.push(f); };
+  function fire() { subs.slice().forEach(function (f) { try { f(); } catch (_) {} }); }
+  function remember() { ls(function (L) { L.setItem('pe_diff', JSON.stringify({ level: DF.level, ad: DF.ad })); }); }
+  X.setLevel = function (l) { if (!LEVELS[l]) return false; DF.level = l; remember(); fire(); return true; };
+  X.setAdaptive = function (b) { DF.ad = b === null || b === undefined ? null : !!b; remember(); fire(); return true; };
+  X.remembered = function () { var o = ls(function (L) { return JSON.parse(L.getItem('pe_diff') || 'null'); }); return o && LEVELS[o.level] ? { level: o.level, ad: o.ad === true || o.ad === false ? o.ad : null } : { level: 'medium', ad: null }; };
+  X.fresh = function () { var r = X.remembered(); DF.level = r.level; DF.ad = r.ad; DF.mul = 1; DF.score = 0; DF.t = 0; DF.rn = 0; DF.hist = []; fire(); };   /* a new world: the remembered choice, a neutral adaptive state */
+  X.exportState = function () { return { v: 1, level: DF.level, ad: DF.ad, mul: Math.round(DF.mul * 1e4) / 1e4, score: Math.round(DF.score * 1e4) / 1e4, t: DF.t ? Math.max(0, Math.round((typeof time === 'number' ? time : 0) - DF.t)) : 0,   /* seconds since the last update (the game clock restarts with the load) */ rn: DF.rn, hist: DF.hist.slice(-12) }; };
+  X.restore = function (o) {   /* an old save has none: Medium, adaptive by default */
+    if (!o || o.v !== 1) { DF.level = 'medium'; DF.ad = null; DF.mul = 1; DF.score = 0; DF.t = 0; DF.rn = 0; DF.hist = []; fire(); return; }
+    DF.level = LEVELS[o.level] ? o.level : 'medium'; DF.ad = o.ad === true || o.ad === false ? o.ad : null;
+    DF.mul = clampn(+o.mul || 1, ADAPT.floor, ADAPT.cap); DF.score = clampn(+o.score || 0, -1, 1); DF.t = (+o.t > 0 && typeof time === 'number') ? time - Math.min(+o.t, ADAPT.everySec) : 0; DF.rn = o.rn | 0; DF.hist = Array.isArray(o.hist) ? o.hist.slice(-12) : []; fire();
+  };
   /* what each age adds to the civ's Feudal table, by tier (MS = the civ's mounted shooter: England mlong, Spain jn, the rest mxbow) */
   var ADD = {
     3: { 1: { pike: 1, knight: 1, archer: 1 }, 2: { pike: 1, archer: 1, knight: 1 }, 3: { knight: 2, MS: 1, archer: 1 }, 4: { knight: 3, MS: 2, archer: 2, swords: 2 } },
@@ -44,15 +79,23 @@
   function clampn(v, a, b) { return v < a ? a : v > b ? b : v; }
   function cfgNum(k, d) { var v; try { if (root.PE_CFG) v = root.PE_CFG.get(k); } catch (_) {} return typeof v === 'number' && isFinite(v) ? v : d; }
   X.scale = function () { return X.over.scale !== undefined ? X.over.scale : cfgNum('enemy_age_scale', 1); };
-  X.mul = function () { var m = X.over.mul !== undefined ? X.over.mul : cfgNum('enemy_strength_mul', 1); return m > 0 ? m : 1; };
+  X.mulG = function () { var m = X.over.mul !== undefined ? X.over.mul : cfgNum('enemy_strength_mul', 1); return (m > 0 ? m : 1) * X.adaptMul(); };   /* remote multiplier x the hidden adaptive one: garrisons */
+  X.mul = function () { return X.mulG() * X.L().strength; };                                                                                      /* ... x the level's strength: counts of a force, the raid budget */
   function imp() { return root.PE_IMP; }
   function rows() { var b = imp() && imp().T && imp().T.berserker; return b && b[3] && b[4] ? { 3: b[3], 4: b[4] } : K.stat; }
   function inWorld() { try { return !!(root.PE_ROAM && root.PE_ROAM.active); } catch (_) { return false; } }
   X.active = function () { try { return X.scale() > 0 && inWorld() && !!(imp() && imp().on()); } catch (_) { return false; } };   /* only the open world itself (a village / battle instance has its own foe: test_imperial): never a skirmish, a campaign mission or the tutorial, whatever IMPERIAL_ON says */
-  X.age = function () { if (!X.active()) return 2; try { return clampn(AGE[0] | 0, 2, 4); } catch (_) { return 2; } };
+  function playerAge() { try { return clampn(AGE[0] | 0, 2, 4); } catch (_) { return 2; } }
+  X.shift = function (a) { return X.active() ? clampn(a + X.L().ageOff, 2, 4) : a; };
+  X.age = function () { if (!X.active()) return 2; return X.shift(playerAge()); };   /* the enemy team's age: yours, shifted by the level (Easy: one behind) */
   X.ctx = null;   /* set around a garrison roster ({ rank }) and a raid ({ full }): only a tier-1 HAMLET or a tier-1 bandit camp (no context) is a backwater */
-  X.effAge = function (tier, age, rank, full) { var a = age === undefined ? X.age() : age; return (tier <= K.lagTier && !full && !(rank && rank !== 'hamlet')) ? Math.max(2, a - K.lag) : a; };
-  X.raidTier = function (tier, age, n) { return !X.active() || n <= 2 ? tier : clampn(Math.max(tier, age - 1), 1, Math.min(4, age)); };   /* a raid on you is at least tier 2 in the Castle Age and tier 3 in the Imperial one, whatever the distance of its camp (the first two raids stay as they were) */
+  X.effAge = function (tier, age, rank, full) {
+    var a = age === undefined ? X.age() : age, back = tier <= K.lagTier && !full && !(rank && rank !== 'hamlet');
+    if (back) return Math.max(2, a - K.lag);
+    if (age === undefined && X.active() && X.L().ahead && playerAge() >= 3 && tier >= 3) return Math.min(4, a + 1);   /* Hard: the big realms are a step ahead */
+    return a;
+  };
+  X.raidTier = function (tier, age, n) { if (!X.active() || n <= 2) return tier; age = X.shift(age); return clampn(Math.max(tier, age - 1), 1, Math.min(4, age)); };   /* a raid on you is at least tier 2 in the Castle Age and tier 3 in the Imperial one, whatever the distance of its camp (the first two raids stay as they were) */
 
   /* ---------------------------------------------------------------- PURE: the roster ---------------------------------------------------------------- */
   function ms(civ) { return civ === 'eng' ? 'mlong' : civ === 'spa' ? 'jn' : 'mxbow'; }
@@ -71,9 +114,9 @@
   };
   /* PURE: the garrison size for the age (the realm's own size x the age multiplier x strength mul) */
   X.garrisonOf = function (n, ea, mul, max) { return Math.max(1, Math.min(max || K.garMax, Math.round(n * (K.garMul[clampn(ea, 2, 4)] || 1) * (mul || 1)))); };
-  X.raidMaxStrength = function (age, base) { if (!X.active()) return base; return base * (K.maxStrength[clampn(age, 2, 4)] || 1) * X.mul(); };
+  X.raidMaxStrength = function (age, base) { if (!X.active()) return base; return base * (K.maxStrength[X.shift(clampn(age, 2, 4))] || 1) * X.mul(); };
   /* the average unit is about this much stronger (sqrt of HP x damage) with the layer: used by the away resolver */
-  X.powerMul = function (age) { if (!X.active() || age < 3) return 1; var r = rows()[clampn(age, 3, 4)]; return Math.sqrt((1 + r.pct / 100) * (1 + r.atk / 8)); };
+  X.powerMul = function (age) { age = X.shift(age); var s = X.active() ? X.L().stat : 0; if (!s || age < 3) return 1; var r = rows()[clampn(age, 3, 4)]; return Math.sqrt((1 + s * r.pct / 100) * (1 + s * r.atk / 8)); };
 
   /* ---------------------------------------------------------------- the runtime hooks ---------------------------------------------------------------- */
   function haveSet(t) { try { return typeof DIR_UNIT !== 'undefined' && !!DIR_UNIT[t]; } catch (_) { return false; } }
@@ -85,14 +128,18 @@
     }
     return out;
   };
-  X.garrison = function (n, tier, rank) { return X.active() ? X.garrisonOf(n, X.effAge(tier, undefined, rank), X.mul()) : n; };
+  X.garrison = function (n, tier, rank) { return X.active() ? X.garrisonOf(n, X.effAge(tier, undefined, rank), X.mulG() * X.L().garMul) : n; };
+  X.raidFreq = function () { return X.active() ? X.L().raidFreq * X.adaptMul() : 1; };               /* raid probability multiplier (raid.js raidP) */
+  X.firstRaidSec = function () { return X.active() ? X.L().firstRaidMin * 60 : 0; };                  /* the first raid roll is this much later */
+  X.warnAdd = function (sec) { return X.active() ? Math.max(ADAPT.minWarn, sec + X.L().warnAdd) : sec; };   /* every raid / Viking / Saracen warning */
   X.forRaid = function (tier, civ) { var o = X.ctx; X.ctx = { full: true }; try { return root.PE_ENC.banditForce(tier, civ); } finally { X.ctx = o; } };
   /* a siege piece for the big raids of a realm at war (src.kind 'realm'); returns a NEW roster */
   X.addSiege = function (roster, src, tier, age) {
     var out = Object.assign({}, roster), men = 0; Object.keys(out).forEach(function (k) { men += out[k]; });
-    if (!X.active() || !src || src.kind !== 'realm' || age < 3 || tier < 2 || men < K.siegeMinMen) return out;
-    if (haveSet('ram')) out.ram = (out.ram || 0) + (tier >= 4 ? 2 : 1);
-    if (age >= 4 && tier >= 3 && haveSet('mangonel')) out.mangonel = (out.mangonel || 0) + (tier >= 4 ? 2 : 1);
+    age = X.shift(age); var sm = X.active() ? X.L().siege : 1;
+    if (!X.active() || !sm || !src || src.kind !== 'realm' || age < 3 || tier < 2 || men < K.siegeMinMen) return out;
+    if (haveSet('ram')) out.ram = (out.ram || 0) + Math.max(1, Math.round((tier >= 4 ? 2 : 1) * sm));
+    if (age >= 4 && tier >= 3 && haveSet('mangonel')) out.mangonel = (out.mangonel || 0) + Math.max(1, Math.round((tier >= 4 ? 2 : 1) * sm));
     return out;
   };
 
@@ -100,12 +147,41 @@
   function covered(type, age) { return age >= 4 && !!COVER[type] && !!(imp() && imp().grant); }
   X.hpAt = function (type, age) {
     if (age < 3 || !WL[type] || BZ[type] || ROWS[type] || covered(type, age) || typeof DEFS === 'undefined' || !DEFS[type]) return 0;
-    return Math.round(DEFS[type].hp * rows()[Math.min(4, age)].pct / 100);
+    return Math.round(DEFS[type].hp * rows()[Math.min(4, age)].pct / 100 * (X.active() ? X.L().stat : 1));
   };
   X.hp = function (type) { return X.active() ? X.hpAt(type, X.age()) : 0; };
-  X.atk = function (type) { var a = X.age(); if (a < 3 || !X.active() || !WL[type] || BZ[type] || ROWS[type] || covered(type, a)) return 0; return rows()[Math.min(4, a)].atk; };
+  X.atk = function (type) { var a = X.age(); if (a < 3 || !X.active() || !WL[type] || BZ[type] || ROWS[type] || covered(type, a)) return 0; return Math.round(rows()[Math.min(4, a)].atk * X.L().stat); };
   X.ups = function () { return K.ups.slice(); };
-  var last = null, driven = false;
+  /* ---------------------------------------------------------------- ADAPTIVE (hidden multiplier on top of the level) ---------------------------------------------------------------- */
+  /* PURE. sig = { raid, eco, age, idle } each in [-1, 1] or null (no data). skill = the weighted mean of what is known; the score follows it smoothly; the target multiplier is 1 + gain x score, clamped to
+     [floor, cap]; the multiplier moves at most +-step per update toward it, and drifts back to 1 by `decay` when the skill is about neutral (nothing is happening). */
+  X.adaptNext = function (mul, score, sig, A) {
+    A = A || ADAPT; var w = 0, s = 0;
+    Object.keys(A.w).forEach(function (k) { var v = sig && sig[k]; if (typeof v === 'number' && isFinite(v)) { w += A.w[k]; s += A.w[k] * clampn(v, -1, 1); } });
+    var skill = w > 0 ? s / w : 0, sc = clampn(A.smooth * score + (1 - A.smooth) * skill, -1, 1), tgt = clampn(1 + A.gain * sc, A.floor, A.cap), nm;
+    if (w === 0 || Math.abs(skill) < 0.05) nm = mul + clampn(1 - mul, -A.decay, A.decay);
+    else nm = mul + clampn(tgt - mul, -A.step, A.step);
+    return { mul: clampn(nm, A.floor, A.cap), score: sc, skill: skill };
+  };
+  function countVill() { var n = 0; eachUnit(function (u) { if (u.team === 0 && u.type === 'vill' && !u.dead) n++; }); return n; }
+  X.signals = function () {   /* the signals the game has: raid outcomes, villagers against a par for the minute, age against a par, idle villagers */
+    var P = ADAPT.par, min = (typeof time === 'number' ? time : 0) / 60, sg = { raid: null, eco: null, age: null, idle: null };
+    try { var h = root.PE_RAID && root.PE_RAID.history ? root.PE_RAID.history() : [], fresh = h.filter(function (e) { return e.n > DF.rn; });
+      if (fresh.length) { sg.raid = fresh.reduce(function (a, e) { return a + (e.out === 'repelled' ? 1 : e.out === 'breached' ? -1 : 0); }, 0) / fresh.length; DF.rn = Math.max(DF.rn, fresh.reduce(function (m, e) { return Math.max(m, e.n); }, 0)); } } catch (_) {}
+    var v = countVill(), par = Math.min(P.villMax, P.vill0 + P.villPerMin * min); sg.eco = clampn((v - par) / Math.max(1, par), -1, 1);
+    var exp = min < P.castleMin ? 2 : min < P.imperialMin ? 3 : 4; sg.age = clampn((playerAge() - exp) * 0.6, -1, 1);
+    try { var idle = root.PE_HOME && root.PE_HOME.idleList ? root.PE_HOME.idleList().length : 0; var live = 0; try { units.forEach(function (u) { if (u.team === 0 && u.type === 'vill' && !u.dead && !u.garrisoned && u.order && u.order.type === 'idle' && !u.job) live++; }); } catch (_) {}
+      sg.idle = clampn(0.5 - 2 * (idle + live) / Math.max(1, v), -1, 0.5); } catch (_) {}
+    return sg;
+  };
+  function adaptTick() {
+    if (!X.adaptive() || typeof time !== 'number') return;
+    if (!DF.t) { DF.t = time; return; }
+    if (time - DF.t < ADAPT.everySec) return;
+    DF.t = time; var sg = X.signals(), r = X.adaptNext(DF.mul, DF.score, sg);
+    DF.mul = r.mul; DF.score = r.score; DF.hist.push([Math.round(time / 60), Math.round(r.skill * 100) / 100, Math.round(r.mul * 1000) / 1000]); if (DF.hist.length > 12) DF.hist.shift();
+  }
+  var last = null, lastLv = null, driven = false;
   function eachUnit(fn) {
     try { units.forEach(fn); } catch (_) {}
     try { var st = root.PE_WINDOW && root.PE_WINDOW.state && root.PE_WINDOW.state(); if (st && st.dormant) st.dormant.forEach(function (r) { r.units.forEach(fn); }); } catch (_) {}
@@ -123,7 +199,7 @@
       u.hp = Math.max(1, u.hp + d); u.maxhp = Math.max(1, u.maxhp + d);
     });
   }
-  function grant(bumpIn) { try { return imp() && imp().grant ? imp().grant(1, K.ups, bumpIn) : 0; } catch (_) { return 0; } }
+  function grant(bumpIn) { try { return imp() && imp().grant && X.L().stat > 0 ? imp().grant(1, K.ups, bumpIn) : 0; } catch (_) { return 0; } }
   function menRefresh() {   /* the towns' planned garrison size follows the age (the Attack sheet, forcePower) */
     try { var RL = root.PE_REALM; if (!RL || !RL.towns || !RL.__enemyAge) return; RL.towns().forEach(function (t) { if (t.__m0 === undefined) t.__m0 = RL.__enemyAge.call(RL, t.rank, t.tier); t.men = X.active() ? X.garrisonOf(t.__m0, X.effAge(t.tier, undefined, t.rank), X.mul()) : t.__m0; }); } catch (_) {}
   }
@@ -133,16 +209,22 @@
   X.sync = function () {
     if (!X.active()) {
       if (driven) { driven = false; try { AGE[1] = 2; imp().ungrant(1, K.ups); } catch (_) {} menRefresh(); }
-      last = null; return;
+      last = null; lastLv = null; return;
     }
-    var a = X.age(), first = last === null;
-    if (first) { last = a; driven = true; try { AGE[1] = a; } catch (_) {} menRefresh(); if (a >= 4) { grant(false); try { imp().loadArq && imp().loadArq(); } catch (_) {} } return; }
+    var a = X.age(), first = last === null, lv = X.levelKey();
+    if (first) { last = a; lastLv = lv; driven = true; try { AGE[1] = a; } catch (_) {} menRefresh(); if (a >= 4) { grant(false); try { imp().loadArq && imp().loadArq(); } catch (_) {} } return; }
+    if (lv !== lastLv) {   /* the level changed in the Settings: the next spawns follow it; nothing on the map is touched (no HP bump) */
+      lastLv = lv; last = a; try { AGE[1] = a; } catch (_) {}
+      try { if (a >= 4) grant(false); else imp().ungrant(1, K.ups); } catch (_) {}
+      menRefresh(); return;
+    }
     if (a !== last) {
       var old = last; last = a; bump(old, a); try { AGE[1] = a; } catch (_) {}
       if (a >= 4) { grant(true); try { imp().loadArq && imp().loadArq(); } catch (_) {} } else if (old >= 4) { try { imp().ungrant(1, K.ups); } catch (_) {} }
       menRefresh(); return;
     }
     if (a >= 4) grant(false);
+    adaptTick();
   };
   X.tick = X.sync;
   X.reset = function () { last = null; };
@@ -163,6 +245,8 @@
     var og = RL.garrisonSize;
     RL.__enemyAge = og;
     RL.garrisonSize = function (rank, tier, k) { return X.garrison(og.call(this, rank, tier, k), Math.max(1, Math.min(4, tier | 0 || 1)), rank); };
+    var ogr = RL.regrowDue;
+    if (typeof ogr === 'function') RL.regrowDue = function (cl, nowMs, k) { var kk = k || RL.K, m = X.active() ? X.L().regrow : 1; return m === 1 ? ogr.call(this, cl, nowMs, k) : ogr.call(this, cl, nowMs, Object.assign({}, kk, { realmRegrowMin: kk.realmRegrowMin * m })); };   /* the level: Hard reinforces faster, Easy slower */
     var orr = RL.garrisonRoster;
     RL.garrisonRoster = function (rank, tier, civ, k) { var o = X.ctx; X.ctx = { rank: rank }; try { return orr.apply(this, arguments); } finally { X.ctx = o; } };
   }

@@ -66,12 +66,13 @@
       '#cpBody{flex:1;min-height:0;display:flex;flex-direction:column}' +
       '#cpRow{flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;align-items:center;overscroll-behavior:contain}' +
       '.cpCard{flex:0 0 min(86vw,340px);scroll-snap-align:center;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto;gap:6px 12px;padding:12px;border-radius:14px;border:1px solid rgba(227,194,122,.32);background:rgba(10,14,9,.78);box-shadow:0 6px 18px rgba(0,0,0,.45);max-height:100%;overflow-y:auto;outline:none}' +
-      '.cpCard[data-col=red]{border-left:4px solid #c4372d}.cpCard[data-col=blue]{border-left:4px solid #2f6fd0}.cpCard:focus-visible{box-shadow:0 0 0 3px #e3c27a}.cpCard.on{border-color:#e3c27a;background:linear-gradient(rgba(60,44,14,.86),rgba(18,16,8,.86));box-shadow:0 0 0 2px #c9a253,0 6px 18px rgba(0,0,0,.45)}' +
+      '.cpCard:focus-visible{box-shadow:0 0 0 3px #e3c27a}.cpCard.on{border-color:#e3c27a;background:linear-gradient(rgba(60,44,14,.86),rgba(18,16,8,.86));box-shadow:0 0 0 2px #c9a253,0 6px 18px rgba(0,0,0,.45)}' +
       '.cpArms{width:72px;height:96px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}.cpTx{min-width:0;text-align:left}' +
       '.cpTx h3{margin:0 0 2px;font-size:19px;letter-spacing:.05em;color:#ecd29a}.cpTx p{margin:2px 0 0;font-size:13px;line-height:1.28;color:#d9d1bd}.cpTx p[hidden]{display:none}.cpTx .cpUni{color:#f1cf7a;font-weight:700}' +
       '.cpFoot{grid-column:1/3;display:flex;align-items:center;gap:10px}.cpBn{display:flex;align-items:center;gap:6px;font-size:11px;color:#bdb59f;line-height:1.1}.cpBn canvas{width:26px;height:38px}.cpBn[hidden]{display:none}' +
       '.cpGo,.cpBtn{flex:1;min-height:46px;padding:0 16px;border-radius:11px;border:1px solid #c9a253;background:#6b5a34;color:#fff3d0;font:700 17px Palatino,Georgia,serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}' +
       '.cpLocked .cpArms{filter:grayscale(.85) brightness(.7) drop-shadow(0 3px 6px rgba(0,0,0,.6))}.cpLocked .cpGo{background:rgba(255,255,255,.08);border-color:rgba(227,194,122,.45);color:#e3c27a}.cpSoon{grid-column:1/3;margin:0;text-align:center;font-size:13px;color:#ecd29a}.cpSoon[hidden]{display:none}' +
+      '.cpSnd{flex:none;width:46px;min-height:46px;padding:0;border-radius:11px;border:1px solid rgba(227,194,122,.55);background:rgba(255,255,255,.06);color:#ecd29a;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center}.cpSnd svg{width:22px;height:22px}.cpSnd.on{background:#6b5a34;color:#fff3d0;border-color:#e3c27a}' +
       '.cpGo:active,.cpBtn:active{transform:scale(.98)}.cpBtn.cpSec{background:rgba(255,255,255,.06);font-size:15px;font-weight:600}' +
       '@media (min-width:900px) and (min-height:560px){#cpRow{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;align-content:start;max-width:980px;width:100%;margin:0 auto;padding-bottom:12px}.cpCard{flex:none;max-height:none}.cpArms{width:84px;height:112px}.cpCard{grid-template-columns:84px 1fr}}' +
       '@media (max-height:460px){#cpHead{margin-bottom:4px}#cpHead h2{font-size:17px}#cpBack{height:34px}.cpCard{flex-basis:min(62vw,380px);padding:9px 11px;gap:4px 10px}.cpArms{width:60px;height:80px}.cpCard{grid-template-columns:60px 1fr}.cpTx h3{font-size:17px}.cpTx p{font-size:12px;margin-top:1px}.cpGo{min-height:40px;font-size:16px}.cpBn canvas{width:20px;height:30px}}';
@@ -86,14 +87,18 @@
     ov.querySelector('#cpBack').addEventListener('click', back);
   }
 
-  function colOf(c) { try { return typeof root.teamColour === 'function' ? root.teamColour(c, FOE_DEF[c] || 'eng') : 'blue'; } catch (_) { return 'blue'; } }   // the civ's default team colour (index.html DEF_COL): a red or blue edge on its card
   function isLocked(c) { try { return !!(root.PE_CIVUNLOCK && PE_CIVUNLOCK.locked(c)); } catch (_) { return false; } }   /* civ_unlock.js: a paid civ shows a locked card but stays in the world */
+  /* a civ with a theme (CIV.<id>.theme, civtheme.js) gets a small speaker button: 15 s of it at the music level (index.html themePreview), stopped when the picker closes */
+  function themeBtn(c) {
+    try { var k = root.PE_CIVTHEME && PE_CIVTHEME.key(g('CIV')[c].theme); if (!k || typeof root.themePreview !== 'function') return ''; var lab = esc(T('Hear the theme'));
+      return '<button type="button" class="cpSnd" data-theme="' + k + '" aria-pressed="false" aria-label="' + lab + '" title="' + lab + '"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2h3l4-3.2v12l-4-3.2H3z" fill="currentColor"/><path d="M12.4 6.3c1.8 1.2 1.8 6.2 0 7.4M14.8 3.9c3.4 2.4 3.4 9.8 0 12.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>'; } catch (_) { return ''; }
+  }
   function cardHtml(c) {
     var uni = uniqueOf(c), fl = FLAVOUR[c] ? T(FLAVOUR[c]) : '', lk = isLocked(c);
-    return '<article class="cpCard' + (lk ? ' cpLocked' : '') + '" tabindex="0" data-civ="' + c + '"' + (lk ? ' data-locked="1"' : '') + ' data-col="' + colOf(c) + '" aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
+    return '<article class="cpCard' + (lk ? ' cpLocked' : '') + '" tabindex="0" data-civ="' + c + '"' + (lk ? ' data-locked="1"' : '') + ' aria-label="' + esc(nameOf(c)) + '"><img class="cpArms" alt="" src="' + esc(armsOf(c)) + '"><div class="cpTx"><h3>' + esc(nameOf(c)) + '</h3>' +
       (fl ? '<p class="cpFlav">' + esc(fl) + '</p>' : '') +
       (uni ? '<p class="cpUni">' + esc(T('Unique unit: {0}', uni)) + '</p>' : '') + '</div>' +
-      '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div><button type="button" class="cpGo" data-civ="' + c + '">' + esc(lk ? T('Play as {0}: unlock', nameOf(c)) : T('Start here')) + '</button></div><p class="cpSoon" hidden></p></article>';
+      '<div class="cpFoot"><div class="cpBn" hidden><canvas width="52" height="76"></canvas><span>' + esc(T('Your banner')) + '</span></div>' + themeBtn(c) + '<button type="button" class="cpGo" data-civ="' + c + '">' + esc(lk ? T('Play as {0}: unlock', nameOf(c)) : T('Start here')) + '</button></div><p class="cpSoon" hidden></p></article>';
   }
   function paintBanners() {
     var B = root.PE_BANNER; if (!B || !B.isCustom || !B.isCustom()) return;
@@ -109,10 +114,17 @@
   function showPick() {
     mode = 'pick'; ov.querySelector('#cpTitle').textContent = T('Choose your kingdom');
     var list = civs(), body = ov.querySelector('#cpBody'), pre = storedCiv();
-    body.innerHTML = '<div id="cpRow" role="listbox">' + list.map(cardHtml).join('') + '</div>';
+    try { if (root.PE_ENEMY) PE_ENEMY.fresh(); } catch (_) {}   /* the remembered difficulty (enemyage.js) */
+    body.innerHTML = '<div id="cpDiff"></div><div id="cpRow" role="listbox">' + list.map(cardHtml).join('') + '</div>';
+    try { if (root.PE_DIFF) PE_DIFF.mount(body.querySelector('#cpDiff'), {}); } catch (_) {}
     var row = body.querySelector('#cpRow');
     row.addEventListener('click', function (e) {
-      var go_ = e.target.closest('.cpGo'), card = e.target.closest('.cpCard'); if (!card) return;
+      var snd = e.target.closest('.cpSnd'), go_ = e.target.closest('.cpGo'), card = e.target.closest('.cpCard'); if (!card) return;
+      if (snd) {   // the theme preview: a tap plays it, another stops it; the card is selected, the world is not started
+        select(card.getAttribute('data-civ'), false);
+        var on = false; try { on = root.themePreview(snd.getAttribute('data-theme'), function () { snd.setAttribute('aria-pressed', 'false'); snd.classList.remove('on'); }); } catch (_) {}
+        snd.setAttribute('aria-pressed', on ? 'true' : 'false'); snd.classList.toggle('on', !!on); return;
+      }
       var c = card.getAttribute('data-civ'); select(c, false);
       if (go_) { try { if (typeof root.sfx === 'function') root.sfx('sel'); } catch (_) {} start(c); }
     });
@@ -138,7 +150,7 @@
     launch(c, true);
   }
   function back() { var f = opts.back; close(); if (typeof f === 'function') { try { f(); } catch (_) {} } }
-  function close() { if (!ov) return; ov.style.display = 'none'; open = false; if (onKey) { doc.removeEventListener('keydown', onKey, true); doc.removeEventListener('keyup', swallowUp, true); onKey = null; } }
+  function close() { try { if (typeof root.themePreviewStop === 'function') root.themePreviewStop(0.2); } catch (_) {} if (!ov) return; ov.style.display = 'none'; open = false; if (onKey) { doc.removeEventListener('keydown', onKey, true); doc.removeEventListener('keyup', swallowUp, true); onKey = null; } }
   function swallowUp(e) { if (open) e.stopPropagation(); }
   function keys(e) {
     if (!open) return;
