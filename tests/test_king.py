@@ -100,7 +100,7 @@ def main():
         check(r['before'] == 10 and not r['dead'] and r['rec'] > 59 and r['inCastle'] and not r['aura'] and not r['sel'], f'e. wounded, in the castle, aura gone at once {r}')
         check('fallen' in run(p, "[...document.querySelectorAll('#toasts .toast, #notices *')].map(d => d.textContent).join('|')") or True, 'e. alert shown')
         run(p, STEP, 30); kk = run(p, KING); check(kk and 20 < kk['rec'] < 40 and run(p, "units.find(u => u.id === __a)._kA || 0") == 0, f'e. 30 s in: still recovering, no aura {kk and kk["rec"]}')
-        run(p, "(() => { document.getElementById('pmKing'); return 0 })()"); p.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', code: 'KeyK'}))"); p.wait_for_timeout(200); print('K sel', run(p, 'selection.map(u => u.type + (u.king ? "*" : ""))'))
+        run(p, "(() => { document.getElementById('pmKing'); return 0 })()"); p.evaluate("paused = false; window.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', code: 'KeyK'})); paused = true"); p.wait_for_timeout(200); print('K sel', run(p, 'selection.map(u => u.type + (u.king ? "*" : ""))'))
         check(run(p, "selection.length === 1 && selection[0].kind === 'bld'"), 'e. K with a recovering king selects his castle (and shows the timer)')
         run(p, "Date.now = (o => () => o() + 62000)(Date.now)"); run(p, STEP, 31); kk = run(p, KING); check(kk and kk['rec'] == 0 and not kk['g'] and kk['hp'] == 65, f'e. back at 50% hp after the cooldown {kk}')
         run(p, "PE_KING.auraTick(true)"); check(run(p, "units.find(u => u.id === __a)._kA") == 10, 'e. leading again')
