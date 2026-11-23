@@ -14,12 +14,44 @@
 
   /* ---------------------------------------------------------------- the table (name / cost / time / hp ... in one place) ---------------------------------------------------------------- */
   var SHIPS = {
-    /* cap = deck slots (docs/SHIPS_GAMEPLAY.md 3.1: slots = round(4 x sqrt(real fighting men)): cog 34, caravel 24, carrack 60); spd in tiles per second; ring = selection ellipse scale; the bow / guns: atk, rng, cdr */
+    /* cap = deck slots (docs/SHIPS_GAMEPLAY.md 3.1: slots = round(4 x sqrt(real fighting men)): cog 34, caravel 24, carrack 60); spd in tiles per second; ring = selection ellipse scale; the guns (docs/SHIPS_GAMEPLAY.md 'Ship guns'): atk = damage of ONE ball, guns = balls per salvo (the carrack's three ports on the side facing the target, 0.22 s apart; the caravel's one swivel / light bombard), rng = gun range in tiles (bombard 11, trebuchet 16: carrack 10, caravel 6), cdr = seconds between salvos, splash = blast radius, bld = x damage on a building */
     cog:     { name: 'Cog',     es: 'Coca',     hp: 200, cost: { w: 120 },          t: 25, minAge: 2, spd: 3.1, turn: 1.9, cap: 34, atk: 0,  rng: 0,   cdr: 0,   ring: 6,   guns: 0, note: 'Transport' },
-    caravel: { name: 'Caravel', es: 'Carabela', hp: 260, cost: { w: 150, g: 60 },   t: 30, minAge: 3, spd: 5.0, turn: 2.6, cap: 24, atk: 6,  rng: 6.5, cdr: 1.4, ring: 5.4, guns: 0, note: 'Scout' },
-    carrack: { name: 'Carrack', es: 'Carraca',  hp: 600, cost: { w: 220, g: 180 },  t: 48, minAge: 4, spd: 3.6, turn: 1.5, cap: 60, atk: 22, rng: 9.5, cdr: 4.0, ring: 7.4, guns: 3, note: 'Gun ports' }
+    caravel: { name: 'Caravel', es: 'Carabela', hp: 260, cost: { w: 150, g: 60 },   t: 30, minAge: 3, spd: 5.0, turn: 2.6, cap: 24, atk: 12, rng: 6,   cdr: 2.5, ring: 5.4, guns: 1, splash: 0.8, bld: 0.5, note: 'Scout' },
+    /* the Viking longboat: not yet buildable (hidden: no Harbor button); no guns, so it shoots ARROWS from its own crew (a bow, `bow: true`) like an unarmed-by-guns ship should; the cog has no weapon and invents none */
+    longboat:{ name: 'Longboat', es: 'Drakkar', hidden: true, hp: 150, cost: { w: 100 }, t: 25, minAge: 2, spd: 4.2, turn: 2.2, cap: 20, atk: 5, rng: 6, cdr: 1.4, ring: 5.4, guns: 0, bow: true, note: 'Raider' },
+    carrack: { name: 'Carrack', es: 'Carraca',  hp: 600, cost: { w: 220, g: 180 },  t: 48, minAge: 4, spd: 3.6, turn: 1.5, cap: 60, atk: 22, rng: 10,  cdr: 6.0, ring: 7.4, guns: 3, splash: 1.2, bld: 1.0, note: 'Gun ports' }
   };
   var DOCK = { name: 'Harbor', es: 'Puerto', hp: 700, size: 3, hh: 30, t: 35, cost: { w: 150 }, minAge: 2 };
+  /* THE GUN PROFILES (docs/SHIPS_GAMEPLAY.md "Ship guns"): chosen from history, period before 1600. shot 'ball' = one iron / stone ball: long range, one blast, strong against buildings and hulls, scatters with range
+     (the cannon-type guns: ATTACK GROUND, T, takes only these); 'grape' = a canister / langrage / hailshot charge: short range, a wide spread that hits every man in it, little against buildings and hulls, auto-fired at men only;
+     'chain' (rigging) is in the table for the later galleon. n = balls per salvo (0.22 s apart), atk = damage of one ball (grape: of the charge at its centre), rng tiles (bombard 11, trebuchet 16), cdr seconds between salvos,
+     spread = blast radius in tiles, vsBld / vsShip = multipliers on a building / a hull, arcs = where the guns bear ('broadside' = the beam, the ship turns to bring them; 'rail' = any side; 'bow' = ahead only). */
+  var GUNS = {
+    cog: [],
+    caravel: [
+      { id: 'falconet', shot: 'ball', n: 1, atk: 10, rng: 6, cdr: 2.0, spread: 0.8, vsBld: 0.4, vsShip: 0.8, arcs: 'rail',
+        why: 'A caravel (c.1450-1500) carried a few light breech-loading bombards / lombards and falconets on the rail: small bore, quick to serve, a little ball: fast reload, low damage, short range, little against stone or oak.' },
+      { id: 'swivel', shot: 'grape', n: 1, atk: 5, rng: 3.5, cdr: 1.0, spread: 1.4, vsBld: 0.05, vsShip: 0.1, arcs: 'rail',
+        why: 'Swivel guns (from the 14th c.) were fired with canister / grapeshot against boarders and boats at short range, with several chambers readied so they rattle off fast; they cannot sink a ship.' }
+    ],
+    carrack: [
+      { id: 'broadside', shot: 'ball', n: 3, atk: 22, rng: 10, cdr: 6.0, spread: 1.2, vsBld: 1.0, vsShip: 1.0, arcs: 'broadside',
+        why: 'A carrack (late 15th - 16th c.: the Mary Rose class) mounted a few heavy muzzle-loading cannon / bombards in gunports on the main deck (the Mary Rose had 12 port pieces, 4 cannon and 2 culverins in 1545): heavy, slow to reload, hard hitting ball; inaccurate at range.' },
+      { id: 'castles', shot: 'grape', n: 2, atk: 6, rng: 4, cdr: 1.5, spread: 1.6, vsBld: 0.05, vsShip: 0.1, arcs: 'rail',
+        why: 'The same ship carried dozens of light breech-loaders on its castles (the Mary Rose: 30 bases and 20 hailshot pieces, canister packed with flints): a short-range shower on the men of anyone coming alongside.' }
+    ],
+    /* later ships, data only (no table entry in SHIPS yet) */
+    galley: [{ id: 'bow chaser', shot: 'ball', n: 1, atk: 30, rng: 9, cdr: 7.0, spread: 1.2, vsBld: 1.0, vsShip: 1.0, arcs: 'bow', why: 'Mediterranean galleys of the 1500s carried one heavy bow-chaser (a bombard or a cannon) firing along the keel, slow to load; the oars made a broadside impossible.' },
+             { id: 'swivels', shot: 'grape', n: 2, atk: 4, rng: 3.5, cdr: 1.2, spread: 1.4, vsBld: 0.05, vsShip: 0.1, arcs: 'rail', why: 'Light guns on the rail against boarders, as on every ship of the period.' }],
+    nef: [{ id: 'swivels', shot: 'grape', n: 1, atk: 4, rng: 3.5, cdr: 1.2, spread: 1.4, vsBld: 0.05, vsShip: 0.1, arcs: 'rail', why: 'A merchant nef, little more than a few swivels and the crew.' }],
+    galleon: [{ id: 'broadside', shot: 'ball', n: 5, atk: 26, rng: 11, cdr: 7.0, spread: 1.3, vsBld: 1.0, vsShip: 1.0, arcs: 'broadside', why: 'The galleon (from the 1540s, mostly after 1600): a long gun deck, a heavy broadside of cast guns.' },
+               { id: 'chain', shot: 'chain', n: 2, atk: 8, rng: 5, cdr: 5.0, spread: 1.0, vsBld: 0, vsShip: 0.3, arcs: 'broadside', why: 'Chain / bar shot against sails and rigging (the Mary Rose carried bar and chain shot).' }]
+  };
+  X.GUNS = GUNS;
+  Object.keys(SHIPS).forEach(function (k) {   /* the ship's table entry carries its ball profile (atk, rng, cdr, guns, splash, bld): stats, the panel and the unit tests read these */
+    var b = (GUNS[k] || []).filter(function (g) { return g.shot === 'ball'; })[0];
+    if (b) { SHIPS[k].atk = b.atk; SHIPS[k].rng = b.rng; SHIPS[k].cdr = b.cdr; SHIPS[k].guns = b.n; SHIPS[k].splash = b.spread; SHIPS[k].bld = b.vsBld; }
+  });
   X.SHIPS = SHIPS; X.DOCK = DOCK;
   var SLOT_SIEGE = { ram: 4, mangonel: 3, springald: 3, treb: 5, cannon: 4 };   /* docs 3.1: siege 3 to 5 */
   var BOARD_REACH_K = 0.6;
@@ -29,7 +61,7 @@
     'The ship is full · {0}/{1}': 'El barco está lleno · {0}/{1}', 'Bring the ship to the shore': 'Lleva el barco a la orilla', 'Bring the ship within 3 tiles of land': 'Lleva el barco a menos de 3 casillas de tierra',
     '{0} boarded · {1}/{2} aboard': '{0} a bordo · {1}/{2} embarcados', '{0} landed · {1}/{2} aboard': '{0} desembarcados · {1}/{2} a bordo', 'No sea route there': 'No hay ruta por mar',
     'Tap the ship to board': 'Toca el barco para embarcar', 'Board cancelled': 'Embarque cancelado', 'Nobody is aboard': 'Nadie está a bordo', '{0} aboard': '{0} a bordo', 'The ship went down · {0} lost': 'El barco se hundió · {0} perdidos',
-    'Ships sail on water': 'Los barcos navegan por el agua', 'Deck': 'Cubierta', 'Needs water nearby': 'Hace falta agua cerca'
+    'Ships sail on water': 'Los barcos navegan por el agua', 'Out of reach: no water within gun range of that spot': 'Fuera de alcance: no hay agua a tiro de ca\u00f1\u00f3n de ese punto', 'Deck': 'Cubierta', 'Needs water nearby': 'Hace falta agua cerca'
   };
   X.ES = ES;
 
@@ -160,7 +192,7 @@
     if (!E() || install.done) return; install.done = true;
     var k;
     try { window.ES = Object.assign(window.ES || {}, ES); } catch (_) {}   /* the Spanish strings first: the names below go through tr() */
-    for (k in SHIPS) { var s = SHIPS[k]; DEFS[k] = { name: T(s.name), hp: s.hp, atk: s.atk, rng: s.rng, cdr: s.cdr || 1, spd: s.spd, cost: s.cost, t: s.t, minAge: s.minAge, at: 'dock', ship: true, gcap: s.cap, ring: s.ring }; }
+    for (k in SHIPS) { var s = SHIPS[k]; DEFS[k] = { name: T(s.name), hp: s.hp, atk: s.atk, rng: s.rng, cdr: s.cdr || 1, spd: s.spd, cost: s.cost, t: s.t, minAge: s.minAge, at: 'dock', ship: true, gcap: s.cap, ring: s.ring, splash: s.splash, bld: s.bld, guns: s.guns }; }
     DEFS.dock = { name: T(DOCK.name), hp: DOCK.hp, size: DOCK.size, hh: DOCK.hh, t: DOCK.t, cost: DOCK.cost, minAge: DOCK.minAge, dock: true };
     try { BLD.dock = { w1: '#b9915e', w2: '#8e673e', roof: '#6d4326', trim: '#4f301e' }; } catch (_) {}
     try {
@@ -177,7 +209,7 @@
   X.install = install;
 
   /* mkUnit hook: a ship carries its own state */
-  X.init = function (u) { u.ship = true; if (!u.sh) u.sh = { h: 0.8, cd: 0, fc: 0 }; };
+  X.init = function (u) { u.ship = true; if (!u.sh) u.sh = { h: 0.8, cd: {}, fc: 0 }; };
 
   /* the Harbor stands ON the water, touching the shore */
   function landTile(x, y) { return x >= 0 && y >= 0 && x < MAP && y < MAP && tiles[y * MAP + x] !== 2 && walk(x, y); }
@@ -273,15 +305,17 @@
   }
   /* the ship's turn of updUnit: aboard men ride (updUnit does that for them), sail along u.path, steer, fire */
   X.upd = function (u, dt) {
-    var S = u.sh || (u.sh = { h: 0, cd: 0, fc: 0 }), D = SHIPS[u.type] || { spd: 2, turn: 2 };
+    var S = u.sh || (u.sh = { h: 0, cd: {}, fc: 0 }), D = SHIPS[u.type] || { spd: 2, turn: 2 };
     u.moving = false;
     if (!isW(u.x, u.y)) { var nw = core.nearestWater(water, MAP, MAP, u.x, u.y, 6, false); if (nw) { u.x = nw[0] + 0.5; u.y = nw[1] + 0.5; u.path = null; } }   /* a safety net: a ship that ended up on land goes back to the nearest water */
-    if (u.order && u.order.type !== 'move') u.order = { type: 'idle' };   /* a ship takes no other order (a foe's blow sets 'attack' on it) */
+    var ot = u.order && u.order.type, gunO = ot === 'agnd' || (ot === 'attack' && !u.order.auto && SHIPS[u.type] && SHIPS[u.type].atk > 0);
+    if (u.order && ot !== 'move' && !gunO) u.order = { type: 'idle' };   /* a ship takes no other order but a gun order (a foe's blow sets 'attack' on it: that is dropped) */
+    if (gunO) gunOrder(u, dt);
     var wp = u.path && u.path[u.pi];
     if (wp && !isW(Math.floor(wp[0]), Math.floor(wp[1])) && u.path.length) { u.path = null; wp = null; }   /* a LAND path put there by a generic move order (setPath): a ship never follows it */
     if (wp) {
       var dx = wp[0] - u.x, dy = wp[1] - u.y, d = Math.hypot(dx, dy);
-      if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; u.order = { type: 'idle' }; } }
+      if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; if (!gunO) u.order = { type: 'idle' }; } }
       else {
         var want = Math.atan2(dy, dx), df = core.angDiff(S.h, want), st = Math.min(Math.abs(df), D.turn * dt);
         S.h += (df < 0 ? -1 : 1) * st;
@@ -291,13 +325,14 @@
         else {   /* a land tile ahead: re-plan from here, or stop at the shore */
           S.blk = (S.blk || 0) + 1;
           if (d < 1.3 && u.pi < u.path.length - 1) { u.pi++; S.blk = 0; }   /* the bow is over a corner just past this waypoint: it counts as reached (else the ship waits for a turn it cannot start) */
-          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
-          else if (S.blk > 6) { S.blk = 0; var ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; u.order = { type: 'idle' }; } }
+          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; if (!gunO) u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
+          else if (S.blk > 6) { S.blk = 0; var ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; if (!gunO) u.order = { type: 'idle' }; } }
         }
       }
     }
     if (u.moving) u.anim += dt;
     S.hz = now();
+    gunStep(u, dt);
     deck(u, dt);
   };
   X.trUnit = function (u, dx, dy) { if (u.sh && u.sh.gx !== undefined) { u.sh.gx += dx; u.sh.gy += dy; } };
@@ -386,32 +421,156 @@
     return best;
   }
   function deck(u, dt) {
-    var S = u.sh, D = SHIPS[u.type]; if (!D) return;
+    var S = u.sh, D = SHIPS[u.type]; if (!D) return; if (!S.cd || typeof S.cd !== 'object') S.cd = {};
     S.fc = (S.fc || 0) - dt; if (S.fc > 0) return; S.fc = 0.5;
     /* the men aboard: ranged foot (bows and crossbows) shoot at range, -15% on a rolling deck (x0.85 damage, and the game's own arrow scatter applies); guns and siege stay silent until phase B */
     for (var i = 0; i < u.garrison.length; i++) {
-      var m = u.garrison[i], md = DEFS[m.type]; if (m.dead || !md || !md.ranged || md.siege || md.engine || md.gun || md.mounted) continue;
+      var m = u.garrison[i], md = DEFS[m.type]; if (m.dead || !md || !md.ranged || md.siege || md.engine || md.mounted) continue;
       if (m.cd > 0) continue;
       var t = foeNear(u, urng(m)); if (!t) continue;
-      m.cd = ucdr(m); m.fire = now();
-      try { spawnArrow(m, t, uatk(m) * 0.85); playAt('bow_release', u.x, u.y, 0.6); } catch (_) {}
+      m.cd = ucdr(m); m.fire = now(); var tcp = closestPoint(t, u.x, u.y);
+      if (md.gun) {   /* a gunner aboard (arquebusier, hand cannoneer) fires his piece from the deck: the ball, the flash and the report of the hand gun */
+        try { var sx = m.x, sy = m.y; m.x = u.x; m.y = u.y; spawnArrow(m, t, uatk(m) * 0.85, 'shot'); gunShot({ x: u.x, y: u.y }, tcp); m.x = sx; m.y = sy; } catch (_) {}
+        root.__shipDeckGun = (root.__shipDeckGun | 0) + 1;
+      } else {
+        try { spawnArrow(m, t, uatk(m) * 0.85); playAt('bow_release', u.x, u.y, 0.6); } catch (_) {}
+        root.__shipDeckArrow = (root.__shipDeckArrow | 0) + 1;
+      }
     }
-    /* the ship's own weapon: the caravel's bow / swivel, the carrack's gun ports (hit chance = the civ's naval gun accuracy, gunacc.js SHIP_GUN_ACC, x0.75 against a moving target, x0.85 rolling deck) */
-    if (D.atk > 0) {
-      S.cd = (S.cd || 0) - 0.5; if (S.cd > 0) return;
-      var tg = foeNear(u, D.rng); if (!tg) { S.cd = 0; return; }
-      S.cd = D.cdr; u.fire = now();
-      if (D.guns) {
-        var acc = 0.6; try { var a = root.GUNACC && GUNACC.T && GUNACC.T.SHIP_GUN_ACC && GUNACC.T.SHIP_GUN_ACC[civOf(u.team)]; if (a) acc = a.base * (tg.moving || u.moving ? a.moving : 1); } catch (_) {}
-        acc *= 0.85;
-        for (var g = 0; g < D.guns; g++) {
-          var hit = Math.random() < acc;
-          try { burst(u.x + (Math.random() - 0.5) * 2, u.y + (Math.random() - 0.5) * 2, '#d9d9d9', 5, 26); playAt('bow_release', u.x, u.y, 0.5); } catch (_) {}
-          if (hit) { try { spawnArrow(u, tg, D.atk, 'shot'); } catch (_) {} }
-          else { try { var tx = (tg.x !== undefined ? tg.x : tg.cx) + (Math.random() - 0.5) * 3, ty = (tg.y !== undefined ? tg.y : tg.cy) + (Math.random() - 0.5) * 3; burst(tx, ty, '#cfe3f5', 6, 30); } catch (_) {} }
-        }
-      } else { try { spawnArrow(u, tg, D.atk); playAt('bow_release', u.x, u.y, 0.5); } catch (_) {} }
+    /* the ship's own guns fire on their own at what is in range (the heavy ones unless an order of the player's holds them, the swivels always: they are for the men who come close) */
+    /* a ship WITHOUT guns that has a bow of its own (the longboat) shoots arrows by itself; a gun ship never does: its guns replace the bow, and arrows come only from archers aboard */
+    if (D.bow && !(GUNS[u.type] || []).length && D.atk > 0) {
+      S.bc = (S.bc || 0) - 0.5;
+      if (S.bc <= 0) { var bt = foeMan(u, D.rng); if (bt) { S.bc = D.cdr; u.fire = now(); try { spawnArrow(u, bt, D.atk); playAt('bow_release', u.x, u.y, 0.5); } catch (_) {} root.__shipBow = (root.__shipBow | 0) + 1; } else S.bc = 0; }
     }
+    var held = u.order && (u.order.type === 'agnd' || (u.order.type === 'attack' && !u.order.auto)), prof = GUNS[u.type] || [];
+    for (var pi = 0; pi < prof.length; pi++) {
+      var P = prof[pi]; if ((S.cd[P.id] || 0) > 0 || (held && P.shot !== 'grape')) continue;
+      var tg = P.shot === 'grape' ? foeMan(u, P.rng) : foeNear(u, P.rng); if (!tg) continue;
+      var tc = closestPoint(tg, u.x, u.y); salvo(u, P, tc[0], tc[1], false);
+    }
+  }
+  function foeMan(u, r) {   /* the nearest enemy man (not a building, not a ship) within r: what grape is for */
+    var best = null, bd = r * r + 1;
+    for (var i = 0; i < units.length; i++) { var t = units[i]; if (t.dead || t.garrisoned || t.team === u.team || t.animal || t.captured || t.neu || t.ship || (t.peace && !t.rdn)) continue; var d = dist2(u.x, u.y, t.x, t.y); if (d < bd) { bd = d; best = t; } }
+    return best;
+  }
+
+  /* ---------------------------------------------------------------- the guns: salvo, orders, ball landing ---------------------------------------------------------------- */
+  /* A ship's guns work like siege (docs/SHIPS_GAMEPLAY.md "Ship guns"): attack ground ('agnd': T / the Ground button, then a spot; the BALL profile only), a normal attack order on a shore or sea target, or on their own at what is in range.
+     The ship sails to a WATER tile within gun range of the spot (the carrack turns her broadside to it), then fires a salvo every reload: `n` balls 0.22 s apart from the ports on the side facing the target; each ball lands
+     with a scatter that grows with range (the civ's naval gun accuracy, gunacc.js SHIP_GUN_ACC, x1.5 worse while sailing) and splashes; a ball that lands on water raises a column of spray. */
+  function ballOf(u) { var l = GUNS[u.type] || []; for (var i = 0; i < l.length; i++) if (l[i].shot === 'ball') return l[i]; return null; }
+  X.ball = ballOf;
+  X.station = function (u, tx, ty) { return gunStation(u, tx, ty, ballOf(u).rng); };
+  X.canGround = function (u) { return !!(u && u.ship && !u.dead && u.team === 0 && ballOf(u)); };
+  function gunAcc(u) { var acc = 0.6; try { var a = root.GUNACC && GUNACC.T && GUNACC.T.SHIP_GUN_ACC && GUNACC.T.SHIP_GUN_ACC[civOf(u.team)]; if (a) acc = a.base; } catch (_) {} return acc; }
+  X.sigma = function (u, d, P) { P = P || ballOf(u); var k = P && P.shot === 'grape' ? 0.5 : 1; return k * (0.3 + 0.9 * Math.min(1.2, d / (P ? P.rng : 8))) * (1.4 - gunAcc(u)) * (u.moving ? 1.5 : 1); };   /* the scatter of one shot (tiles, one standard deviation) */
+  function gauss() { var a = Math.max(1e-9, Math.random()), b = Math.random(); return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b); }
+  /* the painted gun ports: in world coordinates from the hull's heading (S.h): k along the keel (-1 stern .. +1 bow), side = +1 / -1 (the right / left of the bow) */
+  function port(u, k, side) {
+    var h = u.sh.h, f = [Math.cos(h), Math.sin(h)], n = [-Math.sin(h) * side, Math.cos(h) * side], L = u.type === 'carrack' ? 1.05 : 0.5, B = u.type === 'carrack' ? 0.55 : 0.35;
+    return [u.x + f[0] * k * L + n[0] * B, u.y + f[1] * k * L + n[1] * B];
+  }
+  function sideOf(u, tx, ty) { var h = u.sh.h; return (-Math.sin(h) * (tx - u.x) + Math.cos(h) * (ty - u.y)) >= 0 ? 1 : -1; }
+  X.port = port;
+  /* queue one salvo of profile P at (tx, ty): the guns go off one after the other */
+  function salvo(u, P, tx, ty, manual) {
+    var S = u.sh, side = sideOf(u, tx, ty), n = P.n, castle = P.shot === 'grape';
+    S.cd[P.id] = P.cdr; u.fire = now(); S.q = S.q || [];
+    for (var i = 0; i < n; i++) S.q.push({ t: now() + i * 0.22, k: castle ? (i ? -0.7 : 0.7) : (n === 1 ? 0.6 : (i - (n - 1) / 2)), side: side, tx: tx, ty: ty, manual: !!manual, pid: P.id });
+    root.__shipSalvos = (root.__shipSalvos | 0) + 1;
+  }
+  function muzzle(u, P, wx, wy, aim) {   /* the flash, the smoke and the report at one port: the heavy battery is bigger and louder than the swivels */
+    var heavy = P.shot === 'ball' && P.n > 1, sp = w2s(wx, wy), dx = aim[0] - wx, dy = aim[1] - wy, dl = Math.hypot(dx, dy) || 1, i;
+    var s0 = w2s(wx + dx / dl, wy + dy / dl), ux = s0[0] - sp[0], uy = s0[1] - sp[1], ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    var hgt = P.shot === 'grape' ? 24 : heavy ? 15 : 17, n = heavy ? 11 : P.shot === 'grape' ? 4 : 6;
+    for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts.push({ x: sp[0] + ux * 6, y: sp[1] - hgt, vx: Math.cos(a) * v + ux * 20, vy: Math.sin(a) * v * 0.5 - 4 - Math.random() * 10, g: -6, life: 0, max: 0.9 + Math.random() * 0.9, r: (heavy ? 3.6 : 2) + Math.random() * (heavy ? 4 : 2), col: 'rgba(222,218,208,.6)' }); }
+    parts.push({ x: sp[0] + ux * 8, y: sp[1] - hgt, vx: 0, vy: 0, g: 0, life: 0, max: 0.12, r: heavy ? 8 : 4.5, col: '#ffd98a' });
+    parts.push({ x: sp[0] + ux * 5, y: sp[1] - hgt, vx: 0, vy: 0, g: 0, life: 0, max: 0.08, r: heavy ? 4.5 : 2.6, col: '#fff4cf' });
+    root.__shipMuzzle = (root.__shipMuzzle | 0) + 1;
+    try {
+      if (heavy) { shake = Math.max(shake, 0.5); playAt('cannon_shot', wx, wy, 0.9); }
+      else if (P.shot === 'grape') playAt('hand_gonne_shot', wx, wy, 0.45);
+      else playAt('cannon_shot', wx, wy, 0.5);
+    } catch (_) {}
+  }
+  function shoot(u, q) {
+    var P = (GUNS[u.type] || []).filter(function (g) { return g.id === q.pid; })[0]; if (!P) return;
+    var p = port(u, q.k, q.side), d = Math.hypot(q.tx - p[0], q.ty - p[1]), sg = X.sigma(u, d, P), ax = q.tx + gauss() * sg, ay = q.ty + gauss() * sg, d0 = Math.hypot(ax - p[0], ay - p[1]) || 1, grape = P.shot === 'grape';
+    muzzle(u, P, p[0], p[1], [ax, ay]);
+    arrows.push({ kind: 'stone', iron: !grape, grape: grape, ship: true, gnd: !!q.manual && !grape, x: p[0], y: p[1], px: p[0], py: p[1], tx: ax, ty: ay, target: null, src: u, sp: grape ? 18 : 11, dmg: P.atk, bldm: P.vsBld, shipm: P.vsShip, team: u.team, life: 7, dead: false,
+      trav: 0, h0: grape ? 22 : 14, h1: grape ? 8 : 0, arc: grape ? 1 : Math.min(14, 2 + d0 * 0.9), trail: [], R: P.spread });
+    root.__shipBalls = (root.__shipBalls | 0) + 1; if (grape) root.__shipGrape = (root.__shipGrape | 0) + 1; else root.__shipIron = (root.__shipIron | 0) + 1; if (q.manual && !grape) root.__shipGnd = (root.__shipGnd | 0) + 1;
+  }
+  /* index.html stoneLands(): a ship's shot comes down */
+  X.land = function (a) {
+    var x = a.tx, y = a.ty, R = a.R, hit = 0, i, d, own, amt, t, b, c, wet = isW(x, y), grape = !!a.grape, er;
+    var ownf = grape ? 0 : a.gnd ? 1 : 0.5;   /* ordered ground fire hurts your own side at full damage; the guns' own fire at half, as the trebuchet's stone; the swivels never */
+    for (i = 0; i < units.length; i++) {
+      t = units[i]; if (t.dead || t.garrisoned || t.animal || t === a.src) continue;
+      er = R + (t.ship ? 1.6 : 0); d = Math.hypot(t.x - x, t.y - y); if (d > er) continue;
+      own = t.team === a.team; amt = a.dmg * (1 - 0.4 * Math.min(1, d / er)) * (own ? ownf : 1) * (t.ship ? (a.shipm === undefined ? 1 : a.shipm) : 1);
+      if (amt <= 0) continue;
+      try { damage(t, amt, a.team, a.src); hitFx(t.x, t.y); } catch (_) {}
+      try { TREB.dmg += amt; if (own) TREB.own++; else TREB.hits++; if (t.dead && !own) TREB.kills++; } catch (_) {}
+      hit++; root.__shipDmg = (root.__shipDmg || 0) + amt;
+    }
+    for (i = 0; i < buildings.length; i++) {
+      b = buildings[i]; if (b.dead || b.scenery) continue; c = closestPoint(b, x, y); if (Math.hypot(c[0] - x, c[1] - y) > R) continue;
+      own = b.team === a.team; amt = a.dmg * (a.bldm === undefined ? 1 : a.bldm) * (own ? ownf : 1); if (amt <= 0) continue;
+      try { damage(b, amt, a.team, a.src); TREB.dmg += amt; } catch (_) {}
+      hit++; root.__shipDmg = (root.__shipDmg || 0) + amt;
+    }
+    try {
+      if (wet && !hit) { burst(x, y, '#e6f1f8', grape ? 5 : 14, 46); if (!grape) { burst(x, y, '#9fc8e6', 8, 30); var sp = w2s(x, y); parts.push({ x: sp[0], y: sp[1] - 4, vx: 0, vy: -26, g: 40, life: 0, max: 0.5, r: 3.2, col: 'rgba(235,245,252,.8)' }); } }
+      else if (grape) burst(x, y, '#c9b88a', 6, 36);
+      else { burst(x, y, '#b9a47a', 12, 60); burst(x, y, '#8a7a5c', 6, 40); playAt('building_collapse', x, y, 0.45); }
+      if (!grape) ping(x, y, 'rgba(220,200,150,.8)');
+    } catch (_) {}
+    root.__shipLands = (root.__shipLands | 0) + 1;
+  };
+  /* where to sail to bring (tx, ty) within gun range: a sea tile whose centre lies 2 .. rng-0.8 tiles from the spot, the nearest one to the ship that has a sea route; null when there is none */
+  function gunStation(u, tx, ty, R) {
+    var c = [], r = Math.ceil(R), x, y, d, i, x0 = Math.floor(tx), y0 = Math.floor(ty);
+    for (y = y0 - r; y <= y0 + r; y++) for (x = x0 - r; x <= x0 + r; x++) { if (!isW(x, y)) continue; d = Math.hypot(x + 0.5 - tx, y + 0.5 - ty); if (d < 2 || d > R - 0.8) continue; c.push([x, y, Math.hypot(x + 0.5 - u.x, y + 0.5 - u.y)]); }
+    c.sort(function (p, q) { return p[2] - q[2]; });
+    for (i = 0; i < Math.min(c.length, 6); i++) { if (core.route(water, MAP, MAP, u.x, u.y, c[i][0], c[i][1])) return c[i]; }
+    return null;
+  }
+  function stop(u) { u.path = null; u.order = { type: 'idle' }; }
+  /* the player's gun orders: sail into range, turn the broadside, fire the ball profile every reload */
+  function gunOrder(u, dt) {
+    var o = u.order, S = u.sh, P = ballOf(u), R = P.rng, tx, ty, t = null;
+    if (o.type === 'attack') {
+      t = o.target; if (!t || t.dead || t.hp <= 0 || t.garrisoned || t.team === u.team) { stop(u); return; }
+      var c = closestPoint(t, u.x, u.y); tx = c[0]; ty = c[1];
+    } else { tx = o.x; ty = o.y; }
+    var d = Math.hypot(tx - u.x, ty - u.y);
+    if (d <= R - 0.3 && d >= 1.2) {   /* in range: heave to, turn the broadside, fire */
+      u.path = null; u.moving = false; o.ok = true;
+      if (P.arcs === 'broadside') {   /* the carrack's guns are on her sides: bring a beam to the target */
+        var a1 = Math.atan2(ty - u.y, tx - u.x) + Math.PI / 2, a2 = a1 - Math.PI, want = Math.abs(core.angDiff(S.h, a1)) <= Math.abs(core.angDiff(S.h, a2)) ? a1 : a2;
+        var df = core.angDiff(S.h, want), st = Math.min(Math.abs(df), SHIPS[u.type].turn * 0.6 * dt); S.h += (df < 0 ? -1 : 1) * st; if (Math.abs(df) > 0.3) return;
+      }
+      if ((S.cd[P.id] || 0) <= 0) salvo(u, P, tx, ty, true);
+      return;
+    }
+    if (d < 1.2) return;
+    /* out of range: plan a station (every 1.2 s, or when the target has moved) */
+    var moved = o.px === undefined || Math.hypot(tx - o.px, ty - o.py) > 1.5;
+    if (!u.path || moved) {
+      if (now() < (S.gt || 0) && !moved) return;
+      S.gt = now() + 1.2; o.px = tx; o.py = ty;
+      var g = gunStation(u, tx, ty, R);
+      if (!g) { if (u.team === 0) { toast(T('Out of reach: no water within gun range of that spot')); sfx('no'); } stop(u); return; }
+      var keep = o; if (setRoute(u, g[0], g[1])) { u.order = keep; } else { u.order = keep; u.path = null; stop(u); }
+    }
+  }
+  function gunStep(u, dt) {
+    var S = u.sh; if (!S.cd || typeof S.cd !== 'object') S.cd = {};
+    for (var k in S.cd) S.cd[k] -= dt;
+    if (S.q && S.q.length) { var keep = []; for (var i = 0; i < S.q.length; i++) { var q = S.q[i]; if (now() >= q.t) shoot(u, q); else keep.push(q); } S.q = keep; }
   }
   /* damage taken by a ship (index.html damage()): arrows and building volleys do 35% to a hull */
   X.hull = function (t, src, amt) { return src && (src.kind === 'bld' || (src.kind === 'unit' && DEFS[src.type] && DEFS[src.type].ranged && !DEFS[src.type].siege)) ? amt * 0.35 : amt; };
@@ -502,7 +661,7 @@
     if (!mine.length) return out;
     if (counts.vill && hasWater() && !(typeof CAMP !== 'undefined' && CAMP)) out.push({ l: 'Harbor', s: 'Harbor', c: '150w', t: 'dock' });
     if (counts.dock && first.kind === 'bld' && first.done && mine.every(function (s) { return s.type === 'dock'; })) {
-      Object.keys(SHIPS).forEach(function (k) { out.push({ l: SHIPS[k].name, s: SHIPS[k].name, c: costStr(SHIPS[k].cost), t: k, q: 1 }); });
+      Object.keys(SHIPS).filter(function (k) { return !SHIPS[k].hidden; }).forEach(function (k) { out.push({ l: SHIPS[k].name, s: SHIPS[k].name, c: costStr(SHIPS[k].cost), t: k, q: 1 }); });
     }
     var ships = mine.filter(function (s) { return s.kind === 'unit' && s.ship; });
     if (ships.length === 1 && ships[0].garrison.length) {

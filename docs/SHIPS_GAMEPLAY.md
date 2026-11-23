@@ -16,6 +16,36 @@ Owner rules that frame everything below:
 
 ---------------------------------------------------------------------------------------------------------------------------------------
 
+## Ship guns (2026-11-22: they shoot, and work like siege)
+
+Why: the baked hulls carry painted guns but nothing visible fired (the old code spawned one small arrow-like shot from the hull's middle with a bow sound, rare hits, and a ship took no orders at all: every non-move order was wiped each tick). Now a ship's guns are real guns (`GUNS` in `ios/WebGame/ships.js`, tests `tests/test_ships_guns.py`).
+
+**Controls.** Select ships with guns (double-click a carrack or caravel selects every one of that type on screen, as for engines), then **T** (or Shift+T) or the **Ground** button, then click (browser) or tap (app: Ground button, then a spot): the ships sail to WATER within gun range of the spot (the carrack turns her broadside to it) and fire every reload until another order, friends or not. A right-click on an enemy building, man or ship within reach is a normal attack order (the ship goes into range and bombards it). If no sea tile within range of the spot is reachable, a toast says "Out of reach: no water within gun range of that spot" (Spanish in ships.js) and the order is dropped. Only the cog (no guns) cannot ground-attack. Attack ground takes the cannon-type `ball` profile only; grape is automatic and never ground-ordered.
+
+**Ranges (tiles, same units as DEFS).** Mangonel 7, bombard 11, trebuchet 16: carrack 10, caravel 6.
+
+**The gun profiles, from history (period before 1600).** `shot`: `ball` = long range, one blast, strong against buildings and hulls, scatters with range; `grape` = canister / langrage / hailshot: short range, wide spread, hits every man in it, almost nothing against buildings and hulls, auto-fired at men only, never hurts your own side; `chain` (rigging) is data for the galleon. `n` balls per salvo (0.22 s apart, from the ports on the side facing the target), `atk` damage of one ball (of the charge at its centre for grape), `cdr` s between salvos, `spread` blast radius, `vsBld` / `vsShip` multipliers, `arcs` where the guns bear.
+
+| ship | profile | shot | n | atk | rng | cdr | spread | vsBld | vsShip | arcs |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cog | none (crew only) | | | | | | | | | |
+| caravel | falconet | ball | 1 | 10 | 6 | 2.0 | 0.8 | 0.4 | 0.8 | rail |
+| caravel | swivel | grape | 1 | 5 | 3.5 | 1.0 | 1.4 | 0.05 | 0.1 | rail |
+| carrack | broadside | ball | 3 | 22 | 10 | 6.0 | 1.2 | 1.0 | 1.0 | broadside |
+| carrack | castle swivels | grape | 2 | 6 | 4 | 1.5 | 1.6 | 0.05 | 0.1 | rail |
+| galley (later) | bow chaser | ball | 1 | 30 | 9 | 7.0 | 1.2 | 1.0 | 1.0 | bow |
+| galleon (later, mostly after 1600) | broadside + chain | ball, chain | 5 / 2 | 26 / 8 | 11 / 5 | 7.0 / 5.0 | | | | broadside |
+
+A carrack salvo is 3 x 22 = 66 per 6 s against a building (a bombard shot is 34 x 2.0 = 68 per 7.5 s), so she is a siege ship about as strong as a bombard, but she can also hit ships and men from the water. The caravel's falconet is about a sixth of that in damage per second against a building and weak against hulls: the scout that harasses. Reasons (also in each `why` string): a caravel (c.1450-1500) carried a few light breech-loading bombards / lombards and falconets and swivels on the rail: quick to serve, a small ball, short range; the carrack (late 15th - 16th c.) carried a few heavy muzzle-loaders in main-deck gunports (the Mary Rose in 1545: 12 port pieces, 4 cannon, 2 culverins) plus dozens of light pieces on the castles (30 bases, 20 hailshot pieces, canister packed with flints) against boarders; swivel guns (from the 14th c.) fired canister / grapeshot at short range against boarders and boats, several chambers readied so they rattle off, and could not sink a ship; grapeshot is anti-personnel at short range, round shot at long range.
+
+**Accuracy and damage.** Each ball lands with a gaussian scatter, sigma = (0.3 + 0.9 x range/rng) x (1.4 - the civ's naval gun accuracy, gunacc.js SHIP_GUN_ACC) tiles, x1.5 while the ship is sailing (grape x0.5), and splashes at its radius (damage falls to 60% at the rim), on units, ships (blast radius +1.6 for the hull) and buildings. Ordered ground fire hurts your own side at FULL damage (own ships and men on the spot included, the firing ship excepted); the guns' own auto-fire at half, as the trebuchet's stone; grape never hurts friends. A ball on water raises a column of spray, on land a burst of dust.
+
+**Arrows and men aboard.** An empty gun ship fires guns only and no arrows. A ship without guns that has a bow (the hidden longboat, not yet buildable) shoots arrows from its own crew; the cog has no weapon and none is invented. Men aboard ANY ship fire on their own cooldowns from the deck: archers and crossbowmen shoot arrows (x0.85 damage, more archers = more arrows, bow sound), gunners (arquebusiers, hand cannoneers) fire their hand guns (ball, flash, light report); infantry do nothing.
+
+**Effects.** At each port: a flash, a puff of smoke, the screen shakes a little (carrack), the bombard's `cannon_shot` report (carrack at 0.9, caravel falconet at 0.5) and the lighter `hand_gonne_shot` for swivels. The painted gun positions are approximated from the heading (port offsets in `port()`); no hull is rebaked.
+
+**Sources.** https://en.wikipedia.org/wiki/Swivel_gun (from 1364; grapeshot against personnel, short range, quick chamber swap, cannot sink ships), https://en.wikipedia.org/wiki/Mary_Rose (armament table: heavy 5-24 anti-ship, 64-79 anti-personnel; hailshot, bar and chain shot, canister), https://en.wikipedia.org/wiki/Grapeshot (anti-personnel at short range, solid shot at long range; naval grape cuts rigging), https://en.wikipedia.org/wiki/Caravel and https://en.wikipedia.org/wiki/Carrack (no armament detail in the articles themselves: the caravel's light rail guns are the usual account, treated as an assumption here).
+
 ## 1. AoE2 naval rules, summarised (for balance)
 
 Source quality, stated plainly: the Fandom wiki pages (ageofempires.fandom.com) returned HTTP 402 to every fetch, so unit-by-unit stat tables could NOT be read

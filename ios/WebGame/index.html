@@ -2067,6 +2067,7 @@ function updStone(a,dt){
  else{a.x+=dx/d*st;a.y+=dy/d*st}
  a.life-=dt;if(a.life<=0)a.dead=true}
 function stoneLands(a){
+ if(a.ship&&window.PE_SHIPS)return PE_SHIPS.land(a);   /* a ship's ball or grape charge (ships.js) */
  const D=DEFS[a.src.type],R=a.R||D.splash,x=a.tx,y=a.ty;
  burst(x,y,'#b9a47a',18,78);burst(x,y,'#8a7a5c',9,44);
  {const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.cos(an)*4,y:sy+Math.sin(an)*2,vx:Math.cos(an)*rnd(10,34),vy:-rnd(2,12),g:-6,life:0,max:rnd(0.6,1.1),r:rnd(3.5,6),col:'rgba(176,160,128,.5)'})}}
@@ -3187,7 +3188,7 @@ const myRam=()=>units.some(u=>u.type==='ram'&&u.team===0&&!u.dead);
    splits it: 'sel' (left click) only selects, 'cmd' (right click) only gives the context order.
    Both run through the same branches below rather than copies of them. */
 /* the buildings a tap plants a rally flag for: one selected, or every one of a double-tapped kind (they share the flag) */
-const canGround=u=>u.team===0&&!u.dead&&DEFS[u.type].siege;
+const canGround=u=>u.team===0&&!u.dead&&(DEFS[u.type].siege||(u.ship&&window.PE_SHIPS&&PE_SHIPS.canGround&&PE_SHIPS.canGround(u)));   /* siege engines, and the ships with a ball gun (ships.js) */
 function armGround(){if(!selUnits(0).some(canGround))return false;groundPick=!groundPick;if(groundPick){placing=null;garrisonPick=false;toast(tr('Attack ground: tap a spot'))}refreshPanel(true);return true}
 function attackGround(wx,wy){const f=selUnits(0).filter(canGround);if(!f.length)return;
  f.forEach(u=>{u.oq=null;u.order={type:'agnd',x:wx,y:wy,pt:{kind:'pt',x:wx,y:wy}};u.path=null;u.nT=0});ping(wx,wy,'#ff8a7a');sfx('atk')}
@@ -5853,14 +5854,14 @@ function render(){
   if(a.kind==='stone'||a.kind==='cannon'){
    /* the landing ring marks the splash on the ground, the shadow slides under the stone, the stone noses over at the top.
       The bombard's ball is iron: a darker ball, a hotter ring and a smoke trail, on a much flatter line. */
-   const iron=a.kind==='cannon',[lx,ly]=w2s(a.tx,a.ty),R=(a.R||DEFS.treb.splash)*1.4142,pu=0.55+0.45*p;
+   const iron=a.kind==='cannon'||!!a.iron,[lx,ly]=w2s(a.tx,a.ty),R=(a.R||DEFS.treb.splash)*1.4142,pu=0.55+0.45*p;
    ctx.strokeStyle=iron?'rgba(255,196,140,'+(0.3+0.35*p)+')':'rgba(255,226,170,'+(0.25+0.3*p)+')';ctx.fillStyle=iron?'rgba(255,196,140,'+(0.06+0.08*p)+')':'rgba(255,226,170,'+(0.05+0.07*p)+')';ctx.lineWidth=1.2;
    ctx.beginPath();ctx.ellipse(lx,ly,R*TW2*pu,R*TH2*pu,0,0,7);ctx.fill();ctx.stroke();
    const sh=iron?1.5:1;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(g[0],g[1],(4.4-1.8*Math.min(1,h/90))*sh,(2.1-0.8*Math.min(1,h/90))*sh,0,0,7);ctx.fill();
    const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>9)tr.shift()}
    for(let i=0;i<tr.length-1;i++){const k=(i+1)/tr.length;ctx.strokeStyle=iron?'rgba(196,190,180,'+(0.34*k)+')':'rgba(235,228,212,'+(0.3*k)+')';ctx.lineWidth=(iron?4.6:2.2)*k;
     ctx.beginPath();ctx.moveTo(tr[i][0],tr[i][1]);ctx.lineTo(tr[i+1][0],tr[i+1][1]);ctx.stroke()}
-   const BR=iron?5.8:(a.R&&a.R<1.2?3:3.7),sg=ctx.createRadialGradient(x-BR*0.3,y-BR*0.32,0.4,x,y,BR*1.1);sg.addColorStop(0,iron?'#e2e6ea':'#b4b8bc');sg.addColorStop(0.55,iron?'#8d949b':'#7d838a');sg.addColorStop(1,iron?'#3a3f45':'#464b51');
+   const BR=a.grape?2:iron?(a.src&&a.src.ship?4.6:5.8):(a.R&&a.R<1.2?3:3.7),sg=ctx.createRadialGradient(x-BR*0.3,y-BR*0.32,0.4,x,y,BR*1.1);sg.addColorStop(0,iron?'#e2e6ea':'#b4b8bc');sg.addColorStop(0.55,iron?'#8d949b':'#7d838a');sg.addColorStop(1,iron?'#3a3f45':'#464b51');
    ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,BR,0,7);ctx.fill();ctx.strokeStyle='#1b140d';ctx.lineWidth=1;ctx.stroke();
    continue}
   if(a.kind==='bolt'){
