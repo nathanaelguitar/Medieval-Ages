@@ -352,3 +352,18 @@ everything after it is a polish pass.
 - Q2-Q4: defaults stand until the owner says otherwise (plate man-at-arms team colour = sash + helm plume; skirmish pop limit 60 with 200/300 in the open world only; Imperial stays out of campaign/AI levels 1-7).
 - Chevalier upgrade (Knight -> Chevalier) costs **300 food + 200 gold** (owner, 2026-11-21). Gendarme (after it) 1300 food + 700 gold. Display name: **Chevalier** (owner decision, 2026-11-21).
 - Image generation for Imperial (owner, 2026-11-21): use CODEX image generation first (on the Spark); if Codex runs out, use the LOCAL image engine on the Spark (Qwen Image, canopy-image :42000); agy (Gemini subscription) is a third option, never the Gemini API key. The 60-80 generations therefore do not depend on the agy quota.
+
+## Siege engine art status (2026-11-22): Onager, Armoured Ram, Elite Springald are baked sets
+The three Siege Workshop upgrades (`PE_IMP` research `onager`, `armoured_ram`, `elite_springald`) now draw their own baked sets instead of the old mangonel / ram / springald
+sprites with the placeholder marks. Process = the units' (art/source/imperial_siege/README in each set's dir: `art/source/onager`, `ram_armoured`, `springald_elite`):
+Codex concept (the owner's trebuchet bar: photoreal museum reconstruction, game camera) -> Codex magenta views of the engine alone -> TRELLIS.2 body ->
+`rig_siege.py` (keys `onager` / `ram_armoured` / `springald_elite`, the Siege Workshop crewman) -> `bake_sprites.py` (units' camera, 14.34 px/unit, CPU Cycles) ->
+quantize -> `make_team_masks.py --prune` -> `install_unit_sprites.py`. Keys and clips match the old engines: `<set>_<team>_<idle|walk|attack|death>_d<0-7>_<0-5>`.
+| Set (type it replaces) | Look | Crew | Size vs old | Attack clip |
+|---|---|---|---|---|
+| `onager` (mangonel) | heavy torsion catapult: iron-rimmed wheels, thick sinew skein in an iron-bound frame, one throwing arm with a riveted bucket | 4 | rig length 10.8 vs 9.0 = 1.2x (so `engineScale` returns 1 for it: not scaled twice) | arm throws up and forward; stones leave at `DEFS.mangonel.release` 0.4 s = within 1 frame of impact frame 0; 6 stones at once (`volley`) |
+| `ram_armoured` (ram) | roofed shed on four iron wheels, sloped roof of riveted iron plates, open lower sides (legs visible), a procedural log slung on chains with an iron cap and cast ram's head | 4 | 10.5 vs 9.5 = 1.1x | the log swings and drives forward; blow = impact frame 0 = `u.fire` |
+| `springald_elite` (springald) | twin-arm torsion bolt-thrower on a wheeled carriage, iron strapwork, mounted shield plate in front | 2 | 9.2 vs 8.0 = 1.15x | bow recoils on the shot; bolt leaves at `u.fire` = impact frame 0 |
+Wiring: `imperial.js siegeSet(u)` (researched upgrade AND the manifest loaded; a foe without the research keeps the old set), the one-line hook in `index.html dirSet`, one script tag
+per manifest next to the siege manifests; the vector marks (`engineMark`) stand down over a baked set. Tests: `tests/test_imperial_siege_sprites.py`, `test_mask_alignment --sets onager,ram_armoured,springald_elite`.
+Eye-check: the new bodies bake darker and less saturated than the old rawhide / oak engines (TRELLIS texture), the Armoured Ram's plates read as dark slate, its ram's head is small at game scale.

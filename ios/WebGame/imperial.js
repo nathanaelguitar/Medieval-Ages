@@ -181,9 +181,16 @@
     }
     return true;
   }
-  function engineScale(u) { if (!on() || u.type !== 'mangonel') return 1; ensure(); return up[u.team].onager ? UPG.onager.scale : 1; }
+  function siegeSet(u) {   /* the baked Imperial siege sets (art/source/{onager,ram_armoured,springald_elite}): a team that researched the upgrade draws them (a foe without it keeps 'mangonel' / 'ram' / 'springald') */
+    if (!on() || !u || (u.type !== 'mangonel' && u.type !== 'ram' && u.type !== 'springald')) return null;
+    ensure(); var k = up[u.team], S = root.POCKET_EMPIRES_SPRITES || {}; if (!k) return null;
+    if (u.type === 'mangonel') return k.onager && S.onager ? 'onager' : null;
+    if (u.type === 'ram') return k.armoured_ram && S.ram_armoured ? 'ram_armoured' : null;
+    return k.elite_springald && S.springald_elite ? 'springald_elite' : null;
+  }
+  function engineScale(u) { if (!on() || u.type !== 'mangonel') return 1; if (siegeSet(u)) return 1; /* the baked Onager is already drawn 1.2x the mangonel (rig length 10.8 vs 9.0, same camera and px/unit) */ ensure(); return up[u.team].onager ? UPG.onager.scale : 1; }
   function engineMark(u, sx, sy) {   /* placeholder until art: a steel-grey plate on the armoured ram, a pile of rocks on the onager */
-    if (!on() || u.dead) return;
+    if (!on() || u.dead || siegeSet(u)) return;   /* the baked sets carry the marks themselves */
     ensure(); var k = up[u.team];
     if (u.type === 'ram' && k.armoured_ram) { ctx.save(); ctx.fillStyle = '#9aa3ac'; ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.rect(sx - 9, sy - 15, 18, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#c9d0d6'; ctx.fillRect(sx - 7, sy - 14, 14, 1.5); ctx.restore(); }
     else if (u.type === 'mangonel' && k.onager) { ctx.save(); ctx.fillStyle = '#aab3bb'; ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; [-9, 9].forEach(function (dx) { ctx.beginPath(); ctx.ellipse(sx + dx, sy + 1, 4, 5.5, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(sx + dx, sy + 1, 2.4, 3.4, 0, 0, 7); ctx.fill(); }); ctx.fillStyle = '#8b8378'; ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; [[-5, -3], [0, -4], [5, -3], [-2.5, -7], [2.5, -7]].forEach(function (p) { ctx.beginPath(); ctx.arc(sx + p[0], sy - 14 + p[1], 3, 0, 7); ctx.fill(); ctx.stroke(); }); ctx.restore(); }
@@ -486,7 +493,7 @@
     T: T, UPG: UPG, TECH: TECH, UNIQUE4: UNIQUE4, up: function () { return up; }, eff: function () { return eff; },
     on: on, has: has, grant: grant, ungrant: ungrant, loadArq: loadArq, avail: avail, research: research, done: done, isRes: isRes, unitOk: unitOk, status: status, tryAge: tryAge, banner: banner, aged: aged,
     maxAge: maxAge, roman: roman, nm: nm, adv: adv, nextAge: nextAge, needTxt: needTxt, busyTxt: busyTxt,
-    ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, pikeSet: pikeSet, plumeImg: plumeImg, dAtk: dAtk, paviseMul: paviseMul, UNIQUE3: UNIQUE3, UNIQUE_BARRACKS: UNIQUE_BARRACKS, bonusMul: bonusMul, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
+    ARQ: ARQ, arqCiv: arqCiv, tcCap: tcCap, tcCount: tcCount, tcBlock: tcBlock, acts: acts, uname: uname, badge: badge, knightSet: knightSet, pikeSet: pikeSet, siegeSet: siegeSet, plumeImg: plumeImg, dAtk: dAtk, paviseMul: paviseMul, UNIQUE3: UNIQUE3, UNIQUE_BARRACKS: UNIQUE_BARRACKS, bonusMul: bonusMul, dPierce: dPierce, arrowMul: arrowMul, spdMul: spdMul, volley: volley, engineScale: engineScale, engineMark: engineMark, dCdr: dCdr, gunLag: gunLag, dHp: dHp, dRng: dRng, dRange2: dRange2,
     baseName: function (ty) { return BASE[ty] || DEFS[ty].name; }, exportState: exportState, load: load, merge: merge, reset: reset, persist: persist, onAge: function (f) { if (typeof f === 'function') listeners.push(f); }
   };
 })(window);

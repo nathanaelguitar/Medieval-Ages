@@ -303,7 +303,8 @@ def main():
           const f = mkUnit(1, 'mangonel', 30, 30), n2 = arrows.length, ok2 = PE_IMP.volley(f, 40, 40); o.foe = [ok2, arrows.length - n2]; return o }""")
         check(vol["ok"] and vol["n"] == 6 and all(abs(d - 0.45 * vol["base"]) < 1e-6 for d in vol["dmg"]) and abs(sum(vol["dmg"]) / vol["base"] - 2.7) < 1e-6, "the Onager's volley: 6 stones at 45%% of the mangonel's damage, 2.7x in all %s" % vol["dmg"])
         check(all(d <= 1.61 for d in vol["d"]) and vol["spread"] > 0.8 and all(r == vol["splash"] for r in vol["R"]), "within 1.6 tiles of the aim, spread %.2f, each with the mangonel's splash %s" % (vol["spread"], vol["R"]))
-        check(p.evaluate("PE_IMP.engineScale(mkUnit(0, 'mangonel', 35, 35))") == 1.2 and p.evaluate("PE_IMP.engineScale(mkUnit(1, 'mangonel', 35, 35))") == 1, "the Onager is drawn 1.2x (the foe's mangonel 1x)")
+        baked_on = p.evaluate("!!(POCKET_EMPIRES_SPRITES || {}).onager")   # the baked Onager is already 1.2x the mangonel (rig length 10.8 vs 9.0): the runtime hook stands down for it
+        check(p.evaluate("PE_IMP.engineScale(mkUnit(0, 'mangonel', 35, 35))") == (1 if baked_on else 1.2) and p.evaluate("PE_IMP.engineScale(mkUnit(1, 'mangonel', 35, 35))") == 1, "the Onager is drawn 1.2x (the foe's mangonel 1x): by its own art when baked, by the 1.2 hook until then")
         check(vol["foe"] == [False, 0], "an enemy mangonel throws no volley (the plain stone path)")
         arm = p.evaluate("""() => { const loss = (team) => { const r = mkUnit(team, 'ram', 34, 34), a = mkUnit(team ? 0 : 1, 'archer', 33, 34); const h = r.hp; damage(r, 100, a.team, a); const l = h - r.hp; units.splice(units.indexOf(r), 1); units.splice(units.indexOf(a), 1); return l }; return [loss(0), loss(1)] }""")
         check(arm[1] > 0 and abs(arm[0] / arm[1] - 0.4) < 0.02, "the Armoured Ram takes 60%% less from arrows (%s vs %s)" % (arm[0], arm[1]))
@@ -311,7 +312,8 @@ def main():
         check(abs(mel[0] - mel[1]) < 1e-6, "melee stays at full damage against the armoured ram (%s vs %s)" % tuple(mel))
         # the placeholder marks
         mk = p.evaluate("""() => { let n = 0; const o = ctx.rect; ctx.rect = function () { n++; return o.apply(this, arguments) }; PE_IMP.engineMark(mkUnit(0, 'ram', 35, 35), 100, 100); ctx.rect = o; return n }""")
-        check(mk == 1, "the armoured ram wears a steel plate marker")
+        baked_ram = p.evaluate("!!(POCKET_EMPIRES_SPRITES || {}).ram_armoured")
+        check(mk == (0 if baked_ram else 1), "the armoured ram wears a steel plate marker until its baked set exists (then the set carries the plates) %s" % mk)
         # the leftovers of the stat probes would fill the population limit: clear them
         p.evaluate("(() => { for (let i = units.length - 1; i >= 0; i--) { const u = units[i]; if (u.team === 0 && u.type !== 'vill' && !u.sc) units.splice(i, 1) } recalcPop(); return 0 })()")
         # the Trebuchet is trainable at the Imperial Castle (the existing canvas-drawn engine)

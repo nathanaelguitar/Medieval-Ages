@@ -1,0 +1,3 @@
+ENGINE: the ARMOURED RAM of the concept: ONLY the wheeled timber shed with its iron-plated sloped roof and open lower sides, on four iron-rimmed wheels. LEAVE OUT the ram log, its chains and the ram's-head: the inside of the shed is EMPTY (open lower sides, see straight through).
+VIEW: a strict pure BACK view (180 degrees).
+Save as exactly: view_ram_armoured_back.png

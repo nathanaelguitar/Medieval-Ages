@@ -1,0 +1,3 @@
+ENGINE: the ONAGER of the concept (large heavy torsion catapult), the throwing arm at REST lying back and down toward the rear windlass, the sling cup empty.
+VIEW: a strict pure SIDE PROFILE (90 degrees), the FRONT of the engine (the stop beam on its posts) toward the RIGHT edge of the image and the windlass toward the left; near wheels clearly separated.
+Save as exactly: view_onager_right.png

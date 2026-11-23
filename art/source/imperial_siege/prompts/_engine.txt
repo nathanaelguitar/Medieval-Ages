@@ -1,0 +1,7 @@
+Use your image generation tool to create ONE photoreal image and save it in the current directory under the exact file name given at the end (PNG). Square 1024x1024.
+The attached image is the concept of this Imperial-Age siege engine WITH its crew. Copy the ENGINE ONLY, exactly as designed in the concept (same timbers, wheels, ironwork, proportions and materials), and leave out every person and every stone.
+
+The engine stands EMPTY and still: NO people, NO crew, NO hands, NO animals, NO flags, NO pennons, NO cloth. Nothing on it or around it is blue or red: only weathered oak timber, dark iron, rope and leather.
+
+Camera: an orthographic-like view (no perspective tilt), camera level with the middle of the engine, the view direction given below. The whole engine in frame with a margin around it, centred, filling about 80% of the width. Background: perfectly flat uniform solid magenta #FF00FF everywhere, no floor, no horizon, no cast shadow, no gradient, no vignette. Even soft studio lighting, no rim light, no magenta reflections on the wood. Photoreal natural detail like a museum reconstruction photographed for reference, NOT cartoon, NOT stylised. NO text, NO numbers, NO watermark. After saving, confirm the file exists.
+

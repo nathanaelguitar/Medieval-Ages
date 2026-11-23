@@ -63,6 +63,16 @@ CREW = {
     "springald": [("crank", {"idle": (0.0, 1.3, 0), "walk": (0.0, 1.3, 0), "attack": (0.0, 1.25, 0)}),
                   ("load", {"idle": (1.7, 0.2, 80), "walk": (-0.45, -1.4, 0), "attack": (1.65, -0.25, 90)}),
                   ("crank", {"idle": (-1.6, 0.75, -60), "walk": (0.45, -1.4, 0), "attack": (-1.55, 0.65, -70)})],
+    # Imperial Age engines (docs/IMPERIAL_AGE.md): keys onager / ram_armoured / springald_elite run the mangonel / ram / springald logic
+    # (BASE below); the elite springald has two crew, the armoured ram's men stand under the roof (their legs show under it)
+    "onager": [("crank", {"idle": (-0.52, 1.22, 0), "walk": (-0.48, 1.25, 0), "attack": (-0.40, 1.2, 0)}),
+               ("crank", {"idle": (0.52, 1.22, 0), "walk": (0.48, 1.25, 0), "attack": (0.40, 1.2, 0)}),
+               ("load", {"idle": (1.12, 0.45, 70), "walk": (-0.48, -1.42, 0), "attack": (1.08, 0.55, 90)}),
+               ("load", {"idle": (-1.12, 0.45, -70), "walk": (0.48, -1.42, 0), "attack": (-1.08, 0.2, -90)})],
+    "ram_armoured": [("ram", {"idle": (-0.40, -0.42, 0)}), ("ram", {"idle": (0.40, -0.42, 0)}),
+                     ("ram", {"idle": (-0.40, 0.30, 0)}), ("ram", {"idle": (0.40, 0.30, 0)})],
+    "springald_elite": [("crank", {"idle": (0.0, 1.3, 0), "walk": (0.0, 1.3, 0), "attack": (0.0, 1.25, 0)}),
+                        ("load", {"idle": (1.7, 0.2, 80), "walk": (-0.45, -1.4, 0), "attack": (1.65, -0.25, 90)})],
     # Bombard: a gunner at the breech with the linstock, a loader at the muzzle with the rammer,
     # and two men on the trail beam hauling it. The gun is short and heavy, so the crew stands
     # close: the trail is where the weight is.
@@ -71,6 +81,9 @@ CREW = {
                 ("load", {"idle": (-0.95, 1.35, 0), "walk": (-0.90, 1.40, 0), "attack": (-0.90, 1.30, 0)}),
                 ("crank", {"idle": (0.95, 1.35, 0), "walk": (0.90, 1.40, 0), "attack": (0.90, 1.30, 0)})],
 }
+
+
+BASE = {"onager": "mangonel", "ram_armoured": "ram", "springald_elite": "springald"}   # the logic an Imperial key runs
 
 
 def parse_args():
@@ -85,7 +98,11 @@ def parse_args():
     ap.add_argument("--no-crew", action="store_true", help="engine only (checks)")
     ap.add_argument("--metallic", type=float, default=0.3, help="cap on TRELLIS metallic (iron mirrors the blue sky fill)")
     ap.add_argument("--diag", default=None)
-    return ap.parse_args(argv)
+    ap.add_argument("--front", choices=("auto", "keep", "flip"), default="auto", help="override the front/back guess (flip = turn the mesh 180 about Z)")
+    a = ap.parse_args(argv)
+    a.set = a.engine                                 # the set key (crew table); a.engine = the base logic
+    a.engine = BASE.get(a.engine, a.engine)
+    return a
 
 
 def bind(obj, act):
@@ -131,7 +148,7 @@ def front_is_back(engine, V):
 
 
 # ---------------------------------------------------------------- parts
-def find_parts(engine, V):
+def find_parts(engine, V, key=None):
     """Per-vertex part labels and the pivots of the moving parts, from the normalised mesh (front -Y, z up)."""
     lo, hi = V.min(0), V.max(0)
     W, L, H = hi[0] - lo[0], hi[1] - lo[1], hi[2]
@@ -162,7 +179,15 @@ def find_parts(engine, V):
         lab[sel] = "wheel_" + k
     info["wheels"] = wheels
     mid = np.abs(x - xc) < 0.20 * W
-    if engine == "ram":
+    if engine == "ram" and key == "ram_armoured":
+        # the roofed shell has no visible log in the TRELLIS body (the views were drawn shed-only): the log and its iron ram's head are
+        # procedural (build_ram_log), slung under the roof on the `log` bone; the plated roof (z above the eaves) is `top` and slides off in the death
+        roof = z > 0.56 * H
+        lab[roof & (lab == "body")] = "top"
+        info["pivot_log"] = (xc, (lo[1] + hi[1]) / 2, 0.40 * H)
+        info["pivot_top"] = (xc, (lo[1] + hi[1]) / 2, 0.56 * H)
+        info["proc_log"] = True
+    elif engine == "ram":
         # the log: the slice band of the middle column that spans (nearly) the whole length at mid height
         band = []
         for zz in np.arange(0.22 * H, 0.78 * H, 0.01 * H):
@@ -218,6 +243,10 @@ def find_parts(engine, V):
             runs.append(cur)
         run = max(runs, key=len)
         i0, i1 = run[0], run[-1]
+        if key == "onager":                          # the sling bucket sits past a gap in the top edge (hidden behind the windlass): it goes with the arm
+            hi_i = [i for i, t in enumerate(tops) if t is not None and t > 0.5 * H and i > i1]
+            if hi_i:
+                i1 = hi_i[-1]
         armsel = np.zeros(len(V), bool)
         depth = 0.055 * L
         for i in range(i0, i1 + 1):
@@ -227,10 +256,17 @@ def find_parts(engine, V):
             d = depth * (1 + 2.2 * max(0.0, tip - 0.78) / 0.22)
             sl = col & (y >= edges[i]) & (y < edges[i + 1]) & (z > tops[i] - d)
             armsel |= sl
+        if key == "onager":                          # measured on the side view: the arm turns on the skein axle (35% of the length from the front, 0.74 H); everything behind it above the beam line is arm (beam + sling bucket)
+            py0, pz0 = lo[1] + 0.35 * L, 0.74 * H
+            armsel = (np.abs(x - xc) < 0.13 * W) & (y > py0 + 0.35) & (z > 0.70 * H)
+            lab[armsel & (lab == "body")] = "arm"
+            info["pivot_arm"] = (xc, float(py0), float(pz0))
+            armsel[:] = False
         lab[armsel & (lab == "body")] = "arm"
         py = float(edges[i0])
         pz = float(np.median(z[armsel & (y < edges[i0] + 0.04 * L)])) if (armsel & (y < edges[i0] + 0.04 * L)).any() else tops[i0]
-        info["pivot_arm"] = (xc, py, pz)
+        if key != "onager":
+            info["pivot_arm"] = (xc, py, pz)
         info["arm_tops"] = [round(t, 2) if t else None for t in tops]
     elif engine == "springald":
         # the turntable: the narrowest middle slice between the cart and the bow; everything above it turns
@@ -271,6 +307,36 @@ def build_pennon(name, h=1.6):
     obj = RB["_prop_object"](name, bm, ["wood", "team"])
     obj["team_rgb"] = json.dumps(RB["TEAM_RGB"])
     return obj
+
+
+def build_ram_log(name, L, H, lo_y, hi_y, zc):
+    L, H, lo_y, hi_y, zc = float(L), float(H), float(lo_y), float(hi_y), float(zc)
+    """The armoured ram's log under the roof: a round trunk with iron bands, slung on two pairs of chains from the roof, ending in a heavy iron
+    cap and a cast RAM'S HEAD (a boss with two curled horns) that projects beyond the front (-Y) of the shell. Mat 0 wood, 1 iron."""
+    import bmesh
+    bm = bmesh.new()
+    r = 0.075 * H
+    y_back, y_front = lo_y + 0.18 * L, lo_y - 0.10 * L                       # the head sticks out past the front axle
+    RB["_tube"](bm, [Vector((0, y_back, zc)), Vector((0, y_front + 0.16 * L, zc))], [r, r * 1.02], 0, sides=10)
+    n = 6
+    for i in range(n):                                                         # iron bands round the trunk
+        y = y_back + (y_front + 0.16 * L - y_back) * (i + 0.5) / n
+        RB["_tube"](bm, [Vector((0, y - 0.02 * L, zc)), Vector((0, y + 0.02 * L, zc))], [r * 1.12, r * 1.12], 1, sides=10)
+    # iron cap + the head: a cone-ended boss, then two curled horns
+    RB["_tube"](bm, [Vector((0, y_front + 0.16 * L, zc)), Vector((0, y_front + 0.05 * L, zc)), Vector((0, y_front, zc))], [r * 1.18, r * 1.2, r * 0.55], 1, sides=10)
+    for sx in (-1, 1):
+        pts = []
+        for k in range(9):
+            t = k / 8
+            ang = t * 3.6
+            pts.append(Vector((sx * (r * 1.15 + r * 0.9 * math.sin(ang) * (1 - 0.3 * t)), y_front + 0.07 * L + r * 0.9 * (1 - math.cos(ang)) * 0.6, zc - r * 0.3 * t + r * 0.1)))
+        RB["_tube"](bm, pts, [r * 0.42 - r * 0.28 * (k / 8) for k in range(9)], 1, sides=6)
+    # chains: two pairs from the roof underside to the log
+    for fy in (0.30, 0.78):
+        y = y_front + (y_back - y_front) * fy
+        for sx in (-1, 1):
+            RB["_tube"](bm, [Vector((sx * 0.9 * r, y, zc + r)), Vector((sx * 1.6 * r, y, 0.60 * H))], [0.018 * H, 0.018 * H], 1, sides=4)
+    return RB["_prop_object"](name, bm, ["wood", "iron"])
 
 
 def build_plank(name, rng):
@@ -346,7 +412,7 @@ def main():
         body.data.transform(Matrix.Rotation(math.radians(90), 4, "Z"))
         lo, hi = RB["bounds"](body)
     body.data.transform(Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)))
-    if front_is_back(a.engine, RB["world_verts"](body).astype(np.float64)):
+    if a.front == "flip" or (a.front == "auto" and front_is_back(a.engine, RB["world_verts"](body).astype(np.float64))):
         body.data.transform(Matrix.Rotation(math.radians(180), 4, "Z"))
         print("   front was at +Y: turned 180")
     lo, hi = RB["bounds"](body)
@@ -371,7 +437,7 @@ def main():
                     mat.node_tree.links.new(mn.outputs[0], m)
                 m.default_value = min(m.default_value, a.metallic)
     V = RB["world_verts"](body).astype(np.float64)
-    lab, info = find_parts(a.engine, V)
+    lab, info = find_parts(a.engine, V, a.set)
     W, L, H = info["W"], info["L"], info["H"]
     print(f"== {a.engine} x{s:.3f}: {len(V)} verts, length {L:.2f} width {W:.2f} height {H:.2f}")
     for k, w in info["wheels"].items():
@@ -469,11 +535,16 @@ def main():
         p["clips"] = "death"
         planks.append(p)
 
+    if info.get("proc_log"):
+        lg = build_ram_log("ramlog", L, H, float(lo.y), float(hi.y), info["pivot_log"][2])
+        RB["bone_parent"](lg, arm, "log", Matrix.Identity(4))
+        lg["prop"] = 1
+
     # ---- crew
     crew = []
     roles = dict(r.split("=", 1) for r in a.crew)
     if not a.no_crew:
-        for i, (role, place) in enumerate(CREW[a.engine]):
+        for i, (role, place) in enumerate(CREW[a.set]):
             if role not in roles:
                 sys.exit(f"--crew {role}=<rig.blend> missing")
             src_a, cbody, acts = append_crew(i, role, roles[role])
@@ -633,7 +704,7 @@ def main():
         os.makedirs(os.path.dirname(a.diag) or ".", exist_ok=True)
         for c in CLIPS:
             bind_clip(c)
-            shown = [body, pen] + [cb for _, cb, _, _ in crew] + (planks if c == "death" else [])
+            shown = [body, pen] + ([bpy.data.objects["ramlog"]] if "ramlog" in bpy.data.objects else []) + [cb for _, cb, _, _ in crew] + (planks if c == "death" else [])
             for p in planks:
                 p.hide_render = c != "death"
             RB["diag_strip"](f"{a.diag}_{c}", shown, arm, bpy.data.actions[f"clip_{c}"], 6)
