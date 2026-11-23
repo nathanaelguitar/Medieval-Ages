@@ -63,7 +63,7 @@ def py_layers():
 
 
 JS_SUMS = """(() => { const w = PE_OW.world(); const f = a => { let s = 2166136261; for (let i = 0; i < a.length; i++) s = Math.imul(s ^ a[i], 16777619) >>> 0; return s; };
-  return { terrain: f(w.terrain), elev: f(w.elev), river: f(w.river), nav: f(w.nav), region: f(w.region), W: w.W, H: w.H, nodes: w.nodes.length,
+  return { terrain: f(w.terrain), elev: f(w.elev), river: f(w.river), nav: f(w.navBake || w.nav), patched: w.navBake ? w.navBake.reduce((c, v, i) => c + (v !== w.nav[i] ? 1 : 0), 0) : 0, region: f(w.region), W: w.W, H: w.H, nodes: w.nodes.length,
     ports: w.nodes.filter(n => n.port > 0).length, lanes: w.lanes.vx.length, paris: w.project(2.3522, 48.8566), parisNode: w.nodes.find(n => n.id === 'fr-paris') }; })()"""
 
 
@@ -132,7 +132,10 @@ def main():
         check(sums["W"] == GW and sums["H"] == GH, f"grid {GW} x {GH}")
         mc = MAN["counts"]
         check(sums["nodes"] == mc["nodes"] and sums["ports"] == mc["ports"] and sums["lanes"] == mc["lane_vertices"], f"{mc['nodes']} nodes, {mc['ports']} ports, {mc['lane_vertices']} lane vertices {sums['nodes']} {sums['ports']} {sums['lanes']}")
-        check(all(sums[k] == py[k] for k in py), "layers decode to the bytes Python's zlib gives (" + ", ".join(k for k in py if sums[k] != py[k]) + ")")
+        py_keys = [k for k in py if k != "patched"]
+        # w.nav carries the decoder's mountain-pass patch (world_decode.js: pass cells are walkable, 14 cells); w.navBake is the layer as baked, which is what zlib gives
+        check(all(sums[k] == py[k] for k in py_keys), "layers decode to the bytes Python's zlib gives (" + ", ".join(k for k in py_keys if sums[k] != py[k]) + ")")
+        check(0 < sums["patched"] <= 14, f"the decoder's pass patch touches only a few nav cells ({sums['patched']}, at most 14)")
         pr, pn = sums["paris"], sums["parisNode"]
         check(abs(pr[0] - pn["x"] - 0.5) < 1.5 and abs(pr[1] - pn["y"] - 0.5) < 1.5, f"Paris projects onto its node {pr} vs {pn['x']},{pn['y']}")
         check(not [r for r in reqs if r.startswith("http")], "no network requests")
@@ -249,7 +252,7 @@ def main():
         P.evaluate("PE_OW.open()")
         P.wait_for_function("PE_OW.state().ready", timeout=60000)
         sums2 = ev(P, JS_SUMS)
-        check(all(sums2[k] == py[k] for k in py), "fallback inflate decodes to the same bytes")
+        check(all(sums2[k] == py[k] for k in py if k != "patched"), "fallback inflate decodes to the same bytes")
         P.close()
 
         # ---------------------------------------------------------------- portrait phone too
