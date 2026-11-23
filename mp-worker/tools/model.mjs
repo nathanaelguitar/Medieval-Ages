@@ -14,11 +14,11 @@ export const FREE = {
 
 export const DEFAULT_PARAMS = {
   matchMin: 25,
-  turnMs: 200,
+  turnMs: 100, // ARCH doc: 50 ms tick x 2 ticks per turn
   idleCmdsPerSec: 1.5, // per player (PLACEHOLDER until the ARCH baseline lands in docs/mp/)
   battleCmdsPerSec: 15, // per player
   battleFraction: 0.25,
-  cmdBytes: 10, // average encoded command size (PLACEHOLDER: C codec)
+  cmdBytes: 18, // average encoded command size (ARCH doc: ~18 bytes per command)
   checkpointMs: 8000,
   reportMs: 30000,
   pingEverySec: 15, // client keepalive "ping" text frame (auto-responded, counted as incoming)
@@ -34,10 +34,10 @@ export function matchCost(p = {}) {
   const avgCmdRate = p.idleCmdsPerSec * (1 - p.battleFraction) + p.battleCmdsPerSec * p.battleFraction;
   const cmdsPerTurn = (avgCmdRate * p.turnMs) / 1000; // per player
   const hdr = 19;
-  const turnFrameBytes = hdr + cmdsPerTurn * p.cmdBytes + (Math.floor(turns / 5) ? 8 / 5 : 0); // hash every ~5 turns
+  const turnFrameBytes = hdr + 1 /*ncmd varint of an empty payload*/ + cmdsPerTurn * p.cmdBytes + 8 / 10; // 8-byte hash every 10 turns (ARCH)
   const pings = 2 * Math.floor(sec / p.pingEverySec);
   const msgIn = 2 * turns + pings + 2 /*ready*/ + 1 /*end*/ + p.reconnects * 4;
-  const turnsFrameOut = 3 + 8 + 2 * cmdsPerTurn * p.cmdBytes; // one TURNS frame (1 record) per turn per client
+  const turnsFrameOut = 3 + 8 + 2 * (1 + cmdsPerTurn * p.cmdBytes); // one TURNS frame (1 record) per turn per client
   const msgOut = 2 * turns + pings /*pongs*/ + 12 + p.reconnects * 30;
   const bytesIn = 2 * turns * turnFrameBytes + pings * 4;
   const bytesOut = 2 * turns * turnsFrameOut + pings * 4;
@@ -47,7 +47,8 @@ export function matchCost(p = {}) {
   const doReq = connects + msgIn / FREE.incomingPerBilledReq + alarms + 3 /*init, join, reserve*/ + regReports;
   const workerReq = 4 + p.reconnects; // create, join, 2 ws upgrades (+ reconnect upgrades)
   const gbs = sec * FREE.doMemGb; // pessimistic AND realistic: 5 msgs/s per seat => never idle 10 s => never hibernates
-  const doRowsW = alarms * 3 /*2 setAlarm (far deadline, then re-armed earlier) + 1 checkpoint put per cycle*/ + regReports + 4;
+  const cpSnaps = Math.floor(sec / 300); // one host checkpoint snapshot per 5 min (1 'cpd' row each)
+  const doRowsW = cpSnaps + alarms * 3 /*2 setAlarm (far deadline, then re-armed earlier) + 1 checkpoint put per cycle*/ + regReports + 4;
   const d1Rows = p.d1Players ? 3 : 1;
   return { ...p, sec, turns, cmdsPerTurn, turnFrameBytes, msgIn, msgOut, bytesIn, bytesOut, alarms, regReports, connects, doReq, workerReq, billedReq: doReq + workerReq, gbs, doRowsW, d1Rows };
 }

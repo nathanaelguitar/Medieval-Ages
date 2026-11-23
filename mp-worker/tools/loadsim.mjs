@@ -1,6 +1,6 @@
 // LOAD / COST MEASUREMENT: two scripted fake clients play a (time-compressed) match against a LOCAL
 // `wrangler dev --local` relay and the relay's own counters are read back from the admin endpoint.
-// Usage: node tools/loadsim.mjs [--minutes 25] [--turnMs 200] [--speed 25] [--idle 1.5] [--battle 15]
+// Usage: node tools/loadsim.mjs [--minutes 25] [--turnMs 100] [--speed 25] [--idle 1.5] [--battle 15]
 //        [--battleFrac 0.25] [--cmdBytes 10] [--matches 1]
 // Message counts and bytes do not depend on wall-clock speed in a barrier lockstep (one TURN frame
 // per seat per turn), so a compressed run measures them exactly. Wall-clock-driven quantities (alarm
@@ -9,7 +9,7 @@ import { startServer, startMatch, sleep } from "../test/helpers.mjs";
 import { matchCost } from "./model.mjs";
 
 const a = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, all) => (v.startsWith("--") ? [...acc, [v.slice(2), all[i + 1]]] : acc), []));
-const P = { matchMin: +(a.minutes ?? 25), turnMs: +(a.turnMs ?? 200), idleCmdsPerSec: +(a.idle ?? 1.5), battleCmdsPerSec: +(a.battle ?? 15), battleFraction: +(a.battleFrac ?? 0.25), cmdBytes: +(a.cmdBytes ?? 10) };
+const P = { matchMin: +(a.minutes ?? 25), turnMs: +(a.turnMs ?? 100), idleCmdsPerSec: +(a.idle ?? 1.5), battleCmdsPerSec: +(a.battle ?? 15), battleFraction: +(a.battleFrac ?? 0.25), cmdBytes: +(a.cmdBytes ?? 18) };
 const speed = +(a.speed ?? 25);
 const turns = Math.floor((P.matchMin * 60 * 1000) / P.turnMs);
 
@@ -42,7 +42,8 @@ try {
     if (n % 500 === 0) await m.g.waitTurn(n - 4, 20000);
   }
   await m.h.waitTurn(m.start.firstTurn + turns - 1, 30000);
-  m.h.sendJson({ t: "end", winner: "host" });
+  const endMsg = { t: "end", winner: "host", turn: m.start.firstTurn + turns - 1, hash: "0011223344556677" };
+  m.h.sendJson(endMsg); m.g.sendJson(endMsg);
   await m.g.waitMsg("ended", 10000);
   await sleep(300);
   const cpu1 = srv.cpuSeconds();

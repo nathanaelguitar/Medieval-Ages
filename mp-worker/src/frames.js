@@ -75,7 +75,7 @@ export function encodeTurns(recs) {
   return out;
 }
 
-/** @param {Uint8Array} b @returns {{n:number,h:Uint8Array,g:Uint8Array}[]|null} */
+/** @param {Uint8Array} b @returns {{n:number,host:Uint8Array,guest:Uint8Array,h:Uint8Array,g:Uint8Array}[]|null} */
 export function decodeTurns(b) {
   if (b.length < 3 || b[0] !== F_TURNS) return null;
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -88,7 +88,9 @@ export function decodeTurns(b) {
     const hl = dv.getUint16(o + 4, true);
     const gl = dv.getUint16(o + 6, true);
     if (o + 8 + hl + gl > b.length) return null;
-    out.push({ n, h: b.slice(o + 8, o + 8 + hl), g: b.slice(o + 8 + hl, o + 8 + hl + gl) });
+    const host = b.slice(o + 8, o + 8 + hl), guest = b.slice(o + 8 + hl, o + 8 + hl + gl);
+    // {n, host, guest} is the shape PE_MP.turns() takes (ARCH doc); h/g are kept as short aliases
+    out.push({ n, host, guest, h: host, g: guest });
     o += 8 + hl + gl;
   }
   return out;

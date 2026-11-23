@@ -8,13 +8,23 @@ export const DEFAULTS = {
   TEST_HOOKS: "0", // 1 = enables /v1/mp/admin/evict (local tests only)
   ALLOWED_ORIGINS: "https://medieval-ages.pages.dev",
   // --- lockstep knobs (advisory values are sent to clients in `welcome`/`start`) ---
-  TURN_MS: 200, // advisory turn length the clients should run at
+  TURN_MS: 100, // advisory turn length (ARCH: 50 ms tick x 2 ticks per turn)
   INPUT_DELAY: 2, // turns; turns [0, INPUT_DELAY) are implicitly empty
   MAX_BATCH: 16, // max turn records per `turns` message
   MAX_MSG_BYTES: 4096, // any non-snapshot client message
-  MAX_SNAPSHOT_BYTES: 393216, // snapshot message cap (gzip+base64 string)
+  MAX_SNAPSHOT_BYTES: 131077, // resync SNAPSHOT frame cap: mp-core MP_SNAP_MAX (128 KiB) + 5 header bytes
+  MAX_START_SNAPSHOT_BYTES: 65541, // start-of-match snapshot cap: 64 KiB compressed + 5 header bytes
+  SYNC_TIMEOUT_MS: 30 * 1000, // whole sync phase (snapshot out, snapshot_ack back)
   MAX_AHEAD: 32, // how many turns a seat may run ahead of the barrier
-  LOG_MAX_TURNS: 4000,
+  LOG_MAX_TURNS: 6000, // hard cap (turn records)
+  LOG_MAX_BYTES: 262144, // hard cap (payload bytes + 12 per record); the log is a ring above the last checkpoint
+  SNAP_EVERY_TURNS: 3000, // host checkpoint snapshot every N turns (5 min at 100 ms turns) ...
+  SNAP_EVERY_MS: 300000, // ... or every 5 minutes, or when the log reaches half its byte cap
+  CP_LEAD_TURNS: 20, // the checkpoint turn is this many turns ahead of the request
+  CP_RETRY_MS: 30000,
+  MATCH_CAP_MS: 3 * 60 * 60 * 1000, // hard match cap (counted from start)
+  CAP_WARN_MS: 15 * 60 * 1000, // warn clients this long before the cap
+  END_WAIT_MS: 60 * 1000, // wait for the second end report; then the single report counts, flagged unconfirmed
   // --- lifecycle ---
   UNJOINED_TTL_MS: 30 * 60 * 1000,
   HARD_TTL_MS: 4 * 60 * 60 * 1000,

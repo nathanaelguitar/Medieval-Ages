@@ -1,9 +1,9 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, startMatch, bytes, sleep, Client } from "./helpers.mjs";
+import { startServer, startMatch, openLobby, START_SNAP, bytes, sleep, Client } from "./helpers.mjs";
 
 let srv;
-before(async () => { srv = await startServer({ UNJOINED_TTL_MS: 3000, GRACE_MS: 2500, STALL_MS: 1500, STALL_FORFEIT_MS: 3500, SNAPSHOT_TIMEOUT_MS: 2000, HARD_TTL_MS: 600000 }); });
+before(async () => { srv = await startServer({ UNJOINED_TTL_MS: 3000, GRACE_MS: 2500, STALL_MS: 1500, STALL_FORFEIT_MS: 3500, SNAPSHOT_TIMEOUT_MS: 2000, SYNC_TIMEOUT_MS: 5000, HARD_TTL_MS: 600000 }); });
 after(async () => { await srv?.stop(); });
 
 test("unjoined room expires", async () => {
@@ -65,4 +65,41 @@ test("stall with nobody submitting ends without a winner (no innocent forfeit)",
   const m = await startMatch(srv);
   const e = await m.g.waitMsg("ended", 8000);
   assert.equal(e.reason, "stall_both"); assert.equal(e.winner, null);
+});
+
+test("sync: host drops before sending the snapshot -> abandoned after the grace window, no D1 row", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready" }); m.g.sendJson({ t: "ready" });
+  await m.h.waitMsg("snapshot_req");
+  m.h.hard();
+  const p = await m.g.waitMsg("peer", 3000, (x) => x.online === false);
+  assert.ok(p.forfeitAt > Date.now());
+  const e = await m.g.waitMsg("ended", 6000);
+  assert.equal(e.reason, "sync_abandoned"); assert.equal(e.winner, null);
+  const info = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room;
+  assert.equal(info.d1, null);
+});
+
+test("sync: host reconnects inside the grace window and is asked for the snapshot again", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready" }); m.g.sendJson({ t: "ready" });
+  await m.h.waitMsg("snapshot_req");
+  m.h.hard();
+  await m.g.waitMsg("peer", 3000, (x) => x.online === false);
+  const h2 = await new Client(srv, m.room, m.hostToken, "host").connect(-1);
+  await h2.waitMsg("snapshot_req", 3000, (x) => x.reason === "start");
+  h2.sendSnapshot(0, START_SNAP);
+  await m.g.waitFor(() => m.g.snapshots[0], 3000, "snapshot");
+  m.g.sendJson({ t: "snapshot_ack", turn: 0 });
+  await m.g.waitMsg("start");
+  h2.close(); m.g.close();
+});
+
+test("sync: guest never acks -> sync_timeout, no winner", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready" }); m.g.sendJson({ t: "ready" });
+  await m.h.waitMsg("snapshot_req");
+  m.h.sendSnapshot(0, START_SNAP);
+  const e = await m.h.waitMsg("ended", 9000);
+  assert.equal(e.reason, "sync_timeout"); assert.equal(e.winner, null);
 });

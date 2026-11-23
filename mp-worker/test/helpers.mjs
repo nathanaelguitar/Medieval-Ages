@@ -40,6 +40,19 @@ export async function startServer(vars = {}) {
   const srv = {
     base, persist, log: () => log,
     /** CPU seconds (user+system) used so far by the workerd process(es) of this server (Linux /proc). */
+    /** resident memory (MB) of the workerd process(es) of this server (Linux /proc) */
+    rssMB() {
+      const g = spawnSync("pgrep", ["-g", String(child.pid)], { encoding: "utf8" });
+      let kb = 0;
+      for (const pid of g.stdout.split(/\s+/).filter(Boolean)) {
+        try {
+          const st = readFileSync(`/proc/${pid}/status`, "utf8");
+          if (!/Name:\s+workerd/.test(st)) continue;
+          kb += Number(/VmRSS:\s+(\d+)/.exec(st)[1]);
+        } catch {}
+      }
+      return kb / 1024;
+    },
     cpuSeconds() {
       const g = spawnSync("pgrep", ["-g", String(child.pid)], { encoding: "utf8" });
       let ticks = 0;
@@ -129,17 +142,28 @@ export class Client {
   hard() { try { this.ws.terminate(); } catch {} }
 }
 
-/** create room, connect both, ready both, wait for start. */
-export async function startMatch(srv, opts = {}) {
+/** create room, connect both seats (lobby). */
+export async function openLobby(srv) {
   const r = await srv.makeRoom();
   const h = await new Client(srv, r.room, r.hostToken, "host").connect();
   const g = await new Client(srv, r.room, r.guestToken, "guest").connect();
   await h.waitMsg("welcome"); await g.waitMsg("welcome");
-  h.sendJson({ t: "ready", info: { civ: "france" } });
-  g.sendJson({ t: "ready", info: { civ: "scotland" } });
-  const sh = await h.waitMsg("start"); const sg = await g.waitMsg("start");
-  h.nextN = g.nextN = sh.firstTurn;
-  return { ...r, h, g, start: sh, startGuest: sg };
+  return { ...r, h, g };
+}
+export const START_SNAP = new Uint8Array(9600).map((_, i) => (i * 7) & 255); // ~ the 9.6 KB gzip start snapshot of the ARCH doc
+
+/** ready both, STEP 0 start snapshot host -> relay -> guest, guest snapshot_ack, wait for start. */
+export async function startMatch(srv, opts = {}) {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready", info: { civ: "france" } });
+  m.g.sendJson({ t: "ready", info: { civ: "scotland" } });
+  await m.h.waitMsg("snapshot_req", 5000, (x) => x.reason === "start");
+  m.h.sendSnapshot(0, START_SNAP);
+  await m.g.waitFor(() => m.g.snapshots[0], 5000, "start snapshot");
+  m.g.sendJson({ t: "snapshot_ack", turn: 0 });
+  const sh = await m.h.waitMsg("start"); const sg = await m.g.waitMsg("start");
+  m.h.nextN = m.g.nextN = sh.firstTurn;
+  return { ...m, start: sh, startGuest: sg };
 }
 
 export const bytes = (...a) => new Uint8Array(a);

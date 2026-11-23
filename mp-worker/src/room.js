@@ -32,6 +32,7 @@ export class Room extends DurableObject {
     this.c = cfg(env);
     /** @type {any} */ this.s = null;
     /** @type {number|null} */ this.alarmAt = null;
+    /** @type {Uint8Array|null} */ this.cpData = null;
     this.dirty = false;
     /** @type {Map<number, number>} */ this.firstAt = new Map();
     // Keepalive that never wakes the object or bills duration (incoming ones are still counted 20:1).
@@ -41,6 +42,7 @@ export class Room extends DurableObject {
 
   async load() {
     this.s = (await this.ctx.storage.get("s")) || null;
+    this.cpData = (await this.ctx.storage.get("cpd")) ?? null; // latest checkpoint snapshot bytes (separate key: written only when it changes)
     this.alarmAt = (await this.ctx.storage.getAlarm()) ?? null;
     this.dirty = false;
     this.firstAt.clear();
@@ -55,10 +57,10 @@ export class Room extends DurableObject {
       v: 1, uid: a.uid, code: a.code, status: "open", createdAt: t,
       expireAt: t + this.c.UNJOINED_TTL_MS, hardExpiresAt: t + this.c.HARD_TTL_MS,
       play: { host: a.hostPlayId || null, guest: null }, guestJoined: false,
-      ready: { host: null, guest: null }, seed: 0, delay: this.c.INPUT_DELAY, cur: 0, logBase: 0, log: [],
+      ready: { host: null, guest: null }, seed: 0, delay: this.c.INPUT_DELAY, cur: 0, logBase: 0, log: [], logBytes: 0, cp: null, cpReq: null, cpFailAt: 0, capAt: null, capWarned: false, endRep: { host: null, guest: null }, endAt: null,
       sub: { host: { next: 0, pend: {} }, guest: { next: 0, pend: {} } },
       lastSeq: { host: 0, guest: 0 }, ack: { host: -1, guest: -1 }, hashes: { host: {}, guest: {} },
-      drop: { host: null, guest: null }, snap: null, hashFloor: 0, stallNotified: false,
+      drop: { host: null, guest: null }, snap: null, sync: null, hashFloor: 0, stallNotified: false,
       startedAt: null, endedAt: null, lastProgressAt: 0, result: null, d1: null,
       rep: { at: t, reqs: 0, gbs: 0 }, st: newStats(),
     };
@@ -87,7 +89,7 @@ export class Room extends DurableObject {
     if (!s) return null;
     const st = s.st;
     return {
-      code: s.code, uid: s.uid, status: s.status, cur: s.cur, logLen: s.log.length, desyncs: st.desyncs,
+      code: s.code, uid: s.uid, status: s.status, cur: s.cur, logLen: s.log.length, logBytes: s.logBytes, cp: s.cp, cpBytes: this.cpData ? this.cpData.length : 0, capAt: s.capAt, desyncs: st.desyncs,
       result: s.result, d1: s.d1, stats: {
         ...st, waitHist: undefined, rttHist: undefined,
         turnWaitMsP50: histQuantile(st.waitHist, 0.5), turnWaitMsP95: histQuantile(st.waitHist, 0.95),
@@ -117,7 +119,7 @@ export class Room extends DurableObject {
     if (request.headers.get("upgrade") !== "websocket") return jerr(426, "upgrade_required");
     const url = new URL(request.url);
     const ackQ = parseInt(url.searchParams.get("ack") ?? "-1", 10);
-    const ack = Number.isInteger(ackQ) && ackQ >= -1 ? ackQ : -1;
+    const ack = Number.isInteger(ackQ) && ackQ >= -2 ? ackQ : -1; // -2 = "I lost my state: send the checkpoint"
 
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
@@ -168,17 +170,23 @@ export class Room extends DurableObject {
       peer: { joined: s.guestJoined || seat === "guest", online: peerOnline },
       ready: { host: !!s.ready.host, guest: !!s.ready.guest },
       cur: s.cur, expect: s.status === "playing" ? s.sub[seat].next : null, seed: s.seed || null,
-      info: s.status === "lobby" || s.status === "playing" ? { host: s.ready.host?.info ?? null, guest: s.ready.guest?.info ?? null } : null,
+      info: s.status === "lobby" || s.status === "sync" || s.status === "playing" ? { host: s.ready.host?.info ?? null, guest: s.ready.guest?.info ?? null } : null,
     }));
     this.sendJson(other(seat), { t: "peer", seat, joined: true, online: true });
+    if (s.status === "sync") this.syncResume(seat);
     if (s.status === "playing") {
       if (ack >= s.cur) {
         await this.finish(null, "relay_state_lost");
         return;
       }
       const from = Math.max(ack + 1, s.delay);
-      if (from < s.logBase) this.startSnapshot(other(seat), seat, "log_gap", true);
-      else this.replay(seat, from);
+      if (ack === -2 || from < s.logBase) {
+        // the seat is behind the bounded log (or says it lost its state with ack=-2): checkpoint snapshot + the log above it
+        if (this.cpData && s.cp) {
+          for (const w of this.sockets(seat)) this.sendRaw(w, encodeSnapshot(s.cp.turn, this.cpData));
+          this.replay(seat, Math.max(s.cp.turn, s.delay));
+        } else this.startSnapshot(other(seat), seat, "log_gap", true);
+      } else this.replay(seat, from);
     }
     this.dirty = true;
     await this.arm();
@@ -208,11 +216,12 @@ export class Room extends DurableObject {
     if (this.sockets(seat).some((w) => w !== ws)) return; // replaced by a newer socket
     const t = Date.now();
     s.drop[seat] = t;
+    if (seat === "host") s.cpReq = null;
     if (s.status === "lobby") {
       s.ready[seat] = null;
       this.sendJson(other(seat), { t: "peer", seat, joined: true, online: false });
       this.sendJson(other(seat), { t: "lobby", ready: { host: !!s.ready.host, guest: !!s.ready.guest } });
-    } else if (s.status === "playing") {
+    } else if (s.status === "playing" || s.status === "sync") {
       this.sendJson(other(seat), { t: "peer", seat, joined: true, online: false, forfeitAt: t + this.c.GRACE_MS });
     }
     await this.checkpoint(); // we may hibernate now: persist before the other seat goes quiet
@@ -242,8 +251,9 @@ export class Room extends DurableObject {
     if (typeof msg !== "string") {
       const b = new Uint8Array(msg);
       if (b[0] === F_SNAPSHOT) {
-        if (size > this.c.MAX_SNAPSHOT_BYTES) return this.tooBig(ws);
-        this.onSnapshot(seat, b);
+        const cap = s.status === "sync" ? this.c.MAX_START_SNAPSHOT_BYTES : this.c.MAX_SNAPSHOT_BYTES;
+        if (size > cap) return this.tooBig(ws);
+        await this.onSnapshot(seat, b);
         return;
       }
       if (size > this.c.MAX_MSG_BYTES) return this.tooBig(ws);
@@ -259,6 +269,7 @@ export class Room extends DurableObject {
     if (!m || typeof m !== "object") return this.strike(ws, seat, "bad_json");
     switch (m.t) {
       case "ready": return this.onReady(seat, m);
+      case "snapshot_ack": return this.onSnapshotAck(seat, m);
       case "end": return this.onEnd(seat, m);
       default: return this.strike(ws, seat, "unknown_type");
     }
@@ -281,23 +292,80 @@ export class Room extends DurableObject {
     s.ready[seat] = m.on === false ? null : { info: m.info ?? null };
     this.broadcastJson({ t: "lobby", ready: { host: !!s.ready.host, guest: !!s.ready.guest }, info: { host: s.ready.host?.info ?? null, guest: s.ready.guest?.info ?? null } });
     if (s.ready.host && s.ready.guest && this.sockets("host").length && this.sockets("guest").length) {
+      // STEP 0: both worlds must be identical, so the host sends a start snapshot before any turn.
       const t = Date.now();
-      s.status = "playing";
-      s.startedAt = t;
-      s.lastProgressAt = t;
-      s.seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
-      s.cur = s.delay;
-      s.sub.host.next = s.delay;
-      s.sub.guest.next = s.delay;
-      s.logBase = s.delay;
-      s.rep.at = t;
-      this.broadcastJson({
-        t: "start", seed: s.seed, delay: s.delay, firstTurn: s.delay, turnMs: this.c.TURN_MS, startedAt: t,
-        info: { host: s.ready.host.info, guest: s.ready.guest.info },
-      });
+      s.status = "sync";
+      s.sync = { at: t, deadline: t + this.c.SYNC_TIMEOUT_MS, snap: null, forwarded: false };
+      this.broadcastJson({ t: "sync", deadline: s.sync.deadline });
+      this.sendJson("host", { t: "snapshot_req", reason: "start", turn: 0, to: "guest" });
+      this.sendJson("guest", { t: "snapshot_pending", reason: "start" });
       await this.checkpoint();
     }
     await this.arm();
+  }
+
+  /** A seat (re)connected during the sync phase: re-send whatever it is waiting for. */
+  syncResume(seat) {
+    const sy = this.s.sync;
+    if (!sy) return;
+    if (seat === "host" && !sy.snap) this.sendJson("host", { t: "snapshot_req", reason: "start", turn: 0, to: "guest" });
+    if (seat === "guest") {
+      this.sendJson("guest", { t: "snapshot_pending", reason: "start" });
+      if (sy.snap) for (const w of this.sockets("guest")) this.sendRaw(w, encodeSnapshot(0, sy.snap));
+    }
+  }
+
+  onStartSnapshot(seat, f) {
+    const s = this.s;
+    const sy = s.sync;
+    if (seat !== "host") return this.err(seat, "unexpected_snapshot");
+    if (f.turn !== 0) return this.err(seat, "bad_snapshot_turn", { expect: 0 });
+    if (sy.snap) {
+      s.st.dupSnapshots = (s.st.dupSnapshots || 0) + 1; // idempotent resend: accepted once
+      return;
+    }
+    sy.snap = f.data;
+    s.st.startSnapshots = (s.st.startSnapshots || 0) + 1;
+    s.st.snapBytes += f.data.length;
+    const frame = encodeSnapshot(0, f.data);
+    for (const w of this.sockets("guest")) this.sendRaw(w, frame);
+    this.dirty = true;
+  }
+
+  async onSnapshotAck(seat, m) {
+    const s = this.s;
+    if (s.status === "playing") return; // duplicate ack after start: idempotent
+    if (s.status !== "sync") return this.err(seat, "not_sync");
+    if (seat !== "guest") return; // the host applies its own snapshot; only the guest gates the start
+    if (m.turn !== 0) return this.err(seat, "bad_snapshot_turn", { expect: 0 });
+    if (!s.sync.snap) return this.err(seat, "unexpected_snapshot_ack");
+    await this.beginPlay();
+  }
+
+  async beginPlay() {
+    const s = this.s;
+    const t = Date.now();
+    s.status = "playing";
+    s.sync0 = s.sync.snap;
+    s.sync = null;
+    s.startedAt = t;
+    s.lastProgressAt = t;
+    s.seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
+    s.cur = s.delay;
+    s.sub.host.next = s.delay;
+    s.sub.guest.next = s.delay;
+    s.logBase = s.delay;
+    s.rep.at = t;
+    s.cp = { turn: 0, at: t }; // the start snapshot is checkpoint 0: the log only ever holds turns above the newest checkpoint
+    this.cpData = s.sync0;
+    s.capAt = t + this.c.MATCH_CAP_MS;
+    await this.ctx.storage.put("cpd", this.cpData);
+    this.broadcastJson({
+      t: "start", capAt: s.capAt, seed: s.seed, delay: s.delay, firstTurn: s.delay, turnMs: this.c.TURN_MS, startedAt: t,
+      info: { host: s.ready.host.info, guest: s.ready.guest.info },
+    });
+    delete s.sync0;
+    await this.checkpoint();
   }
 
   onTurn(seat, b) {
@@ -348,24 +416,48 @@ export class Room extends DurableObject {
     }
     if (!batch.length) return;
     s.log.push(...batch);
+    for (const r of batch) s.logBytes += 12 + r.h.length + r.g.length;
     s.lastProgressAt = Date.now();
     s.stallNotified = false;
     this.trimLog();
+    this.maybeCheckpointReq();
     for (let i = 0; i < batch.length; i += this.c.MAX_BATCH) {
       const frame = encodeTurns(batch.slice(i, i + this.c.MAX_BATCH));
       for (const seat of SEATS) for (const w of this.sockets(seat)) this.sendRaw(w, frame);
     }
   }
 
+  /**
+   * The log is a ring above the last checkpoint snapshot (the start snapshot is checkpoint 0): it holds only
+   * turns >= cp.turn, so its size is bounded by SNAP_EVERY_TURNS / SNAP_EVERY_MS / LOG_MAX_BYTES, never by match length.
+   * A seat that is behind the log gets the checkpoint snapshot instead of the history.
+   */
   trimLog() {
     const s = this.s;
-    if (s.snap) return; // a snapshot is pending: keep the log so the host's turn S stays replayable
-    const base = Math.min(s.ack.host, s.ack.guest) + 1;
-    const keepFrom = Math.max(base, s.cur - this.c.LOG_MAX_TURNS, s.delay);
+    if (s.snap) return; // a resync snapshot is pending: keep the log so the host's turn S stays replayable
+    const base = Math.max(s.cp ? s.cp.turn : 0, s.delay);
     let i = 0;
-    while (i < s.log.length && s.log[i].n < keepFrom) i++;
+    while (i < s.log.length && (s.log[i].n < base || s.log.length - i > this.c.LOG_MAX_TURNS || s.logBytes > this.c.LOG_MAX_BYTES)) {
+      s.logBytes -= 12 + s.log[i].h.length + s.log[i].g.length; // hard caps drop the oldest even above the checkpoint
+      i++;
+    }
     if (i) s.log.splice(0, i);
     s.logBase = s.log.length ? s.log[0].n : s.cur;
+  }
+
+  /** Ask the host for a checkpoint snapshot at a turn a little in the future (it must be a turn boundary). */
+  maybeCheckpointReq() {
+    const s = this.s;
+    const c = this.c;
+    if (s.status !== "playing" || s.snap || s.cpReq || !this.sockets("host").length) return;
+    const t = Date.now();
+    if (t - s.cpFailAt < c.CP_RETRY_MS) return;
+    const due = s.cur - (s.cp ? s.cp.turn : 0) >= c.SNAP_EVERY_TURNS || t - (s.cp ? s.cp.at : s.startedAt) >= c.SNAP_EVERY_MS || s.logBytes >= c.LOG_MAX_BYTES / 2;
+    if (!due) return;
+    const turn = s.cur + c.CP_LEAD_TURNS;
+    s.cpReq = { turn, deadline: t + c.SNAPSHOT_TIMEOUT_MS + c.CP_LEAD_TURNS * c.TURN_MS };
+    this.sendJson("host", { t: "snapshot_req", reason: "checkpoint", turn, to: "relay" });
+    this.dirty = true;
   }
 
   onHash(seat, n, hash) {
@@ -399,15 +491,29 @@ export class Room extends DurableObject {
       this.finishLater(null, reason === "log_gap" ? "log_gap" : "desync");
       return;
     }
+    s.cpReq = null;
     s.snap = { from, to, reason, deadline: Date.now() + this.c.SNAPSHOT_TIMEOUT_MS };
     this.sendJson(from, { t: "snapshot_req", reason, turn: turn ?? null, to });
     this.sendJson(to, { t: "snapshot_pending", reason });
     this.dirty = true;
   }
 
-  onSnapshot(seat, b) {
+  async onSnapshot(seat, b) {
     const s = this.s;
     const f = decodeSnapshot(b);
+    if (f && s.status === "sync") return this.onStartSnapshot(seat, f);
+    if (f && s.cpReq && seat === "host" && f.turn === s.cpReq.turn) {
+      if (f.turn > s.cur) return this.err(seat, "bad_snapshot_turn", { cur: s.cur }); // sent before the barrier reached it
+      s.cp = { turn: f.turn, at: Date.now() };
+      this.cpData = f.data;
+      s.cpReq = null;
+      s.st.cpSnaps = (s.st.cpSnaps || 0) + 1;
+      s.st.snapBytes += f.data.length;
+      await this.ctx.storage.put("cpd", f.data);
+      this.trimLog();
+      this.dirty = true;
+      return;
+    }
     if (!f || !s.snap || s.snap.from !== seat) return this.err(seat, "unexpected_snapshot");
     if (f.turn < s.logBase || f.turn > s.cur) return this.err(seat, "bad_snapshot_turn", { logBase: s.logBase, cur: s.cur });
     const to = s.snap.to;
@@ -422,11 +528,29 @@ export class Room extends DurableObject {
     this.replay(to, f.turn);
   }
 
+  /**
+   * Result reporting needs BOTH seats to agree (winner, last turn, 8-byte state hash after that turn).
+   * Disagreement = 'disputed' (winner null, no result effect). If the other seat never reports, the
+   * single report counts after END_WAIT_MS, flagged `unconfirmed`.
+   */
   async onEnd(seat, m) {
     const s = this.s;
     if (s.status !== "playing") return this.err(seat, "not_playing");
     if (m.winner !== "host" && m.winner !== "guest" && m.winner !== "draw") return this.err(seat, "bad_winner");
-    await this.finish(m.winner, "reported", { by: seat });
+    if (!Number.isInteger(m.turn) || m.turn < 0 || typeof m.hash !== "string" || !/^[0-9a-f]{16}$/i.test(m.hash)) return this.err(seat, "bad_end");
+    if (s.endRep[seat]) return; // idempotent: the first report of a seat stands
+    s.endRep[seat] = { winner: m.winner, turn: m.turn, hash: m.hash.toLowerCase() };
+    if (!s.endAt) s.endAt = Date.now() + this.c.END_WAIT_MS;
+    const o = s.endRep[other(seat)];
+    if (!o) {
+      this.sendJson(other(seat), { t: "end_pending", by: seat }); // the peer should send its own report now
+      this.dirty = true;
+      return;
+    }
+    const a = s.endRep[seat];
+    const claims = { host: s.endRep.host, guest: s.endRep.guest };
+    if (a.winner === o.winner && a.turn === o.turn && a.hash === o.hash) await this.finish(a.winner, "reported", { claims });
+    else await this.finish(null, "disputed", { disputed: true, claims });
   }
 
   // ---------------------------------------------------------------- end of match
@@ -449,6 +573,7 @@ export class Room extends DurableObject {
     this.broadcastJson({ t: "ended", ...s.result });
     for (const seat of SEATS) for (const w of this.sockets(seat)) try { w.close(1000, "ended"); } catch {}
     s.snap = null;
+    s.sync = null;
     if (played) {
       s.d1 = { done: false, tries: 0, retryAt: t };
       await this.writeD1();
@@ -532,8 +657,16 @@ export class Room extends DurableObject {
     } else if (s.status === "open" || s.status === "lobby") {
       ds.push(s.expireAt);
       if (this.dirty) ds.push(Date.now() + c.CHECKPOINT_MS);
+    } else if (s.status === "sync") {
+      ds.push(s.hardExpiresAt, s.sync.deadline);
+      for (const seat of SEATS) if (s.drop[seat]) ds.push(s.drop[seat] + c.GRACE_MS);
+      if (this.dirty) ds.push(Date.now() + c.CHECKPOINT_MS);
     } else {
       ds.push(s.hardExpiresAt);
+      if (s.capAt) ds.push(s.capAt);
+      if (s.capAt && !s.capWarned) ds.push(s.capAt - c.CAP_WARN_MS);
+      if (s.endAt) ds.push(s.endAt);
+      if (s.cpReq) ds.push(s.cpReq.deadline);
       for (const seat of SEATS) if (s.drop[seat]) ds.push(s.drop[seat] + c.GRACE_MS);
       if (s.snap) ds.push(s.snap.deadline);
       // checkpoint whenever dirty, even with a seat offline: hibernation (10 s idle) discards memory
@@ -570,9 +703,34 @@ export class Room extends DurableObject {
       }
     } else if (s.status === "open" || s.status === "lobby") {
       if (t >= s.expireAt) await this.finish(null, "expired");
-    } else {
+    } else if (s.status === "sync") {
       if (t >= s.hardExpiresAt) await this.finish(null, "hard_expiry");
-      else {
+      else if (t >= s.sync.deadline) await this.finish(null, "sync_timeout");
+      else if (SEATS.some((x) => s.drop[x] && t >= s.drop[x] + c.GRACE_MS)) await this.finish(null, "sync_abandoned");
+    } else {
+      if (s.cpReq && t >= s.cpReq.deadline) {
+        s.cpReq = null; // the host did not deliver: not fatal, retry later
+        s.cpFailAt = t;
+        this.dirty = true;
+      }
+      if (t >= s.hardExpiresAt) await this.finish(null, "hard_expiry");
+      else if (s.capAt && t >= s.capAt) await this.finish(null, "time_cap", { timeCap: true });
+      else if (s.endAt && t >= s.endAt) {
+        const rep = s.endRep.host || s.endRep.guest; // exactly one report (two would have been resolved)
+        const claims = { host: s.endRep.host, guest: s.endRep.guest };
+        await this.finish(rep.winner, "reported_unconfirmed", { unconfirmed: true, claims });
+      } else {
+        if (s.capAt && !s.capWarned && t >= s.capAt - c.CAP_WARN_MS) {
+          s.capWarned = true;
+          this.broadcastJson({ t: "time_cap_warning", endsAt: s.capAt, inMs: Math.max(0, s.capAt - t) });
+          this.dirty = true;
+        }
+        if (s.endAt) {
+          // a result report is pending: no disconnect/stall forfeits compete with it
+          if (this.dirty) await this.checkpoint();
+          await this.arm();
+          return;
+        }
         const gone = SEATS.filter((x) => s.drop[x] && t >= s.drop[x] + c.GRACE_MS);
         if (gone.length === 2) await this.finish(null, "abandoned");
         else if (gone.length === 1) await this.finish(other(gone[0]), "forfeit_disconnect");

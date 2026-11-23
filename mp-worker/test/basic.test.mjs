@@ -1,6 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, startMatch, bytes, eq, sleep, Client, SECRET } from "./helpers.mjs";
+import { startServer, startMatch, openLobby, START_SNAP, bytes, eq, sleep, Client, SECRET } from "./helpers.mjs";
 
 let srv;
 before(async () => { srv = await startServer({ GRACE_MS: 60000, STALL_MS: 60000, STALL_FORFEIT_MS: 120000, CHECKPOINT_MS: 1000, MAX_MSG_BYTES: 2048, SNAPSHOT_TIMEOUT_MS: 20000, ALLOWED_ORIGINS: "https://medieval-ages.pages.dev" }); });
@@ -128,15 +128,15 @@ test("hash match is silent; hash mismatch -> desync broadcast, host snapshot for
   m.h.sendTurn(6, undefined, { hashTurn: 5, hash: H(1) }); m.g.sendTurn(6, undefined, { hashTurn: 5, hash: H(2) });
   const d = await m.g.waitMsg("desync"); await m.h.waitMsg("desync");
   assert.equal(d.turn, 5);
-  const rq = await m.h.waitMsg("snapshot_req");
+  const rq = await m.h.waitMsg("snapshot_req", 5000, (x) => x.reason === "desync");
   assert.equal(rq.to, "guest");
-  await m.g.waitMsg("snapshot_pending");
+  await m.g.waitMsg("snapshot_pending", 5000, (x) => x.reason === "desync");
   await m.h.waitTurn(6);
   const snap = new Uint8Array(100000).map((_, i) => i % 251);
   m.h.sendSnapshot(6, snap);
-  await m.g.waitFor(() => m.g.snapshots[0], 5000, "snapshot");
-  assert.equal(m.g.snapshots[0].turn, 6);
-  assert.ok(eq(m.g.snapshots[0].data, snap));
+  await m.g.waitFor(() => m.g.snapshots[1], 5000, "snapshot");
+  assert.equal(m.g.snapshots[1].turn, 6);
+  assert.ok(eq(m.g.snapshots[1].data, snap));
   const st = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room.stats;
   assert.equal(st.desyncs, 1); assert.equal(st.snapshots, 1);
   // after the resync the match keeps going
@@ -151,10 +151,13 @@ test("hash match is silent; hash mismatch -> desync broadcast, host snapshot for
 test("match end: accepted once, ONE D1 row (<= 3 rows written), counters exposed", async () => {
   const m = await startMatch(srv);
   await playTurns(m, 2, 20);
-  m.h.sendJson({ t: "end", winner: "host" });
+  const END = { t: "end", turn: 19, hash: "00112233aabbccdd" };
+  m.h.sendJson({ ...END, winner: "host" });
+  await m.g.waitMsg("end_pending", 3000, (x) => x.by === "host"); // the peer is told to send its own report
+  m.g.sendJson({ ...END, winner: "host" });
   const e1 = await m.g.waitMsg("ended");
-  assert.equal(e1.winner, "host"); assert.equal(e1.reason, "reported"); assert.equal(e1.by, "host");
-  m.g.sendJson({ t: "end", winner: "guest" }); // second report ignored (socket already closed by relay)
+  assert.equal(e1.winner, "host"); assert.equal(e1.reason, "reported"); assert.equal(e1.disputed, undefined);
+  m.g.sendJson({ ...END, winner: "guest" }); // a late contradicting report changes nothing (match already ended)
   await m.g.waitClosed();
   const info = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room;
   assert.equal(info.status, "ended");
@@ -202,8 +205,9 @@ test("lobby survives eviction with unflushed state (checkpoint alarm while dirty
   await sleep(1800); // > CHECKPOINT_MS: the alarm must have persisted the ready flag
   await srv.admin(`/v1/mp/admin/evict?room=${r.room}&lose=1`, "POST");
   g.sendJson({ t: "ready", info: { civ: "scotland" } });
-  const st = await g.waitMsg("start", 4000);
-  assert.equal(st.info.host.civ, "france");
+  const lb = await g.waitMsg("lobby", 4000, (x) => x.ready.host && x.ready.guest);
+  assert.equal(lb.info.host.civ, "france"); // the host's ready (and its info) survived the eviction
+  await g.waitMsg("sync", 4000);
   h.close(); g.close();
 });
 
@@ -234,12 +238,86 @@ test("desync with acking clients and repeated bad hashes: ONE desync, snapshot s
     await sleep(30);
   }
   await m.h.waitTurn(11); await m.g.waitTurn(11);
-  await m.h.waitMsg("snapshot_req");
+  await m.h.waitMsg("snapshot_req", 5000, (x) => x.reason === "desync");
   const st = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room.stats;
   assert.equal(st.desyncs, 1, "later mismatches are the same divergence");
   m.h.sendSnapshot(6, bytes(1, 2, 3));
-  await m.g.waitFor(() => m.g.snapshots[0], 4000, "snapshot");
-  assert.equal(m.g.snapshots[0].turn, 6);
+  await m.g.waitFor(() => m.g.snapshots[1], 4000, "snapshot");
+  assert.equal(m.g.snapshots[1].turn, 6);
   assert.equal(m.g.msgs.some((x) => x.t === "ended"), false);
+  m.h.close(); m.g.close();
+});
+
+test("STEP 0 sync: start snapshot host -> relay -> guest, start only after the guest's snapshot_ack", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready", info: { civ: "france", fp: "abc" } });
+  m.g.sendJson({ t: "ready", info: { civ: "scotland", fp: "abc" } });
+  await m.h.waitMsg("sync"); await m.g.waitMsg("sync");
+  const rq = await m.h.waitMsg("snapshot_req");
+  assert.equal(rq.reason, "start"); assert.equal(rq.turn, 0); assert.equal(rq.to, "guest");
+  await m.g.waitMsg("snapshot_pending", 3000, (x) => x.reason === "start");
+  // no turns accepted during sync
+  m.h.sendTurn(2, undefined);
+  await m.h.waitMsg("error", 3000, (x) => x.code === "not_playing");
+  m.h.sendSnapshot(0, START_SNAP);
+  m.h.sendSnapshot(0, START_SNAP); // idempotent resend: forwarded once
+  await m.g.waitFor(() => m.g.snapshots[0], 4000, "start snapshot");
+  await sleep(300);
+  assert.equal(m.g.snapshots.length, 1);
+  assert.equal(m.g.snapshots[0].turn, 0);
+  assert.ok(eq(m.g.snapshots[0].data, START_SNAP));
+  assert.equal(m.g.msgs.some((x) => x.t === "start"), false, "no start before the guest acks");
+  m.g.sendJson({ t: "snapshot_ack", turn: 0 });
+  m.g.sendJson({ t: "snapshot_ack", turn: 0 }); // duplicate ack: still one start
+  const st = await m.g.waitMsg("start"); await m.h.waitMsg("start");
+  assert.equal(st.firstTurn, 2); assert.equal(st.delay, 2); assert.equal(st.turnMs, 100);
+  await sleep(200);
+  assert.equal(m.g.msgs.filter((x) => x.t === "start").length, 1);
+  m.h.sendTurn(2, undefined); m.g.sendTurn(2, undefined);
+  await m.g.waitTurn(2);
+  const info = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room.stats;
+  assert.equal(info.startSnapshots, 1); assert.equal(info.dupSnapshots, 1);
+  m.h.close(); m.g.close();
+});
+
+test("start snapshot: cap enforced (64 KiB), wrong turn / wrong seat refused", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready" }); m.g.sendJson({ t: "ready" });
+  await m.h.waitMsg("snapshot_req");
+  m.g.sendSnapshot(0, bytes(1, 2, 3)); // the guest is not the snapshot authority
+  await m.g.waitMsg("error", 3000, (x) => x.code === "unexpected_snapshot");
+  m.h.sendSnapshot(5, bytes(1, 2, 3));
+  await m.h.waitMsg("error", 3000, (x) => x.code === "bad_snapshot_turn");
+  m.h.sendSnapshot(0, new Uint8Array(70000)); // over 64 KiB
+  assert.equal((await m.h.waitClosed()).code, 1009);
+  m.g.close();
+});
+
+test("sync: guest drops after receiving the snapshot, reconnects, gets it again and the match starts", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready", info: 1 }); m.g.sendJson({ t: "ready", info: 2 });
+  await m.h.waitMsg("snapshot_req");
+  m.h.sendSnapshot(0, START_SNAP);
+  await m.g.waitFor(() => m.g.snapshots[0], 4000, "start snapshot");
+  m.g.hard();
+  await m.h.waitMsg("peer", 3000, (x) => x.online === false);
+  const g2 = await new Client(srv, m.room, m.guestToken, "guest").connect(-1);
+  await g2.waitFor(() => g2.snapshots[0], 4000, "snapshot replayed to the reconnected guest");
+  assert.ok(eq(g2.snapshots[0].data, START_SNAP));
+  g2.sendJson({ t: "snapshot_ack", turn: 0 });
+  await g2.waitMsg("start"); await m.h.waitMsg("start");
+  m.h.close(); g2.close();
+});
+
+test("sync survives eviction that loses unflushed memory (snapshot stored in the checkpoint)", async () => {
+  const m = await openLobby(srv);
+  m.h.sendJson({ t: "ready" }); m.g.sendJson({ t: "ready" });
+  await m.h.waitMsg("snapshot_req");
+  m.h.sendSnapshot(0, START_SNAP);
+  await m.g.waitFor(() => m.g.snapshots[0], 4000, "start snapshot");
+  await sleep(1800);
+  await srv.admin(`/v1/mp/admin/evict?room=${m.room}&lose=1`, "POST");
+  m.g.sendJson({ t: "snapshot_ack", turn: 0 });
+  await m.g.waitMsg("start", 4000);
   m.h.close(); m.g.close();
 });

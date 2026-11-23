@@ -39,6 +39,17 @@ for (const turnMs of [100, 200, 300, 500]) for (const checkpointMs of [8000, 900
   const l = [...limitsPerMatch(cc)].sort((a, b) => a.matchesPerDay - b.matchesPerDay)[0];
   out.push(`| ${turnMs} | ${checkpointMs} | ${f(l.matchesPerDay)} | ${l.name} |`);
 }
+out.push("", "### Match length matrix (free plan matches per day, each limit on its own)", "");
+for (const tm of [100, 200]) {
+  out.push(`turnMs ${tm}:`, "", "| match length | GB-s | billed requests | DO rows written | matches/day by duration | by requests | by DO rows | first limit |", "|---|---|---|---|---|---|---|---|");
+  for (const min of [10, 25, 30, 60, 180]) {
+    const cc = matchCost({ ...P, turnMs: tm, matchMin: min });
+    const L = limitsPerMatch(cc);
+    const fl = [...L].sort((a, b) => a.matchesPerDay - b.matchesPerDay)[0];
+    out.push(`| ${min} min | ${f(cc.gbs)} | ${f(cc.billedReq)} | ${f(cc.doRowsW)} | ${f(L[0].matchesPerDay)} | ${f(L[1].matchesPerDay)} | ${f(L[2].matchesPerDay)} | ${fl.name.split(" (")[0]} |`);
+  }
+  out.push("");
+}
 const alt = matchCost({ ...P, matchMin: 10 });
 out.push("", `For comparison a 10-minute match costs ${alt.gbs.toFixed(0)} GB-s and ${alt.billedReq.toFixed(0)} requests: ${f(FREE.doGbsDay / alt.gbs)} matches/day on the duration limit.`);
 const perTurnAlarm = matchCost({ ...P, checkpointMs: P.turnMs });
