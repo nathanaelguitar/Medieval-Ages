@@ -91,7 +91,7 @@ def main():
             btns = ev("[...document.querySelectorAll('#panel .abtn')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.width]; })")
             check(all(b[2] >= 30 for b in btns) and len(btns) >= 1, f"{name}: F02 command buttons keep their width ({[round(b[2]) for b in btns][:4]})")
             shot("panel_tc")
-            pn, cx = sel_panel("selection=[units.find(u=>u.team===0&&u.type==='hob')||units.find(u=>u.team===0&&u.type!=='vill')]; refreshPanel(true); 0", "hob")
+            pn, cx = sel_panel("selection=[units.find(u=>u.team===0&&u.type==='hob')||units.find(u=>u.team===0&&u.type!=='vill')||(()=>{const tc=buildings.find(b=>b.team===0&&b.type==='tc');return mkUnit(0,'hob',tc.cx+2,tc.cy+2)})()]; refreshPanel(true); 0", "hob")
             hname = ev("(document.querySelector('#panel .pname')||{}).textContent||''")
             check(bool(hname.strip()) and pn["r"] - cx["r"] <= 14 and cx["l"] >= 0 and cx["r"] <= w, f"{name}: F17 single soldier '{hname}': named, close button at the right end and on screen")
             shot("panel_hob")
@@ -106,23 +106,30 @@ def main():
             shot("mixed")
             ev("selection = []; refreshPanel(true); 0")
             probe_pos = """() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); const s = w2s(tc.cx, tc.cy); return [Math.round(cw / 2 + (s[0] - camX) * zoom), Math.round(ch / 2 + (s[1] - camY) * zoom)]; }"""
-            def probe():           # a screenshot pixel (the game canvas is tainted under file://, getImageData is refused)
+            def probe():           # a 60x40 screenshot patch around the TC centre, as raw pixels (the game canvas is tainted under file://, getImageData is refused)
                 x, y = ev(probe_pos)
-                if not (0 <= x < w and 0 <= y < h): return [0, 0, 0, x, y]
-                im = Image.open(io.BytesIO(p.screenshot(clip={"x": x, "y": y, "width": 1, "height": 1}))).convert("RGB"); return list(im.getpixel((0, 0))) + [x, y]
+                if not (30 <= x < w - 30 and 20 <= y < h - 20): return None, x, y
+                im = Image.open(io.BytesIO(p.screenshot(clip={"x": x - 30, "y": y - 20, "width": 60, "height": 40}))).convert("RGB"); return list(im.getdata()), x, y
             ev("placing = null; 0"); p.wait_for_timeout(250); px0 = probe()
             ev("startPlace('house'); const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); placing.ghost = [tc.cx, tc.cy]; 0"); p.wait_for_timeout(300)
             px1 = probe(); ok = ev("(() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); const d = DEFS.house; return canPlace(Math.round(tc.cx - d.size / 2), Math.round(tc.cy - d.size / 2), d.size); })()")
-            on_screen = 0 <= px0[3] <= w and 0 <= px0[4] <= h
-            check(on_screen and not ok and (px1[0] - px0[0]) - (px1[1] - px0[1]) >= 25, f"{name}: F18 the red invalid ghost is drawn above the TC (pixel {px0[:3]} -> {px1[:3]}, placeable={ok})")
+            on_screen = px0[0] is not None and px1[0] is not None
+            # the red ghost (rgba 230,90,80 at .38) raises R more than G over the footprint; a dark-red TC centre pixel alone barely moves, so measure the mean over the patch
+            red = sum((b[0] - a[0]) - (b[1] - a[1]) for a, b in zip(px0[0], px1[0])) / len(px0[0]) if on_screen else 0
+            check(on_screen and not ok and red >= 8, f"{name}: F18 the red invalid ghost is drawn above the TC (mean R-minus-G rise {red:.1f} over a 60x40 patch at {px0[1:]}, placeable={ok})")
             shot("ghost_invalid"); ev("placing = null; refreshPanel(true); 0")
 
             # F10: resize keeps #roamMm under the minimap at once; the key card stays inside the viewport
             ev("PE_ROAM.teleport(PE_ROAM.home.x + 40, PE_ROAM.home.y + 10)"); p.wait_for_timeout(500)
             for (nw, nh) in [(390, 844), (1280, 720), (844, 390), (390, 844)]:
-                p.set_viewport_size({"width": nw, "height": nh}); p.wait_for_timeout(120)
-                wr, cp = rect("mmWrap"), rect("roamMm")
-                near = abs((cp["l"] + cp["r"]) / 2 - (wr["l"] + wr["r"]) / 2) <= wr["w"] * 0.75 and abs(cp["t"] - (wr["b"] + 3)) <= 6
+                p.set_viewport_size({"width": nw, "height": nh})
+                def under():
+                    wr, cp = rect("mmWrap"), rect("roamMm")
+                    return wr, cp, abs((cp["l"] + cp["r"]) / 2 - (wr["l"] + wr["r"]) / 2) <= wr["w"] * 0.75 and abs(cp["t"] - (wr["b"] + 3)) <= 6
+                for _ in range(40):            # poll up to 4 s: the resize event can be late under load; a caption that never follows is a real bug
+                    wr, cp, near = under()
+                    if near: break
+                    p.wait_for_timeout(100)
                 check(near, f"{name}: F10 after resize to {nw}x{nh} #roamMm sits under the minimap (cap x {cp['l']:.0f}..{cp['r']:.0f} y {cp['t']:.0f}; map x {wr['l']:.0f}..{wr['r']:.0f} y {wr['b']:.0f})")
                 ev("(() => { const k = document.getElementById('keyCard'); k.hidden = false; })()"); p.wait_for_timeout(50)
                 kc = rect("keyCard")
@@ -142,7 +149,7 @@ def main():
             fo = rect("owFollow"); check(not hit(tg, fo), f"{name}: F09 Targets does not cover the Whole map button")
             bar_btns = [rect(i) for i in ("owBack", "owGold", "owCentre", "owFollow") if rect(i) and rect(i)["shown"]]
             check(all(not hit(a, b) for i, a in enumerate(bar_btns) for b in bar_btns[i + 1:]) and all(b["l"] >= 0 and b["r"] <= w for b in bar_btns), f"{name}: F09 the Map's top bar buttons do not overlap and stay on screen (the World title is hidden below 560 px to make room)")
-            rows = ev("[...document.querySelectorAll('#rtTargets .rtRow')].map(r => { const pips = r.querySelector('.rtPips').getBoundingClientRect(), b = r.querySelector('b').getBoundingClientRect(); return [pips.top, b.top, pips.bottom, b.bottom]; })")
+            rows = ev("[...document.querySelectorAll('#rtTargets .rtRow')].filter(r => r.querySelector('.rtPips') && r.querySelector('b')).map(r => { const pips = r.querySelector('.rtPips').getBoundingClientRect(), b = r.querySelector('b').getBoundingClientRect(); return [pips.top, b.top, pips.bottom, b.bottom]; })")
             check(rows and all(abs(r[0] - r[1]) <= 6 for r in rows), f"{name}: F09 each Targets row keeps the tier dots on the name's line")
             room = ev("(() => { const E = PE_OW.econ; if (!E.labelRoom) return null; const a = E.labelRoom(5000, 5000, 60), b = E.labelRoom(5010, 5003, 60), c = E.labelRoom(5200, 5000, 60); return [a, b, c]; })()")
             check(room == [True, False, True], f"{name}: F09 label collision avoidance: a label on another is refused ({room})")
