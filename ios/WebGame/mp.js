@@ -86,7 +86,7 @@
       var m = mineB(t, [a[0]])[0], k = ['w', 'f', 'g', 's'][a[1]]; if (!m || !m.done || m.type !== 'market' || !k) return;
       if (a[2]) { if (res[t][k] < 100) return; var g = mktSell(k); res[t][k] -= 100; res[t].g += g; MKT[k] = Math.max(25, MKT[k] - 5); }
       else { var c = mktBuy(k); if (res[t].g < c) return; res[t].g -= c; res[t][k] += 100; MKT[k] = Math.min(400, MKT[k] + 5); } }],
-    ground: [17, function (p) { return [Q(p.x), Q(p.y)].concat(p.ids); }, function (t, a) { var x = U(a[0]), y = U(a[1]); mine(t, a.slice(2)).filter(canGround).forEach(function (u) { u.oq = null; u.order = { type: 'agnd', x: x, y: y, pt: { kind: 'pt', x: x, y: y } }; u.path = null; u.nT = 0; }); }],
+    ground: [17, function (p) { return [Q(p.x), Q(p.y)].concat(p.ids); }, function (t, a) { var x = U(a[0]), y = U(a[1]); mine(t, a.slice(2)).filter(canGroundT).forEach(function (u) { u.oq = null; u.order = { type: 'agnd', x: x, y: y, pt: { kind: 'pt', x: x, y: y } }; u.path = null; u.nT = 0; }); }],
     focus:  [18, function (p) { return [p.bld ? 1 : 0, p.target].concat(p.bids); }, function (t, a) { var e = tgt(a[0], a[1]); if (e && e.team !== t) mineB(t, a.slice(2)).forEach(function (b) { if (SHOOTS[b.type] && b.done) b.focus = e; }); }],
     resign: [19, function () { return []; }, function (t) { MP.resigned = t; end(t !== 0, true); }]   /* team 0 resigns -> end(false); team 1 resigns -> end(true): the mp end() below reports the winner seat */
   };

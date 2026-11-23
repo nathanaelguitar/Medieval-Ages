@@ -1272,6 +1272,7 @@ let popCap=[5,5];
 let repairPick=false;   /* armed by the hammer / the Repair button / R: the next tap is a damaged building or siege engine for the selected villagers to repair (repair.js) */
 let groundPick=false;   /* armed by T / the Ground button: the next tap is a spot for the selected engines to shell (attack ground) */
 let selection=[],placing=null,box=null,pinch=null,garrisonPick=false,selArm=false;   /* selArm: the Select button is armed, the next drag boxes */
+let LT=0,ET=1;   /* local team (docs/mp/CLIENT_TEAM_ROUTING.md): 0 in single-player and for the host, 1 for the guest; ET = the other team. Only UI, input and render read it, never the sim */
 let camX=0,camY=0,zoom=0.85,time=0,started=false,over=false,uid=1,lastT=0,afT=0,shake=0,paused=false,hitStopT=0;
 /* Seconds during which the player's own panning outranks the follow camera. Without this the two
    fight: you drag the view somewhere and it immediately drags itself back to your villagers. */
@@ -1353,11 +1354,11 @@ let CAMP=null,campMM=null;   /* the running campaign mission (see the campaign b
 /* First-play tutorial state (driven by the tutorial block near init). While it runs the enemy AI
    does not think at all, so a new player is never raided mid-lesson. */
 const T={on:false,i:0};
-const selMil=()=>selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type!=='vill'&&!s.dead&&!s.garrisoned);
+const selMil=()=>selection.filter(s=>s.kind==='unit'&&s.team===LT&&s.type!=='vill'&&!s.dead&&!s.garrisoned);
 const selUnits=t=>selection.filter(s=>s.kind==='unit'&&s.team===t&&!s.dead&&!s.garrisoned);
 const popOf=t=>units.reduce((n,u)=>n+(u.team===t&&!u.dead?1:0),0)+(window.PE_ROAM&&PE_ROAM.active?PE_WINDOW.dormantPop(t).units:0);   /* roam: the sleepers count too */
 const idleScoutHome=u=>!!(u.sc&&window.PE_SCOUT&&PE_SCOUT.atHome&&PE_SCOUT.atHome(u));   /* the Hobelar counts as idle only while he stands idle beside the village, and only when no villager is idle (the Idle button never mixes him in with them) */
-const idleOf=t=>{const v=units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);return v||(t===0?units.reduce((n,u)=>n+(u.team===0&&!u.garrisoned&&idleScoutHome(u)?1:0),0):0)};   /* roam: idle villagers asleep in a chunk count too */
+const idleOf=t=>{const v=units.reduce((n,u)=>n+(u.team===t&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle'?1:0),0)+(t===0&&window.PE_HOME&&PE_HOME.idleAsleep?PE_HOME.idleAsleep():0);return v||(t===0?units.reduce((n,u)=>n+(u.team===LT&&!u.garrisoned&&idleScoutHome(u)?1:0),0):0)};   /* roam: idle villagers asleep in a chunk count too */
 
 /* ============ audio ============ */
 let AC=null,masterG=null,audioGateG=null;
@@ -1539,7 +1540,7 @@ function playAt(k,wx,wy,vol=1){
    turn into a crowd. */
 let voiceT=0;
 function voice(set,u){
- if(!u||u.team!==0)return;const now=performance.now();if(now<voiceT)return;
+ if(!u||u.team!==LT)return;const now=performance.now();if(now<voiceT)return;
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */
@@ -1718,10 +1719,10 @@ function boardRam(list,r){
  if(!r||r.dead||r.type!=='ram')return 0;
  r.gcap=ramCap(r);
  const room=r.gcap-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r&&!list.includes(u)).length;
- if(room<=0){if(r.team===0){toast(tr('The ram is full · {0}/{1} inside',r.garrison.length,r.gcap));sfx('no')}return 0}
+ if(room<=0){if(r.team===LT){toast(tr('The ram is full · {0}/{1} inside',r.garrison.length,r.gcap));sfx('no')}return 0}
  const put=list.filter(u=>u.team===r.team&&!u.dead&&!u.garrisoned&&canRam(u)).sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,room);
  put.forEach(u=>{if(dist2(u.x,u.y,r.x,r.y)<2.6)enterGarrison(u,r);else{rememberTask(u);u.oq=null;u.order={type:'board',ram:r};u.path=null;u.nT=0;setPath(u,r.x,r.y)}});
- if(r.team===0&&put.length){toast(tr('{0} boarding the ram · {1}/{2} inside',put.length,r.garrison.length,r.gcap));sfx('ok')}
+ if(r.team===LT&&put.length){toast(tr('{0} boarding the ram · {1}/{2} inside',put.length,r.garrison.length,r.gcap));sfx('ok')}
  return put.length}
 /* Where a released unit steps out: beside a building (freeTileAround), or the nearest open tile around a ram. */
 function spotNear(b){
@@ -1772,11 +1773,11 @@ function resumeTask(u){
  return false
 }
 function commandVillagers(){
- const v=selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type==='vill'&&!s.dead);
+ const v=selection.filter(s=>s.kind==='unit'&&s.team===LT&&s.type==='vill'&&!s.dead);
  if(!v.length)return false;v.forEach(u=>u.oq=null);
  let cx=0,cy=0;v.forEach(u=>{cx+=u.x;cy+=u.y});cx/=v.length;cy/=v.length;
  let pending=null,bd=1e9;
- for(const b of buildings){if(b.dead||b.done||b.team!==0)continue;const d=dist2(cx,cy,b.cx,b.cy);if(d<bd){bd=d;pending=b}}
+ for(const b of buildings){if(b.dead||b.done||b.team!==LT)continue;const d=dist2(cx,cy,b.cx,b.cy);if(d<bd){bd=d;pending=b}}
  if(pending){v.forEach(u=>assignBuild(u,pending));toast(tr('Villagers are helping finish the {0}',DEFS[pending.type].name));sfx('ok');return true}
  const helper=v.find(u=>u.lastTask&&(u.lastTask.type==='build'||u.lastTask.type==='gather'));
  if(helper&&resumeTask(helper)){
@@ -1795,16 +1796,16 @@ const RESLABEL={w:tr('wood'),f:tr('food'),g:tr('gold'),s:tr('stone')};
 const MKT={w:100,f:100,s:130};
 const mktSell=k=>Math.round(MKT[k]*0.85),mktBuy=k=>Math.round(MKT[k]*1.15);
 function tradeMarket(m,a){
- if(!m||m.dead||!m.done||m.team!==0||m.type!=='market')return;
+ if(!m||m.dead||!m.done||m.team!==LT||m.type!=='market')return;
  const k=a.k;
  if(a.sell){
-  if(res[0][k]<100){toast(tr('Need 100 {0} to sell',RESLABEL[k]));sfx('no');return}
-  const g=mktSell(k);res[0][k]-=100;res[0].g+=g;MKT[k]=Math.max(25,MKT[k]-5);
+  if(res[LT][k]<100){toast(tr('Need 100 {0} to sell',RESLABEL[k]));sfx('no');return}
+  const g=mktSell(k);res[LT][k]-=100;res[LT].g+=g;MKT[k]=Math.max(25,MKT[k]-5);
   toast(tr('Sold 100 {0} · +{1} gold',RESLABEL[k],g))}
  else{
   const g=mktBuy(k);
-  if(res[0].g<g){toast(tr('Need {0} gold to buy {1}',g,RESLABEL[k]));sfx('no');return}
-  res[0].g-=g;res[0][k]+=100;MKT[k]=Math.min(400,MKT[k]+5);
+  if(res[LT].g<g){toast(tr('Need {0} gold to buy {1}',g,RESLABEL[k]));sfx('no');return}
+  res[LT].g-=g;res[LT][k]+=100;MKT[k]=Math.min(400,MKT[k]+5);
   toast(tr('Bought 100 {0} · −{1} gold',RESLABEL[k],g))}
  sfx('coin');refreshPanel(true)
 }
@@ -2085,7 +2086,7 @@ function stoneLands(a){
   if(!own&&t.team===1)sally=true}
  for(const b of buildings){if(b.dead||b.scenery)continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
   const own=b.team===a.team,amt=a.dmg*D.bld*(own?fm:1);damage(b,amt,a.team,a.src);TREB.dmg+=amt;if(own){TREB.ownDmg+=amt;ff=true}}
- if(ff&&a.team===0&&window.TREBACC&&TREBACC.friendlyFire(time))toast('Friendly fire!')   /* the player learns a stone hurts its own side (once per fight) */
+ if(ff&&a.team===LT&&window.TREBACC&&TREBACC.friendlyFire(time))toast('Friendly fire!')   /* the player learns a stone hurts its own side (once per fight) */
  if(sally)trebSally(a.src)}
 /* Campaign AI troops hold their ground, so a trebuchet shelling them from beyond their sight would be
    unanswerable. When its stone hurts the AI, the nearest held men sally out against it (every 12 s). */
@@ -2195,10 +2196,11 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
  bleed(t,amt);
  /* floating damage numbers, but only for fights the player is part of, and throttled so a
     big melee does not turn into a wall of text */
- if((t.team===0||fromTeam===0)&&Math.random()<0.45){
+ const dmgNum=Math.random()<0.45;   /* drawn for every hit so the RNG call count never depends on which team the local player is (mp) */
+ if(dmgNum&&(t.team===LT||fromTeam===LT)){
   const wx=t.x!==undefined?t.x:t.cx, wy=t.y!==undefined?t.y:t.cy;
   texts.push({x:wx,y:wy,str:String(Math.round(amt)),plain:true,t:0,
-   col:t.team===0?'#ff9a8a':'#ffe08a'})}
+   col:t.team===LT?'#ff9a8a':'#ffe08a'})}
  if(t.kind==='unit'&&t.type==='vill'&&t.team!==fromTeam&&t.hp<t.maxhp*0.5&&time>t.fleeT){
   const d=findDrop(t);if(d){t.order={type:'move'};setPath(t,d.cx,d.cy);t.fleeT=time+8}}
  if(t.team===1&&fromTeam===0&&time>t.alertT){
@@ -2222,7 +2224,7 @@ function kill(t){
  else{playAt('building_collapse',t.cx,t.cy,0.8);try{if(t.team===1&&window.PE_ROAM&&PE_ROAM.onRaze)PE_ROAM.onRaze(t)}catch(_){}if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
   /* the heavy shake and crash belong to YOUR buildings falling (and to the defeat itself, see end/campEnd); the enemy's falling, which is how you win, stays calm */
-  if(t.team===0){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);
+  if(t.team===LT){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);
   if(t.type==='tc')checkEnd()}}
 function checkEnd(){if(over||CAMP||window.PE_VILLAGE&&PE_VILLAGE.active()||window.PE_ROAM&&PE_ROAM.active)return;   /* the open world is never won or lost by a Town Center (a razed home can be rebuilt) */   /* a village is never won or lost (open world: losing a town is not defeat) */
  if(!buildings.some(b=>!b.dead&&b.team===1&&b.type==='tc'))end(true);
@@ -2406,7 +2408,7 @@ function completeB(b){b.done=true;b.progress=1;b.hp=b.maxhp;b.paidCost=null;
  recalcPop();
  /* a puff of settling dust reads as "that just finished" without any UI */
  burst(b.cx,b.cy,'#cbb27f',12,42);ping(b.cx,b.cy,'rgba(220,200,150,.8)');
- if(b.team===0){sfx('done');notice(tr('{0} complete',DEFS[b.type].name));if(selection.includes(b))refreshPanel(true)}
+ if(b.team===LT){sfx('done');notice(tr('{0} complete',DEFS[b.type].name));if(selection.includes(b))refreshPanel(true)}
  /* Whoever builds a farm stays to work it, as in Age of Empires: the nearest builder becomes its
     farmer and anyone else who helped goes back to what they were doing. */
  let farmer=null;
@@ -2469,7 +2471,7 @@ function updAnimals(dt){
    for(const u of units){if(u.dead||u.garrisoned)continue;const d=dist2(u.x,u.y,r.gx,r.gy);
     if(r.owner===u.team&&d<9)mine=true;if(d<nd){nd=d;near=u}}
    if(near&&r.owner!==near.team&&!mine){r.owner=near.team;r.goal=null;sheepSel=sheepSel.filter(q=>q!==r);
-    if(near.team===0){ping(r.gx,r.gy,'#cfd6e4');playAt('sheep_bleat',r.gx,r.gy,0.6)}}
+    if(near.team===LT){ping(r.gx,r.gy,'#cfd6e4');playAt('sheep_bleat',r.gx,r.gy,0.6)}}
    if(r.goal){const dx=r.goal[0]-r.gx,dy=r.goal[1]-r.gy;
     if(dx*dx+dy*dy<0.3||!animalStep(r,dx,dy,1.3,dt))r.goal=null;else r.mv=true;
     r.hx=r.gx;r.hy=r.gy;r.tx=Math.floor(r.gx);r.ty=Math.floor(r.gy);continue}
@@ -2554,7 +2556,7 @@ function gatherStep(u,dt){
    u.path=null;o.dskip=null;
    const amt=Math.floor(u.carry);u.carry=0;
    if(amt>0){res[u.team][o.ctype]+=amt;
-    if(u.team===0){texts.push({x:d.cx,y:d.cy-1,str:String(amt),ic:CTI[o.ctype],t:0})   /* the label adds the + itself */}}
+    if(u.team===LT){texts.push({x:d.cx,y:d.cy-1,str:String(amt),ic:CTI[o.ctype],t:0})   /* the label adds the + itself */}}
    if(r&&!r.dead&&r.amt>0){o.phase='go';u.path=null}
    else{const nr=o.kind==='farm'?null:findResByKind(o.kind,u.x,u.y,12);
     if(nr){o.res=nr;o.phase='go';u.path=null}else u.order={type:'idle'}}
@@ -2572,7 +2574,7 @@ const ICO_WRENCH='<svg viewBox="0 0 20 20"><path d="M13 2.6a4.3 4.3 0 0 0-3.9 6L
 const HAMMER_CUR='url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'28\' height=\'28\' viewBox=\'0 0 24 24\'><path d=\'m5 19 8.5-8.5\' stroke=\'%23201608\' stroke-width=\'5\' stroke-linecap=\'round\'/><path d=\'m13.2 4.2 6.6 6.6\' stroke=\'%23201608\' stroke-width=\'6\' stroke-linecap=\'round\'/><path d=\'m5 19 8.5-8.5\' stroke=\'%23f2e4c6\' stroke-width=\'2.5\' stroke-linecap=\'round\'/><path d=\'m13.2 4.2 6.6 6.6\' stroke=\'%23d7b36f\' stroke-width=\'3.2\' stroke-linecap=\'round\'/></svg>") 5 23,pointer';
 let repairHover=null,aiRepT=0;
 if(window.REPAIR)REPAIR.defs=()=>DEFS;   /* DEFS is a const, not a window property */
-const repairTargets=()=>window.REPAIR?buildings.concat(units).filter(t=>REPAIR.repairable(t,0)&&(!FOG||fogShows(t))):[];
+const repairTargets=()=>window.REPAIR?buildings.concat(units).filter(t=>REPAIR.repairable(t,LT)&&(!FOG||fogShows(t))):[];
 function repairLabel(t){const c=REPAIR.costOf(t),w=['w','f','g','s'].filter(k=>c[k]>1e-9).map(k=>Math.ceil(c[k]-1e-9)+' '+RESLABEL[k]).join(' + ');
  return w?tr('Repair: {0} (full)',w):tr('Repair (free)')}
 function assignRepair(u,t){
@@ -2604,44 +2606,44 @@ function repairStep(u,dt){
   const r=REPAIR.work(t,u,repairN(t),dt,res[u.team]);
   if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4,14),vx:rnd(-8,8),vy:-rnd(6,16),g:40,life:0,max:0.5,r:1.6,col:'#cbb27f'})}
   if(r.status==='poor'){
-   if(u.team===0)toast(tr(REPAIR.toast,RESLABEL[r.res]));
+   if(u.team===LT)toast(tr(REPAIR.toast,RESLABEL[r.res]));
    u._repAcc=0;u.order={type:'idle'};u.path=null;sfxAt0(u)}
   else if(r.status==='done')afterRepair(u,t)
  }else{navTo(u,c[0],c[1]);followPath(u,dt)}}
-const sfxAt0=u=>{if(u.team===0&&time>(window.repNoT||0)){window.repNoT=time+1;sfx('no')}};
+const sfxAt0=u=>{if(u.team===LT&&time>(window.repNoT||0)){window.repNoT=time+1;sfx('no')}};
 /* the tap / right-click on a repairable thing with villagers selected. armed = the hammer or the Repair button asked for it (so a bad target gets a toast
    and the pick is over); not armed it is the shortcut, which only acts on a damaged friendly building or engine and lets every other tap go on as before. */
 function repairTap(e,armed){
  if(!window.REPAIR)return false;
- const v=selUnits(0).filter(u=>u.type==='vill');
+ const v=selUnits(LT).filter(u=>u.type==='vill');
  if(!v.length)return false;
- const w=e?REPAIR.why(e,0):'invalid';
+ const w=e?REPAIR.why(e,LT):'invalid';
  if(w==='invalid'){if(armed&&e){toast(tr('Cannot repair that'));sfx('no')}return armed}
  if(w==='full'){if(armed){toast(tr('Already at full health'));sfx('no');return true}return false}
- const lack=REPAIR.lacks(e,res[0]);
+ const lack=REPAIR.lacks(e,res[LT]);
  if(lack){toast(tr(REPAIR.toast,RESLABEL[lack]));sfx('no');return true}
  v.forEach(u=>{u.oq=null;assignRepair(u,e)});
  const ex=e.kind==='bld'?e.cx:e.x,ey=e.kind==='bld'?e.cy:e.y;
  ping(ex,ey,'#9fe08a');sfx('ok');voice('ack',v[0]);toast(tr('Repairing the {0}',DEFS[e.type].name));return true}
 function armRepair(){
- if(!window.REPAIR||!selUnits(0).some(u=>u.type==='vill'))return false;
+ if(!window.REPAIR||!selUnits(LT).some(u=>u.type==='vill'))return false;
  if(repairPick){repairPick=false;refreshPanel(true);return true}
  if(!repairTargets().length){toast(tr('Nothing needs repair'));sfx('no');return true}
  repairPick=true;placing=null;queueBuild=false;garrisonPick=false;groundPick=false;
  toast(tr(DESK?'Click a damaged building to repair':'Tap a damaged building to repair'));sfx('sel');refreshPanel(true);return true}
 /* the Repair button of a selected damaged building or engine: the nearest villagers send themselves */
 function callRepairers(t){
- if(!window.REPAIR||!REPAIR.repairable(t,0))return;
- const vs=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill').map(u=>[u,REPAIR.dist2(t,u.x,u.y)]).filter(p=>p[1]<=REPAIR.callTiles*REPAIR.callTiles).sort((a,b)=>a[1]-b[1]).slice(0,REPAIR.callMax).map(p=>p[0]);
+ if(!window.REPAIR||!REPAIR.repairable(t,LT))return;
+ const vs=units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned&&u.type==='vill').map(u=>[u,REPAIR.dist2(t,u.x,u.y)]).filter(p=>p[1]<=REPAIR.callTiles*REPAIR.callTiles).sort((a,b)=>a[1]-b[1]).slice(0,REPAIR.callMax).map(p=>p[0]);
  if(!vs.length){toast(tr('No villagers nearby'));sfx('no');return}
- const lack=REPAIR.lacks(t,res[0]);
+ const lack=REPAIR.lacks(t,res[LT]);
  if(lack){toast(tr(REPAIR.toast,RESLABEL[lack]));sfx('no');return}
  vs.forEach(u=>{u.oq=null;assignRepair(u,t)});
  ping(t.kind==='bld'?t.cx:t.x,t.kind==='bld'?t.cy:t.y,'#9fe08a');sfx('ok');voice('ack',vs[0]);toast(tr('{0} villagers are repairing the {1}',vs.length,DEFS[t.type].name))}
 /* soft green rings: under every valid target while Repair is armed, and under the one the mouse is over (right-click repairs it) */
 function drawRepairRings(){
- if(!window.REPAIR||!selUnits(0).some(u=>u.type==='vill'))return;
- const list=repairPick?repairTargets():(repairHover&&REPAIR.repairable(repairHover,0)?[repairHover]:[]);
+ if(!window.REPAIR||!selUnits(LT).some(u=>u.type==='vill'))return;
+ const list=repairPick?repairTargets():(repairHover&&REPAIR.repairable(repairHover,LT)?[repairHover]:[]);
  if(!list.length)return;
  const pu=0.55+0.25*Math.sin(time*4.5);
  ctx.lineWidth=2;
@@ -2714,22 +2716,22 @@ function advanceAge(team){
  const sh=swLine(team,'swordsHp',0)-sh0;   /* men-at-arms take up the two-handed sword on the spot: +hp now; attack, swing, speed, name and sprite follow AGE */
  if(sh)units.forEach(u=>{if(!u.dead&&u.team===team&&u.type==='swords'&&!u.hero){u.hp+=sh;u.maxhp+=sh}});
  window.PE_IMP&&PE_IMP.aged(team);
- if(team===0){ageBanner();refreshPanel(true)}}
+ if(team===LT){ageBanner();refreshPanel(true)}}
 let ageBannerT=0;
 function ageBanner(){
- if(AGE[0]>=4&&window.PE_IMP){PE_IMP.banner();return}
+ if(AGE[LT]>=4&&window.PE_IMP){PE_IMP.banner();return}
  const e=$('ageBanner');if(!e)return;
- e.innerHTML=tr('Castle Age')+'<small>'+tr(civ(0,'archerName')===tr('Longbowman')?'Your archers are now Longbowmen':civ(0,'archerName')===tr('Crossbowman')?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(0,'swordsName')===tr('Long Swordsman')?'<br>'+tr('Your men-at-arms take up the longsword'):swLine(0,'swordsName')===tr('Two-Handed Swordsman')?'<br>'+tr('Your men-at-arms take up the two-handed sword'):'')+'</small>';
+ e.innerHTML=tr('Castle Age')+'<small>'+tr(civ(LT,'archerName')===tr('Longbowman')?'Your archers are now Longbowmen':civ(LT,'archerName')===tr('Crossbowman')?'Your archers now carry crossbows':'You have reached the Castle Age')+(swLine(LT,'swordsName')===tr('Long Swordsman')?'<br>'+tr('Your men-at-arms take up the longsword'):swLine(LT,'swordsName')===tr('Two-Handed Swordsman')?'<br>'+tr('Your men-at-arms take up the two-handed sword'):'')+'</small>';
  e.classList.add('in');clearTimeout(ageBannerT);ageBannerT=setTimeout(()=>e.classList.remove('in'),3800);
  sfx('victory')}
 function tryQueue(b,type){const d=DEFS[type];
- if(d.at&&(b.type!==d.at||!b.done)){if(b.team===0){toast(tr('Trained at a finished {0}',DEFS[d.at].name));sfx('no')}return}
- if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===0){toast(window.PE_IMP?PE_IMP.busyTxt(b.team):tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
- if((d.minAge||2)>AGE[b.team]){if(b.team===0){toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no')}return}
+ if(d.at&&(b.type!==d.at||!b.done)){if(b.team===LT){toast(tr('Trained at a finished {0}',DEFS[d.at].name));sfx('no')}return}
+ if(type==='vill'&&b.queue.some(q=>q.type==='age')){if(b.team===LT){toast(window.PE_IMP?PE_IMP.busyTxt(b.team):tr('The Town Center is busy advancing to the Castle Age'));sfx('no')}return}
+ if((d.minAge||2)>AGE[b.team]){if(b.team===LT){toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no')}return}
  if(window.PE_IMP&&!PE_IMP.unitOk(b.team,type))return;   /* a civ's Imperial unique unit (imperial.js) */
- if(b.queue.length>=5){if(b.team===0){toast(tr('Queue is full'));sfx('no')}return}
- if(!canAfford(b.team,d.cost)){if(b.team===0){toast(tr('Not enough resources'));sfx('no')}return}
- pay(b.team,d.cost);b.queue.push({type,t:0,total:d.t});if(b.team===0)sfx('ok')}
+ if(b.queue.length>=5){if(b.team===LT){toast(tr('Queue is full'));sfx('no')}return}
+ if(!canAfford(b.team,d.cost)){if(b.team===LT){toast(tr('Not enough resources'));sfx('no')}return}
+ pay(b.team,d.cost);b.queue.push({type,t:0,total:d.t});if(b.team===LT)sfx('ok')}
 /* REPEAT production (owner 2026-11-21: a good player keeps every Town Center producing villagers). b.rep = {unitType:1} per building and unit type (saved).
    While it is on and the queue is short (under 2), the building queues another one by itself, paying at queue time like a manual queue, as soon as the
    food (or whatever the unit costs) and the population room are there; otherwise it waits and retries silently. Cancelling the queued unit by hand turns it off. */
@@ -2741,7 +2743,7 @@ let repPopT=-99;   /* game time of the last 'Population limit' toast a repeating
 function repQueue(b,t){const d=DEFS[t];
  if(!d||(d.at&&(b.type!==d.at||!b.done))||(t==='vill'&&b.queue.some(q=>q.type==='age'))||(d.minAge||2)>AGE[b.team]||(window.PE_IMP&&!PE_IMP.unitOk(b.team,t))||b.queue.length>=5)return'no';
  let q=0;for(const o of buildings)if(!o.dead&&o.team===b.team)for(const x of o.queue)if(x.type!=='age'&&!(DEFS[x.type]&&DEFS[x.type].research))q++;
- if(popOf(b.team)+q>=popCap[b.team]){if(time<repPopT)repPopT=-99;if(b.team===0&&time-repPopT>=20){repPopT=time;toast(tr('Population limit: build a House'))}return'pop'}
+ if(popOf(b.team)+q>=popCap[b.team]){if(time<repPopT)repPopT=-99;if(b.team===LT&&time-repPopT>=20){repPopT=time;toast(tr('Population limit: build a House'))}return'pop'}
  if(!canAfford(b.team,d.cost))return'food';
  pay(b.team,d.cost);b.queue.push({type:t,t:0,total:d.t});return'ok'}
 function repeatTick(b,dt){
@@ -2752,7 +2754,7 @@ function repeatTick(b,dt){
   if(r==='food')(b._rw||(b._rw={}))[t]=1;else if(b._rw)delete b._rw[t]}}
 /* the buildings a Repeat toggle applies to: every selected building when they are all finished and of the player's and of one type */
 function repBlds(){const f=selection[0];
- return f&&f.kind==='bld'&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.done&&!s.dead&&s.type===f.type&&!s.scenery)?selection:[]}
+ return f&&f.kind==='bld'&&selection.every(s=>s.kind==='bld'&&s.team===LT&&s.done&&!s.dead&&s.type===f.type&&!s.scenery)?selection:[]}
 const REPSVG='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.6 4.6A4 4 0 1 0 10 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M10.2 1.6v3.3H6.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function repState(bs,t){const on=bs.length>0&&bs.every(b=>repOn(b,t));return{on,wait:on&&bs.some(b=>b._rw&&b._rw[t])}}
 function repBadge(a){const bs=repBlds();if(!bs.length)return'';const st=repState(bs,a.t),lb=tr(st.wait?'Repeat: waiting for food':st.on?'Repeat: on':'Repeat: off');
@@ -2786,7 +2788,7 @@ function spawnFrom(b,type){
   if(best)setGather(u,best)}
  /* With no rally flag, fresh soldiers march to the army's standard -- the biggest company's
     banner -- rather than loitering at the Barracks. */
- else if(b.team===0){const g=mainCompany(0,u);
+ else if(b.team===LT){const g=mainCompany(LT,u);
   if(g){const m=g[0];u.order={type:'move'};setPath(u,m.x+rnd(-0.8,0.8),m.y+rnd(-0.8,0.8))}}}
 /* The army's main body: the largest company on a side (see companies), ignoring `skip`. */
 function mainCompany(team,skip,pool){
@@ -2868,7 +2870,7 @@ function updUnit(u,dt){
   case 'boardship':PE_SHIPS.boardStep(u,dt);break;   /* walking to the shore beside a ship to step aboard (ships.js) */
   case 'board':{const r=o.ram;   /* walking to a ram to ride in it (boardRam) */
    if(!r||r.dead||r.team!==u.team||r.garrison.length>=r.gcap||!units.includes(r)){u.order={type:'idle'};u.path=null;break}   /* the ram broke, is full, or was left behind by a window shift */
-   if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===0&&time>(window.boardT||0)){window.boardT=time+1;toast(tr('Ram · {0}/{1} inside',r.garrison.length,r.gcap))}break}
+   if(dist2(u.x,u.y,r.x,r.y)<2.6){enterGarrison(u,r);if(u.team===LT&&time>(window.boardT||0)){window.boardT=time+1;toast(tr('Ram · {0}/{1} inside',r.garrison.length,r.gcap))}break}
    if(time>u.nT){u.nT=time+0.6;setPath(u,r.x,r.y)}if(u.path)followPath(u,dt);break}}
  /* Stuck means no real headway for a while: the unit is trying to move but has stayed within a
     third of a tile. Measured against an anchor rather than frame to frame, because in a crowd the
@@ -2886,7 +2888,7 @@ function updUnit(u,dt){
  if(stakeAt.size&&u.moving&&(DEFS[u.type].mounted||u.mounted)&&!u.dism){const sb=stakeAt.get(Math.floor(u.y)*MAP+Math.floor(u.x));
   if(sb&&!sb.dead&&sb.done&&sb.team!==u.team){u.runD=0;
    if(time-(u.stakeT||-9)>=STAKE_CD){u.stakeT=time;damage(u,STAKE_DMG*stakeMul(sb,u),sb.team,null);
-    if(u.team===0||sb.team===0)texts.push({x:u.x,y:u.y,str:tr('Stakes!'),plain:true,t:0,col:'#ffb070'})}}}
+    if(u.team===LT||sb.team===LT)texts.push({x:u.x,y:u.y,str:tr('Stakes!'),plain:true,t:0,col:'#ffb070'})}}}
  u.lx=u.x;u.ly=u.y;
  if(u.stuck>1.3){u.stuck=0;
   if(u.path){u.retries++;
@@ -2998,21 +3000,21 @@ function runOrd(u,o){
  if(!o.e||o.e.dead||o.e.hp<=0)return false;u.order={type:'attack',target:o.e};u.path=null;u.nT=0;return true}
 function nextOrd(u){while(u.oq&&u.oq.length)if(runOrd(u,u.oq.shift()))return;u.oq=null}
 const ordPt=o=>o.t==='move'?[o.x,o.y]:entPos(o.r||o.b||o.e);
-function queueOrders(e,wx,wy){const f=selUnits(0),off=formSlots(f,wx,wy);
+function queueOrders(e,wx,wy){const f=selUnits(LT),off=formSlots(f,wx,wy);
  f.forEach((u,i)=>{const v=u.type==='vill',fo=off?off[i]:FORM[i%FORM.length];
-  const o=e&&e.team===1?{t:'attack',e}:e&&v&&(KCT[e.kind]||e.type==='farm'&&e.done)?{t:'gather',r:e}:e&&v&&e.kind==='bld'&&!e.done?{t:'build',b:e}:{t:'move',x:wx+fo[0],y:wy+fo[1]};
+  const o=e&&e.team===ET?{t:'attack',e}:e&&v&&(KCT[e.kind]||e.type==='farm'&&e.done)?{t:'gather',r:e}:e&&v&&e.kind==='bld'&&!e.done?{t:'build',b:e}:{t:'move',x:wx+fo[0],y:wy+fo[1]};
   /* a unit on a finite errand (or already queued) takes it after; an idle or gathering one starts now */
   if(u.oq||u.order.type==='move'||u.order.type==='amove'||u.order.type==='attack'||u.order.type==='build')(u.oq=u.oq||[]).push(o);
   else{rememberTask(u);u.oq=[];if(!runOrd(u,o))u.oq=null}});
- const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===1?TEAMPING[1]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
+ const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===ET?TEAMPING[ET]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
 function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
  list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
 function startPlace(type){
  repairPick=false;
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
- if((DEFS[type].minAge||2)>AGE[0]){toast(window.PE_IMP?PE_IMP.needTxt(DEFS[type].minAge):tr('Needs the Castle Age'));sfx('no');return}
+ if((DEFS[type].minAge||2)>AGE[LT]){toast(window.PE_IMP?PE_IMP.needTxt(DEFS[type].minAge):tr('Needs the Castle Age'));sfx('no');return}
  if(type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock())return;   /* Town Center cap by age (imperial.js) */
- if(!canAfford(0,DEFS[type].cost)){toast(tr('Not enough resources'));sfx('no');return}
+ if(!canAfford(LT,DEFS[type].cost)){toast(tr('Not enough resources'));sfx('no');return}
  /* a wall line still pending when Gate is tapped is kept only to aim the gate along it */
  const wl=placing&&placing.line&&WALL_LINE[placing.type]?wallLine(placing.line[0],placing.line[1]):null;
  placing={type,ghost:DESK&&mouse.in?scr2w(mouse.x,mouse.y):scr2w(cw/2,ch*0.42),wl};   /* on desktop the ghost starts under the cursor */
@@ -3038,8 +3040,8 @@ function rotGate(){if(!placing||placing.type!=='gate')return;placing.axis=gateAx
 /* Archer Stakes facing while placing (see STAKE_BACK_MUL). The first turn starts from the way the row would face by itself: the nearest enemy. */
 const angNorm=a=>{a%=6.283185307179586;return a>3.141592653589793?a-6.283185307179586:a<=-3.141592653589793?a+6.283185307179586:a};
 function stakeAutoFace(wx,wy){let best=null,bd=1e9;
- for(const u of units){if(u.dead||u.garrisoned||u.team===0)continue;const d=dist2(u.x,u.y,wx,wy);if(d<bd){bd=d;best=[u.x,u.y]}}
- for(const b of buildings){if(b.dead||b.scenery||b.team===0)continue;const d=dist2(b.cx,b.cy,wx,wy);if(d<bd){bd=d;best=[b.cx,b.cy]}}
+ for(const u of units){if(u.dead||u.garrisoned||u.team===LT)continue;const d=dist2(u.x,u.y,wx,wy);if(d<bd){bd=d;best=[u.x,u.y]}}
+ for(const b of buildings){if(b.dead||b.scenery||b.team===LT)continue;const d=dist2(b.cx,b.cy,wx,wy);if(d<bd){bd=d;best=[b.cx,b.cy]}}
  return best?Math.atan2(best[1]-wy,best[0]-wx):Math.atan2(MAP/2-wy,MAP/2-wx)}
 let stakeGF=null;
 function stakeGhostFace(fresh){const c=stakeRowCentre();if(!placing||placing.type!=='palisade')return 0;if(placing.face!==undefined)return placing.face;if(!c)return 0;
@@ -3057,13 +3059,13 @@ function drawStakeAim(){
   ctx.strokeStyle='#ffe27a';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
   ctx.moveTo(b[0]-ux*9-uy*5,b[1]-uy*9+ux*5);ctx.lineTo(b[0],b[1]);ctx.lineTo(b[0]-ux*9+uy*5,b[1]-uy*9-ux*5);ctx.stroke();ctx.restore()};
  if(placing&&placing.type==='palisade'){const c=stakeRowCentre();if(c)arrow(c[0],c[1],stakeGhostFace())}
- if(stakeAim)for(const u of selUnits(0))if(u.type==='archer')arrow(u.x,u.y,stakeAim.face)}
+ if(stakeAim)for(const u of selUnits(LT))if(u.type==='archer')arrow(u.x,u.y,stakeAim.face)}
 let stakeAim=null;
 /* campaign Stakes button: press and drag off it to choose the facing (from the selected archers toward the pointer), release to plant; a plain tap plants toward the enemy as before */
 function stakeBtnDrag(e){
  if(e.button>0)return;const x0=e.clientX,y0=e.clientY;let drag=false,face=0;
  const mv=ev=>{if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>14)drag=true;
-  if(drag){const ar=selUnits(0).filter(u=>u.type==='archer');if(ar.length){const gx=ar.reduce((s,u)=>s+u.x,0)/ar.length,gy=ar.reduce((s,u)=>s+u.y,0)/ar.length,b=scr2w(ev.clientX,ev.clientY);face=Math.atan2(b[1]-gy,b[0]-gx);stakeAim={face}}}};
+  if(drag){const ar=selUnits(LT).filter(u=>u.type==='archer');if(ar.length){const gx=ar.reduce((s,u)=>s+u.x,0)/ar.length,gy=ar.reduce((s,u)=>s+u.y,0)/ar.length,b=scr2w(ev.clientX,ev.clientY);face=Math.atan2(b[1]-gy,b[0]-gx);stakeAim={face}}}};
  const swallow=ev=>{ev.stopPropagation();ev.preventDefault()};
  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);stakeAim=null;
   if(drag){addEventListener('click',swallow,true);setTimeout(()=>removeEventListener('click',swallow,true),400);campStakes(face)}};
@@ -3084,10 +3086,10 @@ function approveWall(){
  const fa=type==='palisade'?stakeGhostFace(true):undefined;   /* the way he turned it, else toward the nearest enemy */
  for(const[x,y]of wallLine(placing.line[0],placing.line[1])){
   if(!canPlace(x,y,1))continue;
-  if(!canAfford(0,d.cost)){short++;continue}
-  pay(0,d.cost);const nb=mkBuilding(0,type,x,y,false,d.cost);if(fa!==undefined)nb.face=fa;made.push(nb)}
+  if(!canAfford(LT,d.cost)){short++;continue}
+  pay(LT,d.cost);const nb=mkBuilding(LT,type,x,y,false,d.cost);if(fa!==undefined)nb.face=fa;made.push(nb)}
  if(!made.length){toast(tr(short?'Not enough resources':"Can't build there"));sfx('no');return}
- const vills=selUnits(0).filter(u=>u.type==='vill');
+ const vills=selUnits(LT).filter(u=>u.type==='vill');
  /* spread the crew along the line rather than piling everyone on one end */
  vills.forEach((u,i)=>{u.wallQ=made;assignBuild(u,made[Math.min(made.length-1,Math.floor((i+0.5)*made.length/vills.length))])});
  toast(tr(made.length===1?'{0} wall section':'{0} wall sections',made.length)+(short?tr(' · short by {0}',short):''));
@@ -3095,17 +3097,17 @@ function approveWall(){
 function redrawWall(){if(placing){placing.line=null;placing.pend=false}}
 function tryPlace(wx,wy){
  const d=DEFS[placing.type];
- if((d.minAge||2)>AGE[0]){placing=null;toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no');refreshPanel(true);return}
+ if((d.minAge||2)>AGE[LT]){placing=null;toast(window.PE_IMP?PE_IMP.needTxt(d.minAge):tr('Needs the Castle Age'));sfx('no');refreshPanel(true);return}
  if(placing.type==='tc'&&window.PE_IMP&&PE_IMP.tcBlock()){placing=null;refreshPanel(true);return}   /* Town Center cap by age (imperial.js) */
  /* snap inside the map so a tap on the last row still fits the whole footprint */
  const[tx,ty]=snapPad(placing.type,clamp(Math.round(wx-d.size/2),0,MAP-d.size),clamp(Math.round(wy-d.size/2),0,MAP-d.size),d.size);
  if(!canPlace(tx,ty,d.size,placing.type)){toast(tr(placing.type==='dock'?'Harbor: build it on the water, next to the shore':"Can't build there"));sfx('no');return}
- pay(0,d.cost);
+ pay(LT,d.cost);
  const gAx=placing.type==='gate'?(placing.axis||gateAutoAxis(tx,ty)):null;
- const b=mkBuilding(0,placing.type,tx,ty,false,d.cost);
+ const b=mkBuilding(LT,placing.type,tx,ty,false,d.cost);
  if(!qHeld())bPage=null;   /* placed: the bar goes back to the villager's main page, not the Economic/Military one (Shift keeps it for more) */
  if(b.type==='gate'){if(placing.axis)b.axis=placing.axis;else if(gAx)b.axisHint=gAx}
- const vills=selUnits(0).filter(u=>u.type==='vill');
+ const vills=selUnits(LT).filter(u=>u.type==='vill');
  /* A farm takes one villager, its future farmer. With a group selected, one tap lays out a farm
     for every villager not already headed to build one: the tapped field plus neighbouring fields
     around it, as many as the wood pays for. Villagers left without a farm stand idle. Other
@@ -3119,9 +3121,9 @@ function tryPlace(wx,wy){
    for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(i||j)spots.push([tx+i*sz,ty+j*sz,i*i+j*j]);
    spots.sort((p,q)=>p[2]-q[2]);
    for(const[x,y]of spots){if(farms.length>=free.length)break;
-    if(!canAfford(0,d.cost))break;
+    if(!canAfford(LT,d.cost))break;
     if(!canPlace(x,y,sz))continue;
-    pay(0,d.cost);farms.push(mkBuilding(0,'farm',x,y,false,d.cost))}}
+    pay(LT,d.cost);farms.push(mkBuilding(LT,'farm',x,y,false,d.cost))}}
   const left=free.slice();
   for(const f of farms){if(!left.length)break;
    left.sort((p,q)=>dist2(p.x,p.y,f.cx,f.cy)-dist2(q.x,q.y,f.cx,f.cy));assignBuild(left.shift(),f)}
@@ -3135,7 +3137,7 @@ function tryPlace(wx,wy){
  else vills.forEach(v=>{v.oq=null;assignBuild(v,b)});
  ping(b.cx,b.cy,'#9fe08a');sfx('ok');
  /* holding Shift keeps the building armed, AoE style, for as long as the stockpile pays */
- if(qHeld()&&canAfford(0,d.cost))placing={type:b.type,ghost:[wx,wy]};else{placing=null;bPage=null;queueBuild=false;updateCommandButton()}
+ if(qHeld()&&canAfford(LT,d.cost))placing={type:b.type,ghost:[wx,wy]};else{placing=null;bPage=null;queueBuild=false;updateCommandButton()}
  refreshPanel(true)}
 let shiftHeld=false;
 /* touch has no Shift: with a building armed and villagers selected, the hammer button toggles the same queue (queueBuild).
@@ -3146,13 +3148,13 @@ addEventListener('keydown',e=>{if(e.key==='Shift')shiftHeld=true});
 addEventListener('keyup',e=>{if(e.key==='Shift')shiftHeld=false});
 addEventListener('blur',()=>{shiftHeld=false});
 function selectArmy(){
- const a=units.filter(u=>u.team===0&&u.type!=='vill'&&!u.dead&&!u.garrisoned);
+ const a=units.filter(u=>u.team===LT&&u.type!=='vill'&&!u.dead&&!u.garrisoned);
  if(a.length){selection=a;sheepSel=[];sfx('sel');toast(tr('{0} soldiers · your whole army',a.length));refreshPanel(true)}}
 function resAt(wx,wy){let best=null,bd=0.9;for(const r of resources){if(r.dead)continue;const d=dist2(wx,wy,r.gx,r.gy);if(d<bd){bd=d;best=r}}return best}
 function selectType(type){
  const L=camX-cw/(2*zoom),R=camX+cw/(2*zoom),T=camY-ch/(2*zoom),B=camY+ch/(2*zoom);
- const found=units.filter(u=>{if(u.team!==0||u.type!==type||u.dead||u.garrisoned)return false;const[sx,sy]=w2s(u.x,u.y);return sx>L&&sx<R&&sy>T&&sy<B});
- if(found.length){selection=found;sfx('sel');toast(found.length+'× '+uname(type,0))}}
+ const found=units.filter(u=>{if(u.team!==LT||u.type!==type||u.dead||u.garrisoned)return false;const[sx,sy]=w2s(u.x,u.y);return sx>L&&sx<R&&sy>T&&sy<B});
+ if(found.length){selection=found;sfx('sel');toast(found.length+'× '+uname(type,LT))}}
 /* A unit is hit anywhere on its drawn body, not just at its feet: the sprites stand about 36px
    tall, and a tap on a torso maps to ground behind the unit. Screen-space box per unit, nearest
    foot point wins. */
@@ -3172,34 +3174,35 @@ function entityAt(wx,wy){
  let br=null;let brd=0.55;
  for(const r of resources){if(r.dead)continue;const d=dist2(wx,wy,r.gx,r.gy);if(d<brd){brd=d;br=r}}
  return br}
-const garrisonInto=g=>{const gv=selUnits(0).filter(canGarrison);garrisonVillagers(gv,g);ping(g.cx,g.cy,'#7fd4ff');if(gv[0])voice('ack',gv[0])};
+const garrisonInto=g=>{const gv=selUnits(LT).filter(canGarrison);garrisonVillagers(gv,g);ping(g.cx,g.cy,'#7fd4ff');if(gv[0])voice('ack',gv[0])};
 /* the selected foot soldiers board one of your rams */
-const boardInto=r=>{const f=selUnits(0).filter(canRam);if(!f.length){toast(tr('Only infantry ride in a ram'));sfx('no');return}
+const boardInto=r=>{const f=selUnits(LT).filter(canRam);if(!f.length){toast(tr('Only infantry ride in a ram'));sfx('no');return}
  if(boardRam(f,r)){ping(r.x,r.y,'#7fd4ff');voice('ack',f[0])}};
 /* the Crew button / C: every selected ram of yours with room takes the nearest idle infantry (within RAMX.seek tiles) of yours, nearest ram first */
 function crewRams(){
- const rams=selection.filter(r=>r.kind==='unit'&&r.team===0&&r.type==='ram'&&!r.dead&&r.garrison&&r.garrison.length<ramCap(r));
+ const rams=selection.filter(r=>r.kind==='unit'&&r.team===LT&&r.type==='ram'&&!r.dead&&r.garrison&&r.garrison.length<ramCap(r));
  if(!rams.length){toast(tr('Nobody to crew: the ram is full'));sfx('no');return 0}
  const taken=new Set();let n=0,first=null;
  rams.forEach(r=>{const want=ramCap(r)-r.garrison.length-units.filter(u=>!u.dead&&u.order.type==='board'&&u.order.ram===r).length;if(want<=0)return;
-  const men=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&canRam(u)&&!taken.has(u)&&u.order.type==='idle'&&!u.oq&&dist2(u.x,u.y,r.x,r.y)<=RAMX.seek*RAMX.seek)
+  const men=units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned&&canRam(u)&&!taken.has(u)&&u.order.type==='idle'&&!u.oq&&dist2(u.x,u.y,r.x,r.y)<=RAMX.seek*RAMX.seek)
    .sort((p,q)=>dist2(p.x,p.y,r.x,r.y)-dist2(q.x,q.y,r.x,r.y)).slice(0,want);
   men.forEach(m=>taken.add(m));if(men.length&&!first)first=men[0];n+=boardRam(men,r)});
  if(!n){toast(tr(DESK?'No idle infantry near: select men, then right-click the ram':'No idle infantry near: select men, tap Garrison, then the ram'));sfx('no');return 0}
  ping(rams[0].x,rams[0].y,'#7fd4ff');if(first)voice('ack',first);refreshPanel(true);return n}
 /* a ram of yours on the field: the Garrison button then also takes foot soldiers */
-const myRam=()=>units.some(u=>u.type==='ram'&&u.team===0&&!u.dead);
+const myRam=()=>units.some(u=>u.type==='ram'&&u.team===LT&&!u.dead);
 /* mode: undefined for touch, where one tap both selects and orders, as it always has. The mouse
    splits it: 'sel' (left click) only selects, 'cmd' (right click) only gives the context order.
    Both run through the same branches below rather than copies of them. */
 /* the buildings a tap plants a rally flag for: one selected, or every one of a double-tapped kind (they share the flag) */
-const canGround=u=>u.team===0&&!u.dead&&(DEFS[u.type].siege||(u.ship&&window.PE_SHIPS&&PE_SHIPS.canGround&&PE_SHIPS.canGround(u)));   /* siege engines, and the ships with a ball gun (ships.js) */
-function armGround(){if(!selUnits(0).some(canGround))return false;groundPick=!groundPick;if(groundPick){placing=null;garrisonPick=false;toast(tr('Attack ground: tap a spot'))}refreshPanel(true);return true}
-function attackGround(wx,wy){const f=selUnits(0).filter(canGround);if(!f.length)return;
+const canGroundT=u=>!u.dead&&(DEFS[u.type].siege||(u.ship&&window.PE_SHIPS&&PE_SHIPS.canGround&&PE_SHIPS.canGround(u)));   /* team-neutral: the mp command applies it for either seat */
+const canGround=u=>u.team===LT&&canGroundT(u);   /* siege engines, and the ships with a ball gun (ships.js) */
+function armGround(){if(!selUnits(LT).some(canGround))return false;groundPick=!groundPick;if(groundPick){placing=null;garrisonPick=false;toast(tr('Attack ground: tap a spot'))}refreshPanel(true);return true}
+function attackGround(wx,wy){const f=selUnits(LT).filter(canGround);if(!f.length)return;
  f.forEach(u=>{u.oq=null;u.order={type:'agnd',x:wx,y:wy,pt:{kind:'pt',x:wx,y:wy}};u.path=null;u.nT=0});ping(wx,wy,'#ff8a7a');sfx('atk')}
 function rallyBlds(){const b=selection[0];
- if(!b||b.kind!=='bld'||b.team!==0||!(SHOOTS[b.type]||b.type==='barracks'||b.type==='stable'||b.type==='siege'||(b.type==='monastery'&&!b.use)))return[];
- return selection.every(q=>q.kind==='bld'&&q.team===0&&q.type===b.type)?selection.filter(q=>q.done):[]}
+ if(!b||b.kind!=='bld'||b.team!==LT||!(SHOOTS[b.type]||b.type==='barracks'||b.type==='stable'||b.type==='siege'||(b.type==='monastery'&&!b.use)))return[];
+ return selection.every(q=>q.kind==='bld'&&q.team===LT&&q.type===b.type)?selection.filter(q=>q.done):[]}
 function tap(px,py,mode){
  const[wx,wy]=scr2w(px,py);
  const now=performance.now(),sel=mode==='sel',cmd=mode==='cmd';
@@ -3208,8 +3211,8 @@ function tap(px,py,mode){
  /* armed by the hammer / the Repair button: the next tap is the damaged building or engine (a bad one gets a toast, ground calls it off) */
  if(repairPick){repairPick=false;const g=unitAtScreen(px,py)||entityAt(wx,wy);repairTap(g,true);refreshPanel(true);return}
  if(garrisonPick){garrisonPick=false;const g=unitAtScreen(px,py)||entityAt(wx,wy);
-  if(g&&g.kind==='bld'&&g.team===0&&SHOOTS[g.type]&&g.done)garrisonInto(g);
-  else if(g&&g.kind==='unit'&&g.team===0&&g.type==='ram'&&!g.dead)boardInto(g);
+  if(g&&g.kind==='bld'&&g.team===LT&&SHOOTS[g.type]&&g.done)garrisonInto(g);
+  else if(g&&g.kind==='unit'&&g.team===LT&&g.type==='ram'&&!g.dead)boardInto(g);
   else{toast(tr('Garrison cancelled'));sfx('no')}
   refreshPanel(true);return}
  if(placing&&WALL_LINE[placing.type]){const t=wTile([wx,wy]);placing.line=[t,t];placing.pend=true;return}
@@ -3217,7 +3220,7 @@ function tap(px,py,mode){
  if(placing&&placing.type==='gate'&&!sel){placing.ghost=[wx,wy];placing.pend=true;return}
  if(placing){tryPlace(wx,wy);return}
  {const h=!cmd&&standardHits.find(h=>Math.abs(px-h.x)<h.w&&Math.abs(py-h.y)<h.h);
-  if(h&&(sel||!selUnits(0).some(u=>u.type==='vill'))){selection=h.g.filter(u=>!u.dead);sheepSel=[];refreshPanel(true);sfx('sel');return}}
+  if(h&&(sel||!selUnits(LT).some(u=>u.type==='vill'))){selection=h.g.filter(u=>!u.dead);sheepSel=[];refreshPanel(true);sfx('sel');return}}
  let e=unitAtScreen(px,py)||entityAt(wx,wy);
  if(window.PE_SHIPS&&PE_SHIPS.tap&&PE_SHIPS.tap(px,py,wx,wy,mode,e))return;   /* ships: sail there, or board one (ships.js) */
  if(!e&&window.PE_HOME&&PE_HOME.pickGhost)e=PE_HOME.pickGhost(px,py)||null;   /* roam: a sleeping villager of yours wakes where you tap him */
@@ -3225,13 +3228,13 @@ function tap(px,py,mode){
  /* Livestock: with no villagers selected, tapping one of your sheep selects it and the flock
     around it; with sheep selected, another of yours adds to the flock, a building of yours or open
     ground leads them there, and tapping a unit drops the flock and selects as usual. */
- if(!cmd&&(sel||!selUnits(0).some(u=>u.type==='vill'))&&e&&e.kind==='sheep'&&e.owner===0&&!e.slain){
+ if(!cmd&&(sel||!selUnits(LT).some(u=>u.type==='vill'))&&e&&e.kind==='sheep'&&e.owner===LT&&!e.slain){
   if(sheepSel.length&&!sheepSel.includes(e))sheepSel.push(e);
-  else sheepSel=resources.filter(q=>q.kind==='sheep'&&q.owner===0&&!q.dead&&!q.slain&&dist2(q.gx,q.gy,e.gx,e.gy)<9);
+  else sheepSel=resources.filter(q=>q.kind==='sheep'&&q.owner===LT&&!q.dead&&!q.slain&&dist2(q.gx,q.gy,e.gx,e.gy)<9);
   selection=[];refreshPanel(true);sfx('sel');toast(tr(DESK?'{0} sheep · right-click where to lead them':'{0} sheep · tap where to lead them',sheepSel.length));return}
  if(sel)sheepSel=[];
  else if(sheepSel.length){sheepSel=sheepSel.filter(q=>!q.dead&&!q.slain);
-  if(e&&e.kind==='bld'&&e.team===0){leadSheep(0,0,e);return}
+  if(e&&e.kind==='bld'&&e.team===LT){leadSheep(0,0,e);return}
   if(!e||(e.animal&&e.kind!=='sheep')||(!e.kind)){leadSheep(wx,wy);return}
   if(e.kind!=='unit'){leadSheep(wx,wy);return}
   sheepSel=[]}
@@ -3243,29 +3246,29 @@ function tap(px,py,mode){
     told how much wood is left. */
  const rbs=rallyBlds(),rb=rbs[0]||null;
  /* roam world: a villager ordered onto a city field claims it (it becomes his own farm and the normal farm rules follow); anyone else treats it as ground */
- if(e&&e.free){if(!sel&&selUnits(0).some(u=>u.type==='vill'))claimFree(e);else e=null}
+ if(e&&e.free){if(!sel&&selUnits(LT).some(u=>u.type==='vill'))claimFree(e);else e=null}
  /* villagers selected and a damaged friendly building or siege engine tapped (right-click on the desktop) = repair it (repair.js); on a desktop a plain left click still only selects */
- if(!sel&&e&&(e.kind==='bld'||e.kind==='unit')&&e.team===0&&repairTap(e,false)){lastTap.ty=null;refreshPanel(true);return}
+ if(!sel&&e&&(e.kind==='bld'||e.kind==='unit')&&e.team===LT&&repairTap(e,false)){lastTap.ty=null;refreshPanel(true);return}
  /* Right click: a target the selection cannot act on (your own unit or finished building, a tree
     with no villagers) is just the ground under the cursor, so it moves or plants the flag there.
     Your Town Center or a tower takes villagers and archers in -- no Garrison button needed. */
- if(!cmd&&!sel&&e&&e.kind==='unit'&&e.team===0&&e.type==='ram'&&!e.dead&&!selection.includes(e)&&selUnits(0).some(canRam)){boardInto(e);refreshPanel(true);return}   /* touch: tap your ram with infantry selected and they climb in (to select the ram itself, clear the selection first) */
- if(cmd&&e){const v=selUnits(0).some(u=>u.type==='vill');
-  if(e.kind==='bld'&&e.team===0&&e.done&&e.gcap&&selUnits(0).some(canGarrison)){garrisonInto(e);refreshPanel(true);return}
-  if(e.kind==='unit'&&e.team===0&&e.type==='ram'&&!selection.includes(e)&&selUnits(0).some(canRam)){boardInto(e);refreshPanel(true);return}
-  const own=e.kind==='bld'&&e.team===0,farm=own&&e.type==='farm'&&e.done&&e.amt>0;
-  const act=e.team===1?selUnits(0).length||selection.some(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done)
+ if(!cmd&&!sel&&e&&e.kind==='unit'&&e.team===LT&&e.type==='ram'&&!e.dead&&!selection.includes(e)&&selUnits(LT).some(canRam)){boardInto(e);refreshPanel(true);return}   /* touch: tap your ram with infantry selected and they climb in (to select the ram itself, clear the selection first) */
+ if(cmd&&e){const v=selUnits(LT).some(u=>u.type==='vill');
+  if(e.kind==='bld'&&e.team===LT&&e.done&&e.gcap&&selUnits(LT).some(canGarrison)){garrisonInto(e);refreshPanel(true);return}
+  if(e.kind==='unit'&&e.team===LT&&e.type==='ram'&&!selection.includes(e)&&selUnits(LT).some(canRam)){boardInto(e);refreshPanel(true);return}
+  const own=e.kind==='bld'&&e.team===LT,farm=own&&e.type==='farm'&&e.done&&e.amt>0;
+  const act=e.team===ET?selUnits(LT).length||selection.some(s=>s.kind==='bld'&&s.team===LT&&SHOOTS[s.type]&&s.done)
    :KCT[e.kind]&&!own||farm?v||rb:own&&!e.done?v:false;
   if(!act)e=null}
  /* Shift+right-click queues the order behind what each unit is doing */
- if(cmd&&selAdd&&!rb&&selUnits(0).length){lastTap.ty=null;queueOrders(e,wx,wy);refreshPanel(true);return}
- if(!sel&&rb&&e&&(KCT[e.kind]||(e.kind==='bld'&&e.team===0&&e.type==='farm'&&e.done))){
+ if(cmd&&selAdd&&!rb&&selUnits(LT).length){lastTap.ty=null;queueOrders(e,wx,wy);refreshPanel(true);return}
+ if(!sel&&rb&&e&&(KCT[e.kind]||(e.kind==='bld'&&e.team===LT&&e.type==='farm'&&e.done))){
   lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
   rbs.forEach(b=>{b.rally={x:e.gx,y:e.gy};b.rallyRes=e});ping(e.gx,e.gy,'#7fd4ff');sfx('ok');
   toast(tr(rb.type==='tc'?'New villagers will gather here':(rb.type==='tower'||rb.type==='castle')?'Unloaded units will go here':'Rally point set'));
   refreshPanel(true);return}
  if(e){
-  if(e.kind==='unit'&&e.team===0){
+  if(e.kind==='unit'&&e.team===LT){
    const dbl=lastTap.ty===e.type&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-lastTap.y)<50;
    /* double-tap (or double-click, as in AoE2): every unit of that kind on screen. The whole army is
       the sword with nothing selected. */
@@ -3274,13 +3277,13 @@ function tap(px,py,mode){
    else{selection=[e];sfx('sel')}
    voice('select',e);
    lastTap.t=now;lastTap.x=px;lastTap.y=py;lastTap.ty=e.type;return}
-  if((e.kind==='unit'&&e.team===1)||(e.kind==='bld'&&e.team===1)){
+  if((e.kind==='unit'&&e.team===ET)||(e.kind==='bld'&&e.team===ET)){
    lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
-   const f=sel?[]:selUnits(0);
+   const f=sel?[]:selUnits(LT);
    if(f.length){f.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'attack',target:e};u.path=null;u.nT=0});
     ping(e.x!==undefined?e.x:e.cx,e.y!==undefined?e.y:e.cy,'#ff8a7a');sfx('atk');
     const sol=f.find(u=>u.type!=='vill');voice(sol?'attack':'ack',sol||f[0])}
-   else if(!sel&&selection.length&&selection.every(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done)){
+   else if(!sel&&selection.length&&selection.every(s=>s.kind==='bld'&&s.team===LT&&SHOOTS[s.type]&&s.done)){
     /* towers and Town Centers take a target too: they shoot it whenever it is in reach */
     selection.forEach(b=>b.focus=e);ping(e.x!==undefined?e.x:e.cx,e.y!==undefined?e.y:e.cy,'#ff8a7a');sfx('atk');
     toast(tr('{0} targeting {1}',selection.length>1?tr('Towers'):DEFS[selection[0].type].name,e.kind==='bld'?DEFS[e.type].name:tr('the enemy')));return}
@@ -3288,40 +3291,40 @@ function tap(px,py,mode){
    refreshPanel(true);return}
   if(KCT[e.kind]){
    lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
-   const v=selUnits(0).filter(u=>u.type==='vill');
+   const v=selUnits(LT).filter(u=>u.type==='vill');
    if(v.length&&!sel){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok');voice('ack',v[0])}
    else{toast(tr('{0}: {1} remaining',RESNAME[e.kind],Math.ceil(e.amt)));if(sel&&!selAdd)selection=[]}
    refreshPanel(true);return}
-  if(e.kind==='bld'&&e.team===0){
+  if(e.kind==='bld'&&e.team===LT){
    /* double-tap / double-click a building: every finished building of that kind (AoE2) */
    const bkey='b:'+e.type,bdbl=lastTap.ty===bkey&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-lastTap.y)<50;
    lastTap.ty=bkey;lastTap.t=now;lastTap.x=px;lastTap.y=py;
-   const v=selUnits(0).filter(u=>u.type==='vill'),gv=selUnits(0).filter(canGarrison);
+   const v=selUnits(LT).filter(u=>u.type==='vill'),gv=selUnits(LT).filter(canGarrison);
    if(!sel&&!e.done&&v.length){v.forEach(u=>{u.oq=null;assignBuild(u,e)});ping(e.cx,e.cy,'#9fe08a');voice('ack',v[0]);toast(tr('Villagers are helping finish the {0}',DEFS[e.type].name));sfx('ok')}
    else if(!sel&&e.type==='farm'&&e.done&&e.amt>0&&v.length){v.forEach(u=>{u.oq=null;setGather(u,e)});ping(e.gx,e.gy,'#ffe08a');sfx('ok')}
-   else if(!cmd){selection=bdbl&&e.done?buildings.filter(b=>!b.dead&&b.done&&b.team===0&&b.type===e.type):[e];sfx('sel')}   /* a left click on your building just selects it */
+   else if(!cmd){selection=bdbl&&e.done?buildings.filter(b=>!b.dead&&b.done&&b.team===LT&&b.type===e.type):[e];sfx('sel')}   /* a left click on your building just selects it */
    refreshPanel(true);return}
  }
  lastTap.ty=null;lastTap.t=now;lastTap.x=px;lastTap.y=py;
  /* a tower's flag is where its garrison walks to when unloaded */
  const one=rallyBlds();
  if(one.length&&!sel){const b=one[0],rr=resAt(wx,wy);one.forEach(q=>{q.rally={x:wx,y:wy};q.rallyRes=rr});ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast(tr('Unloaded units will go here'))}
- else{const f=selUnits(0);
+ else{const f=selUnits(LT);
   if(f.length&&!sel){orderMove(f,wx,wy);ping(wx,wy,'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
   else if(!cmd&&!(sel&&selAdd))selection=[]}
  refreshPanel(true)}
 function ctrlSel(px,py){const[wx,wy]=scr2w(px,py),e=unitAtScreen(px,py)||entityAt(wx,wy);
- if(!e||e.team!==0||(e.kind!=='unit'&&e.kind!=='bld'))return false;sheepSel=[];
+ if(!e||e.team!==LT||(e.kind!=='unit'&&e.kind!=='bld'))return false;sheepSel=[];
  if(e.kind==='unit')selectType(e.type);
  else{const L=camX-cw/(2*zoom),R=camX+cw/(2*zoom),T=camY-ch/(2*zoom),B=camY+ch/(2*zoom);
-  selection=buildings.filter(b=>b.team===0&&!b.dead&&b.type===e.type&&(([x,y])=>x>L&&x<R&&y>T&&y<B)(w2s(b.cx,b.cy)));sfx('sel')}
+  selection=buildings.filter(b=>b.team===LT&&!b.dead&&b.type===e.type&&(([x,y])=>x>L&&x<R&&y>T&&y<B)(w2s(b.cx,b.cy)));sfx('sel')}
  refreshPanel(true);return true}
 function doBox(){sheepSel=[];
  const x0=Math.min(box.x0,box.x1),x1=Math.max(box.x0,box.x1);
  const y0=Math.min(box.y0,box.y1),y1=Math.max(box.y0,box.y1);
  if(window.PE_HOME&&PE_HOME.pullBox)PE_HOME.pullBox(x0,y0,x1,y1);   /* roam: sleeping villagers of yours inside the box wake first */
  const found=[];
- for(const u of units){if(u.team!==0||u.dead)continue;
+ for(const u of units){if(u.team!==LT||u.dead)continue;
   const[sx,sy]=w2s(u.x,u.y);
   const px=(sx-camX)*zoom+cw/2,py=(sy-camY)*zoom+ch/2;
   if(px>=x0&&px<=x1&&py>=y0&&py<=y1)found.push(u)}
@@ -3380,13 +3383,13 @@ joyZone.addEventListener('pointerdown',e=>{
  /* The stick drives your units when you have any, and pans the map when you do not. With nothing
     selected there is nothing else it could usefully do, and it saves reaching for a two-finger
     drag just to look around. */
- joy.mode=placing&&placing.type==='gate'?'gate':selection.some(s=>s.kind==='unit'&&s.team===0&&!s.dead&&!s.garrisoned)?'units':'camera';
+ joy.mode=placing&&placing.type==='gate'?'gate':selection.some(s=>s.kind==='unit'&&s.team===LT&&!s.dead&&!s.garrisoned)?'units':'camera';
  joy.id=e.pointerId;joyZone.setPointerCapture(e.pointerId);joyUpdate(e)});
 joyZone.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyUpdate(e)});
 function joyRelease(){
  if(joy.id===null)return;
  joy.id=null;joy.mode=null;joy.flick=false;joy.vx=0;joy.vy=0;joyNub.style.transform='translate(0px,0px)';
- selection.forEach(u=>{if(u.kind==='unit'&&u.team===0&&u.order.type==='drive'){u.order={type:'idle'};u.path=null;u.detour=null}})}
+ selection.forEach(u=>{if(u.kind==='unit'&&u.team===LT&&u.order.type==='drive'){u.order={type:'idle'};u.path=null;u.detour=null}})}
 const joyEnd=e=>{if(e.pointerId===joy.id)joyRelease()};
 /* The lift has to be caught wherever it lands. In the iOS web view, pointer capture on the stick can
    lapse (a second finger, an edge gesture, the thumb sliding off), and the pointerup then goes to
@@ -3537,7 +3540,7 @@ $('selBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagat
  selArm=!selArm;sfx('sel');if(selArm)toast(tr('Drag across the map to select'));updateCommandButton()});
 function commandSelected(){
  if(window.PE_ATTACK&&PE_ATTACK.onSword&&PE_ATTACK.onSword())return;   /* roam world: the sword opens the Nearby targets sheet (attack.js) */
- const villagers=selection.filter(s=>s.kind==='unit'&&s.team===0&&s.type==='vill'&&!s.dead);
+ const villagers=selection.filter(s=>s.kind==='unit'&&s.team===LT&&s.type==='vill'&&!s.dead);
  /* a building armed: the hammer is the touch Shift -- queue several sites, then the hammer again (or the red X) ends it */
  if(villagers.length&&placing&&!WALL_LINE[placing.type]&&placing.type!=='gate'){
   queueBuild=!queueBuild;sfx('sel');
@@ -3546,24 +3549,24 @@ function commandSelected(){
  /* the hammer with villagers selected: tap it, then tap the damaged building or engine to repair (again = off). An unfinished building of yours still wins: the hammer helps build it. */
  if(villagers.length&&window.REPAIR){
   if(repairPick){repairPick=false;sfx('sel');refreshPanel(true);return}
-  if(!buildings.some(b=>!b.dead&&!b.done&&b.team===0)&&repairTargets().length){armRepair();return}}
+  if(!buildings.some(b=>!b.dead&&!b.done&&b.team===LT)&&repairTargets().length){armRepair();return}}
  if(villagers.length){commandVillagers();refreshPanel(true);return}
  let own=selMil();
  /* a selected tower or Town Center: the sword aims it at the nearest enemy it can reach */
- const shoot=selection.filter(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done);
+ const shoot=selection.filter(s=>s.kind==='bld'&&s.team===LT&&SHOOTS[s.type]&&s.done);
  if(!own.length&&shoot.length){let n=0;
   shoot.forEach(b=>{const r2=shootR2(b);let best=null,bd=r2;
-   for(const t of [...units,...buildings]){if(t.dead||t.team===0||t.garrisoned||t.kind==='res')continue;const c=closestPoint(t,b.cx,b.cy),d=dist2(c[0],c[1],b.cx,b.cy);if(d<bd){bd=d;best=t}}
+   for(const t of [...units,...buildings]){if(t.dead||t.team===LT||t.garrisoned||t.kind==='res')continue;const c=closestPoint(t,b.cx,b.cy),d=dist2(c[0],c[1],b.cx,b.cy);if(d<bd){bd=d;best=t}}
    if(best){b.focus=best;n++;ping(best.x!==undefined?best.x:best.cx,best.y!==undefined?best.y:best.cy,'#ff8a7a')}});
   if(n){sfx('atk')}else toast(tr('No enemy in range'));return}
  /* nothing selected: the sword picks up the whole army */
- if(!own.length){if(units.some(u=>u.team===0&&u.type!=='vill'&&!u.dead&&!u.garrisoned))selectArmy();else toast(tr('No army yet: train troops in the Barracks'));refreshPanel(true);return}
+ if(!own.length){if(units.some(u=>u.team===LT&&u.type!=='vill'&&!u.dead&&!u.garrisoned))selectArmy();else toast(tr('No army yet: train troops in the Barracks'));refreshPanel(true);return}
  /* aim from the front: the main company's banner, not the average of every soldier (fresh troops
     back at the Barracks dragged that toward home and turned the charge around) */
- const lead=(mainCompany(0,null,own)||own)[0],bx=lead.x,by=lead.y;
+ const lead=(mainCompany(LT,null,own)||own)[0],bx=lead.x,by=lead.y;
  let best=null,bd=1e9;
- units.forEach(t=>{if(t.dead||t.team===0)return;const d=dist2(bx,by,t.x,t.y);if(d<bd){bd=d;best=t}});
- buildings.forEach(t=>{if(t.dead||t.team===0||t.scenery)return;const d=dist2(bx,by,t.cx,t.cy);if(d<bd){bd=d;best=t}});
+ units.forEach(t=>{if(t.dead||t.team===LT)return;const d=dist2(bx,by,t.x,t.y);if(d<bd){bd=d;best=t}});
+ buildings.forEach(t=>{if(t.dead||t.team===LT||t.scenery)return;const d=dist2(bx,by,t.cx,t.cy);if(d<bd){bd=d;best=t}});
  if(best){const tx=best.x!==undefined?best.x:best.cx,ty=best.y!==undefined?best.y:best.cy;
   own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path=null;u.nT=0;setPath(u,tx+rnd(-1,1),ty+rnd(-1,1))});
   ping(tx,ty,'#ff8a7a');sfx('atk');voice('attack',own[0])}
@@ -3589,7 +3592,7 @@ addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
  mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;setDesk(true);
  if(window.PE_HOME&&PE_HOME.hoverGhostB&&e.target===cv&&!placing)try{const hv=!!(started&&!paused&&PE_HOME.hoverGhostB(e.clientX,e.clientY));if(hv!==!!cv._gh){cv._gh=hv;cv.style.cursor=hv?'pointer':''}}catch(_){}   /* roam: a sleeping building of yours under the cursor */
  if(window.REPAIR&&started&&!placing&&e.target===cv){   /* a damaged friendly building or engine under the mouse with villagers selected: the hammer cursor and a green ring (right-click repairs it) */
-  let h=null;if(selection.length&&selUnits(0).some(u=>u.type==='vill')){const en=unitAtScreen(e.clientX,e.clientY)||entityAt(...scr2w(e.clientX,e.clientY));if(en&&en.team===0&&(en.kind==='bld'||en.kind==='unit')&&REPAIR.repairable(en,0))h=en}
+  let h=null;if(selection.length&&selUnits(LT).some(u=>u.type==='vill')){const en=unitAtScreen(e.clientX,e.clientY)||entityAt(...scr2w(e.clientX,e.clientY));if(en&&en.team===LT&&(en.kind==='bld'||en.kind==='unit')&&REPAIR.repairable(en,LT))h=en}
   if(h!==repairHover){repairHover=h;if(!cv._gh)cv.style.cursor=h?HAMMER_CUR:''}}
  if(MAC)syncPointerRegion();
  if(mouse.mid){if(!(e.buttons&4)){mouse.mid=null;return}
@@ -3607,8 +3610,8 @@ let pSig='',pHP=null,pQF=null,pQT=null,pActs=[];
 function costHTML(c){return c.split(' ').map(p=>{const n=p.slice(0,-1),k=p.slice(-1);return `<em>${n}${ICO[k]}</em>`}).join('')}
 function updateCommandButton(){
  const el=$('sword');if(!el)return;
- const build=selection.some(s=>s.kind==='unit'&&s.team===0&&s.type==='vill'&&!s.dead);
- const atk=!build&&(selMil().length||selection.some(s=>s.kind==='bld'&&s.team===0&&SHOOTS[s.type]&&s.done));
+ const build=selection.some(s=>s.kind==='unit'&&s.team===LT&&s.type==='vill'&&!s.dead);
+ const atk=!build&&(selMil().length||selection.some(s=>s.kind==='bld'&&s.team===LT&&SHOOTS[s.type]&&s.done));
  const mode=build?'build':'attack';
  $('selBtn').classList.toggle('armed',selArm);
  el.classList.toggle('queue',build&&queueBuild);
@@ -3648,7 +3651,7 @@ function unitStats(u){if(u.ship&&window.PE_SHIPS)return `<span class="pstat">${P
 /* a building's hit points in the panel, live like a unit's (#phpn) (user, 2026-10-19: "i want to see building hp as well") */
 function bldStats(b){return `<span class="pstat"><span class="pst" title="${tr('Hit points')}"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.6 8 14 8 14z" fill="#e06a5a"/></svg><b id="phpn">${Math.max(0,Math.ceil(b.hp))}</b>/${Math.ceil(b.maxhp)}</span></span>`}
 /* the selection is two or more of the player's buildings of one kind (a double-tap) */
-const sameBlds=()=>selection.length>=1&&selection.every(s=>s.kind==='bld'&&s.team===0&&s.type===selection[0].type);
+const sameBlds=()=>selection.length>=1&&selection.every(s=>s.kind==='bld'&&s.team===LT&&s.type===selection[0].type);
 let bldDeleteAsk=null;
 function refreshPanel(force){
  selection=selection.filter(s=>!s.dead);
@@ -3660,7 +3663,7 @@ function refreshPanel(force){
  const el=$('panel');pHP=pQF=pQT=null;pActs=[];
  if(!selection.length){el.classList.remove('show');el.innerHTML='';return}
  el.classList.add('show');
- const enemy=selection.some(s=>s.team!==0);
+ const enemy=selection.some(s=>s.team!==LT);
  const counts={};selection.forEach(s=>{counts[s.type]=(counts[s.type]||0)+1});
  const first=selection[0];
  /* The name is only drawn where the icon cannot carry it: a building, a mixed group, or one of
@@ -3679,13 +3682,13 @@ function refreshPanel(force){
  const tp=DESK?'click':'tap';
  if(repairPick&&!placing)title=tr('Repair: {0} a damaged building',tr(tp));
  if(placing)title=WALL_LINE[placing.type]?(placing.type==='palisade'&&placing.pend?tr(DESK?'Stakes: R or the wheel turns them, drag on them to aim, Enter plants':'Stakes: Turn or drag on them to aim, then Build'):tr('Drawing {0}: drag across the map',DEFS[placing.type].name)):tr('Placing {0}: {1} the map',DEFS[placing.type].name,tr(tp));
- else if(garrisonPick)title=tr('Garrison: {0} {1}',tr(tp),tr(selUnits(0).some(canRam)&&myRam()?(selUnits(0).some(canGarrison)?'a ram, the Town Center, a tower or a castle':'one of your rams'):'the Town Center, a tower or a castle'));
+ else if(garrisonPick)title=tr('Garrison: {0} {1}',tr(tp),tr(selUnits(LT).some(canRam)&&myRam()?(selUnits(LT).some(canGarrison)?'a ram, the Town Center, a tower or a castle':'one of your rams'):'the Town Center, a tower or a castle'));
  let html='<div class="prow">';
  const MIXED=Object.keys(counts).length>1;   /* a mixed group counts every type, the singles too */
  for(const[k,n]of Object.entries(counts))html+=`<div class="picon">${selection.length===1&&first.use&&window.PE_RENC&&PE_RENC.icon&&PE_RENC.icon(first)||ICON[k]||''}${n>1||MIXED?`<i>${n}</i>`:''}</div>`;
  /* Stance and formation sit in the name row, not on a line of their own: a separate row cost 30px
     of board for two controls the player sets and forgets (owner, 2026-10-21). */
- const mil=selUnits(0).filter(u=>u.type!=='vill');
+ const mil=selUnits(LT).filter(u=>u.type!=='vill');
  let ctl='';
  if(mil.length){
   const st=stanceOf(mil);
@@ -3704,35 +3707,35 @@ function refreshPanel(force){
  if(!enemy){
   /* Garrison is a deliberate two-step order (button, then the Town Center or a tower): tapping a
      building with villagers selected used to shelter them, and a misclick emptied the fields. */
- if(selUnits(0).some(canGarrison)||(selUnits(0).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
- if(selUnits(0).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
+ if(selUnits(LT).some(canGarrison)||(selUnits(LT).some(canRam)&&myRam()))acts.push({l:'Garrison',s:'Garrison',c:'',t:'garrison'});
+ if(selUnits(LT).some(canGround))acts.push({l:'Attack Ground',s:'Ground',c:'',t:'ground',ic:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="#e8e2d2" stroke-width="1.8"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" stroke="#c89b52" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.3" fill="#e06a5a"/></svg>'});
   if(window.REPAIR&&counts.vill)acts.push({l:'Repair',s:'Repair',c:'',t:'repair',ic:ICO_WRENCH});   /* the hammer's other half: arms Repair, then tap the damaged building or engine */
-  if(window.REPAIR&&selection.length===1&&REPAIR.repairable(first,0)){const pr=REPAIR.priceStr(first);acts.push({l:repairLabel(first),s:'Repair',c:pr,t:'repair',ic:ICO_WRENCH,rt:first})}   /* a selected damaged building or engine: the nearest villagers come and repair it */
-  if(window.PE_SCOUT&&selection.length&&selection.every(s=>s.kind==='unit'&&s.team===0&&s.sc))acts.push({l:'Explore',s:'Explore',c:'',t:'explore',fn:()=>PE_SCOUT.explore(selection.filter(u=>u.sc))});   /* roam: the starting Hobelar rides out on his own to reveal the fog around home */
-  if(CAMP&&CAMP.M.stakes&&CAMP.stakes>0&&selUnits(0).some(u=>u.type==='archer'))acts.push({l:'Deploy Stakes',s:'Stakes',c:CAMP.stakes+' left',t:'stakes'});
+  if(window.REPAIR&&selection.length===1&&REPAIR.repairable(first,LT)){const pr=REPAIR.priceStr(first);acts.push({l:repairLabel(first),s:'Repair',c:pr,t:'repair',ic:ICO_WRENCH,rt:first})}   /* a selected damaged building or engine: the nearest villagers come and repair it */
+  if(window.PE_SCOUT&&selection.length&&selection.every(s=>s.kind==='unit'&&s.team===LT&&s.sc))acts.push({l:'Explore',s:'Explore',c:'',t:'explore',fn:()=>PE_SCOUT.explore(selection.filter(u=>u.sc))});   /* roam: the starting Hobelar rides out on his own to reveal the fog around home */
+  if(CAMP&&CAMP.M.stakes&&CAMP.stakes>0&&selUnits(LT).some(u=>u.type==='archer'))acts.push({l:'Deploy Stakes',s:'Stakes',c:CAMP.stakes+' left',t:'stakes'});
   if(counts.vill)acts.push({l:'House',s:'House',c:'30w',t:'house'},{l:'Farm',s:'Farm',c:'60w',t:'farm'},{l:'Barracks',s:'Barracks',c:'125w',t:'barracks'},{l:'Wood Yard',s:'Wood Yard',c:'50w',t:'woodyard'},{l:'Mill',s:'Mill',c:'60w',t:'mill'},{l:'Mining Camp',s:'Mine',c:'75w',t:'mine'},{l:'Market',s:'Market',c:'100w',t:'market'},{l:'Archer Stakes',s:'Stakes',c:'20w',t:'palisade'},{l:'Stone Wall',s:'Stone',c:'25s',t:'stonewall'},{l:'Gate',s:'Gate',c:'20w 20s',t:'gate'},{l:'Tower',s:'Tower',c:'80w 100s',t:'tower'});
-  if(counts.vill&&!CAMP&&AGE[0]>=3)acts.push({l:'Town Center',s:'Town Ctr',c:'275w 100s',t:'tc'},{l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
-  if(counts.vill&&!CAMP&&AGE[0]>=3&&window.PE_MONK&&PE_MONK.K.playerMonastery)acts.push({l:'Monastery',s:'Monastery',c:'175w 100g',t:'monastery'});   /* monk.js K.playerMonastery (off since 2026-11-22: monasteries are healing stations on the map, monks are hired at mercenary camps) */
+  if(counts.vill&&!CAMP&&AGE[LT]>=3)acts.push({l:'Town Center',s:'Town Ctr',c:'275w 100s',t:'tc'},{l:'Castle',s:'Castle',c:'200w 650s',t:'castle'},{l:'Stable',s:'Stable',c:'175w',t:'stable'},{l:'Siege Workshop',s:'Workshop',c:'200w',t:'siege'});
+  if(counts.vill&&!CAMP&&AGE[LT]>=3&&window.PE_MONK&&PE_MONK.K.playerMonastery)acts.push({l:'Monastery',s:'Monastery',c:'175w 100g',t:'monastery'});   /* monk.js K.playerMonastery (off since 2026-11-22: monasteries are healing stations on the map, monks are hired at mercenary camps) */
   if(counts.tc)acts.push({l:'Villager',s:'Villager',c:'50f',t:'vill',q:1});
-  if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[0]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(0).text});
+  if(selection.length===1&&first.kind==='bld'&&first.type==='tc'&&first.done&&!CAMP&&AGE[LT]<3)acts.push({l:'Advance to Castle Age',s:'Castle Age',c:'800f 200g',t:'age',tip:()=>ageStatus(LT).text});
   if(window.PE_IMP&&selection.length===1)acts.push(...PE_IMP.acts(first));   /* Imperial Age button + researches (imperial.js) */
-  if(selection.some(u=>u.kind==='unit'&&u.team===0&&u.type==='ram'&&!u.dead&&u.garrison&&u.garrison.length<ramCap(u)))acts.push({l:'Crew',s:'Crew',c:'',t:'crew',ic:ICON.garrison,tip:()=>tr('Idle infantry nearby climb in')});   /* a ram selected: the nearest idle infantry board it (crewRams) */
+  if(selection.some(u=>u.kind==='unit'&&u.team===LT&&u.type==='ram'&&!u.dead&&u.garrison&&u.garrison.length<ramCap(u)))acts.push({l:'Crew',s:'Crew',c:'',t:'crew',ic:ICON.garrison,tip:()=>tr('Idle infantry nearby climb in')});   /* a ram selected: the nearest idle infantry board it (crewRams) */
   if(selection.length===1&&first.garrison&&first.garrison.length&&!first.ship)acts.push({l:tr('Unload {0}',first.garrison.length),s:'Unload',c:'',t:'ungarrison'});   /* a building or a ram (a ship has its own Unload all / Unload, ships.js) */
   if(selection.length===1&&first.kind==='bld'&&first.type==='market'&&first.done){
    for(const k of['w','f','s'])acts.push({l:tr('Sell 100 {0} for {1} gold',RESLABEL[k],mktSell(k)),s:'Sell',c:mktSell(k)+'g',t:'trade',sell:true,k,ic:ICO[k]});
    for(const k of['w','f','s'])acts.push({l:tr('Buy 100 {0} for {1} gold',RESLABEL[k],mktBuy(k)),s:'Buy',c:mktBuy(k)+'g',t:'trade',sell:false,k,ic:ICO[k]})}
-  if(selection.length===1&&first.kind==='bld'&&first.team===0){
+  if(selection.length===1&&first.kind==='bld'&&first.team===LT){
    const verify=!!bldDeleteAsk&&bldDeleteAsk.ids===String(first.id)&&performance.now()<bldDeleteAsk.until;
    const verb=first.done?'Delete':'Cancel';
    acts.push({l:tr((verify?'Confirm ':'')+verb+' {0}',DEFS[first.type].name),s:tr((verify?'Confirm ':'')+verb),c:'',t:'bldRemove',
     ic:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10m-8.5 0 .6 10h5.8l.6-10M7.5 6V3.8h5V6M8.7 8.5v5M11.3 8.5v5" fill="none" stroke="#e8e2d2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'})}
-  if(counts.barracks)acts.push({l:uname('swords',0),s:uname('swords',0),c:'60f 20g',t:'swords',q:1},{l:uname('archer',0),s:uname('archer',0),c:'40w 30g',t:'archer',q:1});
-  if(counts.barracks&&AGE[0]>=3)acts.push({l:DEFS.pike.name,s:DEFS.pike.name,c:'45f 25w',t:'pike',q:1});
+  if(counts.barracks)acts.push({l:uname('swords',LT),s:uname('swords',LT),c:'60f 20g',t:'swords',q:1},{l:uname('archer',LT),s:uname('archer',LT),c:'40w 30g',t:'archer',q:1});
+  if(counts.barracks&&AGE[LT]>=3)acts.push({l:DEFS.pike.name,s:DEFS.pike.name,c:'45f 25w',t:'pike',q:1});
   if(counts.siege&&sameBlds()&&first.done&&!CAMP)acts.push({l:DEFS.ram.name,s:DEFS.ram.name,c:'160w 75g',t:'ram',q:1},{l:DEFS.mangonel.name,s:DEFS.mangonel.name,c:'160w 135g',t:'mangonel',q:1},{l:DEFS.springald.name,s:DEFS.springald.name,c:'75w 75g',t:'springald',q:1});
-  if(counts.castle&&sameBlds()&&first.done&&!CAMP&&civ(0,'unique')&&MS_ON[civ(0,'unique')])acts.push({l:DEFS[civ(0,'unique')].name,s:DEFS[civ(0,'unique')].name,c:civ(0,'unique')==='dop'?'70f 70g':'70w 90g',t:civ(0,'unique'),q:1});   /* a civ's unique unit, trained at the Castle */
+  if(counts.castle&&sameBlds()&&first.done&&!CAMP&&civ(LT,'unique')&&MS_ON[civ(LT,'unique')])acts.push({l:DEFS[civ(LT,'unique')].name,s:DEFS[civ(LT,'unique')].name,c:civ(LT,'unique')==='dop'?'70f 70g':'70w 90g',t:civ(LT,'unique'),q:1});   /* a civ's unique unit, trained at the Castle */
   if(counts.castle&&sameBlds()&&first.done&&!CAMP&&window.PE_HRE)acts.push(...PE_HRE.acts());   /* the Empire's infantry Hand Cannoneer (hre.js) */
   if(counts.monastery&&window.PE_MONK&&PE_MONK.K.playerMonastery&&sameBlds()&&first.done&&!first.use&&!first.scenery&&!CAMP)acts.push({l:'Monk',s:'Monk',c:'100g',t:'monk',q:1});   /* monk.js */
-  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:DEFS.knight.name,s:window.PE_IMP&&PE_IMP.uname('knight',0)||'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(0,'mshoot')]?[{l:DEFS[civ(0,'mshoot')].name,s:civ(0,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(0,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
+  if(counts.stable&&sameBlds()&&first.done&&!CAMP)acts.push(...(HOB_ON?[{l:'Hobelar',s:'Hobelar',c:'80f',t:'hob',q:1}]:[]),{l:DEFS.knight.name,s:window.PE_IMP&&PE_IMP.uname('knight',LT)||'Knight',c:'70f 80g',t:'knight',q:1},...(MS_ON[civ(LT,'mshoot')]?[{l:DEFS[civ(LT,'mshoot')].name,s:civ(LT,'mshoot')==='mlong'?'M. Longbow':'M. Crossbow',c:'60w 60g',t:civ(LT,'mshoot'),q:1}]:[]),...(MS_ON.jn?[{l:DEFS.jn.name,s:'Jinete',c:'60w 60g',t:'jn',q:1}]:[]))}   /* each civ sees its own mounted shooter; the jinete (dev roster) shows when its set loads */
  if(window.PE_SHIPS&&PE_SHIPS.acts)acts.push(...PE_SHIPS.acts(selection,counts,enemy,first));   /* the Harbor to build, ships to train, Unload / Board (ships.js) */
  /* Desktop: AoE2's command card. Villagers show Build economic (Q) and Build military (W), each
     opening a page of buildings with Back (Esc); placing one returns to the root. Buttons sit in
@@ -3758,10 +3761,10 @@ function refreshPanel(force){
    if(btn.dataset.fm){formMode=FORMS[(FORMS.indexOf(formMode)+1)%FORMS.length];
     toast(tr('Formation: {0}',FORM_LABEL[formMode]));sfx('sel');refreshPanel(true);return}
    const st=btn.dataset.st;
-   setStance(selUnits(0).filter(u=>u.type!=='vill'),st);
+   setStance(selUnits(LT).filter(u=>u.type!=='vill'),st);
    toast(tr('Stance: {0}',STANCE_LABEL[st]));sfx('sel')}});
  {const pq=el.querySelector('.pq');
-  if(pq&&selection.length===1&&selection[0].kind==='bld'&&selection[0].team===0)pq.onclick=()=>{const b=selection[0],q=cancelQueued(b);
+  if(pq&&selection.length===1&&selection[0].kind==='bld'&&selection[0].team===LT)pq.onclick=()=>{const b=selection[0],q=cancelQueued(b);
    if(q){toast(tr('Cancelled {0}: resources returned',uname(q.type,b.team)));sfx('no')}refreshPanel(true)}}
  el.querySelectorAll('.abtn').forEach(btn=>{
   const a=acts[+btn.dataset.i];
@@ -3774,13 +3777,13 @@ function refreshPanel(force){
    else if(a.t==='crew')crewRams();
    else if(a.t==='ground')armGround();
    else if(a.t==='stakes')campStakes();
-   else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(0).some(canGarrison)?(selUnits(0).some(canRam)&&myRam()?tr('Tap your Town Center, a tower or a castle, or a ram'):tr('Tap your Town Center, a tower or a castle')):tr('Tap one of your rams'))}}
+   else if(a.t==='garrison'){garrisonPick=!garrisonPick;if(garrisonPick){placing=null;toast(selUnits(LT).some(canGarrison)?(selUnits(LT).some(canRam)&&myRam()?tr('Tap your Town Center, a tower or a castle, or a ram'):tr('Tap your Town Center, a tower or a castle')):tr('Tap one of your rams'))}}
    else if(a.t==='trade')tradeMarket(selection[0],a);
    else if(a.t==='bldRemove')requestBuildingRemoval([first]);
    else if(a.t==='repair'){if(a.rt)callRepairers(a.rt);else armRepair()}
    else if(a.t==='bEco'||a.t==='bMil'||a.t==='back')bPage=a.t==='bEco'?'eco':a.t==='bMil'?'mil':null;
    else if(a.t==='age')tryAge(selection[0]);
-   else{const bs=selection.filter(s=>s.kind==='bld'&&s.team===0&&s.done&&s.type===selection[0].type).sort((p,q)=>p.queue.length-q.queue.length),b=bs[0]||selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}   /* several selected: the least busy one trains */
+   else{const bs=selection.filter(s=>s.kind==='bld'&&s.team===LT&&s.done&&s.type===selection[0].type).sort((p,q)=>p.queue.length-q.queue.length),b=bs[0]||selection[0];if(b&&b.kind==='bld')tryQueue(b,a.t)}   /* several selected: the least busy one trains */
    refreshPanel(true)}});
  pActs=acts;
  /* the fades belong to the command row: clear them when there is no row, or a stale 46px fade
@@ -3808,27 +3811,27 @@ function toast(msg){const box=$('toasts');msg=tr(msg);   /* literal English toas
  requestAnimationFrame(()=>d.classList.add('in'));
  setTimeout(()=>{d.dataset.gone=1;d.classList.remove('in');setTimeout(()=>d.remove(),300)},2600)}
 function updHUD(){
- const w=Math.floor(res[0].w),f=Math.floor(res[0].f),g=Math.floor(res[0].g),s=Math.floor(res[0].s);
- const p=popOf(0)+'/'+popCap[0],i=idleOf(0);
+ const w=Math.floor(res[LT].w),f=Math.floor(res[LT].f),g=Math.floor(res[LT].g),s=Math.floor(res[LT].s);
+ const p=popOf(LT)+'/'+popCap[LT],i=idleOf(LT);
  if(w!==hudC.w){hudC.w=w;$('plw').innerHTML=ICO.w+'<b>'+w+'</b>'}
  if(f!==hudC.f){hudC.f=f;$('plf').innerHTML=ICO.f+'<b>'+f+'</b>'}
  if(g!==hudC.g){hudC.g=g;$('plg').innerHTML=ICO.g+'<b>'+g+'</b>'}
  if(s!==hudC.s){hudC.s=s;$('pls').innerHTML=ICO.s+'<b>'+s+'</b>'}
  if(p!==hudC.p){hudC.p=p;$('plp').innerHTML=ICO.p+'<b>'+p+'</b>'}
- if(AGE[0]!==hudC.a){hudC.a=AGE[0];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>'+tr('Age')+'</span><b>'+ageR(AGE[0])+'</b><u id="plab"></u>';$('pla').title=ageN(AGE[0]);$('pla').classList.toggle('iii',AGE[0]>=3);$('pla').classList.toggle('iv',AGE[0]>=4)}
- {let aq=null;if(AGE[0]<ageMax())for(const b of buildings)if(!b.dead&&b.team===0&&b.queue.length){const q=b.queue.find(x=>x.type==='age');if(q){aq=q;break}}
+ if(AGE[LT]!==hudC.a){hudC.a=AGE[LT];hudC.ap=-2;$('pla').innerHTML='<i id="plaf"></i><span>'+tr('Age')+'</span><b>'+ageR(AGE[LT])+'</b><u id="plab"></u>';$('pla').title=ageN(AGE[LT]);$('pla').classList.toggle('iii',AGE[LT]>=3);$('pla').classList.toggle('iv',AGE[LT]>=4)}
+ {let aq=null;if(AGE[LT]<ageMax())for(const b of buildings)if(!b.dead&&b.team===LT&&b.queue.length){const q=b.queue.find(x=>x.type==='age');if(q){aq=q;break}}
   const ap=aq?Math.min(100,Math.max(0,aq.t/aq.total*100)):-1;
-  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?ageAdv(AGE[0],Math.floor(ap)):ageN(AGE[0])}}
+  if(ap!==hudC.ap){hudC.ap=ap;$('pla').classList.toggle('adv',ap>=0);const pw=ap>=0?ap.toFixed(1)+'%':'0%';if($('plaf'))$('plaf').style.width=pw;if($('plab'))$('plab').style.width=pw;$('pla').title=ap>=0?ageAdv(AGE[LT],Math.floor(ap)):ageN(AGE[LT])}}
  if(i!==hudC.i){hudC.i=i;$('pli').innerHTML=ICO.i+'<span class="idleTag">'+tr('Idle')+'</span><b>'+i+'</b>';
   $('pli').classList.toggle('has',i>0)}}
 /* Tapping the Idle pill selects every idle villager, and pans to them only when they are
    off screen so it does not yank the camera while you are already looking at them. */
 function selectIdle(){
- const vil=()=>units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
+ const vil=()=>units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
  let idle=vil();
  if(!idle.length&&window.PE_HOME&&PE_HOME.idleList){const dl=PE_HOME.idleList();if(dl.length){PE_HOME.pull(dl);idle=vil()}}   /* roam: the idle ones asleep come to the window */
  let scoutOnly=false;
- if(!idle.length){idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&idleScoutHome(u));scoutOnly=idle.length>0}   /* only the Hobelar waits at home: he is selected alone, never along with villagers */
+ if(!idle.length){idle=units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned&&idleScoutHome(u));scoutOnly=idle.length>0}   /* only the Hobelar waits at home: he is selected alone, never along with villagers */
  if(!idle.length){toast(tr('No idle villagers'));sfx('no');refreshPanel(true);return}
  const s=idle.reduce((a,u)=>{const p=w2s(u.x,u.y);a[0]+=p[0];a[1]+=p[1];return a},[0,0]);
  s[0]/=idle.length;s[1]/=idle.length;
@@ -3857,10 +3860,10 @@ function centreOn(list){const l=list.filter(s=>s&&!s.dead&&!s.garrisoned);if(!l.
    when that button is on offer for the current selection. */
 let prodSig='';
 function updProd(){const el=$('prodBar');if(!el||!DESK)return;
- const bs=buildings.filter(b=>b.team===0&&!b.dead&&b.done&&b.queue.length).sort((p,q)=>p.id-q.id).slice(0,12);
+ const bs=buildings.filter(b=>b.team===LT&&!b.dead&&b.done&&b.queue.length).sort((p,q)=>p.id-q.id).slice(0,12);
  const sig=bs.map(b=>b.id+':'+b.queue[0].type+':'+b.queue.length).join('|');
  if(sig!==prodSig){prodSig=sig;
-  const nm=t=>t==='age'?tr('Next age'):DEFS[t]?uname(t,0):t;
+  const nm=t=>t==='age'?tr('Next age'):DEFS[t]?uname(t,LT):t;
   el.innerHTML=bs.map(b=>{const q=b.queue[0],n=b.queue.length;
    return `<div class="prod" data-b="${b.id}" title="${DEFS[b.type].name}: ${nm(q.type)}${n>1?tr(', {0} more queued',n-1):''}">${ICON[q.type]||ICON[b.type]||ICON.house}${n>1?`<i>${n}</i>`:''}<u></u></div>`}).join('');
   el.querySelectorAll('.prod').forEach(c=>c.onclick=()=>{const b=buildings.find(x=>x.id===+c.dataset.b);if(!b||b.dead)return;
@@ -3870,24 +3873,24 @@ function pressAct(K){const i=pActs.findIndex(a=>a.hk===K);if(i<0)return false;
  const b=$('panel').querySelector('.abtn[data-i="'+i+'"]');if(!b)return false;b.onclick();return true}
 let idleI=0;
 function cycleIdle(){T.idle=true;
- const idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
+ const idle=units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned&&u.type==='vill'&&u.order.type==='idle');
  if(!idle.length){toast(tr('No idle villagers'));sfx('no');return}
  const u=idle[idleI++%idle.length];selection=[u];sheepSel=[];placing=null;garrisonPick=false;refreshPanel(true);centreOn([u]);sfx('sel');voice('select',u)}
 /* , cycles idle soldiers the way . cycles idle villagers; H selects the Town Center and looks at
    it, again for the next one if there are several (AoE2's "go to Town Center"). */
 let milI=0;
 function cycleIdleMil(){
- const idle=units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.order.type==='idle'&&!u.oq);
+ const idle=units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned&&u.type!=='vill'&&u.order.type==='idle'&&!u.oq);
  if(!idle.length){toast(tr('No idle soldiers'));sfx('no');return}
  const u=idle[milI++%idle.length];selection=[u];sheepSel=[];placing=null;garrisonPick=false;refreshPanel(true);centreOn([u]);sfx('sel');voice('select',u)}
-function goTC(){const l=buildings.filter(b=>b.team===0&&b.type==='tc'&&!b.dead);if(!l.length)return;
+function goTC(){const l=buildings.filter(b=>b.team===LT&&b.type==='tc'&&!b.dead);if(!l.length)return;
  const i=selection.length===1?l.indexOf(selection[0]):-1,b=l[(i+1)%l.length];
  selection=[b];sheepSel=[];placing=null;garrisonPick=false;refreshPanel(true);centreOn([b]);sfx('sel')}
 /* Tab walks through every live thing you own. It gives keyboard-only players a way to select any
    villager, soldier or building without boxing or hunting for it with the cursor. */
 let ownCycle=-1;
 function cycleOwnEntity(back){
- const own=[...units.filter(u=>u.team===0&&!u.dead&&!u.garrisoned),...buildings.filter(b=>b.team===0&&!b.dead)]
+ const own=[...units.filter(u=>u.team===LT&&!u.dead&&!u.garrisoned),...buildings.filter(b=>b.team===LT&&!b.dead)]
   .sort((a,b)=>(a.kind+a.type+a.id).localeCompare(b.kind+b.type+b.id));
  if(!own.length){toast(tr('Nothing of yours on the map'));sfx('no');return}
  let i=selection.length===1?own.indexOf(selection[0]):-1;
@@ -3930,12 +3933,12 @@ function destroyBuilding(b){
   if(u.wallQ)u.wallQ=u.wallQ.filter(q=>q!==b&&!q.dead);
   if(u.lastTask&&u.lastTask.type==='build'&&u.lastTask.b===b)u.lastTask=null;
   if(u.order&&u.order.type==='build'&&u.order.b===b){u.order={type:'idle'};u.path=null;afterBuild(u)}});
- if(refunded&&b.team===0){
+ if(refunded&&b.team===LT){
   const paid=['w','f','g','s'].filter(k=>refunded[k]).map(k=>refunded[k]+RESLABEL[k]);
   toast(tr('Construction cancelled')+(paid.length?tr(' · returned {0}',paid.join(' ')):''))}
  return true}
 function requestBuildingRemoval(entries){
- const list=[...new Set(entries.filter(s=>s&&s.team===0&&!s.dead&&s.kind==='bld'))];
+ const list=[...new Set(entries.filter(s=>s&&s.team===LT&&!s.dead&&s.kind==='bld'))];
  if(!list.length)return false;
  const protectedBlds=list.filter(b=>b.type==='tc'||b.type==='castle');
  const ids=list.map(b=>b.id).sort((a,b)=>a-b).join('.');
@@ -3946,7 +3949,7 @@ function requestBuildingRemoval(entries){
  bldDeleteAsk=null;list.forEach(destroyBuilding);
  selection=selection.filter(s=>!s.dead);refreshPanel(true);return true}
 function delSel(all){
- const own=selection.filter(s=>s.team===0&&!s.dead&&(s.kind==='unit'||s.kind==='bld'));
+ const own=selection.filter(s=>s.team===LT&&!s.dead&&(s.kind==='unit'||s.kind==='bld'));
  if(!own.length)return;
  const list=all?own:[own[0]],blds=list.filter(s=>s.kind==='bld'),other=list.filter(s=>s.kind!=='bld');
  if(blds.length&&!requestBuildingRemoval(blds))return;
@@ -3989,7 +3992,7 @@ addEventListener('keydown',e=>{
  /* Cmd/Ctrl+key with no meaning here stays the browser's; a key held under Cmd never gets its keyup on a Mac */
  if(PAN_KEYS.has(c)){e.preventDefault();if(!mod)keys.add(c);return}
  const dg=/^(?:Digit|Numpad)([1-9])$/.exec(c);
- if(dg){e.preventDefault();if(e.repeat)return;const n=+dg[1],sel=selection.filter(s=>s.team===0&&!s.dead);
+ if(dg){e.preventDefault();if(e.repeat)return;const n=+dg[1],sel=selection.filter(s=>s.team===LT&&!s.dead);
   if(mod){groups[n]=sel;toast(sel.length?tr('Group {0} · {1} set',n,sel.length):tr('Group {0} cleared',n));sfx('sel');return}
   if(e.shiftKey){groups[n]=[...new Set((groups[n]||[]).filter(s=>!s.dead).concat(sel))];toast(tr('Group {0} · {1}',n,groups[n].length));sfx('sel');return}
   const g=(groups[n]||[]).filter(s=>!s.dead&&!s.garrisoned);if(!g.length)return;
@@ -5040,7 +5043,7 @@ function drawStandards(){
  standardHits=[];
  const k=Math.max(1,0.95/zoom);
  for(const g of companies()){
-  if(FOG&&g[0].team!==0&&!g.some(m=>fogSees(m.x,m.y)))continue;
+  if(FOG&&g[0].team!==LT&&!g.some(m=>fogSees(m.x,m.y)))continue;
   const u=g[0],[sx,sy]=w2s(u.x,u.y),top=sy-46*k-18,bx=sx+5,c=TEAMC[u.team],sway=Math.sin(time*2.2+u.id)*1.2*k;
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#2e2114';ctx.lineWidth=1.7*k;ctx.beginPath();ctx.moveTo(bx,sy-14);ctx.lineTo(bx,top-13*k);ctx.stroke();
@@ -5053,7 +5056,7 @@ function drawStandards(){
   ctx.closePath();
   const gr=ctx.createLinearGradient(bx-w,0,bx+w,0);gr.addColorStop(0,c.d);gr.addColorStop(0.45,c.m);gr.addColorStop(1,c.d);
   ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#e2b64a';ctx.lineWidth=1.1*k;ctx.stroke();
-  if(g[0].team!==0&&window.PE_ENDLESS&&g.every(m=>PE_ENDLESS.hides(m)))continue;   /* roam fog: a company out of sight flies no banner */
+  if(g[0].team!==LT&&window.PE_ENDLESS&&g.every(m=>PE_ENDLESS.hides(m)))continue;   /* roam fog: a company out of sight flies no banner */
   /* the side's arms */
   const im=(window.PE_SARACEN&&PE_SARACEN.armsFor(g))||ARMS[u.team];   /* live Saracen raiders carry the Almoravid herald (saracen.js) */
   if(im===CIV_ARMS.fra){if(im.complete&&im.naturalWidth){   /* three gold lis, two over one (the user's banner), on the team-colour cloth */
@@ -5065,12 +5068,12 @@ function drawStandards(){
   ctx.fillStyle='#e8bf55';[-11,11].forEach(d=>{ctx.beginPath();ctx.arc(bx+d*k,top,1.4*k,0,7);ctx.fill()});
   ctx.fillStyle='#c0262a';ctx.beginPath();ctx.arc(bx,top-1.6*k,1.5*k,0,7);ctx.fill();
   if(g.length>1){ctx.font=`bold ${Math.round(7*k)}px -apple-system,system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#f4efe2';ctx.fillText(g.length,bx+sway,y2+7.5*k)}
-  if(u.team===0)standardHits.push({g,x:(bx-camX)*zoom+cw/2,y:((top+y2)/2-camY)*zoom+ch/2,w:12*k*zoom,h:16*k*zoom})}}
+  if(u.team===LT)standardHits.push({g,x:(bx-camX)*zoom+cw/2,y:((top+y2)/2-camY)*zoom+ch/2,w:12*k*zoom,h:16*k*zoom})}}
 /* Health bars: your own units when selected or hurt; an enemy only while your units are fighting
    it (targeted, or hit by you in the last few seconds), so the enemy camp is not a sea of bars. */
 function showHP(u){
- if(u.team===0)return selection.includes(u)||u.hp<u.maxhp;
- return time-(u.myHitT||-99)<4||units.some(m=>m.team===0&&!m.dead&&m.order&&(m.order.target===u||m.order.tgt===u))}
+ if(u.team===LT)return selection.includes(u)||u.hp<u.maxhp;
+ return time-(u.myHitT||-99)<4||units.some(m=>m.team===LT&&!m.dead&&m.order&&(m.order.target===u||m.order.tgt===u))}
 /* Silhouettes. A unit standing behind a building or a tree is drawn again as a flat shape in its
    side's colour, but only where the thing in front covers it -- the unit offscreen, masked by the
    occluder drawn into a second canvas, tinted, then laid over the scene. */
@@ -5459,7 +5462,7 @@ function drawBanner(b,x,roofY){
  ctx.strokeStyle='#5b4a33';ctx.lineWidth=1.4;
  ctx.beginPath();ctx.moveTo(x,roofY);ctx.lineTo(x,roofY-15);ctx.stroke();
  const wv=Math.sin(time*3+b.id)*1.5;
- if(b.team===0&&window.PE_BANNER&&PE_BANNER.drawPennant(ctx,x,roofY-15,wv))return;   /* your own banner, once you have saved one (banner.js) */
+ if(b.team===LT&&window.PE_BANNER&&PE_BANNER.drawPennant(ctx,x,roofY-15,wv))return;   /* your own banner, once you have saved one (banner.js) */
  ctx.fillStyle=TEAMC[b.team].m;
  ctx.beginPath();ctx.moveTo(x,roofY-15);ctx.lineTo(x+9,roofY-12.5+wv);ctx.lineTo(x,roofY-10);ctx.closePath();ctx.fill()}
 /* Archer Stakes turned to b.face: a dirt patch and eight sharpened stakes whose tops lean towards the way they face (the baked sprite only
@@ -5760,9 +5763,9 @@ function render(){
  for(const s of selection){if(s.dead)continue;
   if(s.kind==='unit'){const[sx,sy]=w2s(s.x,s.y);
    const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
-   ctx.strokeStyle=s.team===0?'rgba(240,255,240,.95)':TEAMSEL[1];ctx.lineWidth=1.6;
+   ctx.strokeStyle=s.team===LT?'rgba(240,255,240,.95)':TEAMSEL[ET];ctx.lineWidth=1.6;
    const rz=s.ship?(DEFS[s.type].ring||5):s.type==='treb'?2.1:isEngine(s)?1.7:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
-   ctx.fillStyle=s.team===0?'rgba(190,235,190,.10)':TEAMFILL[1];ctx.fill()}
+   ctx.fillStyle=s.team===LT?'rgba(190,235,190,.10)':TEAMFILL[ET];ctx.fill()}
   else{const A=w2s(s.tx,s.ty),B=w2s(s.tx+s.size,s.ty),C=w2s(s.tx+s.size,s.ty+s.size),D=w2s(s.tx,s.ty+s.size);
    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
  drawRepairRings();
@@ -5829,7 +5832,7 @@ function render(){
  for(const u of units){if(u.dead)continue;
   const sx=(u.x-u.y)*TW2,sy=(u.x+u.y)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
-  if(FOG&&u.team!==0&&!fogSees(u.x,u.y))continue;
+  if(FOG&&u.team!==LT&&!fogSees(u.x,u.y))continue;
   if(RE&&PE_ENDLESS.hides(u))continue;
   dl.push([u.x+u.y,2,u])}
  corpses=corpses.filter(c=>time-c.born<CORPSE_LIFE);
@@ -5988,24 +5991,24 @@ function fogLight(x,y,r,exploreOnly){const F=FOG,n=F.n,R=FOG_R,x0=Math.max(0,Mat
  for(let j=y0;j<=y1;j++){const dy=(j+0.5)/R-y;for(let i=x0;i<=x1;i++){const dx=(i+0.5)/R-x,d=Math.sqrt(dx*dx+dy*dy);if(d>r+0.6)continue;
   const k=j*n+i,v=Math.min(1,Math.max(0,(r+0.6-d)/1.7));if(v>0.3)F.exp[k]=1;if(!exploreOnly&&v>F.vis[k])F.vis[k]=v}}}
 function fogUpdate(){const F=FOG;F.vis.fill(0);
- for(const u of units)if(!u.dead&&!u.garrisoned&&u.team===0)fogLight(u.x,u.y,sightOf(u));
- for(const b of buildings)if(!b.dead&&b.team===0&&b.done)fogLight(b.cx,b.cy,(BSIGHT[b.type]||6)+(b.garrison&&b.garrison.length?1:0)+b.size/2);
- for(const b of buildings)if(!b.dead&&b.team!==0&&fogSees(b.cx,b.cy))b.seen=true;
- if(selection.some(e=>e.team!==0&&!fogShows(e))){selection=selection.filter(e=>e.team===0||fogShows(e));refreshPanel(true)}
+ for(const u of units)if(!u.dead&&!u.garrisoned&&u.team===LT)fogLight(u.x,u.y,sightOf(u));
+ for(const b of buildings)if(!b.dead&&b.team===LT&&b.done)fogLight(b.cx,b.cy,(BSIGHT[b.type]||6)+(b.garrison&&b.garrison.length?1:0)+b.size/2);
+ for(const b of buildings)if(!b.dead&&b.team!==LT&&fogSees(b.cx,b.cy))b.seen=true;
+ if(selection.some(e=>e.team!==LT&&!fogShows(e))){selection=selection.filter(e=>e.team===LT||fogShows(e));refreshPanel(true)}
  const d=F.img.data,n=F.n;
  for(let k=0;k<n*n;k++){const a=F.exp[k]?0.56*(1-F.vis[k]):1;d[k*4]=6;d[k*4+1]=8;d[k*4+2]=5;d[k*4+3]=Math.round(a*(F.exp[k]?255:250))}
  F.cx.putImageData(F.img,0,0)}
 function fogSees(x,y){if(!FOG)return true;const i=Math.floor(x*FOG_R),j=Math.floor(y*FOG_R);return i>=0&&j>=0&&i<FOG.n&&j<FOG.n&&FOG.vis[j*FOG.n+i]>0.5}
 function fogExplored(x,y){if(!FOG)return true;const i=Math.floor(x*FOG_R),j=Math.floor(y*FOG_R);return i>=0&&j>=0&&i<FOG.n&&j<FOG.n&&FOG.exp[j*FOG.n+i]===1}
 /* is this entity shown to the player? own: always; enemy unit: in sight; enemy building: once seen; resource: explored */
-function fogShows(e){if(!FOG||e.team===0)return true;if(e.kind==='unit')return fogSees(e.x,e.y);if(e.kind==='bld')return !!e.seen;return fogExplored(e.gx??e.cx,e.gy??e.cy)}
+function fogShows(e){if(!FOG||e.team===LT)return true;if(e.kind==='unit')return fogSees(e.x,e.y);if(e.kind==='bld')return !!e.seen;return fogExplored(e.gx??e.cx,e.gy??e.cy)}
 function drawFog(){if(!FOG)return;ctx.save();ctx.imageSmoothingEnabled=true;ctx.transform(TW2/FOG_R,TH2/FOG_R,-TW2/FOG_R,TH2/FOG_R,0,0);ctx.drawImage(FOG.cv,0,0);ctx.restore()}
 
 /* ============ main loop ============ */
 function applyJoy(dt){
  const m=Math.hypot(joy.vx,joy.vy);
  if(joy.mode==='gate')return;
- const own=selection.filter(s=>s.kind==='unit'&&s.team===0&&!s.dead&&!s.garrisoned);
+ const own=selection.filter(s=>s.kind==='unit'&&s.team===LT&&!s.dead&&!s.garrisoned);
  /* Stick pans the view when it is not driving anyone -- either because nothing is selected, or
     because the whole selection died mid-drag. Speed is divided by zoom so the map moves under the
     thumb at the same rate however far in you are. */
@@ -6057,7 +6060,7 @@ function followCamera(dt){
  /* The camera follows only while the stick is steering the army. Following every selection (and
     re-centring a company once it stopped) pulled the view away when the player did not want it. */
  if(joy.id===null||joy.mode==='camera'){settleT=0;centring=false;return}
- const own=selection.filter(s=>s.kind==='unit'&&s.team===0&&!s.dead&&!s.garrisoned);
+ const own=selection.filter(s=>s.kind==='unit'&&s.team===LT&&!s.dead&&!s.garrisoned);
  if(!own.length)return;
  const hw=cw/(2*zoom),hh=ch/(2*zoom);
  const mx=hw*0.24,my=hh*0.24;                       /* the margin units may cross for free */
@@ -6112,9 +6115,9 @@ function update(dt){
     else if(popOf(b.team)<popCap[b.team]){
      /* the unit steps out once its sprites are in (they were asked for when it was queued): never as the vector figure */
      if(!(window.PE_MP&&PE_MP.on)&&!PELoad.typeReady(q.type,b.team)&&time-(q.hold??(q.hold=time))<6)q.t=q.total;
-     else{b.queue.shift();spawnFrom(b,q.type);if(q.type==='vill'&&b.team===0){const nu=units[units.length-1];/* the owner's 'shh-ha' when a villager is produced (local Chatterbox take) */playAt('vill_spawn_'+(nu&&nu.sex==='f'?'f':'m'),b.cx,b.cy,1.1)}}}
+     else{b.queue.shift();spawnFrom(b,q.type);if(q.type==='vill'&&b.team===LT){const nu=units[units.length-1];/* the owner's 'shh-ha' when a villager is produced (local Chatterbox take) */playAt('vill_spawn_'+(nu&&nu.sex==='f'?'f':'m'),b.cx,b.cy,1.1)}}}
     else{q.t=q.total;
-     if(b.team===0)notice(tr('Population limit: build a House'))}}}
+     if(b.team===LT)notice(tr('Population limit: build a House'))}}}
   if(SHOOTS[b.type]&&b.done&&!b.scenery){b.cd-=dt;
    if(b.cd<=0){
     /* Targets, in order: the one the player ordered (tap the tower, then an enemy, or the sword),
@@ -6150,13 +6153,13 @@ function update(dt){
  afT-=dt;
  if(afT<=0){afT=0.4;
   $('panel').querySelectorAll('.abtn').forEach((btn,i)=>{const a=pActs[i];if(!a)return;
-   const affordable=a.offf?!a.offf():a.t==='age'?(canAfford(0,DEFS.age.cost)&&ageStatus(0).ok&&!ageBusy(0)):a.t==='ungarrison'||a.t==='garrison'||(!DEFS[a.t]&&a.t!=='trade')||(a.t==='trade'?(a.sell?res[0][a.k]>=100:res[0].g>=mktBuy(a.k)):canAfford(0,DEFS[a.t].cost));
+   const affordable=a.offf?!a.offf():a.t==='age'?(canAfford(LT,DEFS.age.cost)&&ageStatus(LT).ok&&!ageBusy(LT)):a.t==='ungarrison'||a.t==='garrison'||(!DEFS[a.t]&&a.t!=='trade')||(a.t==='trade'?(a.sell?res[LT][a.k]>=100:res[LT].g>=mktBuy(a.k)):canAfford(LT,DEFS[a.t].cost));
    btn.classList.toggle('no',!affordable);
    {const rp=btn.querySelector('.rpt');if(rp){const st=repState(repBlds(),a.t);rp.classList.toggle('on',st.on);rp.classList.toggle('wait',st.wait)}}
-   if(a.t==='repair'&&a.rt){const t=a.rt;if(REPAIR.repairable(t,0)){const pr=REPAIR.priceStr(t);if(pr!==a.c){a.c=pr;a.l=repairLabel(t);const sp=btn.querySelector('span');if(sp)sp.innerHTML=pr?costHTML(pr):''}}else repRedo=true}
+   if(a.t==='repair'&&a.rt){const t=a.rt;if(REPAIR.repairable(t,LT)){const pr=REPAIR.priceStr(t);if(pr!==a.c){a.c=pr;a.l=repairLabel(t);const sp=btn.querySelector('span');if(sp)sp.innerHTML=pr?costHTML(pr):''}}else repRedo=true}
    btn.classList.toggle('on',(!!placing&&placing.type===a.t)||(a.t==='garrison'&&garrisonPick)||(a.t==='ground'&&groundPick)||(a.t==='repair'&&repairPick))});
   if(repRedo){repRedo=false;refreshPanel(true)}}
- if(repairPick&&!selUnits(0).some(u=>u.type==='vill')){repairPick=false;refreshPanel(true)}
+ if(repairPick&&!selUnits(LT).some(u=>u.type==='vill')){repairPick=false;refreshPanel(true)}
  if(pHP&&selection.length===1)pHP.style.width=(Math.max(0,selection[0].hp/selection[0].maxhp*100))+'%';
  {const n=$('phpn');if(n&&selection.length===1)n.textContent=Math.max(0,Math.ceil(selection[0].hp))}
  if(queueBuild&&!placing){queueBuild=false;updateCommandButton()}
