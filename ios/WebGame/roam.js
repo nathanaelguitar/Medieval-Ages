@@ -419,7 +419,7 @@
     if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(R.home.x + 0.5, R.home.y + 3.5); try { toast(T('Walking {0} km. Give any order to stop, or tap \u00d7.', Math.round(Math.hypot(PE_HOME.away.x - R.home.x, PE_HOME.away.y - R.home.y)))); } catch (_) {} return true; }
     R.go(R.home.x + 0.5, R.home.y + 3.5); return true;
   };
-  R.snap = function () { R.camFree = false; var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); var c = w2s(cx / g.length, cy / g.length); camX = c[0]; camY = c[1]; clampCam(); };   // test hook: camera onto the group at once
+  R.snap = function () { R.camFree = false; var g = PW.group(); if (!g.length) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); var c = w2s(cx / g.length, cy / g.length); camX = c[0]; camY = c[1]; clampCam(); if (root.PE_ENDLESS && PE_ENDLESS.warmGround) PE_ENDLESS.warmGround(); };   // test hook: camera onto the group at once (the Army button): the ground at the destination is painted at once
   R.info = function () {
     var st = PW.state(), g = PW.group(), cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); if (g.length) { cx /= g.length; cy /= g.length; }
     return { win: MAP, G: st.G, ox: st.ox, oy: st.oy, shifts: st.shifts, group: { n: g.length, gx: cx + st.ox, gy: cy + st.oy }, home: R.home, goal: R.goal, units: units.filter(function (u) { return u.team === 0; }).length,

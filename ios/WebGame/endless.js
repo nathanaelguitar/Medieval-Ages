@@ -28,7 +28,7 @@
     resZoom: 0.62,      /* from here in, the ghost forests and ore are the real resource art (the same descriptors the window will wake with) */
     mmMist: 0.5,        /* the minimap's mist over undiscovered land (alpha): the world shape stays readable on the map */
     spriteZoom: 0.55,   /* below this the ghost cities are footprints only (cheaper far-out style) */
-    texMax: 240, texPerFrame: 2, texBudgetMs: 5,
+    texMax: 240, texPerFrame: 2, texBudgetMs: 5, warmPerFrame: 12, warmBudgetMs: 60, warmMs: 1500,   /* after a camera jump the ground textures get a big per-frame budget for warmMs (a hitch while the camera has just jumped, instead of seconds of blurry overview) */
     patA: 0.8,          /* the live ground pattern's weight over the sharp ghost ground */
     pxHi: 8, sharp: 0.92, sharpZoom: 0.7, hiMax: 40,   /* zoomed in (>= sharpZoom) the ghost ground is painted at pxHi texels per tile with the tile's own colour (sharp tile patches like the live ground, not a smeared blur); at most hiMax such chunk textures are kept */
     bldSight: { house: 4, farm: 4, mill: 5, woodyard: 5, mine: 5, market: 6, barracks: 6, stable: 6, siege: 6, tc: 8, castle: 9, tower: 8, gate: 3, stonewall: 2, palisade: 2 },   /* what a building of yours sees (engine tiles, plus half its size; times sightMul): awake or asleep, finished or a site. Owner 2026-11-21: 'anywhere I have buildings I should have line of sight' */
@@ -119,7 +119,7 @@
   function ov() { var st = PW.state(); if (!OV || OV.st !== st) { var o = buildOverview(st); o.st = st; OV = o; } return OV; }
 
   /* ---------------------------------------------------------------- ghost chunk textures ---------------------------------------------------------------- */
-  var TEX = new Map(), TEXH = new Map(), TMP = { t: 0, e: 0, fd: 0, wd: 0, ci: 0, dc: 0, fl: 0 }, TEXST = null;
+  var WARM = 0, TEX = new Map(), TEXH = new Map(), TMP = { t: 0, e: 0, fd: 0, wd: 0, ci: 0, dc: 0, fl: 0 }, TEXST = null;
   var PCOL = { house: [150, 92, 62], stonewall: [128, 124, 116], gate: [92, 80, 66], tower: [158, 154, 146], castle: [176, 170, 156], barracks: [188, 180, 164], market: [184, 140, 80], farm: [176, 156, 72], mill: [150, 116, 84], woodyard: [112, 86, 54] };
   function buildTex(st, cx, cy, hi) {
     var t0 = now(), CH = st.CH, PX = hi ? K.pxHi : K.px, NW = hi ? K.sharp : 0.55, BL = hi ? 4 : 2, N = CH + 2, M = N + 2, S = N * PX, P = pals(), o = TMP, i, j, k;
@@ -249,9 +249,9 @@
       list.push({ cx: i, cy: j, d: Math.abs(i * CH + CH / 2 - ct.x) + Math.abs(j * CH + CH / 2 - ct.y) });
     }
     list.sort(function (a, b) { return a.d - b.d; });
-    var built = 0, missing = 0, tb = now(), hi = zoom >= K.sharpZoom;
+    var built = 0, missing = 0, tb = now(), hi = zoom >= K.sharpZoom, wm = tb < WARM, per = wm ? K.warmPerFrame : K.texPerFrame, bud = wm ? K.warmBudgetMs : K.texBudgetMs;   /* a camera jump (Home, Army, minimap): paint the ground at the destination now, not two chunks a frame over a blurry overview */
     list.forEach(function (e) {
-      var may = built < K.texPerFrame && now() - tb < K.texBudgetMs, was = (hi ? TEXH : TEX).has(e.cx + ',' + e.cy);
+      var may = built < per && now() - tb < bud, was = (hi ? TEXH : TEX).has(e.cx + ',' + e.cy);
       e.tex = getTex(st, e.cx, e.cy, may, hi); if (!e.tex && hi) e.tex = getTex(st, e.cx, e.cy, false, false);   /* the sharp texture is still being painted: the soft one already there stands in */
       if (!e.tex) missing++; else if (!was && e.tex.px === (hi ? K.pxHi : K.px)) built++;
     });
@@ -280,11 +280,11 @@
     if (inner) { E.stats.seamMs = 0; return; }
     var mnx = Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), mxx = Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), mny = Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), mxy = Math.max(q[0][1], q[1][1], q[2][1], q[3][1]);
     if (mxx < -2 || mnx > W + 2 || mxy < -2 || mny > W + 2) { E.stats.seamMs = 0; return; }
-    var hi = zoom >= K.sharpZoom, tex = [], built = 0, c0x = Math.floor(ox / CH), c0y = Math.floor(oy / CH), c1x = Math.floor((ox + W - 1) / CH), c1y = Math.floor((oy + W - 1) / CH);
+    var hi = zoom >= K.sharpZoom, wm = t0 < WARM, bud = wm ? K.warmBudgetMs : K.texBudgetMs, tex = [], built = 0, c0x = Math.floor(ox / CH), c0y = Math.floor(oy / CH), c1x = Math.floor((ox + W - 1) / CH), c1y = Math.floor((oy + W - 1) / CH);
     for (j = c0y; j <= c1y; j++) for (i = c0x; i <= c1x; i++) {
       var cx = i, cy = j;
       if (cx < 0 || cy < 0 || cx >= st.NC || cy >= st.NC) continue;
-      var tx = getTex(st, cx, cy, built < 1 && now() - t0 < K.texBudgetMs, hi); if (!tx && hi) tx = getTex(st, cx, cy, false, false);
+      var tx = getTex(st, cx, cy, (wm || built < 1) && now() - t0 < bud, hi); if (!tx && hi) tx = getTex(st, cx, cy, false, false);
       if (!tx) { tx = getTex(st, cx, cy, built < 1 && now() - t0 < K.texBudgetMs, false); if (tx) built++; } if (tx) tex.push({ cx: cx, cy: cy, t: tx });
     }
     if (!tex.length) return;
@@ -733,11 +733,12 @@
     var R = root.PE_ROAM; if (R && R.openMap) R.openMap(); return true; };
   E.mmNav = function (e, cv) { return E.on(); };                              /* index.html's own pointer handlers: the minimap handles its pointers itself (mmInit) */
   /* put the camera on a GLOBAL tile; the camera is then free of the army until the next order or the Army button */
+  E.warmGround = function () { WARM = now() + K.warmMs; };   /* the next frames may build many ghost ground textures at once (Home, Army, minimap and scout jumps) */
   E.lookAt = function (gx, gy) {
     var st = PW.state(), lx = gx - st.ox, ly = gy - st.oy; camX = (lx - ly) * TW2; camY = (lx + ly) * TH2; E.clampCam();
     if (typeof followMute !== 'undefined') followMute = 2.5;
     if (root.PE_ROAM) root.PE_ROAM.camFree = true;
-    E.refresh(); mm.dirty = true;
+    E.warmGround(); E.refresh(); mm.dirty = true;
   };
   E.mmInfo = function () { var cv = doc.getElementById('mm'), wrap = doc.getElementById('mmWrap'); return { mode: mm.mode, size: cv ? cv.width : 0, view: mm.view, span: mm.span, target: mm.target, round: !!(wrap && wrap.classList.contains('mmRound')), hits: mm.hits, camBox: mm.camBox }; };
   /* unit tests only (tests/unit/harness.cjs sets __PE_TEST__): the fog internals, read-only use */
