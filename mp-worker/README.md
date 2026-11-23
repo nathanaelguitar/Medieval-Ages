@@ -37,7 +37,7 @@ Admin: `GET /v1/mp/admin/stats[?room=CODE]` (counters, p50/p95 turn wait, rows w
 
 ## Deploy checklist (OWNER APPROVAL REQUIRED; none of these commands has been run)
 1. Decide it is worth it: free plan, no card. Review `docs/mp/CF_FREE_TIER_MODEL.md` (about 69 live 25-minute matches/day).
-2. Use the Cloudflare account `iamrapidrocket` (see memory notes) and create nothing paid; stay on the Free plan.
+2. Use the owner's existing Cloudflare account and create nothing paid; stay on the Free plan.
 3. `wrangler login` as the owner (a token is not stored anywhere in the repo). Put the real account id in `wrangler.toml` (it is a placeholder).
 4. `npx wrangler d1 create medieval-mp`; copy the printed `database_id` into `wrangler.toml`. Then `npx wrangler d1 migrations apply DB --remote`.
 5. `npx wrangler secret put MP_SECRET` and `npx wrangler secret put ADMIN_SECRET` (random, >= 32 chars; store them in the owner's password manager).
