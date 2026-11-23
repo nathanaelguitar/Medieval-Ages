@@ -1,0 +1,8 @@
+b_owner_kyrie_eleison raw -15.8 LUFS -> gain -7.199999999999999 dB
+   final I -23.0
+   TP -10.4
+duration 99.8 s; voiced frames 87%; f0 median 87 Hz (midi 40.9); f0 5-95%: 60-235 Hz = 23.6 semitones
+vibrato amplitude 3.5-7 Hz on voiced runs >1 s (cents): n=27 median 3.7 p90 15.4 max 19.8
+alignment to the KYRIE melody (first 45 s): best transposition -14 semitones, mean abs deviation 140 cents per reference step
+spectral centroid median 1112 Hz; short-term level range p95-p5 11.2 dB; crest 15.2 dB
+fraction of first 60 s more than 20 dB below the median level (gaps/breaths): 2.7%

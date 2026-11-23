@@ -36,6 +36,13 @@ def main(src, out):
                             text="Crist ist erstanden von der marter alle ... Kyrieleis, Halleluja",
                             about="Your own recording, whole song (65 s), loudness matched to the others, 1.5 s of silence before it loops.",
                             mp3="data:audio/mpeg;base64," + base64.b64encode(f.read_bytes()).decode()))
+    g = src / "b_owner_kyrie_eleison_loop.mp3"
+    if g.exists():
+        i = [k for k, c in enumerate(data) if c["id"].startswith("b_drone")][0] + 1
+        data.insert(i, dict(id="b_owner_kyrie_eleison", group="Monastery chant", title="Kyrie eleison (your recording)",
+                            text="Kyrie eleison, Christe eleison, Kyrie eleison",
+                            about="Your own recording, whole piece (97 s), loudness matched, 2.5 s of rest before it loops.",
+                            mp3="data:audio/mpeg;base64," + base64.b64encode(g.read_bytes()).decode()))
     t = cp.TEMPLATE
     t = t.replace("<title>Monastery Chant Picker</title>", "<title>Logic Monastery Chants</title>")
     t = t.replace("<h1>Monastery Chant Picker</h1>", "<h1>Logic Monastery Chants</h1>")

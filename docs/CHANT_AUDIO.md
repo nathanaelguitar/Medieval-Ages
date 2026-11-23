@@ -200,3 +200,27 @@ Made (five clips, each in the picker): Salve Regina (a, far version c), Kyrie (b
 erstanden (d, plus the owner's recording), Te Deum (e). Candidates not yet made, each public domain as text and
 plainchant (melodies would need the Vatican-edition check first): Pater noster, Dies irae, Veni Creator Spiritus,
 Ave Maria. Pick any and the render takes about a minute.
+
+### Owner's own recording of Kyrie eleison (2026-11-22)
+
+`art/source/chant/owner/kyrie_eleison_owner.m4a` (Opus, 48 kHz stereo, 97.3 s; tagged Intro Kyrie x2, Chant Christe x2,
+Response Kyrie). Processed as `b_owner_kyrie_eleison_*` (-23 LUFS, 0.25 s fade-in, last 1.8 s faded out because the file
+did not decay to silence on its own, then 2.5 s of rest). The loop is a straight repeat. COMMERCIAL USE: the owner must
+confirm the terms of the tool that made it before it ships in the paid game (not checked here).
+
+Measured (`neon_critiques/owner_kyrie_measurements.txt`): voiced 87 %; f0 median 87 Hz, 5-95 % range 23.6 semitones;
+vibrato 3.5-7 Hz on runs over 1 s median 3.7 cents, p90 15, max 20; pitch track fits our Kyrie arrangement loosely
+(-14 semitones, 140 cents mean per step; the melodies differ, so this says little); centroid 1112 Hz; short-term level
+range 11.2 dB; crest 15.2 dB; 2.7 % of the first 60 s more than 20 dB under the median. Neon comparison pending (agy quota).
+
+### In-game use of the owner recordings (proposal)
+
+Both are long single performances (65 s and 97 s), so do not loop them back to back. Play one full pass per approach,
+then 3-5 s of rest (the files already end in a tail; add the rest with a timer, not silence baked into the file), then
+the next pass (alternate with the other clip or the rendered ones so it never feels like one loop). Fade gain with
+distance as planned (the clips are -23 LUFS; the slider in the picker shows the intended range); start the clip at its
+beginning when the player enters the radius, fade out over 1.5 s when leaving and remember nothing (restart next time).
+Which suits what: Christ ist erstanden (65 s, singing from the first second, Teutonic flavour) for "arrive at a
+monastery" (a Teutonic army) because its start is a clear moment; the Kyrie (97 s, quieter first second, steady and
+meditative) for ambient near the walls, where a long unobtrusive piece fits. Our rendered short loops remain the cheap
+default for any monastery that is not the arrival moment.

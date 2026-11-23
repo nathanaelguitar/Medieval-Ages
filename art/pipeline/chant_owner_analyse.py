@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure the owner's Christ ist erstanden recording (needs librosa), same metrics as chant_check.py, plus an
 alignment of its pitch track to the EG 99 first stanza (chant_synth.CHRIST) over all transpositions.
-   python3 chant_owner_analyse.py owner.wav loop.wav"""
+   python3 chant_owner_analyse.py owner.wav loop.wav [MELODY=CHRIST] [seconds=34]"""
 import sys
 from pathlib import Path
 
@@ -40,11 +40,13 @@ while i < v.size:
 print(f"vibrato amplitude 3.5-7 Hz on voiced runs >1 s (cents): n={len(vibs)} median {np.median(vibs):.1f} p90 {np.percentile(vibs,90):.1f} max {np.max(vibs):.1f}")
 # alignment to the EG 99 first stanza (note-level), all transpositions
 ref = []
-for ph in cs.CHRIST:
+MEL = sys.argv[3] if len(sys.argv) > 3 else "CHRIST"
+WIN = float(sys.argv[4]) if len(sys.argv) > 4 else 34.0
+for ph in getattr(cs, MEL):
     for m, b, _ in ph:
         ref += [m] * int(round(b * 4))
 ref = np.array(ref, float)
-q = semi[: int(34 * fr)].copy()
+q = semi[: int(WIN * fr)].copy()
 idx = np.arange(q.size); ok = ~np.isnan(q)
 q = np.interp(idx, idx[ok], q[ok])
 q = signal.medfilt(q, 15)
@@ -55,7 +57,7 @@ for tr in range(-30, 31):
     cost = D[-1, :].min() / ref.size
     if best is None or cost < best[0]:
         best = (cost, tr)
-print(f"alignment to EG99 first stanza: best transposition {best[1]:+d} semitones, mean abs deviation {best[0]*100:.0f} cents per reference step")
+print(f"alignment to the %s melody (first %.0f s):" % (MEL, WIN) + f" best transposition {best[1]:+d} semitones, mean abs deviation {best[0]*100:.0f} cents per reference step")
 # interval-only check (key independent): fraction of reference steps within 1 semitone after best transposition
 sr1 = 44100
 x, _ = librosa.load(sys.argv[2], sr=sr1, mono=True)
