@@ -5766,6 +5766,13 @@ function render(){
  PERF.silMax=Math.max(PERF.silMax,PERF.sil-silB);
  if(window.PE_VIKING)try{PE_VIKING.draw(ctx,w2s,time)}catch(_){}   /* the Viking longboat (vector placeholder, viking.js) */
  if(window.PE_MONK)PE_MONK.draw(ctx,w2s,time);   /* the monks' healing light */
+ /* an invalid placement shows its red footprint ABOVE the buildings and trees (it was depth-sorted behind the Town Center, so the player saw no warning) */
+ if(placing&&!placing.line&&placing.ghost){
+  const d=DEFS[placing.type],[tx,ty]=snapPad(placing.type,clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size),d.size);
+  if(!canPlace(tx,ty,d.size,placing.type)){
+   const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
+   ctx.fillStyle='rgba(230,90,80,.38)';poly4(A,B,C,D);ctx.fill();
+   ctx.strokeStyle='#ff8a7a';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
  // arrows: drawn at their arc height and pointed along the flight, with a faint trail
  for(const a of arrows){if(a.dead)continue;
   const p=a.trav!==undefined?clamp(a.trav/(a.trav+(a.rem||0)+1e-6),0,1):1;
@@ -5795,13 +5802,6 @@ function render(){
    ctx.strokeStyle='#1b140d';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
    ctx.strokeStyle='#8a6a3e';ctx.lineWidth=1.9;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
    ctx.fillStyle='#4a4f56';ctx.beginPath();ctx.moveTo(x+ux*5,y+uy*5);ctx.lineTo(x-uy*2.2,y+ux*2.2);ctx.lineTo(x+uy*2.2,y-ux*2.2);ctx.closePath();ctx.fill();
- /* an invalid placement shows its red footprint ABOVE the buildings and trees (it was depth-sorted behind the Town Center, so the player saw no warning) */
- if(placing&&!placing.line&&placing.ghost){
-  const d=DEFS[placing.type],[tx,ty]=snapPad(placing.type,clamp(Math.round(placing.ghost[0]-d.size/2),0,MAP-d.size),clamp(Math.round(placing.ghost[1]-d.size/2),0,MAP-d.size),d.size);
-  if(!canPlace(tx,ty,d.size,placing.type)){
-   const A=w2s(tx,ty),B=w2s(tx+d.size,ty),C=w2s(tx+d.size,ty+d.size),D=w2s(tx,ty+d.size);
-   ctx.fillStyle='rgba(230,90,80,.38)';poly4(A,B,C,D);ctx.fill();
-   ctx.strokeStyle='#ff8a7a';ctx.lineWidth=2;poly4(A,B,C,D);ctx.stroke()}}
    ctx.strokeStyle='#c9b48a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx-uy*2.6,by+ux*2.6);ctx.moveTo(bx+ux*3,by+uy*3);ctx.lineTo(bx+uy*2.6,by-ux*2.6);ctx.stroke();
    continue}
   if(a.kind==='shot'){
