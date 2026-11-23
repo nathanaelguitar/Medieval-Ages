@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- DRAFT, NOT REFERENCED BY ANY TARGET (docs/CLOUD_SAVE.md, "Owner steps"). iPhone / iPad target. The iCloud key-value store needs only this one entitlement (no container).
+     Apply it ONLY after the iCloud capability is enabled on the App ID com.nathanaelguitar.medievalages and the App Store provisioning profile is regenerated: signing with
+     this key before that fails the archive. Then set CODE_SIGN_ENTITLEMENTS to this file for the MedievalAges target and add OE_CLOUD_KVS=1 to GCC_PREPROCESSOR_DEFINITIONS. -->
+<plist version="1.0"><dict>
+    <key>com.apple.developer.ubiquity-kvstore-identifier</key><string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+</dict></plist>

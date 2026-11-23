@@ -15,6 +15,7 @@
     telemetry_v2: true, telemetry_sample: 100, telemetry_legacy_pct: 100, telemetry_legacy_ms: false, telemetry_raw_days: 365,   /* telemetry V2 cost control (analytics.js reads the first two) */
     enemy_age_scale: 1, enemy_strength_mul: 1, difficulty_ui: true, rating_local: true,   /* enemyage.js: roam enemies scale with the player's age (1 = on, 0 = the old Feudal armies); strength multiplier on forces, garrisons and the raid budget */
     mp_realtime: false,   /* private real-time multiplayer (mp.js, docs/MULTIPLAYER_REALTIME_ARCH.md): OFF until the owner turns it on */
+    cloud_save: false,   /* native cloud saves (cloudsave.js, docs/CLOUD_SAVE.md): iCloud key-value store on iPhone / iPad / Mac, Android Auto Backup file; OFF until the owner turns it on */
     civ_paid: ''   /* comma-separated civ keys whose picker card is locked ('ita,por'); '' = all selectable (civ_unlock.js) */
   };
   var KEY = 'pe_cfg', TTL = 6 * 3600e3, TIMEOUT = 2000;

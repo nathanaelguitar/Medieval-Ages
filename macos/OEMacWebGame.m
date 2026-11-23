@@ -2,6 +2,7 @@
 #import "OEMacWebGame.h"
 #import <WebKit/WebKit.h>
 #import <StoreKit/StoreKit.h>
+#import "../ios/OECloudKVS.h"   /* native cloud save (docs/CLOUD_SAVE.md); compiled only with OE_CLOUD_KVS=1; same bundle id + team as the iPhone app, so the same iCloud store */
 
 /* WebKit delivers a physical mouse wheel to a WKWebView as a scroll. AppKit still distinguishes it
    from a trackpad's precise deltas, so claim only the notched, unmodified wheel and send it to the
@@ -25,7 +26,8 @@
 }
 @end
 
-@interface OEMacWebGame () <WKNavigationDelegate,WKScriptMessageHandler>
+@interface OEMacWebGame () <WKNavigationDelegate,WKScriptMessageHandler,WKScriptMessageHandlerWithReply>
+@property(nonatomic,strong) id cloudObserver;
 @property(nonatomic,readwrite,getter=isRunning) BOOL running;
 @property(nonatomic,strong) WKWebView *webView;
 @property(nonatomic) BOOL appActive;
@@ -58,6 +60,16 @@
     }
 #if DEBUG
     fprintf(stderr,"[page] %s\n",[[message.body description] UTF8String]); fflush(stderr);
+#endif
+}
+
+/* WKScriptMessageHandlerWithReply: only `oecloud` is registered with a reply, and only in builds with OE_CLOUD_KVS=1. */
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message replyHandler:(void (^)(id _Nullable, NSString *_Nullable))replyHandler {
+    (void)controller;
+#if OE_CLOUD_KVS
+    replyHandler([message.name isEqualToString:@"oecloud"]?OECloudHandle(message.body):@{@"ok":@NO,@"reason":@"bad-handler"},nil);
+#else
+    (void)message; replyHandler(@{@"ok":@NO,@"reason":@"not-enabled"},nil);
 #endif
 }
 
@@ -180,6 +192,9 @@
     [configuration.userContentController addScriptMessageHandler:self name:@"gameActivity"];
     [configuration.userContentController addScriptMessageHandler:self name:@"audioMute"];
     [configuration.userContentController addScriptMessageHandler:self name:@"pointerRegion"];
+#if OE_CLOUD_KVS
+    [configuration.userContentController addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:@"oecloud"];
+#endif
     NSString *injection=[NSString stringWithFormat:@"window.OE_NATIVE_INTRO=true;window.OE_MAC=true;window.OE_MUTED=%@",
         self.muted?@"true":@"false"];
     [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:injection
@@ -196,6 +211,10 @@
 #endif
     [host addSubview:self.webView];
     self.appActive=NSApp.isActive;
+#if OE_CLOUD_KVS
+    __weak OEMacWebGame *weakSelf=self;
+    self.cloudObserver=OECloudObserve(^(NSString *why){ [weakSelf.webView evaluateJavaScript:[NSString stringWithFormat:@"window.OE_CLOUD_NATIVE&&OE_CLOUD_NATIVE.changed&&OE_CLOUD_NATIVE.changed('%@')",why] completionHandler:nil]; });
+#endif
 
     NSURL *url=[[NSBundle mainBundle] URLForResource:@"index" withExtension:@"html" subdirectory:@"open-empire-mobile"];
     if (url) {
@@ -212,6 +231,9 @@
     self.running=NO;
     self.gamePlaying=NO;
     [self updateActivity];
+#if OE_CLOUD_KVS
+    if (self.cloudObserver) { [NSNotificationCenter.defaultCenter removeObserver:self.cloudObserver]; self.cloudObserver=nil; }
+#endif
     self.webView.navigationDelegate=nil;
     [self.webView.configuration.userContentController removeAllScriptMessageHandlers];
     [self.webView stopLoading];

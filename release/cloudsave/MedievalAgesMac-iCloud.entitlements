@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- DRAFT, NOT REFERENCED BY ANY TARGET (docs/CLOUD_SAVE.md, "Owner steps"). Mac target: macos/MedievalAges.entitlements plus the iCloud key-value identifier. The Mac target uses
+     the SAME bundle id (com.nathanaelguitar.medievalages) and team (YPHP5T7N84) as the iPhone target, so $(TeamIdentifierPrefix)$(CFBundleIdentifier) is the same value and both read
+     the same store. Apply only after the capability is enabled on the App ID and the Mac App Store profile is regenerated; then point CODE_SIGN_ENTITLEMENTS at this file and add
+     OE_CLOUD_KVS=1 to GCC_PREPROCESSOR_DEFINITIONS for MedievalAgesMac. -->
+<plist version="1.0"><dict>
+    <key>com.apple.security.app-sandbox</key><true/>
+    <key>com.apple.security.network.client</key><true/>
+    <key>com.apple.developer.ubiquity-kvstore-identifier</key><string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+</dict></plist>
