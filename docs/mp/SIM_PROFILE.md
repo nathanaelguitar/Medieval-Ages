@@ -26,7 +26,7 @@ Engines: Chromium 149 headless shell (V8) and Playwright WebKit 26.4 (JavaScript
 | 2000 | n/a | n/a | 61 (57 / 122) | 38.7 | n/a / 84% |
 | 3000 | 267 (272 / 322) | 206 | crashed the browser (see below) | n/a | 89% / n/a |
 Run-to-run noise: see caveat 1; the WebKit "batch" column (20-tick averages, median of 5) is the most stable.
-WebKit with 3000 units crashed the browser process during the render phase twice (once in each sweep), so no figure.
+WebKit with 3000 units crashed the browser process in the first sweep (after the 1000-unit step), so no 3000 figure; the second sweep ran 2000 units instead.
 
 ## What dominates
 * **`separation()` (crowd push) is the hot spot**: a plain O(N^2) double loop over all unit pairs (index.html ~L1914). It is 33% to 42% of the tick at 100 units and 60% to 89% from 300 up, and it is why the tick grows ~N^2 (300 -> 1000 units: x3.3 units, x9 to x12 time in Chromium). Cost per call: 1.9 ms at 300, 6.5 at 600, 18.7 at 1000, 166 at 3000 (Chromium).

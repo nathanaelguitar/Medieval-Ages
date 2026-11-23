@@ -34,6 +34,11 @@ Playwright Firefox 148 (SpiderMonkey).
   The iPhone can only differ more, never less, from this table. Treat iPhone-vs-Android as "will differ" until measured on a device.
 * The existing JS engine already uses `Math.random`, `Math.hypot`, `Math.sin/cos` inside the sim (see docs/mp/SIM_PROFILE.md "determinism hazards"), so it is not lockstep-safe as is.
 
+## Verified: deterministic replacements are bit-identical in all engines
+A polynomial `sin`/`cos` (range reduction + degree-13 Taylor, error 6.6e-10) and `atan2` (A&S 4.4.49, error 1.7e-6 rad) written with only `+ - * /`, run 1M times in node, Chromium and WebKit, in plain JS and as C compiled to wasm:
+all six combinations give the same checksum bits (e.g. sin sum `40c44f54131337c4`), while built-in `Math.atan2` gives `...774a` in V8 and `...772b` in JSC on the same inputs. They are also faster than `Math.*` (2-4 ms vs 4-10 ms per 1M calls).
+Details and code: docs/mp/C_WASM_VS_JS.md, `docs/mp/bench/c/`.
+
 ## Safe subset for a lockstep sim
 1. Integers (int32 via `|0`, `Math.imul`) and fixed-point arithmetic.
 2. Floats only through `+ - * /` and `Math.sqrt` (+ `Math.fround`, floor/ceil/abs/min/max). No FMA exists in JS, wasm (non-relaxed) or default C builds with `-ffp-contract=off`.
