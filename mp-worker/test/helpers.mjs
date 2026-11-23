@@ -20,7 +20,7 @@ export async function startServer(vars = {}) {
   const env = { ...process.env, WRANGLER_SEND_METRICS: "false", CLOUDFLARE_API_TOKEN: "", CLOUDFLARE_ACCOUNT_ID: "", NO_COLOR: "1" };
   const mig = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", persist], { cwd: ROOT, env, encoding: "utf8" });
   if (mig.status !== 0) throw new Error("migrate failed: " + mig.stdout + mig.stderr);
-  const all = { MP_SECRET: SECRET, ADMIN_SECRET: ADMIN, TEST_HOOKS: "1", ...vars };
+  const all = { MP_SECRET: SECRET, ADMIN_SECRET: ADMIN, TEST_HOOKS: "1", CREATE_PER_MIN_IP: 1000, JOIN_PER_MIN_IP: 1000, WS_PER_MIN_IP: 1000, MAX_ROOMS_PER_DAY: 1000, ROOMS_PER_IP_DAY: 1000, ...vars };
   const args = ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--inspector-port", String(port + 1000)];
   for (const [k, v] of Object.entries(all)) args.push("--var", `${k}:${v}`);
   const child = spawn("npx", args, { cwd: ROOT, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
