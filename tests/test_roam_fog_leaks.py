@@ -15,7 +15,7 @@ F14  The live window's edge is feathered: across the edge the ground colour chan
 F22  Every encounter label is filled cream (#f3e6c0, alpha 1, source-over) and the caption says "Near <city>" (not "In <city>") just outside the walls.
 Pictures in --out: qafix_fog_*.png.
 """
-import argparse, io, json, sys
+import argparse, io, json, re, sys
 from PIL import Image
 from pathlib import Path
 
@@ -82,7 +82,8 @@ def main():
           return { tg: document.getElementById('rtTargets') ? document.getElementById('rtTargets').innerText : null, drawn: ids.length, bad, camps, campsVis, open: PE_ROAM.mapOpen, paused }; }""")
         print("   map frame 1:", json.dumps(r)[:400])
         check(r["open"], "the Map opens on frame 1")
-        check(r["tg"] is not None and "No camps found" in r["tg"], "F06 Targets lists no camp on frame 1 (%r)" % (r["tg"] or "")[:80])
+        # Targets also lists enemy towns (Perth: the realms slice) and monastery stations on purpose; the leak is a BANDIT CAMP (or fort) of undiscovered ground, so assert that
+        check(r["tg"] is not None and not re.search(r"Bandit|Camp|Fort", r["tg"]), "F06 Targets lists no camp on frame 1 (%r)" % (r["tg"] or "")[:80])
         check(not r["bad"], "F06 the Map draws no settlement on undiscovered ground (%s)" % r["bad"][:6])
         check(r["camps"] > 0 and r["campsVis"] == 0, "F06 no bandit camp place on undiscovered ground is visible on the Map (%d camps exist)" % r["camps"])
         # the fog layer: near-opaque far from home, clear at home (alpha of the layer's own canvas)
