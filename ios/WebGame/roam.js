@@ -76,7 +76,7 @@
     o = o || {}; if (R.active || R.starting) return R.ready; R.starting = true;
     /* developer flags (URL only, file:// or localhost, never reachable from the app UI): ?fresh clears every saved world key once, ?cheat tops the stock up to 99999 */
     try {
-      var devOk = /^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(root.location.href), q = root.location.search + root.location.hash;
+      var devOk = /^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(root.location.href) && !(root.OE_NATIVE_INTRO || root.OE_MAC || root.OEAndroid), q = root.location.search + root.location.hash;
       if (devOk && /[?&#]fresh\b/.test(q)) {
         var ks = []; for (var ki = 0; ki < root.localStorage.length; ki++) { var kk = root.localStorage.key(ki); if (/^(pe_save_v1|pe_roam_v1|pe_world_v1)/.test(kk)) ks.push(kk); }
         ks.forEach(function (k) { root.localStorage.removeItem(k); });
