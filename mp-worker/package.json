@@ -1,0 +1,17 @@
+{
+  "name": "medieval-mp-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private 1v1 lockstep relay for Medieval Ages: Cloudflare Worker + one SQLite-backed Durable Object per match. Free plan only.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787",
+    "test": "node --test --test-concurrency=1 test/",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "model": "node tools/costmodel.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "ws": "^8.18.0"
+  }
+}

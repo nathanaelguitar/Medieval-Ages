@@ -1,0 +1,33 @@
+# Medieval Ages multiplayer relay. NOT DEPLOYED. Everything here runs locally with
+# `wrangler dev --local`. See README.md for the owner deploy checklist.
+name = "medieval-mp"
+main = "src/index.js"
+compatibility_date = "2025-10-01"
+# Placeholder: the owner fills this in at deploy time (never commit the real id if it is private).
+account_id = "00000000000000000000000000000000"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "REGISTRY"
+class_name = "Registry"
+
+# SQLite-backed Durable Objects are the only kind allowed on the Free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Registry"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "medieval-mp"
+database_id = "00000000-0000-0000-0000-000000000000" # placeholder
+migrations_dir = "migrations"
+
+[vars]
+# Kill switch (manual): set to "1" and redeploy, or POST /v1/mp/admin/kill.
+MP_DISABLED = "0"
+ALLOWED_ORIGINS = "https://medieval-ages.pages.dev"
+# Everything below is optional; defaults live in src/lib.js (DEFAULTS).
+# Secrets (never in this file): MP_SECRET, ADMIN_SECRET  (wrangler secret put, or .dev.vars locally)
