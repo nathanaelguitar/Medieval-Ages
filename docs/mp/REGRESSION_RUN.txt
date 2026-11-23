@@ -1,0 +1,71 @@
+fresh git archive of HEAD 5c53b601 + the multiplayer change set (final); 2026-11-23T04:52:46Z
+== node tests/unit/run_all.cjs
+world_decode.test.cjs         15    15      0     0       99     56    305
+TOTAL                        359   358      1     0    25976   2293   8350
+
+
+ALL UNIT TESTS PASSED (30 files, 8.3 s)
+exit 0
+== python3 tests/test_remote_config.py
+  File "/home/nathanaelguitar/.local/lib/python3.12/site-packages/playwright/_impl/_helper.py", line 464, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+ALL PASS
+exit 0
+== python3 tests/test_errors.py
+ALL PASS
+exit 0
+== python3 tests/test_continue.py
+ALL PASS
+exit 0
+== python3 tests/test_save.py
+  ".buildings[2].queue[0].type: \"pike\" vs \"swords\""
+ ]
+}
+
+FAILED: 1
+exit 1
+== python3 tests/test_imperial.py
+
+ALL PASS
+exit 0
+== python3 tests/test_roam_civ_picker.py
+ALL PASS
+exit 0
+== python3 tests/test_dev_switches_native.py
+ALL PASS
+exit 0
+== python3 tests/test_gun_accuracy.py
+arrow ('vill', 1, 'lat') 0.858
+arrow ('vill', 1, 'rad') 0.955
+20 archers vs a running Hobelar (any direction): 4.2 hits/volley without, 13.9 with Ballistics; running purely sideways: 0.3 / 11.8
+barracks research buttons: [['r_ballistics', '250f 150g', 'Ballistics']]
+ALL PASS
+exit 0
+== python3 tests/test_repeat_production.py
+ALL PASS
+exit 0
+== python3 tests/test_repair.py
+
+ALL PASSED
+exit 0
+== python3 tests/test_mp_probe_flag.py
+ALL PASSED
+exit 0
+== python3 tests/test_mp_replay.py
+ALL PASSED
+exit 0
+== node mp-core/test/test_lockstep.cjs
+lockstep: 1795 commands, turns 1443/1446, retransmits 2026, stalls ok
+desync first bad turn 60 seat 1
+node lockstep tests passed
+exit 0
+== python3 tests/test_mp_lockstep.py --seconds 12
+tc hp/maxhp [1400, 1400] repair orders: [0, 0]
+snapshot {'chunks': 16, 'bytes': 15531}
+start snapshot {'chunks': 10, 'bytes': 9639}
+FAIL relay mode (barrier relay, TURNS records): turns [19, 21], 9 common hashes, 0 differ
+FAILED
+exit 1
+DONE

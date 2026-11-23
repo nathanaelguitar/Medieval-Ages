@@ -1,0 +1,5 @@
+PE_MP.hash() per call (ms), mean of 200 calls after warm-up, headless on the Spark (loaded machine: noisy, +-50%); units = units alive in the world at the time
+webkit 100 {'units': 106, 'hash_ms': 0.03}
+webkit 600 {'units': 606, 'hash_ms': 0.11}
+chromium 100 {'units': 106, 'hash_ms': 0.035}
+chromium 600 {'units': 606, 'hash_ms': 0.342}

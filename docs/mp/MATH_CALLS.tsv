@@ -1,0 +1,782 @@
+file	line	call	region	snippet
+index.html	675	Math.random(	menu/boot(head)	let iid='',sid=Math.random().toString(36).slice(2,10),q=[],tmr=0,nerr=0,day=0;const t0=Dat
+index.html	918	Math.random(	consts/audio	const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+index.html	918	Math.random(	consts/audio	const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+index.html	1200	Math.cos(	consts/audio	const FORM=[[0,0]];for(let r=1;r<=4;r++){const n=r*6;for(let i=0;i<n;i++){const a=i/n*Math
+index.html	1200	Math.sin(	consts/audio	const FORM=[[0,0]];for(let r=1;r<=4;r++){const n=r*6;for(let i=0;i<n;i++){const a=i/n*Math
+index.html	1211	Math.hypot(	consts/audio	const L=Math.hypot(fx,fy)||1;fx/=L;fy/=L;
+index.html	1227	Math.hypot(	consts/audio	if(Math.hypot(fx,fy)<0.5){fx=1;fy=0}      /* a click in place: keep the block axis-aligned
+index.html	1447	rnd(	consts/audio	musicRestUntil=performance.now()+(k==='noble'?2:rnd(12,30))*1000};
+index.html	1530	Math.pow(	consts/audio	src.playbackRate.value=Math.pow(2,((window.PE_MP&&PE_MP.fxRand||Math.random)()*2-1)*semis/
+index.html	1562	Math.sin(	consts/audio	const h=(i,j)=>{const n=Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5453;return n-Math.floor
+index.html	1574	Math.random(	sim	return GRASS[clamp(Math.round(n*(GRASS.length-1)+(Math.random()-0.5)*0.8),0,GRASS.length-1
+index.html	1581	Math.random(	sim	for(let k=0;k<9;k++){let x=(Math.random()*MAP)|0,y=(Math.random()*MAP)|0;for(let n=0;n<24;
+index.html	1581	Math.random(	sim	for(let k=0;k<9;k++){let x=(Math.random()*MAP)|0,y=(Math.random()*MAP)|0;for(let n=0;n<24;
+index.html	1581	Math.random(	sim	for(let k=0;k<9;k++){let x=(Math.random()*MAP)|0,y=(Math.random()*MAP)|0;for(let n=0;n<24;
+index.html	1581	Math.random(	sim	for(let k=0;k<9;k++){let x=(Math.random()*MAP)|0,y=(Math.random()*MAP)|0;for(let n=0;n<24;
+index.html	1582	Math.random(	sim	const pond=(cx,cy,rad)=>{for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const d2=dist2(x+0.5
+index.html	1587	Math.random(	sim	[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nx=x+d[0],ny=y+d[1];if(nx<0||ny<0||nx>=MAP||
+index.html	1589	Math.random(	sim	for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const k=y*MAP+x;if(tiles[k]!==0)continue;cons
+index.html	1624	Math.hypot(	sim	const d=Math.hypot(x+0.5-cx,y+0.5-cy)+(vnoise(x*0.4,y*0.4,6)-0.5)*2.2;
+index.html	1636	rnd(	sim	animal:true,hx:x+0.5,hy:y+0.5,wt:rnd(1,4),wax:0,way:0,face:Math.random()<0.5?1:-1,flee:0,f
+index.html	1636	Math.random(	sim	animal:true,hx:x+0.5,hy:y+0.5,wt:rnd(1,4),wax:0,way:0,face:Math.random()<0.5?1:-1,flee:0,f
+index.html	1641	Math.random(	sim	for(let i=0;i<n*4&&placed<n;i++){const x=cx+((Math.random()*7)|0)-3,y=cy+((Math.random()*7
+index.html	1641	Math.random(	sim	for(let i=0;i<n*4&&placed<n;i++){const x=cx+((Math.random()*7)|0)-3,y=cy+((Math.random()*7
+index.html	1663	rnd(	sim	function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team
+index.html	1663	rnd(	sim	function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team
+index.html	1664	Math.random(	sim	if(type==='vill')u.sex=Math.random()<0.5?'f':'m';
+index.html	1683	Math.hypot(	sim	const mx=u.x-(u.lx===undefined?u.x:u.lx),my=u.y-(u.ly===undefined?u.y:u.ly),L=Math.hypot(m
+index.html	1685	Math.cos(	sim	return -(mx*Math.cos(sb.face)+my*Math.sin(sb.face))/L>=Math.cos(STAKE_FRONT)?1:STAKE_BACK_
+index.html	1685	Math.sin(	sim	return -(mx*Math.cos(sb.face)+my*Math.sin(sb.face))/L>=Math.cos(STAKE_FRONT)?1:STAKE_BACK_
+index.html	1685	Math.cos(	sim	return -(mx*Math.cos(sb.face)+my*Math.sin(sb.face))/L>=Math.cos(STAKE_FRONT)?1:STAKE_BACK_
+index.html	1690	rnd(	sim	const b={kind:'bld',id:uid++,team,type,tx,ty,size:d.size,hh:d.hh,hp:done?d.hp:d.hp*0.3,max
+index.html	1741	rnd(	sim	else{u.order={type:'move'};setPath(u,r.x+rnd(-0.6,0.6),r.y+rnd(-0.6,0.6))}});
+index.html	1741	rnd(	sim	else{u.order={type:'move'};setPath(u,r.x+rnd(-0.6,0.6),r.y+rnd(-0.6,0.6))}});
+index.html	1833	Math.hypot(	sim	function losW(ax,ay,bx,by,team){const d=Math.hypot(bx-ax,by-ay);const n=Math.max(1,Math.ce
+index.html	1900	Math.cos(	sim	const c=Math.cos(a*sd),s=Math.sin(a*sd),bx=ax*c-ay*s,by=ax*s+ay*c;
+index.html	1900	Math.sin(	sim	const c=Math.cos(a*sd),s=Math.sin(a*sd),bx=ax*c-ay*s,by=ax*s+ay*c;
+index.html	1903	Math.hypot(	sim	function stepMove(u,tx,ty,dt){const dx=tx-u.x,dy=ty-u.y;const d=Math.hypot(dx,dy);
+index.html	1928	Math.random(	sim	else if(d2<=1e-6){const t=Math.random()*6.283,nx=b.x+Math.cos(t)*0.02,ny=b.y+Math.sin(t)*0
+index.html	1928	Math.cos(	sim	else if(d2<=1e-6){const t=Math.random()*6.283,nx=b.x+Math.cos(t)*0.02,ny=b.y+Math.sin(t)*0
+index.html	1928	Math.sin(	sim	else if(d2<=1e-6){const t=Math.random()*6.283,nx=b.x+Math.cos(t)*0.02,ny=b.y+Math.sin(t)*0
+index.html	1933	rnd(	sim	function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(Math.PI*2);
+index.html	1933	Math.cos(	sim	function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(Math.PI*2);
+index.html	1933	rnd(	sim	function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(Math.PI*2);
+index.html	1933	Math.sin(	sim	function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(Math.PI*2);
+index.html	1933	rnd(	sim	function hitFx(wx,wy){const[sx,sy]=w2s(wx,wy);for(let i=0;i<4;i++){const a=rnd(Math.PI*2);
+index.html	1936	rnd(	sim	for(let i=0;i<3;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy+1,vx:Math.cos(a)*rnd(8,2
+index.html	1936	Math.cos(	sim	for(let i=0;i<3;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy+1,vx:Math.cos(a)*rnd(8,2
+index.html	1936	rnd(	sim	for(let i=0;i<3;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy+1,vx:Math.cos(a)*rnd(8,2
+index.html	1936	rnd(	sim	for(let i=0;i<3;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy+1,vx:Math.cos(a)*rnd(8,2
+index.html	1936	rnd(	sim	for(let i=0;i<3;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy+1,vx:Math.cos(a)*rnd(8,2
+index.html	1936	rnd(	sim	for(let i=0;i<3;i++){const a=rnd(Math.PI*2);parts.push({x:sx,y:sy+1,vx:Math.cos(a)*rnd(8,2
+index.html	1946	rnd(	sim	for(let i=0;i<n;i++){const a=rnd(-Math.PI*0.95,-Math.PI*0.05);const v=rnd(18,58);
+index.html	1946	rnd(	sim	for(let i=0;i<n;i++){const a=rnd(-Math.PI*0.95,-Math.PI*0.05);const v=rnd(18,58);
+index.html	1947	rnd(	sim	parts.push({x:sx+rnd(-2,2),y:sy-14+rnd(-3,3),vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:190,life:
+index.html	1947	rnd(	sim	parts.push({x:sx+rnd(-2,2),y:sy-14+rnd(-3,3),vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:190,life:
+index.html	1947	Math.cos(	sim	parts.push({x:sx+rnd(-2,2),y:sy-14+rnd(-3,3),vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:190,life:
+index.html	1947	Math.sin(	sim	parts.push({x:sx+rnd(-2,2),y:sy-14+rnd(-3,3),vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:190,life:
+index.html	1948	rnd(	sim	max:rnd(0.35,0.6),r:rnd(0.9,1.8),col:Math.random()<0.5?'#9e1016':'#6d0a0e'})}
+index.html	1948	rnd(	sim	max:rnd(0.35,0.6),r:rnd(0.9,1.8),col:Math.random()<0.5?'#9e1016':'#6d0a0e'})}
+index.html	1948	Math.random(	sim	max:rnd(0.35,0.6),r:rnd(0.9,1.8),col:Math.random()<0.5?'#9e1016':'#6d0a0e'})}
+index.html	1949	Math.random(	sim	if(Math.random()<0.35)addStain(t.x+rnd(-0.3,0.3),t.y+rnd(-0.3,0.3),rnd(1.6,2.8),0.25)}
+index.html	1949	rnd(	sim	if(Math.random()<0.35)addStain(t.x+rnd(-0.3,0.3),t.y+rnd(-0.3,0.3),rnd(1.6,2.8),0.25)}
+index.html	1949	rnd(	sim	if(Math.random()<0.35)addStain(t.x+rnd(-0.3,0.3),t.y+rnd(-0.3,0.3),rnd(1.6,2.8),0.25)}
+index.html	1949	rnd(	sim	if(Math.random()<0.35)addStain(t.x+rnd(-0.3,0.3),t.y+rnd(-0.3,0.3),rnd(1.6,2.8),0.25)}
+index.html	1951	Math.random(	sim	stains.push({x,y,r,grow,born:time,seed:Math.random()*100});
+index.html	1962	Math.cos(	sim	ctx.beginPath();ctx.ellipse(sx+Math.cos(a)*o,sy+Math.sin(a)*o*0.5,r*(0.75+0.2*k),r*(0.75+0
+index.html	1962	Math.sin(	sim	ctx.beginPath();ctx.ellipse(sx+Math.cos(a)*o,sy+Math.sin(a)*o*0.5,r*(0.75+0.2*k),r*(0.75+0
+index.html	1967	rnd(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1967	Math.cos(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1967	rnd(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1967	Math.sin(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1967	rnd(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1967	rnd(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1967	rnd(	sim	function burst(wx,wy,col,n=8,sp=50){const[sx,sy]=w2s(wx,wy);for(let i=0;i<n;i++){const a=r
+index.html	1977	Math.hypot(	sim	const d0=Math.hypot(c[0]-sx0,c[1]-sy0)||1,bld=src.kind==='bld',jav=kind==='jav',shot=kind=
+index.html	1991	Math.hypot(	sim	const d0=Math.hypot(gx-src.x,gy-src.y)||1,D=DEFS[src.type];   /* the mangonel's stone is s
+index.html	1997	Math.hypot(	sim	const c=closestPoint(target,src.x,src.y),d0=Math.hypot(c[0]-src.x,c[1]-src.y)||1,ux=(c[0]-
+index.html	2007	Math.hypot(	sim	const sx0=src.x,sy0=src.y,[sx,sy]=w2s(sx0,sy0),dx=c[0]-sx0,dy=c[1]-sy0,dl=Math.hypot(dx,dy
+index.html	2008	rnd(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2008	rnd(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2008	Math.cos(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2008	Math.sin(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2008	rnd(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2008	rnd(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2008	rnd(	sim	for(let i=0;i<7;i++){const a=rnd(Math.PI*2),sp=rnd(6,22);parts.push({x:sx+dx/dl*7,y:sy-14,
+index.html	2019	Math.hypot(	sim	const sx0=src.x,sy0=src.y,[sx,sy]=w2s(sx0,sy0),dx=c[0]-sx0,dy=c[1]-sy0,dl=Math.hypot(dx,dy
+index.html	2021	rnd(	sim	for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46)
+index.html	2021	rnd(	sim	for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46)
+index.html	2021	rnd(	sim	for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46)
+index.html	2021	rnd(	sim	for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46)
+index.html	2021	rnd(	sim	for(let i=0;i<5;i++)parts.push({x:sx+dx/dl*2+rnd(-1,1),y:sy-19,vx:rnd(-3,3),vy:-rnd(26,46)
+index.html	2030	Math.hypot(	sim	const d0=Math.hypot(gx-src.x,gy-src.y)||1,D=DEFS[src.type];let ux=(gx-src.x)/d0,uy=(gy-src
+index.html	2035	rnd(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2035	rnd(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2035	Math.cos(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2035	Math.sin(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2035	rnd(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2035	rnd(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2035	rnd(	sim	{const[sx,sy]=w2s(src.x,src.y);for(let i=0;i<12;i++){const a=rnd(Math.PI*2),sp=rnd(8,30);p
+index.html	2069	Math.hypot(	sim	const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),st=a.sp*dt;
+index.html	2078	rnd(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	Math.cos(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	Math.sin(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	Math.cos(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	rnd(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	rnd(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	rnd(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2078	rnd(	sim	{const[sx,sy]=w2s(x,y);for(let i=0;i<7;i++){const an=rnd(Math.PI*2);parts.push({x:sx+Math.
+index.html	2082	Math.hypot(	sim	for(const t of units){if(t.dead||t.garrisoned||t.animal)continue;const d=Math.hypot(t.x-x,
+index.html	2086	Math.hypot(	sim	for(const b of buildings){if(b.dead||b.scenery)continue;const c=closestPoint(b,x,y);if(Mat
+index.html	2107	Math.hypot(	sim	const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),st=a.sp*dt;
+index.html	2198	Math.random(	sim	if((t.team===0||fromTeam===0)&&Math.random()<0.45){
+index.html	2221	rnd(	sim	else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.
+index.html	2251	Math.hypot(	sim	for(const t of foes){const d=Math.hypot(t.x-u.x,t.y-u.y);if(d>hi||d<lo)continue;
+index.html	2254	Math.hypot(	sim	let sc=0;for(const f of foes)if(Math.hypot(f.x-t.x,f.y-t.y)<=R)sc+=f.moving?0.3:1;
+index.html	2255	Math.hypot(	sim	for(const m of mine)if(Math.hypot(m.x-t.x,m.y-t.y)<=R+1)sc-=1.5;
+index.html	2261	Math.hypot(	sim	for(const b of buildings){if(b.dead||b.team===u.team||b.scenery)continue;const c=closestPo
+index.html	2263	Math.hypot(	sim	if(mine.some(m=>Math.hypot(m.x-c[0],m.y-c[1])<=R+1))continue;bd=d;best=b}
+index.html	2320	Math.hypot(	sim	let sx=0,sy=0,n=0;for(const f of units)if(!f.dead&&!f.garrisoned&&!f.animal&&f.team!==u.te
+index.html	2322	rnd(	sim	ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
+index.html	2322	rnd(	sim	ax+=rnd(-0.35,0.35);ay+=rnd(-0.35,0.35);
+index.html	2334	Math.hypot(	sim	const d=Math.hypot(c[0]-u.x,c[1]-u.y),def=DEFS[u.type];
+index.html	2447	Math.hypot(	sim	const d=Math.hypot(dx,dy)||1,nx=r.gx+dx/d*sp*dt,ny=r.gy+dy/d*sp*dt;
+index.html	2455	rnd(	sim	if(!r.slain){if(r.vT===undefined)r.vT=time+rnd(4,25);
+index.html	2456	rnd(	sim	else if(time>r.vT){r.vT=time+rnd(16,34);if(time>(window.ambT||0)&&playAt(r.kind==='sheep'?
+index.html	2478	rnd(	sim	if(r.wt<=0){r.wt=rnd(2.5,6.5);
+index.html	2479	Math.random(	sim	if(Math.random()<0.42){r.wax=0;r.way=0}                 // mostly stand and graze
+index.html	2480	rnd(	sim	else{const a=rnd(Math.PI*2);r.wax=Math.cos(a);r.way=Math.sin(a)}}
+index.html	2480	Math.cos(	sim	else{const a=rnd(Math.PI*2);r.wax=Math.cos(a);r.way=Math.sin(a)}}
+index.html	2480	Math.sin(	sim	else{const a=rnd(Math.PI*2);r.wax=Math.cos(a);r.way=Math.sin(a)}}
+index.html	2494	Math.cos(	sim	sheepSel.forEach((r,i)=>{const a=i*2.4,rr=i?0.55+0.25*Math.sqrt(i):0;r.goal=[tgt[0]+Math.c
+index.html	2494	Math.sin(	sim	sheepSel.forEach((r,i)=>{const a=i*2.4,rr=i?0.55+0.25*Math.sqrt(i):0;r.goal=[tgt[0]+Math.c
+index.html	2539	rnd(	sim	parts.push({x:sx+rnd(-5,5),y:sy-14,vx:rnd(-10,10),vy:-rnd(8,20),g:60,life:0,max:0.4,r:1.5,
+index.html	2539	rnd(	sim	parts.push({x:sx+rnd(-5,5),y:sy-14,vx:rnd(-10,10),vy:-rnd(8,20),g:60,life:0,max:0.4,r:1.5,
+index.html	2539	rnd(	sim	parts.push({x:sx+rnd(-5,5),y:sy-14,vx:rnd(-10,10),vy:-rnd(8,20),g:60,life:0,max:0.4,r:1.5,
+index.html	2605	Math.random(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2605	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2605	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2605	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2605	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2646	Math.sin(	sim	const pu=0.55+0.25*Math.sin(time*4.5);
+index.html	2672	Math.random(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2672	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2672	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2672	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2672	rnd(	sim	if(Math.random()<dt*3){const[sx,sy]=w2s(c[0],c[1]);parts.push({x:sx+rnd(-10,10),y:sy-rnd(4
+index.html	2782	rnd(	sim	else{u.order={type:'move'};setPath(u,r.x+rnd(-0.5,0.5),r.y+rnd(-0.5,0.5))}
+index.html	2782	rnd(	sim	else{u.order={type:'move'};setPath(u,r.x+rnd(-0.5,0.5),r.y+rnd(-0.5,0.5))}
+index.html	2790	rnd(	sim	if(g){const m=g[0];u.order={type:'move'};setPath(u,m.x+rnd(-0.8,0.8),m.y+rnd(-0.8,0.8))}}}
+index.html	2790	rnd(	sim	if(g){const m=g[0];u.order={type:'move'};setPath(u,m.x+rnd(-0.8,0.8),m.y+rnd(-0.8,0.8))}}}
+index.html	2834	Math.hypot(	sim	const D=DEFS[u.type],d=Math.hypot(o.x-u.x,o.y-u.y);
+index.html	2837	rnd(	sim	if(u.cd<=0&&!u.tp){u.cd=D.cdr;u.fire=time;u.tp={t:time+(D.release||0.65),x:o.x+rnd(-0.35,0
+index.html	2837	rnd(	sim	if(u.cd<=0&&!u.tp){u.cd=D.cdr;u.fire=time;u.tp={t:time+(D.release||0.65),x:o.x+rnd(-0.35,0
+index.html	2878	Math.hypot(	sim	if(u.type==='knight'){const dd=Math.hypot(u.x-u.lx,u.y-u.ly);if(u.moving&&dd>1e-3){u.runD=
+index.html	2907	rnd(	sim	const a=rnd(Math.PI*2),rr=rnd(3.5,8.5);
+index.html	2907	rnd(	sim	const a=rnd(Math.PI*2),rr=rnd(3.5,8.5);
+index.html	2908	Math.cos(	sim	const tx=Math.round(tc.cx+Math.cos(a)*rr-DEFS[type].size/2);
+index.html	2909	Math.sin(	sim	const ty=Math.round(tc.cy+Math.sin(a)*rr-DEFS[type].size/2);
+index.html	2945	Math.random(	sim	if(q)tryQueue(q,AGE[1]>=3&&Math.random()<0.25?'pike':Math.random()<LV.archer?'archer':'swo
+index.html	2945	Math.random(	sim	if(q)tryQueue(q,AGE[1]>=3&&Math.random()<0.25?'pike':Math.random()<LV.archer?'archer':'swo
+index.html	2959	rnd(	sim	mil.forEach(u=>{if(u.type==='hob'||u.garrisoned)return;u.order={type:'amove',x:ptc.cx+rnd(
+index.html	2959	rnd(	sim	mil.forEach(u=>{if(u.type==='hob'||u.garrisoned)return;u.order={type:'amove',x:ptc.cx+rnd(
+index.html	2965	rnd(	sim	eng.forEach(u=>{u.order={type:'amove',x:ptc.cx+rnd(-1.5,1.5),y:ptc.cy+rnd(-1.5,1.5),tgt:nu
+index.html	2965	rnd(	sim	eng.forEach(u=>{u.order={type:'amove',x:ptc.cx+rnd(-1.5,1.5),y:ptc.cy+rnd(-1.5,1.5),tgt:nu
+index.html	2986	rnd(	sim	if(near>=2||u.hp<u.maxhp*0.5){if(!u.scoutBack){u.scoutBack=true;u.order={type:'move'};u.pa
+index.html	2986	rnd(	sim	if(near>=2||u.hp<u.maxhp*0.5){if(!u.scoutBack){u.scoutBack=true;u.order={type:'move'};u.pa
+index.html	2987	rnd(	sim	if(u.order.type==='idle'||(u.scoutBack&&dist2(u.x,u.y,home.cx,home.cy)<25)){u.scoutBack=fa
+index.html	2987	rnd(	sim	if(u.order.type==='idle'||(u.scoutBack&&dist2(u.x,u.y,home.cx,home.cy)<25)){u.scoutBack=fa
+index.html	2987	Math.hypot(	sim	if(u.order.type==='idle'||(u.scoutBack&&dist2(u.x,u.y,home.cx,home.cy)<25)){u.scoutBack=fa
+index.html	3009	rnd(	ui/input	list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.or
+index.html	3009	rnd(	ui/input	list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.or
+index.html	3043	Math.atan2(	ui/input	return best?Math.atan2(best[1]-wy,best[0]-wx):Math.atan2(MAP/2-wy,MAP/2-wx)}
+index.html	3043	Math.atan2(	ui/input	return best?Math.atan2(best[1]-wy,best[0]-wx):Math.atan2(MAP/2-wy,MAP/2-wx)}
+index.html	3052	Math.hypot(	ui/input	function nearStakeRow(w){return !!placing&&placing.type==='palisade'&&stakeRowTiles().some
+index.html	3055	Math.cos(	ui/input	const arrow=(wx,wy,f)=>{const L=1.9,a=w2s(wx,wy),b=w2s(wx+Math.cos(f)*L,wy+Math.sin(f)*L),
+index.html	3055	Math.sin(	ui/input	const arrow=(wx,wy,f)=>{const L=1.9,a=w2s(wx,wy),b=w2s(wx+Math.cos(f)*L,wy+Math.sin(f)*L),
+index.html	3055	Math.hypot(	ui/input	const arrow=(wx,wy,f)=>{const L=1.9,a=w2s(wx,wy),b=w2s(wx+Math.cos(f)*L,wy+Math.sin(f)*L),
+index.html	3065	Math.hypot(	ui/input	const mv=ev=>{if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>14)drag=true;
+index.html	3066	Math.atan2(	ui/input	if(drag){const ar=selUnits(0).filter(u=>u.type==='archer');if(ar.length){const gx=ar.reduc
+index.html	3269	Math.hypot(	ui/input	const dbl=lastTap.ty===e.type&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-lastTap.x,py-las
+index.html	3297	Math.hypot(	ui/input	const bkey='b:'+e.type,bdbl=lastTap.ty===bkey&&now-lastTap.t<(sel?450:350)&&Math.hypot(px-
+index.html	3371	Math.hypot(	ui/input	const d=Math.hypot(dx,dy),max=r.width*0.42,m=Math.min(d,max);
+index.html	3435	Math.hypot(	ui/input	pinch={d0:Math.max(20,Math.hypot(e.clientX-f.x,e.clientY-f.y)),z0:zoom};
+index.html	3444	Math.hypot(	ui/input	const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+index.html	3450	Math.hypot(	ui/input	if(Math.hypot(p.x-p.sx,p.y-p.sy)>(p.ms?5:11))p.moved=true;   /* a mouse click barely moves
+index.html	3454	Math.atan2(	ui/input	else if(placing&&p.aim){const a=scr2w(p.sx,p.sy),b=scr2w(p.x,p.y);placing.face=Math.atan2(
+index.html	3501	Math.pow(	ui/input	return zoomAt(px,py,zoom*Math.pow(1.0015,-dy))}
+index.html	3516	Math.pow(	ui/input	zoomAt(e.clientX,e.clientY,zoom*Math.pow(1.0015,-e.deltaY));
+index.html	3568	rnd(	ui/input	own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path
+index.html	3568	rnd(	ui/input	own.forEach(u=>{rememberTask(u);u.oq=null;u.order={type:'amove',x:tx,y:ty,tgt:null};u.path
+index.html	3851	Math.hypot(	ui/input	const l=Math.hypot(vx,vy),sp=(700/zoom)*(k('ShiftLeft')||k('ShiftRight')?2:1);
+index.html	4222	Math.sin(	render	const px=-Math.sin(hd),py=Math.cos(hd),k=py>0?-1:1,x=sx+px*k*13,y=sy+py*k*6-4;
+index.html	4222	Math.cos(	render	const px=-Math.sin(hd),py=Math.cos(hd),k=py>0?-1:1,x=sx+px*k*13,y=sy+py*k*6-4;
+index.html	4238	Math.atan2(	render	if(dx*dx+dy*dy>1e-6)u.hd=Math.atan2((dx+dy)*TH2,(dx-dy)*TW2)}
+index.html	4246	Math.atan2(	render	if((tx-u.x)**2+(ty-u.y)**2>1e-6)u.hd=Math.atan2((tx-u.x+ty-u.y)*TH2,(tx-u.x-(ty-u.y))*TW2)
+index.html	4250	Math.atan2(	render	if((tx-u.x)**2+(ty-u.y)**2>1e-6)u.hd=Math.atan2((tx-u.x+ty-u.y)*TH2,(tx-u.x-(ty-u.y))*TW2)
+index.html	4512	Math.random(	render	const nz=AC.createBuffer(1,Math.floor(sr*0.25),sr),nd=nz.getChannelData(0);for(let i=0;i<n
+index.html	4514	Math.random(	render	for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){lp+
+index.html	4514	Math.pow(	render	for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){lp+
+index.html	4705	Math.atan2(	render	function animalHeading(r,dx,dy){if(dx*dx+dy*dy>1e-9)r.hd=Math.atan2((dx+dy)*TH2,(dx-dy)*TW
+index.html	4837	Math.sin(	render	ctx.strokeStyle=`rgba(255,255,255,${0.07+0.07*Math.sin(time*1.8+(x+GOX)*7+(y+GOY)*13)})`;c
+index.html	4882	Math.sin(	render	const br=0.28+0.16*Math.sin(time*1.1+(x+GOX)*1.7+(y+GOY)*2.3);
+index.html	4905	Math.sin(	render	const sway=Math.sin(time*0.9+gtx*1.7+gty*2.3)*1.4;
+index.html	4997	Math.cos(	render	for(let i=0;i<n;i++){const a=i*2.4;ctx.beginPath();ctx.arc(sx+Math.cos(a)*4.5,sy-4+Math.si
+index.html	4997	Math.sin(	render	for(let i=0;i<n;i++){const a=i*2.4;ctx.beginPath();ctx.arc(sx+Math.cos(a)*4.5,sy-4+Math.si
+index.html	5044	Math.sin(	render	const u=g[0],[sx,sy]=w2s(u.x,u.y),top=sy-46*k-18,bx=sx+5,c=TEAMC[u.team],sway=Math.sin(tim
+index.html	5122	Math.sin(	render	if(T<w0)return{th:REST+SWING+Math.sin((T-0.9)*8)*0.06*Math.exp(-(T-0.9)*1.6),f:1,T};
+index.html	5122	Math.exp(	render	if(T<w0)return{th:REST+SWING+Math.sin((T-0.9)*8)*0.06*Math.exp(-(T-0.9)*1.6),f:1,T};
+index.html	5130	Math.sin(	render	ctx.save();ctx.translate(sx,sy-(u.moving?Math.abs(Math.sin(u.anim*2))*0.8:0));ctx.scale(F*
+index.html	5140	Math.cos(	render	const px=AX+dx/2,py=AY+dy/2,c=Math.cos(th),s=Math.sin(th),L1=35,L2=10;
+index.html	5140	Math.sin(	render	const px=AX+dx/2,py=AY+dy/2,c=Math.cos(th),s=Math.sin(th),L1=35,L2=10;
+index.html	5143	Math.sin(	render	const sw=Math.sin(time*2.3+u.id)*0.03+(ps.T>=0.9&&ps.T<2.8?Math.sin((ps.T-0.9)*7)*0.18*Mat
+index.html	5143	Math.sin(	render	const sw=Math.sin(time*2.3+u.id)*0.03+(ps.T>=0.9&&ps.T<2.8?Math.sin((ps.T-0.9)*7)*0.18*Mat
+index.html	5143	Math.exp(	render	const sw=Math.sin(time*2.3+u.id)*0.03+(ps.T>=0.9&&ps.T<2.8?Math.sin((ps.T-0.9)*7)*0.18*Mat
+index.html	5158	Math.sin(	render	else if(ps.T<0.9)sa=th+0.7-2.3*Math.min(1,ps.f*1.3);else sa=1.57+Math.sin(time*4+u.id)*0.0
+index.html	5159	Math.cos(	render	const sl=13,ex=tip[0]+Math.cos(sa)*sl,ey=Math.min(1.5,tip[1]+Math.sin(sa)*sl);
+index.html	5159	Math.sin(	render	const sl=13,ex=tip[0]+Math.cos(sa)*sl,ey=Math.min(1.5,tip[1]+Math.sin(sa)*sl);
+index.html	5172	Math.sin(	render	{const fx=AX+dx/2,fy=AY+dy/2-2,wv=Math.sin(time*3.2+u.id)*1.6;
+index.html	5193	Math.cos(	render	for(let k=0;k<3;k++){const a=rot+k*Math.PI/3;ctx.moveTo(x+Math.cos(a)*(r-1.4),y+Math.sin(a
+index.html	5193	Math.sin(	render	for(let k=0;k<3;k++){const a=rot+k*Math.PI/3;ctx.moveTo(x+Math.cos(a)*(r-1.4),y+Math.sin(a
+index.html	5193	Math.cos(	render	for(let k=0;k<3;k++){const a=rot+k*Math.PI/3;ctx.moveTo(x+Math.cos(a)*(r-1.4),y+Math.sin(a
+index.html	5193	Math.sin(	render	for(let k=0;k<3;k++){const a=rot+k*Math.PI/3;ctx.moveTo(x+Math.cos(a)*(r-1.4),y+Math.sin(a
+index.html	5205	Math.sin(	render	function engPennon(x,y,u,tc){const C=ENG_C,wv=Math.sin(time*3.2+u.id)*1.4;engBeam(x,y,x,y-
+index.html	5213	Math.sin(	render	if(T<w0)return{a:UP+Math.sin((T-0.35)*14)*0.05*Math.exp(-(T-0.35)*3),T,loaded:false};
+index.html	5213	Math.exp(	render	if(T<w0)return{a:UP+Math.sin((T-0.35)*14)*0.05*Math.exp(-(T-0.35)*3),T,loaded:false};
+index.html	5222	Math.sin(	render	ctx.save();ctx.translate(sx,sy-(mv?Math.abs(Math.sin(ph*1.6))*0.5:0));ctx.lineCap='round';
+index.html	5226	Math.sin(	render	else if(mv)sw=Math.sin(ph*0.8)*0.6;
+index.html	5227	Math.sin(	render	const dx=4,dy=-2.2,st=Math.sin(ph*1.2);
+index.html	5247	Math.sin(	render	const ps=mangPose(u),dx=4,dy=-2.2,st=Math.sin(ph*1.2);
+index.html	5252	Math.sin(	render	else{const ck=ps.crank?Math.sin(time*7)*2:0;engMan(-25,-0.5,0.5,0.4,-20+ck,-10-ck*0.5,tc);
+index.html	5253	Math.cos(	render	const cup=[-2+Math.cos(ps.a)*22,-8+Math.sin(ps.a)*22];engMan(-14,-1.6,ps.T>=0&&ps.T<0.6?-0
+index.html	5253	Math.sin(	render	const cup=[-2+Math.cos(ps.a)*22,-8+Math.sin(ps.a)*22];engMan(-14,-1.6,ps.T>=0&&ps.T<0.6?-0
+index.html	5257	Math.cos(	render	const tip=[-2+Math.cos(ps.a)*22,-8+Math.sin(ps.a)*22];engBeam(-2,-8,tip[0],tip[1],2.6);
+index.html	5257	Math.sin(	render	const tip=[-2+Math.cos(ps.a)*22,-8+Math.sin(ps.a)*22];engBeam(-2,-8,tip[0],tip[1],2.6);
+index.html	5267	Math.sin(	render	const rec=fighting&&T>=0&&T<0.45?-(1-T/0.45)*7:0,dx=3,dy=-2,st=Math.sin(ph*1.2);
+index.html	5272	Math.sin(	render	else{const ck=fighting?Math.sin(time*9)*1.6:0;engMan(-19,-0.6,0.5,0.3,-15+ck,-11,tc);
+index.html	5288	Math.hypot(	render	const len=Math.hypot(fc.ax,fc.ay)||1,fs=0.6+0.4*Math.abs(fc.ax)/len;   /* the turntable: a
+index.html	5290	Math.sin(	render	const rc=fighting&&T>=0&&T<0.3?-3*(1-T/0.3):0,loaded=!(fighting&&T>=0&&T<ucdr(u)*0.6),dx=4
+index.html	5293	Math.sin(	render	else{const ck=fighting&&!loaded?Math.sin(time*8)*1.8:0;engMan(-15,-1,0.6,0.3,-11+ck,-13+ck
+index.html	5314	Math.sin(	render	ctx.save();ctx.globalAlpha=0.5+0.12*Math.sin(time*4+u.id);ctx.fillStyle='#8a8478';ctx.stro
+index.html	5325	Math.sin(	render	const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
+index.html	5325	Math.sin(	render	const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
+index.html	5365	Math.sin(	render	const sw=u.moving?Math.sin(u.anim*2.6)*2.2:0;
+index.html	5417	Math.sin(	render	const ang=working?Math.sin(time*10+u.id)*0.7-0.4:-0.55;
+index.html	5461	Math.sin(	render	const wv=Math.sin(time*3+b.id)*1.5;
+index.html	5472	Math.cos(	render	const fx=Math.cos(b.face),fy=Math.sin(b.face),h=(b.done?1:Math.max(.2,p))*22,lean=0.4;
+index.html	5472	Math.sin(	render	const fx=Math.cos(b.face),fy=Math.sin(b.face),h=(b.done?1:Math.max(.2,p))*22,lean=0.4;
+index.html	5474	Math.hypot(	render	for(const s of ss){const dx=s.t[0]-s.o[0],dy=s.t[1]-s.o[1],n=Math.hypot(dx,dy)||1,nx=-dy/n
+index.html	5691	Math.random(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5691	Math.random(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5691	rnd(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5691	rnd(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5691	rnd(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5691	rnd(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5691	rnd(	render	for(let i=0;i<30;i++)motes.push({x:Math.random()*MAP,y:Math.random()*MAP,r:rnd(0.7,1.8),ph
+index.html	5694	Math.sin(	render	const wx=m.x+Math.sin(time*m.sp+m.ph)*m.ax,wy=m.y+Math.cos(time*m.sp*0.8+m.ph)*m.ay;
+index.html	5694	Math.cos(	render	const wx=m.x+Math.sin(time*m.sp+m.ph)*m.ax,wy=m.y+Math.cos(time*m.sp*0.8+m.ph)*m.ay;
+index.html	5698	Math.sin(	render	const[sx,sy]=w2s(wx,wy),a=0.22+0.30*Math.sin(time*1.7+m.ph);
+index.html	5712	Math.random(	render	const dir=Math.random()<0.5?1:-1,sp=rnd(26,38)/zoom;
+index.html	5712	rnd(	render	const dir=Math.random()<0.5?1:-1,sp=rnd(26,38)/zoom;
+index.html	5713	rnd(	render	const sx=inside?rnd(0.1,0.9)*cw:dir>0?-40:cw+40,sy=rnd(0.08,0.45)*ch;
+index.html	5713	rnd(	render	const sx=inside?rnd(0.1,0.9)*cw:dir>0?-40:cw+40,sy=rnd(0.08,0.45)*ch;
+index.html	5715	rnd(	render	f.vx=dir*sp;f.vy=rnd(-0.18,0.18)*sp;f.ph=rnd(0,7);f.live=true}
+index.html	5715	rnd(	render	f.vx=dir*sp;f.vy=rnd(-0.18,0.18)*sp;f.ph=rnd(0,7);f.live=true}
+index.html	5723	rnd(	render	if(fx<-120||fx>cw+120||fy<-80||fy>ch+80){f.live=false;f.wait=rnd(4,12);continue}
+index.html	5726	Math.sin(	render	const bx=fx-dir*i*13,by=fy+Math.sin(time*1.1+i+f.ph)*4+i*3;
+index.html	5728	Math.sin(	render	const flap=Math.sin(time*7+i*0.8+f.ph)*2.6;
+index.html	5739	Math.random(	render	const shx=shake>0?(Math.random()*2-1)*shake:0, shy=shake>0?(Math.random()*2-1)*shake:0;
+index.html	5739	Math.random(	render	const shx=shake>0?(Math.random()*2-1)*shake:0, shy=shake>0?(Math.random()*2-1)*shake:0;
+index.html	5762	Math.sin(	render	const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
+index.html	5866	Math.hypot(	render	const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>
+index.html	5874	Math.hypot(	render	const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1){tr.push([x,y]);if(tr.length>7)
+index.html	5875	Math.hypot(	render	const g0=w2s(a.x-a.ux,a.y-a.uy),ux0=g[0]-g0[0],uy0=g[1]-g0[1],ln=Math.hypot(ux0,uy0)||1,ux
+index.html	5887	Math.hypot(	render	const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.4){tr.push([x,y]);if(tr.length>
+index.html	5897	Math.hypot(	render	const prev=w2s(a.px,a.py);let ux=x-prev[0],uy=y-prev[1];const ln=Math.hypot(ux,uy)||1;ux/=
+index.html	5900	Math.hypot(	render	const l=tr[tr.length-1];if(!l||Math.hypot(x-l[0],y-l[1])>1.2){tr.push([x,y]);if(tr.length>
+index.html	5916	Math.hypot(	render	if(!last||Math.hypot(x-last[0],y-last[1])>0.5){tr.push([x,y]);if(tr.length>6)tr.shift()}
+index.html	5918	Math.hypot(	render	const o=tr[0]||[x-1,y],dl=Math.hypot(x-o[0],y-o[1]);
+index.html	6006	Math.hypot(	fog/camera	const m=Math.hypot(joy.vx,joy.vy);
+index.html	6021	Math.hypot(	fog/camera	const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;
+index.html	6031	Math.atan2(	fog/camera	const key=Math.round(Math.atan2(ay,ax)/(Math.PI/8));
+index.html	6037	Math.hypot(	fog/camera	u.jstuck=Math.hypot(u.x-x0,u.y-y0)<sp*dt*0.25?(u.jstuck||0)+dt:0;
+index.html	6102	rnd(	sim	if(b.dustT<=0){b.dustT=rnd(0.25,0.6);const[sx,sy]=w2s(b.cx,b.cy);
+index.html	6103	rnd(	sim	parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,
+index.html	6103	rnd(	sim	parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,
+index.html	6103	rnd(	sim	parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,
+index.html	6103	rnd(	sim	parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,
+index.html	6103	rnd(	sim	parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,
+index.html	6103	rnd(	sim	parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,
+index.html	6137	rnd(	sim	parts.push({x:sx+rnd(-14,14),y:sy-b.hh*rnd(0.5,0.9),vx:rnd(-6,6),vy:-rnd(14,26),life:0,max
+index.html	6137	rnd(	sim	parts.push({x:sx+rnd(-14,14),y:sy-b.hh*rnd(0.5,0.9),vx:rnd(-6,6),vy:-rnd(14,26),life:0,max
+index.html	6137	rnd(	sim	parts.push({x:sx+rnd(-14,14),y:sy-b.hh*rnd(0.5,0.9),vx:rnd(-6,6),vy:-rnd(14,26),life:0,max
+index.html	6137	rnd(	sim	parts.push({x:sx+rnd(-14,14),y:sy-b.hh*rnd(0.5,0.9),vx:rnd(-6,6),vy:-rnd(14,26),life:0,max
+index.html	6137	rnd(	sim	parts.push({x:sx+rnd(-14,14),y:sy-b.hh*rnd(0.5,0.9),vx:rnd(-6,6),vy:-rnd(14,26),life:0,max
+index.html	6297	Math.random(	campaign	tiles[k]=r.t;waterD[k]=r.t===2||r.t===4?clamp(Math.round(255*(r.d||0.5)),0,255):(Math.rand
+index.html	6303	Math.random(	campaign	if(Math.random()<0.35){tiles[k]=3;tileCol[k]=SAND[(Math.random()*SAND.length)|0]}else{tile
+index.html	6303	Math.random(	campaign	if(Math.random()<0.35){tiles[k]=3;tileCol[k]=SAND[(Math.random()*SAND.length)|0]}else{tile
+index.html	6304	Math.random(	campaign	for(let k=0;k<MAP*MAP;k++){if(tiles[k]!==0){decor[k]=0;continue}const r=Math.random();deco
+index.html	6336	Math.random(	campaign	function campWood(u,v,ru,rv,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=Math
+index.html	6336	Math.random(	campaign	function campWood(u,v,ru,rv,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=Math
+index.html	6336	Math.cos(	campaign	function campWood(u,v,ru,rv,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=Math
+index.html	6336	Math.sin(	campaign	function campWood(u,v,ru,rv,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=Math
+index.html	6361	Math.cos(	campaign	function campRing(nat,n,u,v,o){if(CAMP.D&&AI(nat))n=Math.max(3,Math.round(n*CAMP.D.size));
+index.html	6361	Math.sin(	campaign	function campRing(nat,n,u,v,o){if(CAMP.D&&AI(nat))n=Math.max(3,Math.round(n*CAMP.D.size));
+index.html	6444	rnd(	campaign	if(near>=2||u.hp<u.maxhp*0.5){if(u.scoutBack)continue;u.scoutBack=true;u.order={type:'move
+index.html	6444	rnd(	campaign	if(near>=2||u.hp<u.maxhp*0.5){if(u.scoutBack)continue;u.scoutBack=true;u.order={type:'move
+index.html	6446	Math.hypot(	campaign	const dx=foe[0]-own[0],dy=foe[1]-own[1],L=Math.hypot(dx,dy)||1,f=Math.min(L*0.6,rnd(8,13))
+index.html	6446	rnd(	campaign	const dx=foe[0]-own[0],dy=foe[1]-own[1],L=Math.hypot(dx,dy)||1,f=Math.min(L*0.6,rnd(8,13))
+index.html	6446	rnd(	campaign	const dx=foe[0]-own[0],dy=foe[1]-own[1],L=Math.hypot(dx,dy)||1,f=Math.min(L*0.6,rnd(8,13))
+index.html	6643	rnd(	campaign	u.order={type:'move'};u.path=null;u.nT=0;setPath(u,point[0]+rnd(-2,2),point[1]+rnd(-2,2))}
+index.html	6643	rnd(	campaign	u.order={type:'move'};u.path=null;u.nT=0;setPath(u,point[0]+rnd(-2,2),point[1]+rnd(-2,2))}
+index.html	6648	rnd(	campaign	if(dist2(u.x,u.y,who.x,who.y)>radius*radius){u.order={type:'move'};u.path=null;u.nT=0;setP
+index.html	6648	rnd(	campaign	if(dist2(u.x,u.y,who.x,who.y)>radius*radius){u.order={type:'move'};u.path=null;u.nT=0;setP
+index.html	6686	Math.cos(	campaign	if(face!==undefined){dx=Math.cos(face);dy=Math.sin(face)}   /* aimed by dragging the Stake
+index.html	6686	Math.sin(	campaign	if(face!==undefined){dx=Math.cos(face);dy=Math.sin(face)}   /* aimed by dragging the Stake
+index.html	6687	Math.hypot(	campaign	else if(foe){const L=Math.hypot(foe[0]-u.x,foe[1]-u.y)||1;dx=(foe[0]-u.x)/L;dy=(foe[1]-u.y
+index.html	6691	Math.atan2(	campaign	const b=mkBuilding(0,'palisade',tx,ty,true);b.name=tr('Stakes');b.face=face!==undefined?fa
+index.html	6707	Math.sin(	campaign	const c=v=>1.5+2.2*Math.sin(v*0.075+0.6);this.c=c;
+index.html	6807	rnd(	campaign	if(t>60&&t<255&&t%10===5){const a=centroid(tagged('arch'));if(a)alive(tagged('kn')).forEac
+index.html	6807	rnd(	campaign	if(t>60&&t<255&&t%10===5){const a=centroid(tagged('arch'));if(a)alive(tagged('kn')).forEac
+index.html	6837	Math.sin(	campaign	const yp=9+0.8*Math.sin(x*0.3),xb=46+0.8*Math.sin(y*0.3);
+index.html	6837	Math.sin(	campaign	const yp=9+0.8*Math.sin(x*0.3),xb=46+0.8*Math.sin(y*0.3);
+index.html	6843	Math.hypot(	campaign	for(let i=0;i<3;i++){const[a,b]=road[i],[c2,d2]=road[i+1],L=Math.hypot(c2-a,d2-b),tt=clamp
+index.html	6844	Math.hypot(	campaign	if(Math.hypot(x-(a+(c2-a)*tt),y-(b+(d2-b)*tt))<0.8)return{t:1}}
+index.html	7143	Math.sin(	menus/tutorial/boot	ctx.strokeStyle=`rgba(220,235,230,${(0.10+0.08*Math.sin(time*1.6+x*5+y*3)).toFixed(3)})`;c
+index.html	7153	Math.sin(	menus/tutorial/boot	ctx.strokeStyle=`rgba(190,200,190,${(0.08+0.06*Math.sin(time*1.2+x*4+y*2)).toFixed(3)})`;c
+index.html	7276	Math.cos(	menus/tutorial/boot	for(let r=4;r<22&&!done;r++)for(let k=0;k<32&&!done;k++){const a=k/32*6.283,x=Math.round(t
+index.html	7276	Math.sin(	menus/tutorial/boot	for(let r=4;r<22&&!done;r++)for(let k=0;k<32&&!done;k++){const a=k/32*6.283,x=Math.round(t
+index.html	7279	Math.cos(	menus/tutorial/boot	let x0=null,y0=null;for(let r=9;r<30&&x0===null;r++)for(let k=0;k<32;k++){const x=tc.cx+Ma
+index.html	7279	Math.sin(	menus/tutorial/boot	let x0=null,y0=null;for(let r=9;r<30&&x0===null;r++)for(let k=0;k<32;k++){const x=tc.cx+Ma
+index.html	7535	Math.hypot(	menus/tutorial/boot	if(T.cx!==undefined&&!selection.length)T.pan+=Math.hypot(camX-T.cx,camY-T.cy);T.cx=camX;T.
+attack.js	48	Math.hypot(	roam (not skirmish)	var vx = from.x - target.x, vy = from.y - target.y, L = Math.hypot(vx, vy) || 1; if (L <= 
+cities.js	50	Math.hypot(	roam (not skirmish)	if (wn > 6 && Math.hypot(wx, wy) / wn > 3.5) {
+cities.js	74	rnd(	roam (not skirmish)	function rnd(a, b) { return hash2(a, b, sid); }
+cities.js	109	rnd(	roam (not skirmish)	if (!R && !water) { /* hamlets away from water have a mill on the edge when the hash says 
+cities.js	118	rnd(	roam (not skirmish)	if (rnd(gx + 100, gy + 100) > rk.fill) continue;
+cities.js	125	rnd(	roam (not skirmish)	ring.push([gx, gy, rnd(gx + 300, gy + 300)]);
+encounters.js	226	Math.hypot(	roam (not skirmish)	var d = Math.hypot(a.x - b.x, a.y - b.y);
+encounters.js	244	Math.hypot(	roam (not skirmish)	var steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+encounters.js	387	Math.hypot(	roam (not skirmish)	var d = Math.hypot(o.x - x, o.y - y);
+encounters.js	404	Math.hypot(	roam (not skirmish)	var dx = x - home.x, dy = y - home.y, L = Math.hypot(dx, dy), n = Math.ceil(L * 2);
+encounters.js	416	Math.cos(	roam (not skirmish)	var x = Math.round(home.x + Math.cos(ang) * r), y = Math.round(home.y + Math.sin(ang) * r)
+encounters.js	416	Math.sin(	roam (not skirmish)	var x = Math.round(home.x + Math.cos(ang) * r), y = Math.round(home.y + Math.sin(ang) * r)
+encounters.js	418	Math.hypot(	roam (not skirmish)	var d = Math.hypot(x - home.x, y - home.y);
+encounters.js	448	Math.hypot(	roam (not skirmish)	for (i = places.length - 1; i >= 0; i--) if (places[i].kind === 'monastery' && Math.hypot(
+encounters.js	450	Math.hypot(	roam (not skirmish)	for (var q = 0; q < places.length; q++) { var p = places[q]; if (p.kind === 'monastery' &&
+encounters.js	462	Math.cos(	roam (not skirmish)	var an = a0 + n * 6.2832 / 16, x = Math.round(nd.x + Math.cos(an) * r), y = Math.round(nd.
+encounters.js	462	Math.sin(	roam (not skirmish)	var an = a0 + n * 6.2832 / 16, x = Math.round(nd.x + Math.cos(an) * r), y = Math.round(nd.
+encounters.js	464	Math.hypot(	roam (not skirmish)	if (Math.hypot(x - home.x, y - home.y) < homeMin || !farFromMon(x, y, 6)) continue;
+encounters.js	477	Math.hypot(	roam (not skirmish)	if (Math.hypot(cx - home.x, cy - home.y) < homeMin || !farFromMon(cx, cy, gap)) continue;
+encounters.js	509	Math.hypot(	roam (not skirmish)	if (Math.hypot(cdx, cdy) > sc) continue;
+encounters.js	527	Math.hypot(	roam (not skirmish)	var d = Math.hypot(x - home.x, y - home.y);
+encounters.js	594	Math.hypot(	roam (not skirmish)	var dist = Math.hypot(cx - home.x, cy - home.y);
+encounters.js	624	Math.hypot(	roam (not skirmish)	var pDist = Math.hypot(px - home.x, py - home.y);
+encounters.js	829	Math.hypot(	roam (not skirmish)	if (Math.hypot(p.x - a.x, p.y - a.y) <= r) out.push(p);
+encounters.js	838	Math.hypot(	roam (not skirmish)	return Math.hypot(place.x - a.x, place.y - a.y) <= r;
+endless.js	399	Math.hypot(	roam (not skirmish)	for (var j = Math.floor(cy - rc - 1); j <= Math.ceil(cy + rc + 1); j++) for (var i = Math.
+endless.js	407	Math.hypot(	roam (not skirmish)	var d = Math.hypot(i + 0.5 - cx, j + 0.5 - cy); if (d > rc + 0.75) continue;
+endless.js	512	Math.exp(	roam (not skirmish)	var CW = f.CW, dd = f.dd, vs = f.vs, blur = f.blur, vu = f.visU, vb = f.visB, vd = f.visD,
+endless.js	512	Math.exp(	roam (not skirmish)	var CW = f.CW, dd = f.dd, vs = f.vs, blur = f.blur, vu = f.visU, vb = f.visB, vd = f.visD,
+endless.js	616	Math.hypot(	roam (not skirmish)	if (!d.moved && Math.hypot(q.x - d.x, q.y - d.y) < 4) return; d.moved = true;
+endless.js	656	Math.hypot(	roam (not skirmish)	var rr = Math.hypot(px + 0.5 - R2, py + 0.5 - R2) / R2, edge = smooth(rr, 0, 0.80, 1.0);  
+endless.js	672	Math.hypot(	roam (not skirmish)	if (mm.rec) mm.rec.style.display = Math.hypot(mm.px, mm.py) > 3 ? 'block' : 'none'; if (mm
+endless.js	710	Math.hypot(	roam (not skirmish)	function rim(px, py) { var dx = px - R0, dy = py - R0, d = Math.hypot(dx, dy), lim = R0 - 
+endless.js	710	Math.atan2(	roam (not skirmish)	function rim(px, py) { var dx = px - R0, dy = py - R0, d = Math.hypot(dx, dy), lim = R0 - 
+endless.js	718	Math.sin(	roam (not skirmish)	var q = rim(X(PP.x), Y(PP.y)), pulse = 0.5 + 0.5 * Math.sin((typeof time !== 'undefined' ?
+gunacc.js	56	rnd(	sim (rules/units)	/* the RNG hook: the game's rnd() unless a test seeds it (mulberry32) */
+gunacc.js	61	rnd(	sim (rules/units)	next: function () { return this.f ? this.f() : (typeof root.rnd === 'function' ? root.rnd(
+gunacc.js	61	Math.random(	sim (rules/units)	next: function () { return this.f ? this.f() : (typeof root.rnd === 'function' ? root.rnd(
+gunacc.js	122	Math.log(	sim (rules/units)	function gauss() { var u = Math.max(1e-9, GUN_RNG.next()), v = GUN_RNG.next(); return Math
+gunacc.js	122	Math.cos(	sim (rules/units)	function gauss() { var u = Math.max(1e-9, GUN_RNG.next()), v = GUN_RNG.next(); return Math
+gunacc.js	129	Math.hypot(	sim (rules/units)	if (wp) { var dx = wp[0] - t.x, dy = wp[1] - t.y, dl = Math.hypot(dx, dy) || 1, sp = (type
+gunacc.js	139	Math.hypot(	sim (rules/units)	if (ball) for (i = 0; i < 2; i++) { var tf = Math.hypot(ax - sx, ay - sy) / A.sp; ax = t.x
+gunacc.js	140	Math.hypot(	sim (rules/units)	var dx = ax - sx, dy = ay - sy, d0 = Math.hypot(dx, dy) || 1, rng = urng(src) || 1, ux = d
+gunacc.js	142	Math.hypot(	sim (rules/units)	ax += -uy * e; ay += ux * e; dx = ax - sx; dy = ay - sy; d0 = Math.hypot(dx, dy) || 1; ux 
+gunacc.js	150	Math.hypot(	sim (rules/units)	var c = closestPoint(t, src.x, src.y), dx = c[0] - src.x, dy = c[1] - src.y, d0 = Math.hyp
+gunacc.js	152	Math.cos(	sim (rules/units)	var ca = Math.cos(dev), sa = Math.sin(dev), bx = dx / d0, by = dy / d0, ux = bx * ca - by 
+gunacc.js	152	Math.sin(	sim (rules/units)	var ca = Math.cos(dev), sa = Math.sin(dev), bx = dx / d0, by = dy / d0, ux = bx * ca - by 
+gunacc.js	165	Math.cos(	sim (rules/units)	var dev = (T.devMin + (T.devMax - T.devMin) * GUN_RNG.next()) * Math.PI / 180 * (GUN_RNG.n
+gunacc.js	165	Math.sin(	sim (rules/units)	var dev = (T.devMin + (T.devMax - T.devMin) * GUN_RNG.next()) * Math.PI / 180 * (GUN_RNG.n
+gunacc.js	172	Math.hypot(	sim (rules/units)	var c = closestPoint(t, u.x, u.y), d = Math.hypot(c[0] - u.x, c[1] - u.y);
+gunacc.js	185	rnd(	sim (rules/units)	var s = w2s(x, y); for (var i = 0; i < 3; i++) { var an = rnd(Math.PI * 2); parts.push({ x
+gunacc.js	185	Math.cos(	sim (rules/units)	var s = w2s(x, y); for (var i = 0; i < 3; i++) { var an = rnd(Math.PI * 2); parts.push({ x
+gunacc.js	185	rnd(	sim (rules/units)	var s = w2s(x, y); for (var i = 0; i < 3; i++) { var an = rnd(Math.PI * 2); parts.push({ x
+gunacc.js	185	rnd(	sim (rules/units)	var s = w2s(x, y); for (var i = 0; i < 3; i++) { var an = rnd(Math.PI * 2); parts.push({ x
+gunacc.js	185	rnd(	sim (rules/units)	var s = w2s(x, y); for (var i = 0; i < 3; i++) { var an = rnd(Math.PI * 2); parts.push({ x
+gunacc.js	185	rnd(	sim (rules/units)	var s = w2s(x, y); for (var i = 0; i < 3; i++) { var an = rnd(Math.PI * 2); parts.push({ x
+home.js	57	Math.hypot(	roam (not skirmish)	if (!r && j.k === 'farm') r = buildings.filter(function (q) { return q.type === 'farm' && 
+home.js	57	Math.hypot(	roam (not skirmish)	if (!r && j.k === 'farm') r = buildings.filter(function (q) { return q.type === 'farm' && 
+home.js	89	Math.hypot(	roam (not skirmish)	var dd = Math.max(0, Math.hypot(d.x - node.x, d.y - node.y) - 1.5), rate = GC / (GC / GR +
+home.js	267	Math.hypot(	roam (not skirmish)	function resident(u, hm, goal) { return !!hm && Math.hypot(u.x - hm.x, u.y - hm.y) < K.hom
+home.js	288	Math.hypot(	roam (not skirmish)	var step = spd * KN().march * dt, vx = a.goal.x - a.x, vy = a.goal.y - a.y, L = Math.hypot
+home.js	292	Math.cos(	roam (not skirmish)	var cs = Math.cos(ANG[k]), sn = Math.sin(ANG[k]), tx = a.x + (ux * cs - uy * sn) * Math.mi
+home.js	292	Math.sin(	roam (not skirmish)	var cs = Math.cos(ANG[k]), sn = Math.sin(ANG[k]), tx = a.x + (ux * cs - uy * sn) * Math.mi
+home.js	296	Math.hypot(	roam (not skirmish)	var d = Math.hypot(a.goal.x - nx, a.goal.y - ny); if (d < a.lastD - 3) { a.lastD = d; a.st
+home.js	405	Math.hypot(	roam (not skirmish)	var a = list[0], cl = list.filter(function (u) { return Math.hypot(u.x - a.x, u.y - a.y) <
+home.js	426	Math.hypot(	roam (not skirmish)	if (bl.length) { var o = originFor(PW.state(), bl[0].tx + bl[0].size / 2, bl[0].ty + bl[0]
+homepick.js	53	Math.hypot(	roam (not skirmish)	var best = Infinity; for (var i = 0; i < w.nodes.length; i++) { var m = w.nodes[i]; if (m 
+homepick.js	79	Math.hypot(	roam (not skirmish)	function km(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) * k.cellKm; }
+imperial.js	177	rnd(	sim (rules/units)	var i, O = UPG.onager, a0 = rnd(0, 6.283);
+imperial.js	179	rnd(	sim (rules/units)	var a = a0 + i * 6.283 / O.stones, r = O.spread * (i ? rnd(0.55, 1) : 0.15);
+imperial.js	180	Math.cos(	sim (rules/units)	spawnStone(u, x + Math.cos(a) * r, y + Math.sin(a) * r); arrows[arrows.length - 1].dmg *= 
+imperial.js	180	Math.sin(	sim (rules/units)	spawnStone(u, x + Math.cos(a) * r, y + Math.sin(a) * r); arrows[arrows.length - 1].dmg *= 
+imperial.js	213	Math.cos(	sim (rules/units)	return (X * Math.cos(t.hd) + Y * Math.sin(t.hd)) > 0 ? T.gcb.pavise : 1;
+imperial.js	213	Math.sin(	sim (rules/units)	return (X * Math.cos(t.hd) + Y * Math.sin(t.hd)) > 0 ? T.gcb.pavise : 1;
+knight_variants.js	55	Math.sin(	sim (rules/units)	var ux = Math.sin(ang) * bx, uy = -Math.cos(ang);   /* tip direction: mostly up, leaning b
+knight_variants.js	55	Math.cos(	sim (rules/units)	var ux = Math.sin(ang) * bx, uy = -Math.cos(ang);   /* tip direction: mostly up, leaning b
+knight_variants.js	56	Math.sin(	sim (rules/units)	var tipx = x + bx * len * (0.55 + 0.35 * Math.abs(Math.sin(ang))) + ux * len * 0.25;
+knight_variants.js	57	Math.sin(	sim (rules/units)	var tipy = y - len * 0.78 + by * len * 0.35 + Math.abs(Math.sin(sway)) * len * 0.05;
+knight_variants.js	59	Math.hypot(	sim (rules/units)	var nx = -(tipy - y), ny = (tipx - x), nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+knight_variants.js	79	Math.cos(	sim (rules/units)	var bx = -Math.cos(th), by = -0.5 * Math.sin(th);          /* the "back" direction on scre
+knight_variants.js	79	Math.sin(	sim (rules/units)	var bx = -Math.cos(th), by = -0.5 * Math.sin(th);          /* the "back" direction on scre
+knight_variants.js	84	Math.sin(	sim (rules/units)	var sway = Math.sin(t * 2.6 + i * 1.1) * 0.07 + Math.sin(t * 1.3 + i) * 0.04;
+knight_variants.js	84	Math.sin(	sim (rules/units)	var sway = Math.sin(t * 2.6 + i * 1.1) * 0.07 + Math.sin(t * 1.3 + i) * 0.04;
+livingroad.js	215	Math.hypot(	roam (not skirmish)	if (dismissed && Math.hypot(dismissed.x - a.x, dismissed.y - a.y) > TUNE.leaveR) dismissed
+livingroad.js	218	Math.hypot(	roam (not skirmish)	var p = mine[i], d = Math.hypot(p.x - a.x, p.y - a.y); if (d > bd || p === dismissed) cont
+loading3d.js	31	Math.random(	render	const rnd=(a,b)=>a+Math.random()*(b-a);
+loading3d.js	41	Math.random(	render	for(let i=0;i<1400;i++){const v=Math.random();g.fillStyle=v<0.5?'rgba(30,24,14,.35)':'rgba
+loading3d.js	41	Math.random(	render	for(let i=0;i<1400;i++){const v=Math.random();g.fillStyle=v<0.5?'rgba(30,24,14,.35)':'rgba
+loading3d.js	41	Math.random(	render	for(let i=0;i<1400;i++){const v=Math.random();g.fillStyle=v<0.5?'rgba(30,24,14,.35)':'rgba
+loading3d.js	41	Math.random(	render	for(let i=0;i<1400;i++){const v=Math.random();g.fillStyle=v<0.5?'rgba(30,24,14,.35)':'rgba
+loading3d.js	41	Math.random(	render	for(let i=0;i<1400;i++){const v=Math.random();g.fillStyle=v<0.5?'rgba(30,24,14,.35)':'rgba
+loading3d.js	52	rnd(	render	for(let i=0;i<N;i++){const row=i%2,x=-21+42*(i+rnd(-0.4,0.4))/N,z=row?rnd(-19.5,-18):rnd(-
+loading3d.js	52	rnd(	render	for(let i=0;i<N;i++){const row=i%2,x=-21+42*(i+rnd(-0.4,0.4))/N,z=row?rnd(-19.5,-18):rnd(-
+loading3d.js	52	rnd(	render	for(let i=0;i<N;i++){const row=i%2,x=-21+42*(i+rnd(-0.4,0.4))/N,z=row?rnd(-19.5,-18):rnd(-
+loading3d.js	52	rnd(	render	for(let i=0;i<N;i++){const row=i%2,x=-21+42*(i+rnd(-0.4,0.4))/N,z=row?rnd(-19.5,-18):rnd(-
+loading3d.js	53	rnd(	render	o.position.set(x,0,z);o.rotation.set(0,rnd(0,3),0);o.scale.set(s,s,s);o.updateMatrix();B.s
+loading3d.js	54	rnd(	render	o.position.set(x+0.24,0,z);o.rotation.set(rnd(-0.03,0.03),0,rnd(-0.06,0.04));o.scale.set(1
+loading3d.js	54	rnd(	render	o.position.set(x+0.24,0,z);o.rotation.set(rnd(-0.03,0.03),0,rnd(-0.06,0.04));o.scale.set(1
+loading3d.js	54	rnd(	render	o.position.set(x+0.24,0,z);o.rotation.set(rnd(-0.03,0.03),0,rnd(-0.06,0.04));o.scale.set(1
+loading3d.js	67	rnd(	render	const f={p:new T.Vector3(x,ht+0.2,z),sp:[],light:new T.PointLight(0xffa862,0,24,2),base:46
+loading3d.js	82	rnd(	render	ePos[i*3]=f.p.x+rnd(-0.08,0.08);ePos[i*3+1]=f.p.y+rnd(0,0.15);ePos[i*3+2]=f.p.z+rnd(-0.08,
+loading3d.js	82	rnd(	render	ePos[i*3]=f.p.x+rnd(-0.08,0.08);ePos[i*3+1]=f.p.y+rnd(0,0.15);ePos[i*3+2]=f.p.z+rnd(-0.08,
+loading3d.js	82	rnd(	render	ePos[i*3]=f.p.x+rnd(-0.08,0.08);ePos[i*3+1]=f.p.y+rnd(0,0.15);ePos[i*3+2]=f.p.z+rnd(-0.08,
+loading3d.js	83	rnd(	render	eV[i*3]=rnd(-0.35,0.35);eV[i*3+1]=rnd(0.9,2.2);eV[i*3+2]=rnd(-0.35,0.35);
+loading3d.js	83	rnd(	render	eV[i*3]=rnd(-0.35,0.35);eV[i*3+1]=rnd(0.9,2.2);eV[i*3+2]=rnd(-0.35,0.35);
+loading3d.js	83	rnd(	render	eV[i*3]=rnd(-0.35,0.35);eV[i*3+1]=rnd(0.9,2.2);eV[i*3+2]=rnd(-0.35,0.35);
+loading3d.js	84	rnd(	render	eMax[i]=rnd(1.4,3.6);eLife[i]=warm?rnd(0,eMax[i]):0}
+loading3d.js	84	rnd(	render	eMax[i]=rnd(1.4,3.6);eLife[i]=warm?rnd(0,eMax[i]):0}
+loading3d.js	88	Math.sin(	render	const wind=(t,x,y,o)=>{o.x=-(4.6+2.3*Math.sin(0.61*t)+1.3*Math.sin(1.73*t+y*1.3));o.y=0.5*
+loading3d.js	88	Math.sin(	render	const wind=(t,x,y,o)=>{o.x=-(4.6+2.3*Math.sin(0.61*t)+1.3*Math.sin(1.73*t+y*1.3));o.y=0.5*
+loading3d.js	88	Math.sin(	render	const wind=(t,x,y,o)=>{o.x=-(4.6+2.3*Math.sin(0.61*t)+1.3*Math.sin(1.73*t+y*1.3));o.y=0.5*
+loading3d.js	88	Math.sin(	render	const wind=(t,x,y,o)=>{o.x=-(4.6+2.3*Math.sin(0.61*t)+1.3*Math.sin(1.73*t+y*1.3));o.y=0.5*
+loading3d.js	88	Math.sin(	render	const wind=(t,x,y,o)=>{o.x=-(4.6+2.3*Math.sin(0.61*t)+1.3*Math.sin(1.73*t+y*1.3));o.y=0.5*
+loading3d.js	109	Math.sin(	render	cp[n]=cq[n]=POLE.x-0.03-i*dx*0.92;cp[n+1]=cq[n+1]=TOP-j*dy-i*0.03;cp[n+2]=cq[n+2]=POLE.z+M
+loading3d.js	117	Math.hypot(	render	if(i<NX&&j<NY){const d=Math.hypot(dx,dy);links.push(a,a+NX+2,d,a+1,a+NX+1,d)}}
+loading3d.js	130	Math.hypot(	render	const ex=cp[b]-cp[a],ey=cp[b+1]-cp[a+1],ez=cp[b+2]-cp[a+2],d=Math.hypot(ex,ey,ez)||1e-6,s=
+loading3d.js	149	Math.cos(	render	hp[n*3]=Math.cos(a)*rr;hp[n*3+2]=Math.sin(a)*rr;hu[n*2]=0.5+Math.cos(a)*0.5*r/RINGS;hu[n*2
+loading3d.js	149	Math.sin(	render	hp[n*3]=Math.cos(a)*rr;hp[n*3+2]=Math.sin(a)*rr;hu[n*2]=0.5+Math.cos(a)*0.5*r/RINGS;hu[n*2
+loading3d.js	149	Math.cos(	render	hp[n*3]=Math.cos(a)*rr;hp[n*3+2]=Math.sin(a)*rr;hu[n*2]=0.5+Math.cos(a)*0.5*r/RINGS;hu[n*2
+loading3d.js	149	Math.sin(	render	hp[n*3]=Math.cos(a)*rr;hp[n*3+2]=Math.sin(a)*rr;hu[n*2]=0.5+Math.cos(a)*0.5*r/RINGS;hu[n*2
+loading3d.js	156	Math.random(	render	for(let i=0;i<260;i++){g.fillStyle='rgba(90,66,40,'+(0.03+Math.random()*0.06)+')';g.beginP
+loading3d.js	156	Math.random(	render	for(let i=0;i<260;i++){g.fillStyle='rgba(90,66,40,'+(0.03+Math.random()*0.06)+')';g.beginP
+loading3d.js	156	Math.random(	render	for(let i=0;i<260;i++){g.fillStyle='rgba(90,66,40,'+(0.03+Math.random()*0.06)+')';g.beginP
+loading3d.js	156	Math.random(	render	for(let i=0;i<260;i++){g.fillStyle='rgba(90,66,40,'+(0.03+Math.random()*0.06)+')';g.beginP
+loading3d.js	164	Math.exp(	render	y-=d.f*(0.016*Math.exp(-age/0.3)*Math.cos(age*2*Math.PI*8.5)*q+0.02*Math.exp(-age/0.06)*Ma
+loading3d.js	164	Math.cos(	render	y-=d.f*(0.016*Math.exp(-age/0.3)*Math.cos(age*2*Math.PI*8.5)*q+0.02*Math.exp(-age/0.06)*Ma
+loading3d.js	164	Math.exp(	render	y-=d.f*(0.016*Math.exp(-age/0.3)*Math.cos(age*2*Math.PI*8.5)*q+0.02*Math.exp(-age/0.06)*Ma
+loading3d.js	164	Math.exp(	render	y-=d.f*(0.016*Math.exp(-age/0.3)*Math.cos(age*2*Math.PI*8.5)*q+0.02*Math.exp(-age/0.06)*Ma
+loading3d.js	202	Math.atan(	render	cam.aspect=w/h;cam.fov=Math.max(40,Math.min(72,2*Math.atan(Math.tan(0.665)/cam.aspect)*180
+loading3d.js	202	Math.tan(	render	cam.aspect=w/h;cam.fov=Math.max(40,Math.min(72,2*Math.atan(Math.tan(0.665)/cam.aspect)*180
+loading3d.js	218	Math.sin(	render	for(const f of fires){const fl=0.78+0.2*Math.sin(t*11+f.ph)+0.14*Math.sin(t*23.7+f.ph*2)+0
+loading3d.js	218	Math.sin(	render	for(const f of fires){const fl=0.78+0.2*Math.sin(t*11+f.ph)+0.14*Math.sin(t*23.7+f.ph*2)+0
+loading3d.js	218	Math.sin(	render	for(const f of fires){const fl=0.78+0.2*Math.sin(t*11+f.ph)+0.14*Math.sin(t*23.7+f.ph*2)+0
+loading3d.js	220	Math.sin(	render	f.sp.forEach((s,k)=>{const u=k/4,w=Math.sin(t*(7+k*1.7)+f.ph+k)*0.035*(1+k),sc=(0.62-u*0.3
+loading3d.js	220	Math.sin(	render	f.sp.forEach((s,k)=>{const u=k/4,w=Math.sin(t*(7+k*1.7)+f.ph+k)*0.035*(1+k),sc=(0.62-u*0.3
+loading3d.js	221	Math.sin(	render	s.position.set(f.p.x+w-u*0.1,f.p.y+u*0.42+0.03*Math.sin(t*17+k),f.p.z);s.scale.set(sc*0.8,
+loading3d.js	222	Math.sin(	render	back.intensity=5.5*(0.85+0.15*Math.sin(t*9.1)+0.08*Math.sin(t*19.3));
+loading3d.js	222	Math.sin(	render	back.intensity=5.5*(0.85+0.15*Math.sin(t*9.1)+0.08*Math.sin(t*19.3));
+loading3d.js	226	Math.sin(	render	eV[a]+=((ev.x*0.22-eV[a])*1.4+Math.sin(t*5+i)*0.6)*dt;eV[a+1]+=(7*heat*heat-1.6-eV[a+1]*1.
+loading3d.js	226	Math.cos(	render	eV[a]+=((ev.x*0.22-eV[a])*1.4+Math.sin(t*5+i)*0.6)*dt;eV[a+1]+=(7*heat*heat-1.6-eV[a+1]*1.
+loading3d.js	228	Math.sin(	render	const b=heat*(0.75+0.25*Math.sin(t*30+i*7));eCol[a]=b;eCol[a+1]=b*(0.25+0.5*heat);eCol[a+2
+loading3d.js	231	Math.exp(	render	kick*=Math.exp(-dt*9);
+loading3d.js	232	Math.sin(	render	cam.position.set(CAM.x+Math.sin(t*0.5)*0.012,CAM.y+Math.sin(t*0.83)*0.008-kick*0.012,CAM.z
+loading3d.js	232	Math.sin(	render	cam.position.set(CAM.x+Math.sin(t*0.5)*0.012,CAM.y+Math.sin(t*0.83)*0.008-kick*0.012,CAM.z
+longboat_sail.js	44	Math.atan2(	other	var th = Math.atan2(dy - dx, dx + dy);                                                    
+longboat_sail.js	66	Math.sin(	other	var cu = 1 - u * u, f = r < 0.55 ? Math.sin(1.5708 * r / 0.55) : 1 - 0.22 * Math.pow((r - 
+longboat_sail.js	66	Math.pow(	other	var cu = 1 - u * u, f = r < 0.55 ? Math.sin(1.5708 * r / 0.55) : 1 - 0.22 * Math.pow((r - 
+longboat_sail.js	67	Math.pow(	other	var belly = (J.belly_units || 3.5) * Math.pow(cu, 0.72) * f * (1 + 0.07 * Math.sin(ph));
+longboat_sail.js	67	Math.sin(	other	var belly = (J.belly_units || 3.5) * Math.pow(cu, 0.72) * f * (1 + 0.07 * Math.sin(ph));
+longboat_sail.js	68	Math.sin(	other	belly += 0.3 * Math.sin(ph * 1.3 - 4.1 * u + 2.0 * r) * r * cu;                         /*
+longboat_sail.js	69	Math.sin(	other	belly += 0.2 * Math.sin(ph * 2.2 + 5.0 * r) * Math.pow(r, 1.5) * (1 - cu) * (1 - cu);   /*
+longboat_sail.js	69	Math.pow(	other	belly += 0.2 * Math.sin(ph * 2.2 + 5.0 * r) * Math.pow(r, 1.5) * (1 - cu) * (1 - cu);   /*
+longboat_sail.js	118	Math.sin(	other	var q = i / n2, wv = 0.9 * Math.sin(ph * 2 - q * 5.5) * q, drop = 0.9 * q * q, hgt = 1.9 *
+monk.js	35	Math.hypot(	sim (rules/units)	function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+monk.js	59	Math.hypot(	sim (rules/units)	for (i = 0; i < foes.length; i++) { f = foes[i]; d = Math.hypot(m.x - f.x, m.y - f.y); if 
+monk.js	61	Math.atan2(	sim (rules/units)	a0 = Math.atan2(vy, vx);
+monk.js	64	Math.cos(	sim (rules/units)	x = m.x + Math.cos(a) * step; y = m.y + Math.sin(a) * step;
+monk.js	64	Math.sin(	sim (rules/units)	x = m.x + Math.cos(a) * step; y = m.y + Math.sin(a) * step;
+monk.js	73	Math.hypot(	sim (rules/units)	L = Math.hypot(dx, dy); if (L < 1e-6) { dx = 1; dy = 0; L = 1; }
+monk.js	82	Math.hypot(	sim (rules/units)	function inStation(u, b, k) { return Math.hypot(u.x - b.cx, u.y - b.cy) - (b.size || 3) / 
+monk.js	197	Math.sin(	sim (rules/units)	al = 0.75 + 0.25 * Math.sin(now * 7 + u.id);
+overworld.js	288	Math.hypot(	roam (not skirmish)	var d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 0.35));
+overworld.js	332	Math.hypot(	roam (not skirmish)	var a = L.ea[i], b = L.eb[i], d = Math.hypot(L.vx[a] - L.vx[b], L.vy[a] - L.vy[b]); adj[a]
+overworld.js	352	Math.hypot(	roam (not skirmish)	var A = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ca; }).sort(function 
+overworld.js	352	Math.hypot(	roam (not skirmish)	var A = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ca; }).sort(function 
+overworld.js	353	Math.hypot(	roam (not skirmish)	var B = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ct; }).sort(function 
+overworld.js	353	Math.hypot(	roam (not skirmish)	var B = ports.filter(function (p) { return S.comp[p.y * W + p.x] === ct; }).sort(function 
+overworld.js	406	Math.hypot(	roam (not skirmish)	if (Math.hypot(n.x + 0.5 - a.x, n.y + 0.5 - a.y) <= r) { S.disc[n.id] = 1; found.push(n); 
+overworld.js	434	Math.hypot(	roam (not skirmish)	if (S.fogAt && Math.hypot(S.fogAt[0] - a.x, S.fogAt[1] - a.y) < 0.5) return;
+overworld.js	443	Math.hypot(	roam (not skirmish)	for (var id in S.disc) { var n = S.ids[id]; if (!n) continue; var d = Math.hypot(n.x + 0.5
+overworld.js	461	Math.hypot(	roam (not skirmish)	var tx = sx + sy, ty = sy - sx, L = Math.hypot(tx, ty);       // world (east, south) to vi
+overworld.js	556	Math.hypot(	roam (not skirmish)	function distHome(x, y) { return S.home ? Math.hypot(x - S.home.x, y - S.home.y) : 0; }
+overworld.js	589	Math.cos(	roam (not skirmish)	var cx = Math.floor(n.x + 0.5 + Math.cos(ang) * r), cy = Math.floor(n.y + 0.5 + Math.sin(a
+overworld.js	589	Math.sin(	roam (not skirmish)	var cx = Math.floor(n.x + 0.5 + Math.cos(ang) * r), cy = Math.floor(n.y + 0.5 + Math.sin(a
+overworld.js	591	Math.hypot(	roam (not skirmish)	var clash = false; for (var q = 0; q < S.places.length; q++) { var o = S.places[q]; if (o.
+overworld.js	616	Math.hypot(	roam (not skirmish)	for (var i = 0; i < l.length; i++) { var d = Math.hypot(l[i].x - x, l[i].y - y); if (d <= 
+overworld.js	652	Math.hypot(	roam (not skirmish)	if (Math.hypot(p.x - S.army.x, p.y - S.army.y) > ECON.leaveMerc) return { ok: false, reaso
+overworld.js	670	Math.hypot(	roam (not skirmish)	if (S.mercOff && Math.hypot(S.mercOff.x - a.x, S.mercOff.y - a.y) > ECON.leaveMerc) S.merc
+overworld.js	673	Math.hypot(	roam (not skirmish)	else if (S.merc && Math.hypot(S.merc.x - a.x, S.merc.y - a.y) > ECON.leaveMerc) { S.merc =
+overworld.js	715	Math.cos(	roam (not skirmish)	archer: function (c, x, y) { c.beginPath(); c.arc(x - 4, y, 7, -1.1, 1.1); c.stroke(); c.b
+overworld.js	715	Math.sin(	roam (not skirmish)	archer: function (c, x, y) { c.beginPath(); c.arc(x - 4, y, 7, -1.1, 1.1); c.stroke(); c.b
+overworld.js	715	Math.cos(	roam (not skirmish)	archer: function (c, x, y) { c.beginPath(); c.arc(x - 4, y, 7, -1.1, 1.1); c.stroke(); c.b
+overworld.js	715	Math.sin(	roam (not skirmish)	archer: function (c, x, y) { c.beginPath(); c.arc(x - 4, y, 7, -1.1, 1.1); c.stroke(); c.b
+overworld.js	774	Math.hypot(	roam (not skirmish)	var tx = S.cx + (p[0] - S.vw / 2) / S.sc, ty = S.cy + (p[1] - S.vh / 2) / S.sc, dx = tx - 
+overworld.js	776	Math.atan2(	roam (not skirmish)	var mv = Math.min(d, TUNE.walkSpeed * dt), base = Math.atan2(dy, dx), tries = [0, 0.5, -0.
+overworld.js	778	Math.cos(	roam (not skirmish)	var an = base + tries[i], nx = a.x + Math.cos(an) * mv, ny = a.y + Math.sin(an) * mv;
+overworld.js	778	Math.sin(	roam (not skirmish)	var an = base + tries[i], nx = a.x + Math.cos(an) * mv, ny = a.y + Math.sin(an) * mv;
+overworld.js	789	Math.hypot(	roam (not skirmish)	var p = S.path.pts[S.path.i], sp = TUNE.walkSpeed * (p.s ? TUNE.sailMul : 1), dx = p.x - a
+overworld.js	997	Math.hypot(	roam (not skirmish)	function pdist() { var ks = Object.keys(S.pointers); if (ks.length < 2) return 0; var a = 
+overworld.js	1012	Math.exp(	roam (not skirmish)	var f = Math.exp(-dt / 320); I.vx *= f; I.vy *= f; dirty();
+overworld.js	1013	Math.hypot(	roam (not skirmish)	if (Math.hypot(I.vx, I.vy) < 0.02) { S.inertia = null; return; }
+overworld.js	1036	Math.hypot(	roam (not skirmish)	if (S.tap && !S.tap.moved && Math.hypot(p[0] - S.tap.x, p[1] - S.tap.y) > TAPPX) S.tap.mov
+overworld.js	1055	Math.hypot(	roam (not skirmish)	if (pd && Math.hypot((pd.x - S.cx) * S.sc + S.vw / 2 - px, (pd.y - S.cy) * S.sc + S.vh / 2
+overworld.js	1056	Math.hypot(	roam (not skirmish)	if (A && S.w.isWalk(cx, cy) && !S.sailing && Math.hypot(cx + 0.5 - A.x, cy + 0.5 - A.y) > 
+overworld.js	1063	Math.hypot(	roam (not skirmish)	if (lt && t - lt.t < DBLMS && Math.hypot(px - lt.x, py - lt.y) < 30) {
+overworld.js	1077	Math.hypot(	roam (not skirmish)	else if (tp.moved && now() - S.vel.t < 90 && Math.hypot(S.vel.x, S.vel.y) > 0.1) { var vm 
+overworld.js	1077	Math.hypot(	roam (not skirmish)	else if (tp.moved && now() - S.vel.t < 90 && Math.hypot(S.vel.x, S.vel.y) > 0.1) { var vm 
+overworld.js	1083	Math.exp(	roam (not skirmish)	zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016)), p[0], p[1], true); e.pre
+raid.js	26	rnd(	roam (not skirmish)	function rnd(tag, i, j) { return hash(((OWT().seed | 0) ^ (tag * 2654435761)) | 0, i, j); 
+raid.js	61	Math.hypot(	roam (not skirmish)	eachOwn(function (e, kind, gx, gy) { if (kind === 'b' && e.type === 'tc' && e.done && Math
+raid.js	64	Math.hypot(	roam (not skirmish)	if (Math.hypot(gx - hm.x, gy - hm.y) > k.defR) return;
+raid.js	71	Math.hypot(	roam (not skirmish)	var dd = 99; tcs.forEach(function (c) { dd = Math.min(dd, Math.hypot(gx - c[0], gy - c[1])
+raid.js	71	Math.hypot(	roam (not skirmish)	var dd = 99; tcs.forEach(function (c) { dd = Math.min(dd, Math.hypot(gx - c[0], gy - c[1])
+raid.js	91	Math.hypot(	roam (not skirmish)	st.sites.forEach(function (s) { if ((D.realmOf ? D.realmOf(s.k) : s.k) !== rl.id || (root.
+raid.js	120	Math.atan2(	roam (not skirmish)	var ang = Math.atan2(src.gy - R().home.y, src.gx - R().home.x);
+raid.js	125	rnd(	roam (not skirmish)	function jitter(i) { return 0.85 + 0.3 * rnd(3, S.n, i); }
+raid.js	128	Math.hypot(	roam (not skirmish)	for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.team !== 0 || b.d
+raid.js	160	rnd(	roam (not skirmish)	if (rnd(1, S.n, i) >= raidP(first)) return;
+raid.js	163	rnd(	roam (not skirmish)	if (!first && srcs.length > 1) { var w = srcs.map(function (s) { return 1 / (1 + s.d / 25)
+raid.js	169	Math.hypot(	roam (not skirmish)	try { var pa = H.position && H.position(), g = pa ? { gx: pa.x, gy: pa.y, n: pa.n } : r.in
+raid.js	173	rnd(	roam (not skirmish)	var k = K(), a = plan(src, S.n + 1), tn = now(), w = warn !== undefined && warn !== null ?
+raid.js	224	Math.cos(	roam (not skirmish)	var dx = Math.cos(a.dir), dy = Math.sin(a.dir), sx = null, sy = null, L;
+raid.js	224	Math.sin(	roam (not skirmish)	var dx = Math.cos(a.dir), dy = Math.sin(a.dir), sx = null, sy = null, L;
+raid.js	227	Math.cos(	roam (not skirmish)	if (sx === null) { for (L = 12; L < 60 && sx === null; L += 2) for (var q = 0; q < 12 && s
+raid.js	227	Math.sin(	roam (not skirmish)	if (sx === null) { for (L = 12; L < 60 && sx === null; L += 2) for (var q = 0; q < 12 && s
+raid.js	244	Math.hypot(	roam (not skirmish)	var b = buildings[i]; if (b.dead || b.team !== 0 || b.scenery || b.type === 'palisade') co
+raid.js	347	Math.cos(	roam (not skirmish)	var sd = K().startDist, ca = Math.cos(a.dir), sa = Math.sin(a.dir), frac = a.mode === 'war
+raid.js	347	Math.sin(	roam (not skirmish)	var sd = K().startDist, ca = Math.cos(a.dir), sa = Math.sin(a.dir), frac = a.mode === 'war
+raid.js	348	Math.sin(	roam (not skirmish)	var p0 = rim(Xf(hm.x + ca * sd), Yf(hm.y + sa * sd)), p1 = rim(Xf(hm.x), Yf(hm.y)), pp = r
+rating.js	31	Math.exp(	other	function Ex(mu, muj, phij) { return 1 / (1 + Math.exp(-g(phij) * (mu - muj))); }
+rating.js	35	Math.log(	other	var a = Math.log(sigma * sigma), d2 = delta * delta, p2 = phi * phi;
+rating.js	36	Math.exp(	other	function f(x) { var ex = Math.exp(x); return ex * (d2 - p2 - v - ex) / (2 * Math.pow(p2 + 
+rating.js	36	Math.pow(	other	function f(x) { var ex = Math.exp(x); return ex * (d2 - p2 - v - ex) / (2 * Math.pow(p2 + 
+rating.js	38	Math.log(	other	if (d2 > p2 + v) B = Math.log(d2 - p2 - v);
+rating.js	46	Math.exp(	other	return Math.exp(A / 2);
+rating.js	117	Math.log(	other	var m = clamp(OPP.mulCoef * Math.log(mul) / Math.LN2, -OPP.mulMax, OPP.mulMax);
+realm.js	142	Math.hypot(	roam (not skirmish)	var km = Math.hypot(n.x - home.x, n.y - home.y) * cellKm, rank = X.rankOf(n.t, n.pop, capO
+realm.js	245	Math.hypot(	roam (not skirmish)	function ownNear(st, t, d) { var x = t.gx - st.ox, y = t.gy - st.oy; return units.some(fun
+realm.js	288	Math.hypot(	roam (not skirmish)	S.towns.forEach(function (t) { var r = S.rec[t.id]; if (!r || !r.cap || t.gx === undefined
+realm.js	322	Math.hypot(	roam (not skirmish)	return units.some(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u.type
+realm.js	408	Math.hypot(	roam (not skirmish)	var sol = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u
+realm.js	424	Math.hypot(	roam (not skirmish)	u.pT = time + 1.5; if (u.px !== undefined && Math.hypot(u.x - u.px, u.y - u.py) > 1.1) { u
+realm.js	456	Math.hypot(	roam (not skirmish)	resources.forEach(function (q) { if (q.dead || (q.kind !== 'gold' && q.kind !== 'stone') |
+realm.js	461	Math.hypot(	roam (not skirmish)	return { id: t.id, town: true, name: t.name, realm: regionName(t.k), realmId: t.k, tier: t
+realm.js	483	Math.hypot(	roam (not skirmish)	var vx = g.gx - pos.gx, vy = g.gy - pos.gy, L = Math.hypot(vx, vy) || 1, stop = 14;
+repair.js	87	Math.pow(	sim (rules/units)	return t.maxhp / R.secs(t) * Math.pow(n, R.stack - 1);
+roam.js	42	Math.hypot(	roam (not skirmish)	if (!fits(tx, ty, sz, pad)) continue; var c = Math.hypot(tx + sz / 2 - pref[0], ty + sz / 
+roam.js	63	Math.random(	roam (not skirmish)	function rand32() { try { var a = new Uint32Array(1); root.crypto.getRandomValues(a); retu
+roam.js	232	Math.hypot(	roam (not skirmish)	try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(
+roam.js	252	Math.hypot(	roam (not skirmish)	if (!acc) return; var d = Math.hypot(b.cx - (u.x + ox), b.cy - (u.y + oy)); if (d < bd) { 
+roam.js	282	Math.hypot(	roam (not skirmish)	if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) { 
+roam.js	298	Math.hypot(	roam (not skirmish)	w = w || mainW; var G = w.goal, hop = MAP >= 90 ? 30 : 20, gl = { x: G.x - st.ox, y: G.y -
+roam.js	304	Math.cos(	roam (not skirmish)	var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * of
+roam.js	304	Math.sin(	roam (not skirmish)	var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * of
+roam.js	319	Math.hypot(	roam (not skirmish)	if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; });
+roam.js	334	Math.hypot(	roam (not skirmish)	if ((u.sc && u.sc.m) || Math.hypot(u.x - cx, u.y - cy) < 12 || (u.order && u.order.type !=
+roam.js	343	Math.hypot(	roam (not skirmish)	if (n < 3) return; var d = Math.hypot(sx / n + st.ox - hm.x, sy / n + st.oy - hm.y);
+roam.js	384	Math.hypot(	roam (not skirmish)	sc -= Math.hypot(hx - (ox + MAP / 2), hy - (oy + MAP / 2)) * 0.01;   /* a tie keeps the vi
+roam.js	419	Math.hypot(	roam (not skirmish)	if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(R.home.x + 0.5, R.home.y + 3.5); try { 
+roam.js	527	Math.hypot(	roam (not skirmish)	cands.push([sx, sy, Math.hypot(sx - cw / 2, sy - ch / 2)]);
+roam.js	574	Math.cos(	roam (not skirmish)	for (var r = 1; !ok && r < 6; r++) for (var d = 0; d < 8 && !ok; d++) ok = E.warp(cx + Mat
+roam.js	574	Math.sin(	roam (not skirmish)	for (var r = 1; !ok && r < 6; r++) for (var d = 0; d < 8 && !ok; d++) ok = E.warp(cx + Mat
+roam.js	585	Math.hypot(	roam (not skirmish)	if (a && R.mapStart && Math.hypot(a.x - R.mapStart.x, a.y - R.mapStart.y) > 1.5) R.go((a.x
+roam.js	639	Math.hypot(	roam (not skirmish)	var dx = g.gx - R.home.x, dy = g.gy - R.home.y, d = Math.hypot(dx, dy), pos = '';
+roam.js	641	Math.atan2(	roam (not skirmish)	else { var a = Math.atan2(dy, dx), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; pos 
+roam.js	682	Math.hypot(	roam (not skirmish)	if (!pa && on) ge.textContent = T('Walking: {0} km', Math.round(Math.hypot(gx0.x - gp.gx, 
+roam.js	686	Math.hypot(	roam (not skirmish)	var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.ho
+roam.js	686	Math.hypot(	roam (not skirmish)	var far = pa ? Math.hypot(pa.x - R.home.x, pa.y - R.home.y) : Math.hypot(i.group.gx - R.ho
+roam.js	687	Math.hypot(	roam (not skirmish)	R.canSendHome = far > 12 && !(gx0 && Math.hypot(gx0.x - R.home.x, gx0.y - R.home.y) < 8);
+roamenc.js	57	Math.hypot(	roam (not skirmish)	list.forEach(function (p) { p.d = Math.hypot(p.cx - (h.x + 0.5), p.cy - (h.y + 0.5)); });
+roamenc.js	99	Math.atan2(	roam (not skirmish)	var home = S.home, ent = Math.atan2(home.y + 0.5 - P.cy, home.x + 0.5 - P.cx), nm = monNam
+roamenc.js	103	Math.cos(	roam (not skirmish)	for (var k = 0; k < nt; k++) { var a = ent + 3.1416 + (k - (nt - 1) / 2) * 1.15; put('hous
+roamenc.js	103	Math.sin(	roam (not skirmish)	for (var k = 0; k < nt; k++) { var a = ent + 3.1416 + (k - (nt - 1) / 2) * 1.15; put('hous
+roamenc.js	104	Math.cos(	roam (not skirmish)	if (tier >= 2) for (var q = 0; q < 14; q++) { var b = q / 14 * 6.2832; if (angDiff(b, ent)
+roamenc.js	104	Math.sin(	roam (not skirmish)	if (tier >= 2) for (var q = 0; q < 14; q++) { var b = q / 14 * 6.2832; if (angDiff(b, ent)
+roamenc.js	105	Math.cos(	roam (not skirmish)	for (var t2 = 0; t2 < tier - 2; t2++) { var c = ent + 1.57 + t2 * 3.1416; put('tower', Mat
+roamenc.js	105	Math.sin(	roam (not skirmish)	for (var t2 = 0; t2 < tier - 2; t2++) { var c = ent + 1.57 + t2 * 3.1416; put('tower', Mat
+roamenc.js	106	Math.hypot(	roam (not skirmish)	for (var sy = -4; sy <= 4; sy++) for (var sx = -4; sx <= 4; sx++) { var dd = Math.hypot(sx
+roamenc.js	127	Math.cos(	roam (not skirmish)	var a = tries * 1.05 + (strHash(P.id) & 7), s2 = PW.encSpot(st, n.gx + Math.round(Math.cos
+roamenc.js	127	Math.sin(	roam (not skirmish)	var a = tries * 1.05 + (strHash(P.id) & 7), s2 = PW.encSpot(st, n.gx + Math.round(Math.cos
+roamenc.js	182	Math.cos(	roam (not skirmish)	var a = k / n * 6.2832 + P.tier, rr = 1.5 + (k % 3) * 1.1, tx = P.gx + Math.round(Math.cos
+roamenc.js	182	Math.sin(	roam (not skirmish)	var a = k / n * 6.2832 + P.tier, rr = 1.5 + (k % 3) * 1.1, tx = P.gx + Math.round(Math.cos
+roamenc.js	219	Math.hypot(	roam (not skirmish)	for (var i = 0; i < units.length; i++) { var u = units[i]; if (u.team === 0 && !u.dead && 
+roamenc.js	222	Math.hypot(	roam (not skirmish)	function nearestOwn(b) { var best = null, bd = 1e9; units.forEach(function (u) { if (u.tea
+roamenc.js	255	Math.hypot(	roam (not skirmish)	var grp = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && M
+roamenc.js	261	Math.hypot(	roam (not skirmish)	units.forEach(function (u) { if (u.team === 0 && !u.dead && Math.hypot(u.x - b.cx, u.y - b
+roamenc.js	336	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-3, 3), y: p[1] - 4, vx: rnd(-4, 4)
+roamenc.js	336	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-3, 3), y: p[1] - 4, vx: rnd(-4, 4)
+roamenc.js	336	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-3, 3), y: p[1] - 4, vx: rnd(-4, 4)
+roamenc.js	336	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-3, 3), y: p[1] - 4, vx: rnd(-4, 4)
+roamenc.js	336	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-3, 3), y: p[1] - 4, vx: rnd(-4, 4)
+roamenc.js	357	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: r
+roamenc.js	357	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: r
+roamenc.js	357	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: r
+roamenc.js	357	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: r
+roamenc.js	357	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: r
+roamenc.js	357	rnd(	roam (not skirmish)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + rnd(-6, 6), y: p[1] - rnd(4, 18), vx: r
+roamenc.js	377	Math.atan2(	roam (not skirmish)	g.ts = 1; var st = PW.state(), ang = Math.atan2(first.cy - (S.home.y + 0.5), first.cx - (S
+roamenc.js	396	Math.hypot(	roam (not skirmish)	if (Math.hypot(u.x - pos.x, u.y - pos.y) > 1.1) { u.order = { type: 'move' }; u.path = nul
+roamenc.js	405	Math.hypot(	roam (not skirmish)	function ownNear(st, P, d) { var x = P.gx - st.ox, y = P.gy - st.oy; return units.some(fun
+roamenc.js	457	Math.hypot(	roam (not skirmish)	out.push({ id: p.id, name: T(p.tier >= 3 ? NAME.fort : NAME.bandits), fort: p.tier >= 3, t
+roamenc.js	469	Math.hypot(	roam (not skirmish)	out.push({ id: p.id, name: T('Healing station'), abbey: p.data.abbey || '', gx: gx, gy: gy
+roamenc.js	481	Math.hypot(	roam (not skirmish)	var vx = g.gx - pos.gx, vy = g.gy - pos.gy, L = Math.hypot(vx, vy) || 1, stop = 10;
+saracen.js	45	rnd(	sim (rules/units)	function rnd(tag, i, j) { return hash(((OWT().seed | 0) ^ (tag * 2654435761 + 31337)) | 0,
+saracen.js	65	rnd(	sim (rules/units)	return rnd(21, n | 0, i | 0) < share ? 'sx' : 'camp';
+saracen.js	73	rnd(	sim (rules/units)	X.dir = function (r) { return (rnd(22, r | 0, 0) < 0.5 ? Math.PI / 2 : Math.PI / 4) + (rnd
+saracen.js	73	rnd(	sim (rules/units)	X.dir = function (r) { return (rnd(22, r | 0, 0) < 0.5 ? Math.PI / 2 : Math.PI / 4) + (rnd
+saracen.js	95	rnd(	sim (rules/units)	function jit(tag) { return 0.85 + 0.3 * rnd(tag, S.raids, 0); }
+saracen.js	111	Math.cos(	sim (rules/units)	var k = K(), hm = R().home, rN = S.raids + 1, tier = o.tier || X.tierFor(rN, ageNow()), an
+saracen.js	111	Math.sin(	sim (rules/units)	var k = K(), hm = R().home, rN = S.raids + 1, tier = o.tier || X.tierFor(rN, ageNow()), an
+saracen.js	112	rnd(	sim (rules/units)	var warn = o.warn || Math.max(rd.warnSec ? rd.warnSec() : 75, k.warnSec + Math.floor(rnd(2
+saracen.js	134	Math.cos(	sim (rules/units)	var ca = Math.cos(a.dir), sa = Math.sin(a.dir), n = 0;
+saracen.js	134	Math.sin(	sim (rules/units)	var ca = Math.cos(a.dir), sa = Math.sin(a.dir), n = 0;
+saracen.js	154	Math.hypot(	sim (rules/units)	X.covered = function (b) { var c = cov(); for (var i = 0; i < c.length; i++) if (Math.hypo
+saracen.js	161	Math.hypot(	sim (rules/units)	var d = Math.hypot(u.x - c[i].x, u.y - c[i].y); if (d >= c[i].r) continue;
+saracen.js	207	Math.cos(	sim (rules/units)	var sd = K().startKm * 0.8, ca = Math.cos(a.dir), sa = Math.sin(a.dir), frac = a.mode === 
+saracen.js	207	Math.sin(	sim (rules/units)	var sd = K().startKm * 0.8, ca = Math.cos(a.dir), sa = Math.sin(a.dir), frac = a.mode === 
+saracen.js	208	Math.sin(	sim (rules/units)	var p0 = rim(Xf(hm.x + ca * sd), Yf(hm.y + sa * sd)), p1 = rim(Xf(hm.x), Yf(hm.y)), pp = r
+save.js	23	rnd(	save/load	* Determinism: the engine draws from Math.random everywhere (rnd()); the snapshot reserves
+save.js	259	rnd(	save/load	/* reserved: the engine draws from Math.random today (rnd()); a seeded generator will put 
+save.js	400	rnd(	save/load	/* hydrate must not consume the game's random stream (the constructors call rnd()) */
+scout.js	35	Math.hypot(	sim (rules/units)	function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+scout.js	187	Math.hypot(	sim (rules/units)	var lx = tx - st.ox, ly = ty - st.oy, vx = lx - u.x, vy = ly - u.y, L = Math.hypot(vx, vy)
+scout.js	190	Math.cos(	sim (rules/units)	var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), px = u.x + (ux * c - uy * s) * D, py = u.y
+scout.js	190	Math.sin(	sim (rules/units)	var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), px = u.x + (ux * c - uy * s) * D, py = u.y
+scout.js	193	Math.hypot(	sim (rules/units)	if (Math.hypot(t[0] + 0.5 - u.x, t[1] + 0.5 - u.y) < 0.9) continue;
+scout.js	203	Math.hypot(	sim (rules/units)	var spd = (DEFS[u.type] && DEFS[u.type].spd) || 4.3, step = spd * Math.min(dt, 1.5), vx = 
+scout.js	206	Math.cos(	sim (rules/units)	var c = Math.cos(ANG[k]), s = Math.sin(ANG[k]), nx = g.x + (ux * c - uy * s) * S0, ny = g.
+scout.js	206	Math.sin(	sim (rules/units)	var c = Math.cos(ANG[k]), s = Math.sin(ANG[k]), nx = g.x + (ux * c - uy * s) * S0, ny = g.
+ship_sail_render.js	54	Math.atan2(	render	var a = w2s(x, y), b = w2s(x + hx, y + hy), dx = b[0] - a[0], dy = (b[1] - a[1]) * 2, th =
+ship_sail_render.js	70	Math.sin(	render	if (it.kind === 'square') { var cu = Math.max(1 - al * al, 0), f = be < 0.55 ? Math.sin(1.
+ship_sail_render.js	70	Math.pow(	render	if (it.kind === 'square') { var cu = Math.max(1 - al * al, 0), f = be < 0.55 ? Math.sin(1.
+ship_sail_render.js	70	Math.pow(	render	if (it.kind === 'square') { var cu = Math.max(1 - al * al, 0), f = be < 0.55 ? Math.sin(1.
+ship_sail_render.js	72	Math.pow(	render	return it.belly * Math.pow(Math.sin(Math.PI * s), 0.85) * (1 - 0.35 * al) * Math.min(1, (1
+ship_sail_render.js	72	Math.sin(	render	return it.belly * Math.pow(Math.sin(Math.PI * s), 0.85) * (1 - 0.35 * al) * Math.min(1, (1
+ship_sail_render.js	75	Math.sin(	render	var ph = (tm || 0) * 2.6 + (it.phase || 0), br = 1 + 0.07 * Math.sin(ph), sq = it.kind ===
+ship_sail_render.js	78	Math.sin(	render	if (sq) { var cu = 1 - al * al; k1 = al * (1 + ((it.foot || 1) - 1) * be); k2 = be * (1 - 
+ship_sail_render.js	78	Math.sin(	render	if (sq) { var cu = 1 - al * al; k1 = al * (1 + ((it.foot || 1) - 1) * be); k2 = be * (1 - 
+ship_sail_render.js	78	Math.pow(	render	if (sq) { var cu = 1 - al * al; k1 = al * (1 + ((it.foot || 1) - 1) * be); k2 = be * (1 - 
+ship_sail_render.js	79	Math.sin(	render	else { var s = Math.min(be / Math.max(1 - al, 1e-6), 1); rp = Math.sin(ph * 1.3 - 5.0 * s 
+ship_sail_render.js	148	Math.sin(	render	if (it.kind === 'pennant') { wv = 0.9 * Math.sin(ph - q * 5.5) * q; hgt = it.h * (1 - 0.86
+ship_sail_render.js	149	Math.sin(	render	else { wv = 0.35 * Math.sin(ph - q * 4.0) * q; hgt = it.h; py = 0.25 * q * q; }
+ships.js	115	Math.hypot(	sim+render (ships)	var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(
+ships.js	156	Math.hypot(	sim+render (ships)	var d = Math.hypot(i + 0.5 - x, j + 0.5 - y); if (d <= maxR) out.push([i, j, d]);
+ships.js	246	Math.hypot(	sim+render (ships)	if (!landTile(x, y)) continue; var d = Math.hypot(x + 0.5 - fx, y + 0.5 - fy); if (d < bd)
+ships.js	257	Math.hypot(	sim+render (ships)	for (var i = 0; i < l.length; i++) { var b = l[i]; if (!b.done || b.team !== u.team) conti
+ships.js	263	Math.atan2(	sim+render (ships)	u.sh.h = Math.atan2(-s[1], -s[0]); u.order = { type: 'idle' };
+ships.js	296	Math.cos(	sim+render (ships)	return isW(x + Math.cos(h) * 0.75, y + Math.sin(h) * 0.75);
+ships.js	296	Math.sin(	sim+render (ships)	return isW(x + Math.cos(h) * 0.75, y + Math.sin(h) * 0.75);
+ships.js	301	Math.cos(	sim+render (ships)	var h = S.h, back = hullTiles(u.type) * 0.42, p = w2s(u.x - Math.cos(h) * back, u.y - Math
+ships.js	301	Math.sin(	sim+render (ships)	var h = S.h, back = hullTiles(u.type) * 0.42, p = w2s(u.x - Math.cos(h) * back, u.y - Math
+ships.js	301	Math.cos(	sim+render (ships)	var h = S.h, back = hullTiles(u.type) * 0.42, p = w2s(u.x - Math.cos(h) * back, u.y - Math
+ships.js	301	Math.sin(	sim+render (ships)	var h = S.h, back = hullTiles(u.type) * 0.42, p = w2s(u.x - Math.cos(h) * back, u.y - Math
+ships.js	302	Math.random(	sim+render (ships)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + (Math.random() - 0.5) * 14, y: p[1] + 3
+ships.js	302	Math.random(	sim+render (ships)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + (Math.random() - 0.5) * 14, y: p[1] + 3
+ships.js	302	Math.random(	sim+render (ships)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + (Math.random() - 0.5) * 14, y: p[1] + 3
+ships.js	302	Math.random(	sim+render (ships)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + (Math.random() - 0.5) * 14, y: p[1] + 3
+ships.js	302	Math.random(	sim+render (ships)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + (Math.random() - 0.5) * 14, y: p[1] + 3
+ships.js	302	Math.random(	sim+render (ships)	for (var i = 0; i < 2; i++) parts.push({ x: p[0] + (Math.random() - 0.5) * 14, y: p[1] + 3
+ships.js	303	Math.random(	sim+render (ships)	parts.push({ x: bw[0] + (Math.random() - 0.5) * 8, y: bw[1] + 4, vx: 0, vy: 3, g: 0, life:
+ships.js	317	Math.hypot(	sim+render (ships)	var dx = wp[0] - u.x, dy = wp[1] - u.y, d = Math.hypot(dx, dy);
+ships.js	320	Math.atan2(	sim+render (ships)	var want = Math.atan2(dy, dx), df = core.angDiff(S.h, want), st = Math.min(Math.abs(df), D
+ships.js	322	Math.cos(	sim+render (ships)	var f = Math.abs(df) < Math.PI / 2 ? Math.max(0.3, Math.cos(df)) : 0.2, sp = D.spd * f * (
+ships.js	323	Math.cos(	sim+render (ships)	var nx = u.x + Math.cos(S.h) * sp, ny = u.y + Math.sin(S.h) * sp;
+ships.js	323	Math.sin(	sim+render (ships)	var nx = u.x + Math.cos(S.h) * sp, ny = u.y + Math.sin(S.h) * sp;
+ships.js	343	Math.hypot(	sim+render (ships)	if (a) return [a[0] + 0.5, a[1] + 0.5, Math.hypot(a[0] + 0.5 - s.x, a[1] + 0.5 - s.y)];
+ships.js	349	Math.hypot(	sim+render (ships)	if (Math.hypot(u.x - s.x, u.y - s.y) <= core.reach(hullTiles(s.type)) + 0.2) return true;
+ships.js	350	Math.hypot(	sim+render (ships)	var d = X.dockOf(s), a = d && X.accessTile(d, s.x, s.y); return !!(a && Math.hypot(u.x - (
+ships.js	415	Math.hypot(	sim+render (ships)	function inRange(u, t, r) { var c = closestPoint(t, u.x, u.y); return Math.hypot(c[0] - u.
+ships.js	469	Math.random(	sim+render (ships)	function gauss() { var a = Math.max(1e-9, Math.random()), b = Math.random(); return Math.s
+ships.js	469	Math.random(	sim+render (ships)	function gauss() { var a = Math.max(1e-9, Math.random()), b = Math.random(); return Math.s
+ships.js	469	Math.log(	sim+render (ships)	function gauss() { var a = Math.max(1e-9, Math.random()), b = Math.random(); return Math.s
+ships.js	469	Math.cos(	sim+render (ships)	function gauss() { var a = Math.max(1e-9, Math.random()), b = Math.random(); return Math.s
+ships.js	472	Math.cos(	sim+render (ships)	var h = u.sh.h, f = [Math.cos(h), Math.sin(h)], n = [-Math.sin(h) * side, Math.cos(h) * si
+ships.js	472	Math.sin(	sim+render (ships)	var h = u.sh.h, f = [Math.cos(h), Math.sin(h)], n = [-Math.sin(h) * side, Math.cos(h) * si
+ships.js	472	Math.sin(	sim+render (ships)	var h = u.sh.h, f = [Math.cos(h), Math.sin(h)], n = [-Math.sin(h) * side, Math.cos(h) * si
+ships.js	472	Math.cos(	sim+render (ships)	var h = u.sh.h, f = [Math.cos(h), Math.sin(h)], n = [-Math.sin(h) * side, Math.cos(h) * si
+ships.js	475	Math.sin(	sim+render (ships)	function sideOf(u, tx, ty) { var h = u.sh.h; return (-Math.sin(h) * (tx - u.x) + Math.cos(
+ships.js	475	Math.cos(	sim+render (ships)	function sideOf(u, tx, ty) { var h = u.sh.h; return (-Math.sin(h) * (tx - u.x) + Math.cos(
+ships.js	485	Math.hypot(	sim+render (ships)	var heavy = P.shot === 'ball' && P.n > 1, sp = w2s(wx, wy), dx = aim[0] - wx, dy = aim[1] 
+ships.js	486	Math.hypot(	sim+render (ships)	var s0 = w2s(wx + dx / dl, wy + dy / dl), ux = s0[0] - sp[0], uy = s0[1] - sp[1], ul = Mat
+ships.js	488	Math.random(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	488	Math.random(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	488	Math.cos(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	488	Math.sin(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	488	Math.random(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	488	Math.random(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	488	Math.random(	sim+render (ships)	for (i = 0; i < n; i++) { var a = Math.random() * 6.283, v = 8 + Math.random() * 22; parts
+ships.js	500	Math.hypot(	sim+render (ships)	var p = port(u, q.k, q.side), d = Math.hypot(q.tx - p[0], q.ty - p[1]), sg = X.sigma(u, d,
+ships.js	500	Math.hypot(	sim+render (ships)	var p = port(u, q.k, q.side), d = Math.hypot(q.tx - p[0], q.ty - p[1]), sg = X.sigma(u, d,
+ships.js	512	Math.hypot(	sim+render (ships)	er = R + (t.ship ? 1.6 : 0); d = Math.hypot(t.x - x, t.y - y); if (d > er) continue;
+ships.js	520	Math.hypot(	sim+render (ships)	b = buildings[i]; if (b.dead || b.scenery) continue; c = closestPoint(b, x, y); if (Math.h
+ships.js	536	Math.hypot(	sim+render (ships)	for (y = y0 - r; y <= y0 + r; y++) for (x = x0 - r; x <= x0 + r; x++) { if (!isW(x, y)) co
+ships.js	536	Math.hypot(	sim+render (ships)	for (y = y0 - r; y <= y0 + r; y++) for (x = x0 - r; x <= x0 + r; x++) { if (!isW(x, y)) co
+ships.js	549	Math.hypot(	sim+render (ships)	var d = Math.hypot(tx - u.x, ty - u.y);
+ships.js	553	Math.atan2(	sim+render (ships)	var a1 = Math.atan2(ty - u.y, tx - u.x) + Math.PI / 2, a2 = a1 - Math.PI, want = Math.abs(
+ships.js	561	Math.hypot(	sim+render (ships)	var moved = o.px === undefined || Math.hypot(tx - o.px, ty - o.py) > 1.5;
+ships.js	580	Math.sin(	sim+render (ships)	var S = u.sh || (u.sh = { h: 0 }), D = SHIPS[u.type], set = u.type, bob = Math.sin(now() *
+ships.js	581	Math.cos(	sim+render (ships)	var hx = Math.cos(S.h), hy = Math.sin(S.h), dir = 0, ok = false;
+ships.js	581	Math.sin(	sim+render (ships)	var hx = Math.cos(S.h), hy = Math.sin(S.h), dir = 0, ok = false;
+trebacc.js	23	rnd(	sim (rules/units)	/* the RNG hook: the game's rnd() unless a test seeds it (mulberry32); its own stream, so 
+trebacc.js	28	rnd(	sim (rules/units)	next: function () { return this.f ? this.f() : (typeof root.rnd === 'function' ? root.rnd(
+trebacc.js	28	Math.random(	sim (rules/units)	next: function () { return this.f ? this.f() : (typeof root.rnd === 'function' ? root.rnd(
+trebacc.js	39	Math.cos(	sim (rules/units)	return [ax + Math.cos(a) * r, ay + Math.sin(a) * r];
+trebacc.js	39	Math.sin(	sim (rules/units)	return [ax + Math.cos(a) * r, ay + Math.sin(a) * r];
+trebacc.js	44	Math.hypot(	sim (rules/units)	return Math.hypot(cx - x, cy - y) > R - T.bldMargin ? [cx, cy] : [x, y];
+trebacc.js	49	Math.hypot(	sim (rules/units)	var d = Math.hypot(gx - sx, gy - sy), S = scatterRadius(d, def.minRng || 0, def.rng || 16)
+viking.js	43	rnd(	other	function rnd(tag, i, j) { return hash(((OWT().seed | 0) ^ (tag * 2654435761 + 977)) | 0, i
+viking.js	124	Math.hypot(	other	if (g.mask[y * W + x] !== want) continue; var d = Math.hypot(x - cx, y - cy); if (d < bd -
+viking.js	177	rnd(	other	function jit(tag) { return 0.85 + 0.3 * rnd(tag, S.n, S.raids); }
+viking.js	237	Math.atan2(	other	var cn = build(st.world, k.riverLen).cent, an = Math.atan2(cn[1] - hc[1], cn[0] - hc[0]), 
+viking.js	237	Math.cos(	other	var cn = build(st.world, k.riverLen).cent, an = Math.atan2(cn[1] - hc[1], cn[0] - hc[0]), 
+viking.js	237	Math.sin(	other	var cn = build(st.world, k.riverLen).cent, an = Math.atan2(cn[1] - hc[1], cn[0] - hc[0]), 
+viking.js	243	Math.hypot(	other	var dKm = Math.hypot(land[0] - hm.x, land[1] - hm.y), extra = dKm > k.landKm ? Math.min(k.
+viking.js	279	Math.hypot(	other	if (wx < 0) continue; var d = Math.hypot(x + 0.5 - tc.cx, y + 0.5 - tc.cy); if (d < bd) { 
+viking.js	283	Math.hypot(	other	var bx = best[2], by = best[3], hx = best[2] - best[0], hy = best[3] - best[1], L = Math.h
+viking.js	295	Math.hypot(	other	var len = 0, i, seg = []; for (i = 1; i < r.length; i++) { var l = Math.hypot(r[i][0] - r[
+viking.js	296	Math.hypot(	other	var want = clampn(f, 0, 1) * len, acc = 0; for (i = 0; i < seg.length; i++) { if (acc + se
+viking.js	310	Math.sin(	other	var L = 2.5, B = 0.66, bob = Math.sin(tm * 1.7 + key) * 1.6;
+viking.js	343	Math.sin(	other	var pts = vk.route.map(function (p) { return rim(Xf(p[0]), Yf(p[1])); }), pe = rim(Xf(hm.x
+village.js	79	Math.sin(	roam (not skirmish)	var edge = C - 0.5 - depth + (vnoise((x + ox) * 0.12, (y + oy) * 0.12, 9) - 0.5) * 7 + Mat
+village.js	84	Math.hypot(	roam (not skirmish)	var w = P.river >= 2 ? 2.1 : 1.4, dx = C - pref[0], dy = C - pref[1], L = Math.hypot(dx, d
+village.js	89	Math.sin(	roam (not skirmish)	var px = qx + ux * s2 + dx * A * Math.sin(s2 * f + ph2), py = qy + uy * s2 + dy * A * Math
+village.js	89	Math.sin(	roam (not skirmish)	var px = qx + ux * s2 + dx * A * Math.sin(s2 * f + ph2), py = qy + uy * s2 + dy * A * Math
+village.js	91	Math.hypot(	roam (not skirmish)	var d = Math.hypot(x + 0.5 - px, y + 0.5 - py); if (d <= w) setWater(x, y, 255 * (1 - d / 
+village.js	111	Math.hypot(	roam (not skirmish)	var cx = tx + sz / 2, cy = ty + sz / 2, c = Math.hypot(cx - pref[0], cy - pref[1]) + 2.5 *
+village.js	112	Math.hypot(	roam (not skirmish)	if (avoid && Math.hypot(cx - avoid[0], cy - avoid[1]) < 24) c += 200;
+village.js	123	Math.hypot(	roam (not skirmish)	if (tcs.some(function (t) { return Math.hypot(x + 0.5 - t[0], y + 0.5 - t[1]) < 10; })) co
+village.js	125	Math.hypot(	roam (not skirmish)	var dd = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) + (vnoise(x * 0.4, y * 0.4, 6) - 0.5) * 2.
+village.js	137	Math.cos(	roam (not skirmish)	var ang = R() * 6.2832, r = rmin + R() * (rmax - rmin), tx = Math.round(cx + Math.cos(ang)
+village.js	137	Math.sin(	roam (not skirmish)	var ang = R() * 6.2832, r = rmin + R() * (rmax - rmin), tx = Math.round(cx + Math.cos(ang)
+village.js	146	rnd(	roam (not skirmish)	var r = { kind: kind, tx: x, ty: y, gx: x + 0.5, gy: y + 0.5, amt: amt, amt0: amt, dead: f
+village.js	151	Math.cos(	roam (not skirmish)	for (var i = 0; i < tries; i++) { var a = R() * 6.2832, r = rmin + R() * (rmax - rmin), x 
+village.js	151	Math.sin(	roam (not skirmish)	for (var i = 0; i < tries; i++) { var a = R() * 6.2832, r = rmin + R() * (rmax - rmin), x 
+village.js	179	Math.cos(	roam (not skirmish)	var pa = R() * 6.2832, pref = P.sea > 0.04 && P.sd ? [C - P.sd[0] * 11 + (R() - 0.5) * 6, 
+village.js	179	Math.sin(	roam (not skirmish)	var pa = R() * 6.2832, pref = P.sea > 0.04 && P.sd ? [C - P.sd[0] * 11 + (R() - 0.5) * 6, 
+village.js	294	Math.cos(	roam (not skirmish)	var pa = R() * 6.2832, pref = [C + Math.cos(pa) * 11, C + Math.sin(pa) * 11];
+village.js	294	Math.sin(	roam (not skirmish)	var pa = R() * 6.2832, pref = [C + Math.cos(pa) * 11, C + Math.sin(pa) * 11];
+window.js	69	Math.hypot(	roam (not skirmish)	var L = Math.hypot(qx - px, qy - py);
+window.js	161	Math.hypot(	roam (not skirmish)	var sd = 99; for (i = 0; i < sites.length; i++) { var dd = Math.hypot(x + 0.5 - sites[i].g
+window.js	232	Math.cos(	roam (not skirmish)	for (var t = 0; t < tries; t++) { var a = R() * 6.2832, r = rmin + R() * (rmax - rmin), x 
+window.js	232	Math.sin(	roam (not skirmish)	for (var t = 0; t < tries; t++) { var a = R() * 6.2832, r = rmin + R() * (rmax - rmin), x 
+window.js	594	Math.hypot(	roam (not skirmish)	l.forEach(function (s) { var d = Math.hypot(s.gx - gx, s.gy - gy); if (d < bd) { bd = d; b
+window.js	613	Math.cos(	roam (not skirmish)	var ang = a / Math.max(1, rr * 8) * 6.2832, x = Math.round(gx + Math.cos(ang) * rr), y = M
+window.js	613	Math.sin(	roam (not skirmish)	var ang = a / Math.max(1, rr * 8) * 6.2832, x = Math.round(gx + Math.cos(ang) * rr), y = M
+world_decode.js	32	Math.tan(	other	var t = function (x) { return Math.tan(Math.PI / 4 + x / 2); };
+world_decode.js	33	Math.log(	other	var n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(t(p2) / t(p1));
+world_decode.js	33	Math.cos(	other	var n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(t(p2) / t(p1));
+world_decode.js	33	Math.cos(	other	var n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(t(p2) / t(p1));
+world_decode.js	33	Math.log(	other	var n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(t(p2) / t(p1));
+world_decode.js	34	Math.cos(	other	var F = Math.cos(p1) * Math.pow(t(p1), n) / n;
+world_decode.js	34	Math.pow(	other	var F = Math.cos(p1) * Math.pow(t(p1), n) / n;
+world_decode.js	35	Math.pow(	other	var rho0 = R * F / Math.pow(t(p.lat0 * rad), n);
+world_decode.js	39	Math.pow(	other	var rho = R * F / Math.pow(t(lat * rad), n), th = n * (lon * rad - lon0);
+world_decode.js	40	Math.sin(	other	var x = rho * Math.sin(th), y = rho0 - rho * Math.cos(th);
+world_decode.js	40	Math.cos(	other	var x = rho * Math.sin(th), y = rho0 - rho * Math.cos(th);
+world_decode.js	45	Math.hypot(	other	var dy = rho0 - y, rho = Math.hypot(x, dy), th = Math.atan2(x, dy);
+world_decode.js	45	Math.atan2(	other	var dy = rho0 - y, rho = Math.hypot(x, dy), th = Math.atan2(x, dy);
+world_decode.js	46	Math.atan(	other	return [(lon0 + th / n) / rad, (2 * Math.atan(Math.pow(R * F / rho, 1 / n)) - Math.PI / 2)
+world_decode.js	46	Math.pow(	other	return [(lon0 + th / n) / rad, (2 * Math.atan(Math.pow(R * F / rho, 1 / n)) - Math.PI / 2)

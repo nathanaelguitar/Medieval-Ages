@@ -1,0 +1,32 @@
+webkit 100 plain update() ms {'p50': 0, 'p95': 2.0, 'p99': 6.0, 'max': 43.0, 'mean': 0.778, 'n': 400} {'units': 56, 'blds': 9, 't': 20.00000000000015, 'mil': [12, 28]}
+webkit 100 mp update() ms {'p50': 1, 'p95': 3, 'p99': 9, 'max': 48, 'mean': 1.07, 'n': 400} {'units': 57, 'blds': 9, 't': 20.00000000000015, 'mil': [12, 28]}
+chromium 100 plain update() ms {'p50': 0.4, 'p95': 2.2, 'p99': 5.4, 'max': 29.5, 'mean': 0.797, 'n': 400} {'units': 57, 'blds': 9, 't': 20.00000000000015, 'mil': [13, 27]}
+chromium 100 mp update() ms {'p50': 0.5, 'p95': 2.4, 'p99': 5.9, 'max': 41.8, 'mean': 0.938, 'n': 400} {'units': 57, 'blds': 9, 't': 20.00000000000015, 'mil': [12, 28]}
+webkit 300 plain update() ms {'p50': 1, 'p95': 5, 'p99': 11.0, 'max': 105.0, 'mean': 2.168, 'n': 400} {'units': 151, 'blds': 8, 't': 20.00000000000015, 'mil': [52, 64]}
+webkit 300 mp update() ms {'p50': 1, 'p95': 5, 'p99': 12, 'max': 75, 'mean': 2.072, 'n': 400} {'units': 156, 'blds': 9, 't': 20.00000000000015, 'mil': [58, 60]}
+chromium 300 plain update() ms {'p50': 1.8, 'p95': 7.4, 'p99': 12.1, 'max': 88.7, 'mean': 2.986, 'n': 400} {'units': 160, 'blds': 9, 't': 20.00000000000015, 'mil': [54, 69]}
+chromium 300 mp update() ms {'p50': 1.9, 'p95': 4.8, 'p99': 8.9, 'max': 49.3, 'mean': 2.435, 'n': 400} {'units': 156, 'blds': 9, 't': 20.00000000000015, 'mil': [58, 60]}
+webkit 600 plain update() ms {'p50': 4, 'p95': 10, 'p99': 24, 'max': 186, 'mean': 5.603, 'n': 400} {'units': 344, 'blds': 9, 't': 20.00000000000015, 'mil': [125, 160]}
+webkit 600 mp update() ms {'p50': 4, 'p95': 9, 'p99': 16, 'max': 109, 'mean': 4.488, 'n': 400} {'units': 332, 'blds': 9, 't': 20.00000000000015, 'mil': [120, 153]}
+chromium 600 plain update() ms {'p50': 10.6, 'p95': 23.3, 'p99': 42.5, 'max': 198.3, 'mean': 12.024, 'n': 400} {'units': 337, 'blds': 8, 't': 20.00000000000015, 'mil': [131, 147]}
+chromium 600 mp update() ms {'p50': 10, 'p95': 29.7, 'p99': 41.8, 'max': 146.5, 'mean': 12.262, 'n': 400} {'units': 332, 'blds': 9, 't': 20.00000000000015, 'mil': [120, 153]}
+== 300 plain webkit vs chromium
+records=90; first exact-bits divergence at tick 10; first quantised(1/256) divergence at tick 10
+rng calls equal at end: False 207026 198999
+  tick 10: 10 of 306/306 units differ e.g. [[[66, 0, "archer", 21.66980708210395, 29.90309557052885, 55, -0.3024634396424517, "amove", 0, 5, 0, 0], [66, 0, "archer", 21.66980708210395, 29.903095570528855, 55, -0.3024634396424517, "amove", 0, 5, 0, 0]], [[122, 0, "swords", 18.924269240743662, 25.363209813344806, 100, -0.41638069520704446, "idle", 0, -1, 0, 0], [122, 0, "swords", 18.928348192431244, 25.38588442604388, 100, -0.41638069520704446, "idle", 0, -1, 0, 0]]]
+  tick 10: 0 of 4/4 buildings differ 
+  tick 10: 0 of 293/293 res differ 
+  tick 10: 0 of 8/8 stock differ 
+== 300 mp webkit vs chromium
+records=90; first exact-bits divergence at tick None; first quantised(1/256) divergence at tick None
+rng calls equal at end: True 387750 387750
+== 600 plain webkit vs chromium
+records=90; first exact-bits divergence at tick 10; first quantised(1/256) divergence at tick 10
+rng calls equal at end: False 419014 419504
+  tick 10: 35 of 606/606 units differ e.g. [[[66, 0, "archer", 21.66980708210395, 29.90309557052885, 55, -0.3024634396424517, "amove", 0, 5, 0, 0], [66, 0, "archer", 21.66980708210395, 29.903095570528855, 55, -0.3024634396424517, "amove", 0, 5, 0, 0]], [[122, 0, "swords", 18.928573710455733, 25.38339228324482, 100, -0.41638069520704446, "idle", 0, -1, 0, 0], [122, 0, "swords", 18.928095100486704, 25.38644499173257, 100, -0.41638069520704446, "idle", 0, -1, 0, 0]]]
+  tick 10: 0 of 4/4 buildings differ 
+  tick 10: 0 of 293/293 res differ 
+  tick 10: 0 of 8/8 stock differ 
+== 600 mp webkit vs chromium
+records=90; first exact-bits divergence at tick None; first quantised(1/256) divergence at tick None
+rng calls equal at end: True 811260 811260
