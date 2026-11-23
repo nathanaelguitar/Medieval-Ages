@@ -2130,6 +2130,50 @@
      "at": "map"
     }
    ]
+  },
+  {
+   "id": "hre_team_mask_audit",
+   "tags": [
+    "experimental"
+   ],
+   "desc": "HRE (gold tint) with every unit type of team 0: which sets and clips fall back to the untinted blue frame (teamFallback counter).",
+   "expect": "No unit of the Empire draws untinted blue frames (that is the enemy's colour).",
+   "steps": [
+    {
+     "op": "start",
+     "civ": "hre"
+    },
+    {
+     "op": "age",
+     "to": 4
+    },
+    {
+     "op": "js",
+     "code": "(() => { window.__tfb = {}; const o = window.teamAnim; window.teamAnim = function (set, team, clip, d) { const b = window.__teamFallback | 0, r = o.apply(this, arguments); if ((window.__teamFallback | 0) > b) { const k = set + '|' + clip; window.__tfb[k] = (window.__tfb[k] | 0) + 1; } return r; }; return true })()"
+    },
+    {
+     "op": "js",
+     "code": "(() => { const ts = __qa.discover().units.map(u => u.t).filter(t => t !== 'treb'); __qa.clear(); const r = __qa.spawn({ types: ts, teams: [0], immortal: true, n: 1 }); __qa.step(2); for (let i = 0; i < 12; i++) { try { render() } catch (e) {} } return Object.assign({ n: r.ids.length }, window.__tfb) })()",
+     "note": "team fallback by set|clip"
+    },
+    {
+     "op": "wait",
+     "ms": 2500
+    },
+    {
+     "op": "js",
+     "code": "(() => window.__tfb)()",
+     "note": "after loading"
+    },
+    {
+     "op": "counters",
+     "at": "audit"
+    },
+    {
+     "op": "shot",
+     "name": "hre_all"
+    }
+   ]
   }
  ]
 }
