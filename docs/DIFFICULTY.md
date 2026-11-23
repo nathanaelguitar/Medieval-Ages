@@ -51,3 +51,7 @@ An age-matched player army (Imperial: with the four upgrades) of 1.0x and 1.5x t
 | Imperial | Hard | 41 | 0/3 | 2/3 |
 
 Easy is a walkover for an equal army, Medium needs a bigger army or better play, Hard (a tier-3 camp is 41 men, one age ahead, x1.5 stats) is deliberately brutal at Castle. The Hard row is the one to tune first (`strength`, `ahead`, `garMul`) if veterans find it too much.
+
+## Hidden local rating (Phase 0 of docs/RATING_SYSTEM.md; `ratinglocal.js`, offline only)
+A Glicko-2 rating of the player against the world's enemies feeds the adaptive multiplier in two ways, both only once it is confident (8 rated events, RD <= 180): a NEW world starts at 1 + 0.35 x clamp(signal, -0.6, 0.6) instead of 1.0, and during the world the signal is a fifth input of `adaptNext` (`ADAPT.w.mmr` 0.2; `PE_ENEMY.mmrSignal()`). The Easy / Medium / Hard tables are untouched. The same rating drives ONE small suggestion line under the chips ("You have been winning easily: try Hard?", Switch / Not now) on the kingdom picker and in Settings, and a rank line in Settings. Remote key `rating_local` (default on): off = none of it, the old behaviour exactly. Details, constants and the opponent-strength table: docs/RATING_SYSTEM.md "Phase 0 status".
+

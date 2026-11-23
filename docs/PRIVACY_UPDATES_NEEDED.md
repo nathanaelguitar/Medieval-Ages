@@ -117,3 +117,7 @@ Play In-App Review: Google handles it (already in the policy text).
 
 ### 9.5 Remote flags that must stay OFF until their text is live
 `referral_ui`, `referral_promo_card`, `notify_prompt`, `push_ui`, `store_ui` are `false` in production (read 2026-11-22). Turning any on needs sections 1 and 2 above applied first, and for `store_ui` a StoreKit/Play Billing build. `web_signin_required` is already `true`: see 9.1 (c).
+
+### 9.6 Hidden local rating (`ios/WebGame/rating.js`, `ratinglocal.js`; docs/RATING_SYSTEM.md "Phase 0 status")
+**No change: local only.** The rating lives in the device's `localStorage` (`pe_mmr_local`) and the local roam save (`mm`); nothing is sent (no telemetry event, no request, no account), so the privacy text, `PrivacyInfo.xcprivacy`, the App Store Connect answers and the Play Data safety form stay as they are. This stops being true the day the rating is uploaded (Phase 1 seed value, rated play): that change set is section 6f of the rating document, not this one.
+

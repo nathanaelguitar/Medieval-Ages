@@ -31,3 +31,7 @@ Open the game, go into the roam world, and the units are standing in front of th
 - Saves: spawned units are left out of the roam save and the dormant export, so a reload without the switch never meets an unknown unit type.
   Leaving the window (walking far away) is safe for the same reason, but the spawned units are then not in the save.
 - Test: `tests/test_spawn_switch.py`.
+
+## Unrated sessions
+`?cheat`, `?spawn=`, `?spawnfoe=`, `?spawnn=` and `#sandbox` also latch the session as UNRATED for the hidden local rating (`PE_RATING_LOCAL.blocked()`, `ios/WebGame/ratinglocal.js`, docs/RATING_SYSTEM.md "Phase 0 status"): no result of such a session changes it. A new dev switch that gives the player an advantage must be added to the regex at the top of `ratinglocal.js` (or call `PE_RATING_LOCAL.taint()`). Test: `tests/test_rating_local.py`.
+

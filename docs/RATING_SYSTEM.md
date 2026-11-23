@@ -1,6 +1,6 @@
 # Rating system (Elo-style) for Medieval Ages: design
 
-Status: DESIGN ONLY, written 2026-11-22. No code changed, nothing deployed, no store form touched.
+Status: design written 2026-11-22; **Phase 0 (the hidden local rating) is implemented, see "Phase 0 status" at the end of section 7**. Phase 1 and later are design only: no server, no store form touched.
 Owner idea (2026-11-22; owner is about 1000 Elo on AoE2): "maybe we can build an Elo system into the game, that might be better once we get multiplayer going. ML can be used."
 
 Read for this document: `docs/CLANS_FRIENDS.md` (async ghost villages, accounts, server verification, cost model), `docs/OVERWORLD_DESIGN.md`, `ios/WebGame/enemyage.js` (the adaptive difficulty block: `LEVELS`, `ADAPT`, `DF.score`), `docs/TELEMETRY_V2.md`, `docs/PRIVACY_UPDATES_NEEDED.md`, `docs/WEB_SIGNIN_SETUP.md`, `docs/prompts/RETENTION_REFERRAL_BRIEF.md`, `docs/ARCHITECTURE.md`.
@@ -309,6 +309,54 @@ Recommend the hybrid. Behaviour cloning is a research bet, not a launch dependen
 | 1 | **Server rating tables and async raid results**: tables of 4.1, the Glicko-2 module (shared by Worker and tests, test vectors from Glickman's worked example), `POST /rated/result` internal path inside the raid resolve (no client result), pair diminishing returns, void rules, anomaly flags, profile endpoint, cold-start seed, post-match card, privacy text. Behind `rating_enabled`, off by default. Requires CLANS_FRIENDS Phase A+C to exist | 30 to 45 | Server and client agree on the same vectors; a simulated 10,000-match run keeps ratings stable (no drift above 1 point per 1,000 games between populations) |
 | 2 | **Matchmaking and leaderboards**: target lists by rating, Region/Clan/Friends boards (cached), divisions and seasons with soft reset, provisional logic, live duel signed reports (if duels ship), moderation of names, season rewards (cosmetic) | 25 to 40 | A season can be run from start to finish in a staging D1; boards read from cache; queue windows widen as specified |
 | 3 | **ML pieces**: win-probability model (6a), skill estimator (6b), anomaly model (6d); consent toggle, pools, evaluation harness (6g); behaviour-cloning AI only as a separate research track | 40 to 80, only if the thresholds are met | Each model beats Glicko-2 by the 6g gate on held-out data; labels updated |
+
+### Phase 0 status (implemented 2026-11-22, branch feature/telemetry-retention; owner: "get started on the rating system, highest priority")
+
+What exists. Offline only: no server, no D1, no endpoint, no telemetry (the `skill_sample` event of the Phase 0 row above is NOT sent in this phase: the owner's brief for the phase was "nothing is sent anywhere"; add it with the Phase 1 telemetry work if wanted).
+
+| Piece | File | What it does |
+|---|---|---|
+| The maths | `ios/WebGame/rating.js` (`window.PE_RATING`, or `module.exports`) | Pure, dependency-free, no clock, no randomness. Literal Glicko-2 (`glicko2`, Illinois volatility step, multi-result period, `inactive`), the house rules `step` (cap, RD range, floor, weights), outcome scores, cold-start `seed`, the opponent table `oppRating`, the divisions `tierOf`, the suggestion `suggestFor`. |
+| The glue | `ios/WebGame/ratinglocal.js` (`window.PE_RATING_LOCAL`) | Events, storage, the engagement tracker, the Settings rank line, the suggestion state. |
+| Hooks (one guarded line each) | `raid.js` finish, `roamenc.js` cleared, `realm.js` subjugate, `roam.js` save / restore (`mm`) | Report a raid result, a camp cleared, a town captured; persist in the roam sidecar. |
+| Difficulty | `enemyage.js` (`mmrSignal`, `fresh`, `signals`, `ADAPT.w.mmr`, `ADAPT.seedMax`), `difficulty.js` (the suggestion line) | The Easy / Medium / Hard tables are NOT changed. |
+| Config | `remoteconfig.js` + `telemetry-worker/src/config.js`: `rating_local` (default true) | Kill switch: off = no updates, no rank line, no suggestion, no adaptive seed. The Worker change is only the key in the config map. |
+| Tests | `tests/unit/rating.test.cjs`, `tests/test_rating_local.py` | Glickman's vectors, 10,000-game simulations, the live game. |
+
+**Rated events** (roam world only): a raid on your village (defender's view: repelled 1, partial 0.5 - 0.3 m, breached 0; m = gold lost / (200 x tier)), a camp cleared and a town captured (a win: 0.7 + 0.3 m, m = share of the men you sent still standing, 0.5 when the fight was not watched), a camp or town fight lost (every man sent is dead while the enemy stands, tracked by `ratinglocal.js` `tick()`: 0.3 x m, m = share of the enemy killed). Not rated: sessions with `?cheat`, `?spawn=`, `?spawnfoe=`, `?spawnn=`, `#sandbox` (latched once at load: `PE_RATING_LOCAL.blocked()`), skirmish / campaign / tutorial / village instances, and any session while `rating_local` is false. The showcase and QA pages under `art/` do not load the game. Known gaps: a camp fight the player walks away from, and a town garrison killed without capturing the town, give no result (no result is better than a wrong one).
+
+**Constants** (all in `rating.js` as data: change the table, not the code):
+
+| Constant | Value | Source |
+|---|---|---|
+| Display centre / start | 1000, RD 350, sigma 0.06, tau 0.5 | 3.2 (the Glickman test runs the same code at centre 1500) |
+| RD range, floor | 45 to 350, floor 600 | 3.2, 3.5 |
+| Provisional while | RD > 110 | 3.2 (a new rating leaves it in about 11 events: unit test says at most 16) |
+| One event moves at most | 40 at RD 350 down to 20 at RD <= 80 (the cap is applied after the Glicko-2 update, then the weight) | 2.2 |
+| Same camp / town again within 7 days | weight 1, 1/2, 1/4, then 0 | 2.2 |
+| Inactivity | the RD grows by one volatility step per missed week, applied when the game starts | 3.2 |
+| Cold start | 1000 + 200 x local score, RD 250 | 3.4 (the first mmr_local of a player with adaptive history; the Phase 1 server seed reads the same function `PE_RATING.seed`) |
+| Divisions | Peasant < 800, Yeoman 800, Squire 1000, Knight 1200, Baron 1400, Earl 1600, Duke 1800, King 2000+, each in thirds (I, II, III) | 3.6; shown as words (default of decision 4); the number only through "Show my rating", and only after the provisional period |
+
+**Opponent strength table** (`PE_RATING.OPP`): strength = base[tier] + age[enemy age] + level[level] + kind[kind] + 300 x log2(multiplier), the multiplier being the remote x adaptive one the game actually spawned with (the level's own strength factor is not in it, the level row below covers it); RD of an AI opponent 80.
+
+| Term | Values |
+|---|---|
+| base by tier | tier 1 = 600, tier 2 = 800, tier 3 = 1000, tier 4 = 1200 |
+| add by enemy age | Feudal 0, Castle +150, Imperial +300 |
+| add by level | Easy -150, Medium 0, Hard +200 |
+| add by kind | camp 0, town +50, raid 0 |
+| adaptive / remote multiplier | 300 x log2(multiplier), at most +-400 (0.7 gives -155, 1.35 gives +130) |
+
+Examples: tier-2 camp, Castle, Medium = 950 (about even for an average 1000 player); tier-4 Imperial Hard town with a 1.35 multiplier = 1200 + 300 + 200 + 50 + 130 = 1880. The enemy age is the one the game uses for that place (`PE_ENEMY.effAge`: Easy is an age behind, Hard is an age ahead for tier 3+, tier-1 camps and hamlets lag one age), so the level shows up twice: in the age and in the level row (about 300 points between levels at tier 3+).
+
+**Difficulty suggestion**: the home rating of a level (a 50 / 50 fight) is Easy 700, Medium 1000, Hard 1300. A level is left only when the rating is 100 points beyond the midpoint to its neighbour (Medium to Hard above 1250, Medium to Easy below 750, Easy to Medium above 950, Hard to Medium below 1050), for 5 events in a row, with at least 8 rated events and RD <= 180. ONE line on the kingdom picker and the Settings card ("You have been winning easily: try Hard?" / "This is looking tough: try Easy?", with Switch and Not now). Not now is remembered in storage and the line returns only when the rating moved 150 points further in the same direction. A level change resets the streak.
+
+**Adaptive**: a NEW world starts at multiplier 1 + 0.35 x clamp(skill signal, -0.6, 0.6) (0.79 to 1.21), where the signal = (rating - home rating of the chosen level) / 300 clamped to -1..1 and the rating must be confident (8 events, RD <= 180); during a world the same signal is a fifth input of `adaptNext` with weight 0.2. Without a confident rating (or with `rating_local` off) the behaviour is exactly the old one. Raid results already feed the adaptive score; the rating adds a slow, cross-world memory on top, it does not replace it.
+
+**Storage**: `localStorage pe_mmr_local` (survives a new world, like `pe_diff`), mirrored in the roam sidecar key `mm`. "Reset rating" (Settings, two taps) starts a new epoch, so an older sidecar can never bring the old rating back; the sidecar is taken only when its epoch, then its stamp, is newer than the browser copy. Values are validated and clamped on read.
+
+**How Phase 1 reuses `rating.js`**: the Worker imports the same file (it is plain JS with a `module.exports` branch; a Worker ES module wraps it with a one-line re-export, because a plain `import` of a UMD file has no named exports), calls `PE_RATING.step(player, [{r, rd, s, w}])` per result with `PE_RATING.raidScore` / `defenceScore` for the s, `seed(localScore)` for a new account, `inactive(player, weeks)` lazily, `tierOf` for the division, and the divisions / constants come from the same data. The client keeps only the display. The test vectors (`tests/unit/rating.test.cjs`) are the shared contract: the Worker's own test imports the same file and the same vectors. What Phase 1 still needs: the server tables (4.1), the per-pair table `rated_match` (the local weight of repeated opponents is the client-side version of the same rule), the account, `raidResolve` in the Worker (CLANS_FRIENDS Phase A + C), the leaderboard and the privacy change set.
 
 Total A to D of CLANS_FRIENDS plus Phases 1 and 2 here: about 195 to 275 agent-hours. The rating work should NOT start before CLANS_FRIENDS Phase C is stable: it has nothing to rate until then (Phase 0 is independent and can start immediately).
 
