@@ -1,0 +1,179 @@
+{
+ "engine": "webkit",
+ "N": {
+  "100": {
+   "batchTickMs": 0.3,
+   "batchTickNoSepMs": 0.2,
+   "units": 100,
+   "update": {
+    "mean": 0.38333333333333336,
+    "p50": 0,
+    "p95": 1,
+    "max": 3
+   },
+   "separation": {
+    "mean": 0.15,
+    "p50": 0,
+    "p95": 1,
+    "max": 1
+   },
+   "perTickCalls": {
+    "acquire": 28.241666666666667,
+    "findPath": 0.35833333333333334,
+    "updArrow": 6.441666666666666,
+    "damage": 1.5958333333333334,
+    "spawnArrow": 0.3958333333333333,
+    "combat": 71.99166666666666
+   },
+   "acquirePerUnitMs": 0.3,
+   "acquireCallMs": 0.003,
+   "findPathMs": 0.1681159420289855,
+   "uiMs": 0.05,
+   "render": {
+    "mean": 6.15,
+    "p50": 4,
+    "p95": 16,
+    "max": 71
+   },
+   "ammo": 9,
+   "fps": {
+    "fps": 7.93178663493952,
+    "worstFrameMs": 271,
+    "avgUpdateMsPerFrame": 1.125,
+    "avgRenderMsPerFrame": 19.9,
+    "frames": 40
+   }
+  },
+  "300": {
+   "batchTickMs": 1.2,
+   "batchTickNoSepMs": 0.5,
+   "units": 300,
+   "update": {
+    "mean": 1.3791666666666667,
+    "p50": 1,
+    "p95": 2,
+    "max": 3
+   },
+   "separation": {
+    "mean": 0.6,
+    "p50": 1,
+    "p95": 1,
+    "max": 1
+   },
+   "perTickCalls": {
+    "acquire": 72.09583333333333,
+    "findPath": 0.6916666666666667,
+    "updArrow": 19.0875,
+    "damage": 5.220833333333333,
+    "spawnArrow": 1.1916666666666667,
+    "combat": 228.56666666666666
+   },
+   "acquirePerUnitMs": 2.4,
+   "acquireCallMs": 0.008,
+   "findPathMs": 0.06764705882352941,
+   "uiMs": 0,
+   "render": {
+    "mean": 14.666666666666666,
+    "p50": 14,
+    "p95": 21,
+    "max": 54
+   },
+   "ammo": 28,
+   "fps": {
+    "fps": 8.113991688106076,
+    "worstFrameMs": 274,
+    "avgUpdateMsPerFrame": 2.4634146341463414,
+    "avgRenderMsPerFrame": 26.195121951219512,
+    "frames": 41
+   }
+  },
+  "600": {
+   "batchTickMs": 4.05,
+   "batchTickNoSepMs": 1.45,
+   "units": 600,
+   "update": {
+    "mean": 5.2,
+    "p50": 5,
+    "p95": 8,
+    "max": 11
+   },
+   "separation": {
+    "mean": 2.5791666666666666,
+    "p50": 3,
+    "p95": 3,
+    "max": 3
+   },
+   "perTickCalls": {
+    "acquire": 170.925,
+    "findPath": 1.6916666666666667,
+    "updArrow": 33.645833333333336,
+    "damage": 9.4625,
+    "spawnArrow": 2.1166666666666667,
+    "combat": 430.35
+   },
+   "acquirePerUnitMs": 9.2,
+   "acquireCallMs": 0.015333333333333332,
+   "findPathMs": 0.10294117647058823,
+   "uiMs": 0,
+   "render": {
+    "mean": 27.2,
+    "p50": 26,
+    "p95": 35,
+    "max": 75
+   },
+   "ammo": 40,
+   "fps": {
+    "fps": 4.880905896134323,
+    "worstFrameMs": 338,
+    "avgUpdateMsPerFrame": 6.16,
+    "avgRenderMsPerFrame": 54.96,
+    "frames": 25
+   }
+  },
+  "1000": {
+   "batchTickMs": 11.4,
+   "batchTickNoSepMs": 4.7,
+   "units": 1000,
+   "update": {
+    "mean": 19.883333333333333,
+    "p50": 18,
+    "p95": 37,
+    "max": 46
+   },
+   "separation": {
+    "mean": 9.791666666666666,
+    "p50": 8,
+    "p95": 18,
+    "max": 21
+   },
+   "perTickCalls": {
+    "acquire": 257.64166666666665,
+    "findPath": 4.508333333333334,
+    "updArrow": 58.9125,
+    "damage": 15.5625,
+    "spawnArrow": 3.845833333333333,
+    "combat": 744.3541666666666
+   },
+   "acquirePerUnitMs": 21.5,
+   "acquireCallMs": 0.0215,
+   "findPathMs": 0.047619047619047616,
+   "uiMs": 0,
+   "render": {
+    "mean": 98.9,
+    "p50": 100,
+    "p95": 115,
+    "max": 212
+   },
+   "ammo": 67,
+   "fps": {
+    "fps": 3.0989734650397054,
+    "worstFrameMs": 543,
+    "avgUpdateMsPerFrame": 16.4375,
+    "avgRenderMsPerFrame": 117.4375,
+    "frames": 16
+   }
+  }
+ },
+ "version": "26.4",
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Safari/605.1.15"
+}

@@ -1,0 +1,50 @@
+{
+ "engine": "webkit",
+ "N": {
+  "2000": {
+   "batchTickMs": 38.7,
+   "batchTickNoSepMs": 6.1,
+   "units": 2000,
+   "update": {
+    "mean": 60.641666666666666,
+    "p50": 57,
+    "p95": 122,
+    "max": 143
+   },
+   "separation": {
+    "mean": 34.1,
+    "p50": 31,
+    "p95": 75,
+    "max": 93
+   },
+   "perTickCalls": {
+    "acquire": 538.5416666666666,
+    "findPath": 7.733333333333333,
+    "updArrow": 112.52083333333333,
+    "damage": 28.866666666666667,
+    "spawnArrow": 7.829166666666667,
+    "combat": 1465.1333333333334
+   },
+   "acquirePerUnitMs": 118.4,
+   "acquireCallMs": 0.0592,
+   "findPathMs": 0.05757575757575757,
+   "uiMs": 0.05,
+   "render": {
+    "mean": 304.7,
+    "p50": 307,
+    "p95": 424,
+    "max": 444
+   },
+   "ammo": 118,
+   "fps": {
+    "fps": 0.9416195856873824,
+    "worstFrameMs": 1159,
+    "avgUpdateMsPerFrame": 111,
+    "avgRenderMsPerFrame": 528.2,
+    "frames": 5
+   }
+  }
+ },
+ "version": "26.4",
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Safari/605.1.15"
+}

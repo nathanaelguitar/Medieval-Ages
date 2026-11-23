@@ -1,0 +1,932 @@
+{
+ "engine": "chromium",
+ "N": {
+  "100": {
+   "batchTickMs": 0.9450000002980232,
+   "batchTickNoSepMs": 0.5450000002980232,
+   "units": 100,
+   "update": {
+    "mean": 1.0037500000248352,
+    "p50": 1,
+    "p95": 1.7000000178813934,
+    "max": 3.4000000059604645
+   },
+   "separation": {
+    "mean": 0.32375000106791657,
+    "p50": 0.30000001192092896,
+    "p95": 0.4000000059604645,
+    "max": 2.4000000059604645
+   },
+   "perTickCalls": {
+    "acquire": 29.875,
+    "findPath": 0.275,
+    "updArrow": 6.2125,
+    "damage": 1.6291666666666667,
+    "spawnArrow": 0.4125,
+    "combat": 70.3625
+   },
+   "acquirePerUnitMs": 0.6200000017881393,
+   "acquireCallMs": 0.006200000017881393,
+   "findPathMs": 0.130447761158445,
+   "uiMs": 0.015000000596046448,
+   "render": {
+    "mean": 42.68166666726271,
+    "p50": 5.5999999940395355,
+    "p95": 194.90000000596046,
+    "max": 310.19999998807907
+   },
+   "ammo": 6,
+   "cdpTopSelf": [
+    {
+     "fn": "(program)",
+     "pct": 47,
+     "msPerTick": 0.93
+    },
+    {
+     "fn": "restore",
+     "pct": 15.4,
+     "msPerTick": 0.305
+    },
+    {
+     "fn": "window.separation",
+     "pct": 7.8,
+     "msPerTick": 0.153
+    },
+    {
+     "fn": "separation",
+     "pct": 4.5,
+     "msPerTick": 0.09
+    },
+    {
+     "fn": "update",
+     "pct": 4.2,
+     "msPerTick": 0.083
+    },
+    {
+     "fn": "drawImage",
+     "pct": 3.7,
+     "msPerTick": 0.072
+    },
+    {
+     "fn": "createGain",
+     "pct": 1.7,
+     "msPerTick": 0.034
+    },
+    {
+     "fn": "(garbage collector)",
+     "pct": 1.7,
+     "msPerTick": 0.034
+    },
+    {
+     "fn": "updUnit",
+     "pct": 1.3,
+     "msPerTick": 0.025
+    },
+    {
+     "fn": "createBufferSource",
+     "pct": 1.2,
+     "msPerTick": 0.023
+    },
+    {
+     "fn": "playS",
+     "pct": 1.1,
+     "msPerTick": 0.021
+    },
+    {
+     "fn": "urng",
+     "pct": 1,
+     "msPerTick": 0.02
+    },
+    {
+     "fn": "drawRes",
+     "pct": 0.9,
+     "msPerTick": 0.017
+    },
+    {
+     "fn": "fill",
+     "pct": 0.8,
+     "msPerTick": 0.015
+    },
+    {
+     "fn": "combat",
+     "pct": 0.7,
+     "msPerTick": 0.015
+    },
+    {
+     "fn": "updAnimals",
+     "pct": 0.7,
+     "msPerTick": 0.014
+    },
+    {
+     "fn": "hitFx",
+     "pct": 0.5,
+     "msPerTick": 0.009
+    },
+    {
+     "fn": "(idle)",
+     "pct": 0.4,
+     "msPerTick": 0.008
+    },
+    {
+     "fn": "damage",
+     "pct": 0.4,
+     "msPerTick": 0.007
+    },
+    {
+     "fn": "querySelectorAll",
+     "pct": 0.3,
+     "msPerTick": 0.006
+    },
+    {
+     "fn": "(anon):0",
+     "pct": 0.3,
+     "msPerTick": 0.006
+    },
+    {
+     "fn": "window.<computed>",
+     "pct": 0.3,
+     "msPerTick": 0.005
+    },
+    {
+     "fn": "dPathL",
+     "pct": 0.2,
+     "msPerTick": 0.005
+    },
+    {
+     "fn": "connect",
+     "pct": 0.2,
+     "msPerTick": 0.004
+    },
+    {
+     "fn": "popOf",
+     "pct": 0.2,
+     "msPerTick": 0.003
+    },
+    {
+     "fn": "elevPx",
+     "pct": 0.2,
+     "msPerTick": 0.003
+    },
+    {
+     "fn": "idleOf",
+     "pct": 0.2,
+     "msPerTick": 0.003
+    },
+    {
+     "fn": "render",
+     "pct": 0.2,
+     "msPerTick": 0.003
+    }
+   ],
+   "fps": {
+    "fps": 21.470746108452712,
+    "worstFrameMs": 118.09999999403954,
+    "avgUpdateMsPerFrame": 0.7175925936963823,
+    "avgRenderMsPerFrame": 33.71574074057517,
+    "frames": 108
+   }
+  },
+  "300": {
+   "batchTickMs": 2.694999998807907,
+   "batchTickNoSepMs": 0.675,
+   "units": 300,
+   "update": {
+    "mean": 3.638333333407839,
+    "p50": 3.0999999940395355,
+    "p95": 7.0999999940395355,
+    "max": 11.100000023841858
+   },
+   "separation": {
+    "mean": 1.8912499989072482,
+    "p50": 1.5999999940395355,
+    "p95": 3.399999976158142,
+    "max": 9.099999994039536
+   },
+   "perTickCalls": {
+    "acquire": 73.84166666666667,
+    "findPath": 0.5291666666666667,
+    "updArrow": 18.629166666666666,
+    "damage": 5.208333333333333,
+    "spawnArrow": 1.2125,
+    "combat": 226.82916666666668
+   },
+   "acquirePerUnitMs": 2.9400000005960463,
+   "acquireCallMs": 0.00980000000198682,
+   "findPathMs": 0.06929577463109729,
+   "uiMs": 0.020000000298023225,
+   "render": {
+    "mean": 44.97666666706403,
+    "p50": 39.19999998807907,
+    "p95": 86,
+    "max": 93.40000000596046
+   },
+   "ammo": 18,
+   "cdpTopSelf": [
+    {
+     "fn": "(program)",
+     "pct": 28.9,
+     "msPerTick": 1.278
+    },
+    {
+     "fn": "window.separation",
+     "pct": 22,
+     "msPerTick": 0.974
+    },
+    {
+     "fn": "separation",
+     "pct": 17.1,
+     "msPerTick": 0.755
+    },
+    {
+     "fn": "drawImage",
+     "pct": 6.5,
+     "msPerTick": 0.288
+    },
+    {
+     "fn": "update",
+     "pct": 5,
+     "msPerTick": 0.221
+    },
+    {
+     "fn": "fill",
+     "pct": 3.4,
+     "msPerTick": 0.149
+    },
+    {
+     "fn": "(garbage collector)",
+     "pct": 2.2,
+     "msPerTick": 0.096
+    },
+    {
+     "fn": "createBufferSource",
+     "pct": 1.4,
+     "msPerTick": 0.061
+    },
+    {
+     "fn": "urng",
+     "pct": 1.4,
+     "msPerTick": 0.06
+    },
+    {
+     "fn": "updUnit",
+     "pct": 1.1,
+     "msPerTick": 0.049
+    },
+    {
+     "fn": "combat",
+     "pct": 1.1,
+     "msPerTick": 0.047
+    },
+    {
+     "fn": "updAnimals",
+     "pct": 0.9,
+     "msPerTick": 0.042
+    },
+    {
+     "fn": "window.<computed>",
+     "pct": 0.9,
+     "msPerTick": 0.04
+    },
+    {
+     "fn": "playS",
+     "pct": 0.8,
+     "msPerTick": 0.037
+    },
+    {
+     "fn": "(idle)",
+     "pct": 0.7,
+     "msPerTick": 0.031
+    },
+    {
+     "fn": "createGain",
+     "pct": 0.7,
+     "msPerTick": 0.029
+    },
+    {
+     "fn": "getContext",
+     "pct": 0.5,
+     "msPerTick": 0.021
+    },
+    {
+     "fn": "damage",
+     "pct": 0.4,
+     "msPerTick": 0.017
+    },
+    {
+     "fn": "connect",
+     "pct": 0.3,
+     "msPerTick": 0.015
+    },
+    {
+     "fn": "isEngine",
+     "pct": 0.3,
+     "msPerTick": 0.015
+    },
+    {
+     "fn": "render",
+     "pct": 0.2,
+     "msPerTick": 0.01
+    },
+    {
+     "fn": "(anon):6138",
+     "pct": 0.2,
+     "msPerTick": 0.01
+    },
+    {
+     "fn": "idleOf",
+     "pct": 0.2,
+     "msPerTick": 0.009
+    },
+    {
+     "fn": "(anon):0",
+     "pct": 0.2,
+     "msPerTick": 0.008
+    },
+    {
+     "fn": "popOf",
+     "pct": 0.1,
+     "msPerTick": 0.006
+    },
+    {
+     "fn": "drawTileTop",
+     "pct": 0.1,
+     "msPerTick": 0.006
+    },
+    {
+     "fn": "hitFx",
+     "pct": 0.1,
+     "msPerTick": 0.005
+    },
+    {
+     "fn": "frame",
+     "pct": 0.1,
+     "msPerTick": 0.005
+    }
+   ],
+   "fps": {
+    "fps": 18.5933064096482,
+    "worstFrameMs": 109.19999998807907,
+    "avgUpdateMsPerFrame": 3.118279569892473,
+    "avgRenderMsPerFrame": 37.61075268797977,
+    "frames": 93
+   }
+  },
+  "600": {
+   "batchTickMs": 7.745000000298023,
+   "batchTickNoSepMs": 1.5299999997019769,
+   "units": 600,
+   "update": {
+    "mean": 11.70750000004967,
+    "p50": 11.599999994039536,
+    "p95": 15.5,
+    "max": 24.400000005960464
+   },
+   "separation": {
+    "mean": 6.499583333606521,
+    "p50": 6.300000011920929,
+    "p95": 8,
+    "max": 11.700000017881393
+   },
+   "perTickCalls": {
+    "acquire": 183.18333333333334,
+    "findPath": 2.1791666666666667,
+    "updArrow": 32.94166666666667,
+    "damage": 9.091666666666667,
+    "spawnArrow": 2.1083333333333334,
+    "combat": 418
+   },
+   "acquirePerUnitMs": 11.85,
+   "acquireCallMs": 0.01975,
+   "findPathMs": 0.1240000000170299,
+   "uiMs": 0.029999999701976775,
+   "render": {
+    "mean": 45.55999999990066,
+    "p50": 43.79999998211861,
+    "p95": 56.69999998807907,
+    "max": 73.2999999821186
+   },
+   "ammo": 31,
+   "cdpTopSelf": [
+    {
+     "fn": "window.separation",
+     "pct": 37.6,
+     "msPerTick": 3.608
+    },
+    {
+     "fn": "separation",
+     "pct": 25.3,
+     "msPerTick": 2.43
+    },
+    {
+     "fn": "(program)",
+     "pct": 11.3,
+     "msPerTick": 1.08
+    },
+    {
+     "fn": "update",
+     "pct": 3.6,
+     "msPerTick": 0.348
+    },
+    {
+     "fn": "window.<computed>",
+     "pct": 3.3,
+     "msPerTick": 0.321
+    },
+    {
+     "fn": "drawImage",
+     "pct": 2.6,
+     "msPerTick": 0.245
+    },
+    {
+     "fn": "restore",
+     "pct": 1.9,
+     "msPerTick": 0.18
+    },
+    {
+     "fn": "acquire",
+     "pct": 1.5,
+     "msPerTick": 0.142
+    },
+    {
+     "fn": "save",
+     "pct": 1.4,
+     "msPerTick": 0.133
+    },
+    {
+     "fn": "(garbage collector)",
+     "pct": 1.2,
+     "msPerTick": 0.117
+    },
+    {
+     "fn": "urng",
+     "pct": 1,
+     "msPerTick": 0.101
+    },
+    {
+     "fn": "combat",
+     "pct": 0.9,
+     "msPerTick": 0.088
+    },
+    {
+     "fn": "createGain",
+     "pct": 0.8,
+     "msPerTick": 0.079
+    },
+    {
+     "fn": "updAnimals",
+     "pct": 0.7,
+     "msPerTick": 0.067
+    },
+    {
+     "fn": "createBufferSource",
+     "pct": 0.7,
+     "msPerTick": 0.064
+    },
+    {
+     "fn": "findPath",
+     "pct": 0.6,
+     "msPerTick": 0.059
+    },
+    {
+     "fn": "updUnit",
+     "pct": 0.6,
+     "msPerTick": 0.056
+    },
+    {
+     "fn": "updArrow",
+     "pct": 0.5,
+     "msPerTick": 0.048
+    },
+    {
+     "fn": "damage",
+     "pct": 0.3,
+     "msPerTick": 0.033
+    },
+    {
+     "fn": "playS",
+     "pct": 0.3,
+     "msPerTick": 0.032
+    },
+    {
+     "fn": "connect",
+     "pct": 0.3,
+     "msPerTick": 0.024
+    },
+    {
+     "fn": "fill",
+     "pct": 0.3,
+     "msPerTick": 0.024
+    },
+    {
+     "fn": "idleOf",
+     "pct": 0.2,
+     "msPerTick": 0.018
+    },
+    {
+     "fn": "uspd",
+     "pct": 0.2,
+     "msPerTick": 0.017
+    },
+    {
+     "fn": "popOf",
+     "pct": 0.2,
+     "msPerTick": 0.016
+    },
+    {
+     "fn": "bleed",
+     "pct": 0.1,
+     "msPerTick": 0.013
+    },
+    {
+     "fn": "render",
+     "pct": 0.1,
+     "msPerTick": 0.013
+    },
+    {
+     "fn": "(idle)",
+     "pct": 0.1,
+     "msPerTick": 0.012
+    }
+   ],
+   "fps": {
+    "fps": 12.92554883873511,
+    "worstFrameMs": 107,
+    "avgUpdateMsPerFrame": 8.704615387549767,
+    "avgRenderMsPerFrame": 53.17846153699435,
+    "frames": 65
+   }
+  },
+  "1000": {
+   "batchTickMs": 24.470000000298022,
+   "batchTickNoSepMs": 5.675,
+   "units": 1000,
+   "update": {
+    "mean": 34.21791666659216,
+    "p50": 33.19999998807907,
+    "p95": 52.099999994039536,
+    "max": 85.80000001192093
+   },
+   "separation": {
+    "mean": 18.69416666800777,
+    "p50": 17.600000023841858,
+    "p95": 26.599999994039536,
+    "max": 34
+   },
+   "perTickCalls": {
+    "acquire": 284.4375,
+    "findPath": 4.654166666666667,
+    "updArrow": 53.475,
+    "damage": 14.483333333333333,
+    "spawnArrow": 3.745833333333333,
+    "combat": 717.5291666666667
+   },
+   "acquirePerUnitMs": 36.2,
+   "acquireCallMs": 0.0362,
+   "findPathMs": 0.07705882349435021,
+   "uiMs": 0.04500000029802322,
+   "render": {
+    "mean": 54.94666666636864,
+    "p50": 53.29999998211861,
+    "p95": 62.30000001192093,
+    "max": 79.80000001192093
+   },
+   "ammo": 58,
+   "cdpTopSelf": [
+    {
+     "fn": "window.separation",
+     "pct": 40.2,
+     "msPerTick": 10.53
+    },
+    {
+     "fn": "separation",
+     "pct": 27.9,
+     "msPerTick": 7.315
+    },
+    {
+     "fn": "findPath",
+     "pct": 7.9,
+     "msPerTick": 2.056
+    },
+    {
+     "fn": "(program)",
+     "pct": 5.4,
+     "msPerTick": 1.403
+    },
+    {
+     "fn": "window.<computed>",
+     "pct": 4.2,
+     "msPerTick": 1.108
+    },
+    {
+     "fn": "update",
+     "pct": 3.2,
+     "msPerTick": 0.83
+    },
+    {
+     "fn": "(garbage collector)",
+     "pct": 1.5,
+     "msPerTick": 0.395
+    },
+    {
+     "fn": "restore",
+     "pct": 1.1,
+     "msPerTick": 0.291
+    },
+    {
+     "fn": "acquire",
+     "pct": 1,
+     "msPerTick": 0.254
+    },
+    {
+     "fn": "combat",
+     "pct": 0.8,
+     "msPerTick": 0.204
+    },
+    {
+     "fn": "drawImage",
+     "pct": 0.7,
+     "msPerTick": 0.196
+    },
+    {
+     "fn": "urng",
+     "pct": 0.6,
+     "msPerTick": 0.167
+    },
+    {
+     "fn": "createBufferSource",
+     "pct": 0.6,
+     "msPerTick": 0.165
+    },
+    {
+     "fn": "updAnimals",
+     "pct": 0.5,
+     "msPerTick": 0.13
+    },
+    {
+     "fn": "updUnit",
+     "pct": 0.4,
+     "msPerTick": 0.107
+    },
+    {
+     "fn": "createGain",
+     "pct": 0.4,
+     "msPerTick": 0.1
+    },
+    {
+     "fn": "fill",
+     "pct": 0.3,
+     "msPerTick": 0.079
+    },
+    {
+     "fn": "damage",
+     "pct": 0.3,
+     "msPerTick": 0.078
+    },
+    {
+     "fn": "playS",
+     "pct": 0.3,
+     "msPerTick": 0.067
+    },
+    {
+     "fn": "connect",
+     "pct": 0.2,
+     "msPerTick": 0.064
+    },
+    {
+     "fn": "bleed",
+     "pct": 0.2,
+     "msPerTick": 0.044
+    },
+    {
+     "fn": "(anon):6138",
+     "pct": 0.1,
+     "msPerTick": 0.036
+    },
+    {
+     "fn": "updArrow",
+     "pct": 0.1,
+     "msPerTick": 0.034
+    },
+    {
+     "fn": "passable",
+     "pct": 0.1,
+     "msPerTick": 0.03
+    },
+    {
+     "fn": "uspd",
+     "pct": 0.1,
+     "msPerTick": 0.029
+    },
+    {
+     "fn": "(anon):0",
+     "pct": 0.1,
+     "msPerTick": 0.027
+    },
+    {
+     "fn": "render",
+     "pct": 0.1,
+     "msPerTick": 0.026
+    },
+    {
+     "fn": "popOf",
+     "pct": 0.1,
+     "msPerTick": 0.023
+    }
+   ],
+   "fps": {
+    "fps": 10.195513973875803,
+    "worstFrameMs": 122.10000002384186,
+    "avgUpdateMsPerFrame": 26.496078431606293,
+    "avgRenderMsPerFrame": 53.62745097805472,
+    "frames": 51
+   }
+  },
+  "3000": {
+   "batchTickMs": 205.79500000029802,
+   "batchTickNoSepMs": 23.254999999701976,
+   "units": 3000,
+   "update": {
+    "mean": 267.016250000149,
+    "p50": 272.2999999821186,
+    "p95": 321.80000001192093,
+    "max": 383.69999998807907
+   },
+   "separation": {
+    "mean": 166.48791666614514,
+    "p50": 162.90000000596046,
+    "p95": 190.7000000178814,
+    "max": 294.2000000178814
+   },
+   "perTickCalls": {
+    "acquire": 852.3541666666666,
+    "findPath": 16.3375,
+    "updArrow": 155.0125,
+    "damage": 38.61666666666667,
+    "spawnArrow": 11.558333333333334,
+    "combat": 2153.358333333333
+   },
+   "acquirePerUnitMs": 305.93000000119207,
+   "acquireCallMs": 0.10197666666706402,
+   "findPathMs": 0.07064516130954988,
+   "uiMs": 0.12000000029802323,
+   "render": {
+    "mean": 148.72166666636863,
+    "p50": 126.2999999821186,
+    "p95": 303.09999999403954,
+    "max": 306.90000000596046
+   },
+   "ammo": 155,
+   "cdpTopSelf": [
+    {
+     "fn": "window.separation",
+     "pct": 53.1,
+     "msPerTick": 104.346
+    },
+    {
+     "fn": "separation",
+     "pct": 35.1,
+     "msPerTick": 68.995
+    },
+    {
+     "fn": "findPath",
+     "pct": 2.5,
+     "msPerTick": 4.916
+    },
+    {
+     "fn": "(program)",
+     "pct": 1.3,
+     "msPerTick": 2.632
+    },
+    {
+     "fn": "window.<computed>",
+     "pct": 1.3,
+     "msPerTick": 2.469
+    },
+    {
+     "fn": "(garbage collector)",
+     "pct": 1.3,
+     "msPerTick": 2.462
+    },
+    {
+     "fn": "update",
+     "pct": 1.2,
+     "msPerTick": 2.389
+    },
+    {
+     "fn": "updUnit",
+     "pct": 0.6,
+     "msPerTick": 1.13
+    },
+    {
+     "fn": "drawImage",
+     "pct": 0.4,
+     "msPerTick": 0.854
+    },
+    {
+     "fn": "combat",
+     "pct": 0.4,
+     "msPerTick": 0.768
+    },
+    {
+     "fn": "acquire",
+     "pct": 0.3,
+     "msPerTick": 0.533
+    },
+    {
+     "fn": "urng",
+     "pct": 0.2,
+     "msPerTick": 0.458
+    },
+    {
+     "fn": "updAnimals",
+     "pct": 0.2,
+     "msPerTick": 0.412
+    },
+    {
+     "fn": "damage",
+     "pct": 0.2,
+     "msPerTick": 0.41
+    },
+    {
+     "fn": "createBufferSource",
+     "pct": 0.2,
+     "msPerTick": 0.326
+    },
+    {
+     "fn": "restore",
+     "pct": 0.2,
+     "msPerTick": 0.32
+    },
+    {
+     "fn": "fill",
+     "pct": 0.2,
+     "msPerTick": 0.318
+    },
+    {
+     "fn": "createGain",
+     "pct": 0.1,
+     "msPerTick": 0.267
+    },
+    {
+     "fn": "stepMove",
+     "pct": 0.1,
+     "msPerTick": 0.158
+    },
+    {
+     "fn": "(anon):0",
+     "pct": 0.1,
+     "msPerTick": 0.152
+    },
+    {
+     "fn": "connect",
+     "pct": 0.1,
+     "msPerTick": 0.137
+    },
+    {
+     "fn": "uspd",
+     "pct": 0.1,
+     "msPerTick": 0.13
+    },
+    {
+     "fn": "(idle)",
+     "pct": 0.1,
+     "msPerTick": 0.128
+    },
+    {
+     "fn": "drawStandards",
+     "pct": 0.1,
+     "msPerTick": 0.125
+    },
+    {
+     "fn": "playS",
+     "pct": 0.1,
+     "msPerTick": 0.115
+    },
+    {
+     "fn": "drawUnit",
+     "pct": 0.1,
+     "msPerTick": 0.114
+    },
+    {
+     "fn": "showHP",
+     "pct": 0.1,
+     "msPerTick": 0.106
+    },
+    {
+     "fn": "(anon):6138",
+     "pct": 0,
+     "msPerTick": 0.098
+    }
+   ],
+   "fps": {
+    "fps": 1.7836970093388953,
+    "worstFrameMs": 805.3000000119209,
+    "avgUpdateMsPerFrame": 253.9222222202354,
+    "avgRenderMsPerFrame": 257.9222222235468,
+    "frames": 9
+   }
+  }
+ },
+ "version": "149.0.7827.0",
+ "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.0 Safari/537.36"
+}
