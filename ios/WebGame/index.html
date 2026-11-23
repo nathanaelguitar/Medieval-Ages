@@ -620,6 +620,8 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
  if(/[?&#]cheat\b/.test(q))setInterval(function(){try{if(typeof res!=='undefined'&&res[0]&&window.PE_ROAM&&PE_ROAM.active)for(var c in{w:1,f:1,g:1,s:1})if(res[0][c]<99999)res[0][c]=99999}catch(_){}},400);
  if(/[?&#]spawn(foe)?=/.test(q))document.write('<script src="devspawn.js"><\/script>')}catch(_){}})();   /* ?spawn= / ?spawnfoe=: devspawn.js, see docs/DEV_SWITCHES.md */
 </script>
+<script>/* #mpprobe (file:// or localhost) or the native DEBUG launch argument -mpprobe (window.OE_MPPROBE): the multiplayer determinism probe, mpprobe.js; nothing loads without it */
+(function(){try{if(window.OE_MPPROBE===true||(/[?&#]mpprobe\b/.test(location.search+location.hash)&&/^(file:|http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(location.href)))document.write('<script src="mpprobe.js"><\/script>')}catch(_){}})();</script>
 <script>
 /* Language (en | es). The English source string is the key: tr('Some text') returns the Spanish from the ES table (lang_es.js) or, when there is
    none, the English itself, so a missing entry can never blank a label. tr('Need {0} gold',n) fills {0},{1}. LANG is fixed for the page's life:
@@ -880,6 +882,8 @@ const PET=(()=>{
 <script src="cities.js"></script>
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
+<script src="mpcore_wasm.js"></script>
+<script src="mp.js"></script>   <!-- multiplayer lockstep glue (mp-core wasm); dormant unless the mp_realtime path calls PE_MP.init -->
 <script src="overworld.js"></script>
 <script src="encounters.js"></script>
 <script src="village.js"></script>
@@ -1523,7 +1527,7 @@ function playS(k,vol=1,semis=1.8){
  const e=BANK[k];if(!AC||!sfxG||!e||!e.bufs.length)return false;
  const src=AC.createBufferSource(),g=AC.createGain();
  src.buffer=e.bufs[e.rr++%e.bufs.length];
- src.playbackRate.value=Math.pow(2,(Math.random()*2-1)*semis/12);
+ src.playbackRate.value=Math.pow(2,((window.PE_MP&&PE_MP.fxRand||Math.random)()*2-1)*semis/12);   /* PE_MP.fxRand: audio never draws from the lockstep sim RNG */
  g.gain.value=e.vol*vol;src.connect(g);g.connect(sfxG);src.start();return true}
 function playAt(k,wx,wy,vol=1){
  const[sx,sy]=w2s(wx,wy),px=(sx-camX)*zoom+cw/2,py=(sy-camY)*zoom+ch/2;
@@ -6100,14 +6104,14 @@ function update(dt){
    continue}
   /* the gate lifts its portcullis while one of the owner's units is in the gateway */
   if(b.type==='gate')b.gateOpen=!!b.scenery||units.some(u=>!u.dead&&!u.garrisoned&&u.team===b.team&&dist2(u.x,u.y,b.cx,b.cy)<3.2);
-  if(b.rep&&b.team===0)repeatTick(b,dt);
+  if(b.rep)repeatTick(b,dt);   /* Repeat production belongs to the building, either seat (multiplayer); only team 0 can set it in single-player */
   if(b.queue.length){const q=b.queue[0];q.t+=dt;
    if(q.t>=q.total){
     if(q.type==='age'){b.queue.shift();advanceAge(b.team)}
     else if(DEFS[q.type]&&DEFS[q.type].research){b.queue.shift();window.PE_IMP&&PE_IMP.done(b,q)}   /* an Imperial upgrade / tech (imperial.js) */
     else if(popOf(b.team)<popCap[b.team]){
      /* the unit steps out once its sprites are in (they were asked for when it was queued): never as the vector figure */
-     if(!PELoad.typeReady(q.type,b.team)&&time-(q.hold??(q.hold=time))<6)q.t=q.total;
+     if(!(window.PE_MP&&PE_MP.on)&&!PELoad.typeReady(q.type,b.team)&&time-(q.hold??(q.hold=time))<6)q.t=q.total;
      else{b.queue.shift();spawnFrom(b,q.type);if(q.type==='vill'&&b.team===0){const nu=units[units.length-1];/* the owner's 'shh-ha' when a villager is produced (local Chatterbox take) */playAt('vill_spawn_'+(nu&&nu.sex==='f'?'f':'m'),b.cx,b.cy,1.1)}}}
     else{q.t=q.total;
      if(b.team===0)notice(tr('Population limit: build a House'))}}}
@@ -6142,7 +6146,7 @@ function update(dt){
  units=units.filter(u=>!u.dead);
  buildings=buildings.filter(b=>!b.dead);
  resources=resources.filter(r=>!r.dead);
- ai.t+=dt;if(ai.t>=1){ai.t-=1;if(!over&&!T.on){if(CAMP)campTick();else aiThink()}}
+ ai.t+=dt;if(ai.t>=1){ai.t-=1;if(!over&&!T.on){if(CAMP)campTick();else if(!(window.PE_MP&&PE_MP.on))aiThink()}   /* a human plays team 1 in multiplayer */}
  afT-=dt;
  if(afT<=0){afT=0.4;
   $('panel').querySelectorAll('.abtn').forEach((btn,i)=>{const a=pActs[i];if(!a)return;
@@ -6176,7 +6180,7 @@ function frame(ts){
  let world=dt;
  if(hitStopT>0){world=dt*0.25;hitStopT=Math.max(0,hitStopT-dt)}
  const t0=performance.now();
- if(started&&!over&&!paused){time+=world;update(world)}
+ if(started&&!over&&!paused){if(window.PE_MP&&PE_MP.on)PE_MP.frame(dt);else{time+=world;update(world)}}   /* PE_MP.on: lockstep multiplayer runs fixed steps (mp.js); never set in single-player */
  const t1=performance.now();if(!PELoad.cover())render();   /* nothing is drawn under the loading card */
  PERF.f(ts,t1-t0,performance.now()-t1)}
 /* Performance probe: every 2 s, frame rate, the slowest frame, and update/render cost go to the
