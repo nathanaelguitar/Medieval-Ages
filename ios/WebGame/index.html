@@ -4073,7 +4073,7 @@ function drawSpr(k,sx,sy,targetW){
    each footprint lands on the tile diamond. Every structure now has its own sprite, the Mill,
    farms and walls included; without its sprite a structure draws as vector art. */
 const BLDSPR={tc:'med_tc',barracks:'med_barracks',woodyard:'med_woodyard',mine:'med_mine',market:'med_market',
- tower:'med_tower',castle:'med_castle',stable:'med_stable',monastery:'med_monastery',siege:'med_siege',mill:'med_mill',farm:'med_farm',palisade:'med_palisade',stonewall:'med_stonewall',gate:'med_gate'};
+ tower:'med_tower',castle:'med_castle',stable:'med_stable',monastery:'med_monastery',dock:'med_harbor',siege:'med_siege',mill:'med_mill',farm:'med_farm',palisade:'med_palisade',stonewall:'med_stonewall',gate:'med_gate'};
 const HOUSES=['med_house_a','med_house_b'];   /* single-storey cottages; the two-storey house_c read as leaning and was dropped */
 /* The Mill's sails are their own face-on sprite (med_mill_sails, hub at its centre), turned over the
    sail-less body at the windshaft. MILL_HUB is that windshaft in med_mill's (@2x) pixels and
@@ -4105,6 +4105,7 @@ function buildingSprite(b){
  if(!ART)return null;
  if(b.type==='house')return HOUSES[((Math.round((b.tx+GOX)*7+(b.ty+GOY)*13)%HOUSES.length)+HOUSES.length)%HOUSES.length];   /* a ghost house outside the window has NEGATIVE local tiles: a plain % gave HOUSES[-1] = undefined and the house drew as the vector box (owner 2026-11-21) */
  let k=BLDSPR[b.type];if(!k)return null;
+ if(b.type==='dock'&&window.PE_SHIPS&&PE_SHIPS.sprKey)k=PE_SHIPS.sprKey(b)||k;   /* the Harbor: med_harbor (shore on its back-left side) or med_harbor_f (front-right), mirrored for the other two sides (ships.js) */
  if(b.type==='monastery'&&!b.scenery&&!SPRM[k])k='med_barracks';   /* PLACEHOLDER until the real med_monastery sprite is in the manifest (monk.js work, docs/MONASTERY_RELICS.md) */
  if(b.type==='castle'&&!b.scenery&&TEAM_COL[b.team]!=='blue'&&!(TINT_ON&&TMASK.med_castle)&&SPRM['med_castle_'+TEAM_COL[b.team]])k='med_castle_'+TEAM_COL[b.team];   /* baked flags only without a mask: drawBuilding tints them (bldTinted) */
  if(WALLS[b.type]&&wallAxis(b)==='y')return SPRM[k+'_b']?k+'_b':k;
@@ -5414,24 +5415,26 @@ function drawBuilding(b,ghost){
     the information the player needs. Scaling the model's projected ground footprint onto this
     building's tile diamond keeps every structure on the grid and preserves scale between types. */
  const bs=ghost&&b.type!=='gate'?null:buildingSprite(b);   /* a gate ghost shows its sprite: which way it faces is the point */
- const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='monastery'||b.type==='siege')&&!ghost&&!b.scenery&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
+ const bimg=bs?((b.type==='castle'||b.type==='stable'||b.type==='monastery'||b.type==='siege'||b.type==='dock')&&!ghost&&!b.scenery&&bldTinted(bs,b.team))||spr(bs):null;   /* team flags / pennon tinted */   /* team flags tinted */
  if(bimg){
   const bm=SPRM[bs],kk=(s*TW)/bm[1];
   const[ccx,ccy]=w2s(b.cx,b.cy);
   const dx=ccx-bm[2]*kk,dy=ccy-bm[3]*kk,dw=bimg.width*kk,dh=bimg.height*kk;
   ctx.save();
+  if(b.type==='dock'){window.__harborSpr=(window.__harborSpr|0)+1;if(window.PE_SHIPS&&PE_SHIPS.flip&&PE_SHIPS.flip(b)){ctx.translate(ccx,0);ctx.scale(-1,1);ctx.translate(-ccx,0)}}   /* the Harbor's shore on its other side: the sprite mirrored about its footprint centre (before the clip, so a rising site is mirrored too) */
   /* An unfinished structure rises out of the ground rather than fading in at full height, so
      build progress stays legible at a glance. */
   if(!b.done){ctx.globalAlpha=ghost?0.62:0.55+0.45*p;
    ctx.beginPath();ctx.rect(dx,dy+dh-dh*p,dw,dh*p);ctx.clip()}
   ctx.drawImage(bimg,dx,dy,dw,dh);
+  if(b.flash>0&&b.type==='dock'){const f=flashSprite(bs);if(f){ctx.save();ctx.globalAlpha=Math.min(0.55,b.flash*4);ctx.drawImage(f,dx,dy,dw,dh);ctx.restore()}}
   ctx.restore();
-  if(b.flash>0){const f=flashSprite(bs);
+  if(b.flash>0&&b.type!=='dock'){const f=flashSprite(bs);
    if(f){ctx.save();ctx.globalAlpha=Math.min(0.55,b.flash*4);ctx.drawImage(f,dx,dy,dw,dh);ctx.restore()}}
   if(b.type==='mill'&&b.done&&!ghost)drawSails(b,dx+MILL_HUB[0]*kk,dy+MILL_HUB[1]*kk,kk);   /* none while it is going up */
   /* Banner on the sprite path too, planted on the sprite's own top edge rather than the tile
      footprint, so it sits on the roof instead of floating over the middle of the model. */
-  if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='monastery'&&b.type!=='siege')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
+  if(!ghost&&!WALLS[b.type]&&b.type!=='farm'&&b.type!=='castle'&&b.type!=='stable'&&b.type!=='monastery'&&b.type!=='siege'&&b.type!=='dock')drawBanner(b,ccx,dy+3);   /* the stable's pennon is in its sprite too */   /* the castle's flags are in its sprite */
   if((selection.includes(b)||b.hp<b.maxhp)&&!b.use)drawBar((A[0]+C[0])/2,A[1]-b.hh-12,34,b.hp/b.maxhp);
   return}
  if(b.type==='dock'&&window.PE_SHIPS){PE_SHIPS.pier(b,ghost);return}   /* the Harbor: a pier of planks on posts over the water, a warehouse and a crane at its water end (ships.js) */

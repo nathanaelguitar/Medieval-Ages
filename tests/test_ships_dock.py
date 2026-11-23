@@ -120,6 +120,28 @@ def main():
         check(built, "villagers raise the Harbor from the shore (the build order goes to the land tile beside the footprint)")
         ev("window.__dock = buildings.find(b => b.type === 'dock'); __look(__dock.cx, __dock.cy); 0"); p.wait_for_timeout(900)
         shot("ships_phaseA_dock.png")
+        # the BAKED Harbor (med_harbor / med_harbor_f, art/source/harbor), not the canvas placeholder, for both teams and all four shore sides
+        hb = ev("""(() => { const d = __dock, side = [[-1, 0], [0, -1], [1, 0], [0, 1]], out = { keys: [], flips: [], tm: {} }, ls0 = d._ls;
+            side.forEach(s => { d._ls = s; out.keys.push(PE_SHIPS.sprKey(d)); out.flips.push(PE_SHIPS.flip(d)); }); d._ls = ls0;
+            out.have = ['med_harbor', 'med_harbor_f'].map(k => !!SPRM[k] && !!TMASK[k] && !!TMASK[k].bb && !!spr(k));
+            out.bs = buildingSprite(d); out.team0 = d.team; return out; })()""")
+        check(hb["keys"] == ["med_harbor", "med_harbor", "med_harbor_f", "med_harbor_f"] and hb["flips"] == [False, True, False, True], "the shore side picks the sprite and the mirror (W/N: med_harbor, E/S: med_harbor_f; N and S mirrored): %s" % json.dumps(hb))
+        check(all(hb["have"]), "both Harbor sprites are in the manifest, decoded, with team masks (%s)" % hb["have"])
+        for team in (0, 1):
+            ev("window.__dock.team = %d; window.__harborSpr = 0; window.__harborCanvas = 0; 0" % team); p.wait_for_timeout(700)
+            c = ev("({ spr: window.__harborSpr | 0, canvas: window.__harborCanvas | 0, fig: window.__figFallback | 0 })")
+            check(c["spr"] > 0 and c["canvas"] == 0 and c["fig"] == 0, "team %d: the baked Harbor sprite is drawn (%d draws), the canvas placeholder is not (%d), __figFallback %d" % (team, c["spr"], c["canvas"], c["fig"]))
+            ev("bldTinted('med_harbor', %d); bldTinted('med_harbor_f', %d); 0" % (team, team)); p.wait_for_timeout(400)   # the mask images load on the first ask
+            tn = ev("({ a: !!bldTinted('med_harbor', %d), b: !!bldTinted('med_harbor_f', %d), col: TEAM_COL.slice(), on: !!TINT_ON })" % (team, team))
+            check((tn["a"] and tn["b"]) == (tn["col"][team] != 'blue') and tn["on"], "team %d: the pennant/awning are tinted by the mask patch only for a non-blue team (blue is the bake): %s" % (team, json.dumps(tn)))
+        ev("window.__dock.team = 0; 0")
+        for i, (nm, sd) in enumerate((("west", [-1, 0]), ("north", [0, -1]), ("east", [1, 0]), ("south", [0, 1]))):
+            ev("window.__dock._ls = %s; 0" % json.dumps(sd)); p.wait_for_timeout(500)
+            shot("ships_harbor_side_%s.png" % nm)
+        ev("window.__dock._ls = null; delete window.__dock._ls; 0"); p.wait_for_timeout(300)
+        ev("window.__bd = BLDSPR.dock; delete BLDSPR.dock; 0"); p.wait_for_timeout(500); shot("ships_harbor_canvas_before.png")   # the old canvas pier, for the before/after sheet
+        check(ev("(window.__harborCanvas | 0) > 0"), "without the sprite mapping the canvas pier is the fallback (the placeholder still works)")
+        ev("BLDSPR.dock = window.__bd; 0"); p.wait_for_timeout(500)
         dg = ev("""(() => { const d = __dock; let blocked = true, water = true; for (let j = 0; j < d.size; j++) for (let i = 0; i < d.size; i++) { const k = (d.ty + j) * MAP + d.tx + i; if (grid[k] !== 0) blocked = false; if (tiles[k] !== 2) water = false; }
             const a = PE_SHIPS.accessTile(d, d.cx, d.cy); return { blocked, water, access: a, land: a ? tiles[a[1] * MAP + a[0]] !== 2 : false, cx: d.cx, cy: d.cy }; })()""")
         check(dg["blocked"] and dg["water"] and dg["land"], "the Harbor's footprint is water tiles marked blocked (not land), with a land access tile beside it (%s)" % json.dumps(dg))

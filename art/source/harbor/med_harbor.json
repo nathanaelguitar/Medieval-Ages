@@ -1,0 +1,4 @@
+{
+ "med_harbor": {"file": "med_harbor.png", "fp_cx": 290.42, "fp_cy": 448.52, "fp_w": 576.0, "w": 592, "h": 590, "shore": "back-left edge (land WEST); mirrored in the game for land NORTH"},
+ "med_harbor_f": {"file": "med_harbor_f.png", "fp_cx": 292.04, "fp_cy": 366.6, "fp_w": 576.0, "w": 584, "h": 506, "shore": "front-right edge (land EAST); mirrored in the game for land SOUTH"}
+}

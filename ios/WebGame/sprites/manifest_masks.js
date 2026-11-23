@@ -56258,6 +56258,44 @@ window.PE_TEAM_MASKS = Object.assign(window.PE_TEAM_MASKS || {}, {
    "red": "#af5e89"
   }
  },
+ "med_harbor": {
+  "bb": [
+   157,
+   12,
+   170,
+   434,
+   0
+  ],
+  "file": "masks/med_harbor.png",
+  "fit_rms": {
+   "red": 2.2
+  },
+  "lift": {
+   "red": "#120000"
+  },
+  "tint": {
+   "red": "#a47380"
+  }
+ },
+ "med_harbor_f": {
+  "bb": [
+   303,
+   63,
+   62,
+   43,
+   0
+  ],
+  "file": "masks/med_harbor_f.png",
+  "fit_rms": {
+   "red": 0.5
+  },
+  "lift": {
+   "red": "#200000"
+  },
+  "tint": {
+   "red": "#bf677b"
+  }
+ },
  "med_monastery": {
   "bb": [
    171,

@@ -445,7 +445,12 @@
   };
   /* the Harbor drawn over the water (the engine draws nothing else for it): a deck of planks on posts covering the footprint, water showing in the gaps and between the posts, the land end touching the
      shore, a small warehouse with a crane at the water end. Returns true (drawBuilding returns). */
+  /* the baked Harbor (med_harbor, med_harbor_f; art/source/harbor): which sprite and whether it is mirrored, by the side the shore is on. The sprites are baked with the shore on the back-left edge (x = tx: land WEST)
+     and on the front-right edge (land EAST); a mirror about the footprint centre gives land NORTH (back-right) and SOUTH (front-left). */
+  X.sprKey = function (b) { var s = X.landSide(b); return (s[0] < 0 || s[1] < 0) ? 'med_harbor' : 'med_harbor_f'; };
+  X.flip = function (b) { return X.landSide(b)[1] !== 0; };
   X.pier = function (b, ghost) {
+    if (!ghost) root.__harborCanvas = (root.__harborCanvas | 0) + 1;   /* the canvas placeholder: only while the baked sprite is still loading (a test reads this) */
     var s = X.landSide(b), sz = b.size, p = b.done ? 1 : Math.max(0.15, b.progress || 0), horiz = s[0] !== 0, i, k;
     /* W(u, v): u counted from the LAND end (0) to the water end (sz), v across; a tile coordinate */
     var W = function (u, v) { return horiz ? [b.tx + (s[0] > 0 ? sz - u : u), b.ty + v] : [b.tx + v, b.ty + (s[1] > 0 ? sz - u : u)]; };

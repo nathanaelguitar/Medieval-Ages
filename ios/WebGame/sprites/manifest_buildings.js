@@ -49,6 +49,22 @@ window.POCKET_EMPIRES_SPRITES = Object.assign(window.POCKET_EMPIRES_SPRITES || {
   "h": 182,
   "w": 190
  },
+ "med_harbor": {
+  "file": "med_harbor.png",
+  "fp_cx": 290.42,
+  "fp_cy": 448.52,
+  "fp_w": 576.0,
+  "h": 590,
+  "w": 592
+ },
+ "med_harbor_f": {
+  "file": "med_harbor_f.png",
+  "fp_cx": 292.04,
+  "fp_cy": 366.6,
+  "fp_w": 576.0,
+  "h": 506,
+  "w": 584
+ },
  "med_house_a": {
   "file": "med_house_a.png",
   "fill": 0.5857,
