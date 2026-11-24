@@ -180,6 +180,7 @@ test('compare: the decision table (ancestry decides, not the counter)', function
   var a = function (l, c, b, f) { return CS.compare(l, c, b, f).action; };
   t.eq(a(L(true, 'x'), null, null), 'push', 'cloud empty, we have progress'); t.eq(a(L(false, ''), null, null), 'none');
   t.eq(a(L(true, 'x'), Cl(3, 'x'), null), 'adopt', 'identical content: just remember it');
+  t.eq(a(L(true, 'x'), Cl(5, 'x'), B(5, 'x', 'stale')), 'same', 'identical content already at this version: in sync, not adopted again even with a stale base sum');
   t.eq(a(L(true, 'x'), Cl(3, 'c'), null), 'fork', 'two devices that never met: never merge silently');
   t.eq(a(L(true, 'x'), Cl(3, 'c', 0, 'OTHER'), B(2, 'c0', 'x0')), 'fork', 'different lineage');
   t.eq(a(L(true, 'l1'), Cl(5, 'c5'), B(5, 'c5', 'l0')), 'push', 'cloud unchanged, local changed');
@@ -237,7 +238,7 @@ test('device A saves, device B (empty) is offered the kingdom and restores it; e
   var got = dump(p.B.store); t.deep(got, dump(p.A.store), 'same synced keys on B'); t.eq(p.B.store.getItem('pe_civ_owned'), null, 'entitlement flag not synced'); t.eq(p.B.store.getItem('pe_vol_sfx'), null, 'device setting not synced');
   t.ok(p.B.e.isPending(), 'a restored state waits for its reload'); t.no(JSON.parse(p.B.store.getItem('pe_cs_state')).pendingReload, 'and the flag is NOT persisted: it cannot survive the reload'); t.eq(p.B.e.state().base.rev, 1);
   p.B.e = p.B.mk(); t.no(p.B.e.isPending(), 'after the reload (a new engine over the same store) saving is allowed again');
-  var r3 = await p.B.e.sync({}); t.eq(r3.action, 'same', 'in sync afterwards');
+  var r3 = await p.B.e.sync({}); t.eq(r3.action, 'same', 'in sync afterwards'); t.eq(p.B.e.state().base.lsum, CS.sumOf(dump(p.B.store)), 'the base sum tracks this device');
 });
 test('reinstall: empty local with a cloud copy restores; declining is remembered for that version, and a newer cloud version asks again', async function (t) {
   var p = await pair(); put(p.A.store, world({ mins: 30 })); await p.A.e.sync({});
@@ -381,6 +382,21 @@ test('single flight: overlapping sync() calls run one after another, never two u
 });
 test('no adapter (the browser) = a status, no throw, no storage writes besides the state key', async function (t) {
   var d = new Device(null); put(d.store, world()); var before = JSON.stringify(dump(d.store)); var r = await d.e.sync({}); t.eq(r.why, 'no-adapter'); t.eq(d.e.state().status, 'unavailable'); t.eq(JSON.stringify(dump(d.store)), before);
+});
+test('loads without a DOM; with a page but no cloud bridge (a phone without iCloud, or the browser) it starts nothing and writes no key', async function (t) {
+  var bare = H.makeContext({ dom: false, engine: false });
+  t.doesNotThrow(function () { H.load(bare, 'cloudsave.js'); }, 'no document: the file loads and returns');
+  t.eq(H.ev(bare, 'typeof PE_CLOUD'), 'undefined', 'no runtime surface without a document');
+
+  var page = H.makeContext({});   /* a browser-like document, flag on, no oecloud handler and no OEAndroidCloud */
+  H.ev(page, 'var PE_CFG={flag:function(n){return n==="cloud_save"},onChange:function(){},ready:function(){return Promise.resolve()}};');
+  H.load(page, 'cloudsave.js');
+  t.eq(H.ev(page, 'typeof PE_CLOUD'), 'object', 'the page gets its API object');
+  t.eq(H.ev(page, 'PE_CLOUD.adapter'), null, 'no bridge: no adapter');
+  t.eq(H.ev(page, 'PE_CLOUD.engine'), null, 'no bridge: no engine and no timer');
+  var r = await H.ev(page, 'PE_CLOUD.sync({})'); t.eq(r.why, 'off');
+  t.eq(H.ev(page, 'localStorage.getItem("pe_cs_state")'), null, 'no state key written when there is no bridge');
+  t.eq(H.ev(page, 'document.getElementById("csOv")'), null, 'no card built');
 });
 
 

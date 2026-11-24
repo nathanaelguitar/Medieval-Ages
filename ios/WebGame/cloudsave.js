@@ -186,7 +186,10 @@
       if (same && base.rev === cloud.rev && base.csum === cloud.sum) return { action: 'hold', why: 'local-empty' };   /* the player cleared the world on purpose: never upload the emptiness, never resurrect the cloud copy silently */
       return { action: 'restore', why: 'local-empty' };
     }
-    if (local.sum === cloud.sum) return { action: 'adopt', why: 'identical' };
+    if (local.sum === cloud.sum) {
+      if (same && base.rev === cloud.rev && base.csum === cloud.sum) return { action: 'same', why: 'in-sync' };   /* already at this exact version: nothing to adopt again */
+      return { action: 'adopt', why: 'identical' };
+    }
     if (!same) return { action: 'fork', why: base ? 'other-lineage' : 'no-common-base' };
     if (cloud.rev === base.rev && cloud.sum === base.csum) {          /* the cloud is exactly what we last synchronised with */
       if (!dirty) return { action: 'same', why: 'in-sync' };
@@ -348,7 +351,7 @@
           switch (dec.action) {
             case 'none': set('idle', { prompt: null }); return res;
             case 'wait': set('synced'); return res;
-            case 'same': st.lastOk = d.now(); set('synced', { prompt: null }); return res;   /* iOS: "synced" = handed to iCloud, which uploads in the background (no delivery receipt exists) */
+            case 'same': st.lastOk = d.now(); if (st.base) st.base.lsum = local.sum; set('synced', { prompt: null }); return res;   /* iOS: "synced" = handed to iCloud, which uploads in the background (no delivery receipt exists) */
             case 'adopt': st.saveId = cloud.saveId; st.base = { saveId: cloud.saveId, rev: cloud.rev, csum: cloud.sum, lsum: local.sum, anc: cloud.anc || [] }; st.lastOk = d.now(); set('synced', { prompt: null }); return res;
             case 'push': return doPush(lb, rc.cur, dec.why, { ownLine: dec.why === 'cloud-older', repair: !!dec.repair });
             case 'hold':
@@ -415,7 +418,7 @@
   core.createEngine = createEngine;
 
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
-  if (typeof document === 'undefined' || !root || !root.document) return;
+  if (!root || !root.document) return;
 
   /* ====================================================================================================== runtime (page only) */
   var doc = root.document;
@@ -513,7 +516,7 @@
   }
   var REG = { age: 'a lower age', kingdoms: 'fewer kingdoms', relics: 'fewer relics', campaign: 'less campaign progress', villages: 'fewer villages', time: 'much less time played' };
   function $(id) { return doc.getElementById(id); }
-  function build() {
+  function buildUI() {
     if ($('csOv')) return;
     var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
     var ov = doc.createElement('div'); ov.id = 'csOv';
@@ -600,7 +603,7 @@
       row.appendChild(tx); row.appendChild(bt); list.appendChild(row);
     });
   }
-  function open_(why) { build(); say(''); render(); $('csOv').style.display = 'flex'; if (why !== 'noSync') api.sync({}).then(render); }
+  function open_(why) { buildUI(); say(''); render(); $('csOv').style.display = 'flex'; if (why !== 'noSync') api.sync({}).then(render); }
   function close() { var o = $('csOv'); if (o) o.style.display = 'none'; }
   function syncButtons() {
     var show = flagOn() && !!adapter;

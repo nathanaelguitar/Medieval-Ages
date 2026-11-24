@@ -78,7 +78,9 @@ def main():
         def sync(p, auto=False): return p.evaluate("PE_CLOUD.sync({auto:%s})" % ('true' if auto else 'false'))
         def st(p): return p.evaluate("(()=>{const s=PE_CLOUD.engine.state();return {status:s.status,prompt:s.prompt&&s.prompt.kind,base:s.base&&s.base.rev,signedIn:s.signedIn}})()")
         def card_open(p): return p.evaluate("(()=>{const o=document.getElementById('csOv');return !!o&&getComputedStyle(o).display!=='none'})()")
-        def card_text(p): return p.evaluate("document.getElementById('csCard')?document.getElementById('csCard').innerText:''")
+        # textContent, not innerText: the card headings are uppercased by CSS, so innerText would report
+        # "GUARDADO EN LA NUBE" for a Spanish string that is written "Guardado en la nube".
+        def card_text(p): return p.evaluate("document.getElementById('csCard')?document.getElementById('csCard').textContent:''")
         def open_card(p): p.evaluate("(document.getElementById('pmCloud')||document.getElementById('mmCloud')).click()"); p.wait_for_timeout(500)
 
         # ------------------------------------------------------------------------------------------ a. flag off
@@ -94,9 +96,12 @@ def main():
 
         # ------------------------------------------------------------------------------------------ b. device A saves
         cloud = Cloud()
-        extraA = "localStorage.setItem('pe_banner_v1','{\"bg\":\"azure\"}');localStorage.setItem('pe_camp_sco','3');localStorage.setItem('pe_civ_owned','ita,por');localStorage.setItem('pe_vol_sfx','33');localStorage.setItem('pe_sess','{\"t\":\"secret\"}');localStorage.setItem('pe_iid','abc');"
+        extraA = "localStorage.setItem('pe_banner_v1','{\"bg\":\"azure\"}');localStorage.setItem('pe_civ_owned','ita,por');localStorage.setItem('pe_vol_sfx','33');localStorage.setItem('pe_sess','{\"t\":\"secret\"}');localStorage.setItem('pe_iid','abc');"
         A = device(cloud, extra=extraA)
-        engine_ready(A); world_ready(A); A.evaluate("PE_ROAM.ff(2500)")
+        engine_ready(A); A.wait_for_timeout(2500)      # the launch auto-sync (1.5 s after start) must see an empty cloud before the world exists
+        check(cloud.env() is None, 'A: the launch sync found nothing to upload before the first kingdom exists')
+        A.evaluate("localStorage.setItem('pe_camp_sco','3')")   # campaign progress is added only after that launch sync
+        world_ready(A); A.evaluate("PE_ROAM.ff(2500)")
         check(A.evaluate("PE_ROAM.save().ok") is True and A.evaluate("!!PE_SAVE._csHooked"), 'A: world saved through the (wrapped) autosave')
         A.wait_for_timeout(300); r = sync(A)
         env = cloud.env(); check(r.get('action') == 'push' and env and env['rev'] == 1 and env['fmt'] == 'oecs', 'A: sync uploads envelope rev 1 (%s)' % r)
@@ -156,10 +161,11 @@ def main():
         # A now sees B's rev 4 as a fast-forward but A has been playing: conflict, then "Use cloud" on A
         A.evaluate("PE_ROAM.ff(200)"); A.evaluate("PE_ROAM.save()"); A.evaluate("window.autosaveNow=function(){}"); a_local2 = ls(A, 'pe_save_v1:roam')
         ra = sync(A); check(ra.get('action') == 'fork', 'A (played on): conflict with B rev 4 (%s)' % ra)
+        pre0 = A.evaluate("PE_CLOUD.engine.backups().filter(e=>e.kind==='pre').length")
         A.evaluate("setPaused(true)"); open_card(A); A.evaluate("document.getElementById('csUseCloud').click()"); A.wait_for_timeout(2500); engine_ready(A)
         check(ls(A, 'pe_save_v1:roam') == b_local, 'Use cloud: A now has exactly B\'s world')
         pre = A.evaluate("PE_CLOUD.engine.backups().filter(e=>e.kind==='pre').length")
-        check(pre == 1, 'Use cloud: A\'s own state was saved as a safety copy first (%d)' % pre)
+        check(pre == pre0 + 1, 'Use cloud: A\'s own state was saved as a safety copy first (%d before, %d after)' % (pre0, pre))
         bid = A.evaluate("PE_CLOUD.engine.backups().filter(e=>e.kind==='pre')[0].id")
         rr = A.evaluate("PE_CLOUD.engine.restoreBackup('%s').then(r=>r.ok)" % bid); check(rr is True and ls(A, 'pe_save_v1:roam') == a_local2, 'the safety copy brings back what A had before')
         A.context.close(); B.context.close()
