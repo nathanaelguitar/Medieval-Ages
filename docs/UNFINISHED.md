@@ -1,0 +1,482 @@
+# Unfinished work, one ordered queue (2026-11-24, evening)
+
+Read `HANDOFF_2026-11-24.md` first, especially section 7 (his rulings) and section 8
+(what is unverified). The order below is the order I would work in: close the one open
+gameplay bug, prove the multiplayer path, finish the world, fix the first session, then
+identity, economy, naval, store, and art. Each item says what it is, why it matters to
+him, where the work lives, and what would prove it done.
+
+Items marked DONE were landed on 2026-11-24 and name the commit. Read them before you
+redo anything in their area.
+
+## 0. Open bug first
+
+0. **A far attack order stops about four tiles short.**  
+   What: `tests/test_roam_realms.py` fails 8 checks in the Perth subjugation block; the
+   knights stop 4 to 4.5 tiles from the town, the garrison never spawns, and the goal is
+   already null. A bisect puts it on `home.js autoParty()` from `5d9bc09e`.  
+   Why: it is the owner's own report ("my army doesn't even go there") in the attack
+   path, and it blocks a green realm suite.  
+   Where: `ios/WebGame/home.js` (`autoParty`, `onShift`, `H.leave`),
+   `ios/WebGame/roam.js` (`steerWalk`, `finish`, `originAround`, `shiftTo`),
+   `tests/test_roam_realms.py`. Spark `~/ag_far` is set up for it.  
+   Done when: `test_roam_realms.py` is green twice, `test_roam_army_home.py` stays green,
+   and a march in progress can never be converted into an away party by a window shift.
+   Details in `HANDOFF_2026-11-24.md` section 3.19.
+
+## A. Prove the multiplayer path
+
+1. **Two-iPhone TestFlight 1v1.**  
+   What: build for TestFlight with his approval and play a private match on two iPhones.  
+   Why: this is his stated acceptance test ("Prioritize a working 1v1 TestFlight
+   multiplayer test between two iPhones") and the reason the C lockstep core exists.  
+   Where: `ios/WebGame/mpnet.js`, `mpui.js`, `mp-core/`, `mp-worker/`,
+   `docs/mp/CLIENT.md`, `TESTFLIGHT_TEST_PLAN.md`.  
+   Done when: two phones on different networks finish a Castle Age match with identical
+   final hashes, one mid-match reconnect, and a Victory/Defeat screen on both seats.
+
+2. **Overnight iPhone determinism probe.**  
+   What: compile the DEBUG `-mpprobe` build and run the probe overnight.  
+   Why: the phone has never been measured, and he authorized overnight use on 2026-11-23.  
+   Where: `ios/OEWebGame.m`, `tools/mp/ios_probe.sh`, `tools/mp/compare_ios.py`.  
+   Done when: the phone trace is compared with WebKit and Chromium and either matches bit
+   for bit or names the first divergent tick and the function that caused it.
+
+3. **Mid-match resync end to end.**  
+   What: prove `SNAPSHOT(0)` plus replay recovery in a live client, not only in wasm.  
+   Why: without it, a dropped player or a long background pause ends the match.  
+   Where: `ios/WebGame/mpnet.js`, `mp.js`, `docs/mp/CLIENT.md`.  
+   Done when: a test pauses one seat for more than a minute, resumes it, and both hashes
+   match without a restart.
+
+4. **MP client hardening.**  
+   What: render interpolation, thermal and time-cap banners, checkpoint resync after a
+   long absence, both seats sending `end {winner,turn,hash}`, a 3-hour compressed soak,
+   and a full Castle Age battle (movement, combat, economy, siege).  
+   Why: he wants a real match, not a demo, and a phone that does not overheat.  
+   Where: `mpui.js`, `mpnet.js`, `tests/test_mp_client.py`, `tests/mp_soak.py`.  
+   Done when: the soak holds memory flat for 3 hours and the Castle Age battle finishes
+   with matching hashes and both end reports.
+
+5. **Relay: client PIN, free-tier model, no deploy.**  
+   What: confirm the client sends `pin` on `POST /v1/mp/join`, rerun the full relay suite,
+   refresh the CPU and request model, and leave deployment alone.  
+   Why: the PIN is committed on the relay but a player cannot use what the client does not
+   send; he wants hosting at 0 dollars.  
+   Where: `mp-worker/`, `tests/`, `docs/mp/CF_FREE_TIER_MODEL.md`.  
+   Done when: a browser join with a wrong PIN shows `bad_pin` with attempts left, a right
+   PIN enters the room, and the model has measured Cloudflare CPU per invocation. No
+   deploy without his approval.
+
+6. **C port decision, written down.**  
+   What: build the divergence harness first, then decide whether movement, pathfinding,
+   combat or targeting need C. Do not port on suspicion.  
+   Why: his brief says "Do not rewrite or port them" and the follow-up says "Only port
+   additional systems when testing demonstrates it's necessary".  
+   Where: `mp-core/`, `docs/mp/`, `tools/mp/`.  
+   Done when: either no divergence is found and the decision is recorded with evidence, or
+   the first divergent system is ported, cross-engine hashes match, and the single-player
+   suite still passes.
+
+## B. Make the world dangerous
+
+7. **DONE in `0c5cb856`. Difficulty distance table.**  
+   What: implement `PE_ENEMY.LEVELS.<level>.geo`, with the first fortified town at 120, 80
+   and 50 km by difficulty and the other distance and density factors.  
+   Why: he is 1k Elo and found the world boring while a new player may find it hostile.  
+   Where: `ios/WebGame/enemyage.js`, `docs/ENEMY_REALMS.md`.  
+   Done when: a seeded test prints the nearest camp, village and walled town at each
+   difficulty and they match the table.
+
+8. **DONE in `0c5cb856`. Regional raiders.**  
+   What: Vikings (Berserkers, with some archers, no siege) on northern and Atlantic coasts;
+   Moorish Jinetes in Iberia and the Mediterranean; no more men-at-arms and archer raids.  
+   Why: he asked twice: "it should be beserkers or jinetes depending on region".  
+   Where: `docs/RAIDS.md`, `roamenc.js`, `lang_es.js`.  
+   Done when: a test spawns a raid in Scotland, Iberia and Italy and gets the right unit
+   set each time, with Spanish strings.
+
+9. **DONE in `0c5cb856`. Siege alert.**  
+   What: toast, horn, minimap ping and a Targets entry when an enemy realm besieges you,
+   once per 30 s per site, triggered at 14 tiles; keep the 60 s warning horn.  
+   Why: "enemy villages can bring siege and you get alerted you're being sieged".  
+   Where: `docs/RAIDS.md`, `roamenc.js`, `ui` in `index.html`.  
+   Done when: a scripted siege fires exactly one alert per 30 s and the Targets entry
+   clears when the siege ends.
+
+10. **DONE in `0c5cb856`. One-tap Sortie.**  
+    What: a single button that sends the 40 percent reserve out of the gate at a ram.  
+    Why: he named melee sorties as the counter to rams behind walls.  
+    Where: `docs/RAIDS.md`, `fortify.js`, UI.  
+    Done when: one tap sends the reserve, it fights, and the button disables while the
+    reserve is out.
+
+11. **DONE in `0c5cb856`. Camp and enemy scaling.**  
+    What: camp strength scaled by player power, `PE_ENEMY.K.lag` at 0, and the enemy age
+    re-rolling to the player's age.  
+    Why: "All my enemies are too weak. Just feudal armies And I'm in Castle Age."  
+    Where: `ios/WebGame/enemyage.js`, `docs/ENEMY_REALMS.md`.  
+    Done when: a Castle Age player meets Castle Age defenders in every seeded region and a
+    test proves the army composition matches the age.
+
+12. **DONE in `0c5cb856`. Raid pressure test.**  
+    What: write `tests/test_raid_pressure.py`.  
+    Why: the raid rules are the ones he complained about most and none of them has a test.  
+    Where: `tests/`.  
+    Done when: the test covers timing, composition, alerting, sortie, ram resistance and
+    the tribute and plunder caps, and passes twice.
+
+13. **DONE in `6ceb686c`, answered "yes". Raze radius at higher fort levels.**  
+    What: decide whether a town can be burned from outside its wall as the fort level rises.  
+    Why: a fort-2 ring sits at 8 tiles and `realmRazeR` is also 8, so today you must breach
+    or enter before you can raze. That may not match "keep 8 soldiers at its heart".  
+    Where: `fortify.js`, `realm.js`, `tests/test_roam_realms.py`.  
+    Done when: he answers, and a test either allows outside razing at fort 3 and 4 or
+    documents that it stays prohibited.
+
+13a. **The raid work on a phone and in Chromium.**  
+    What: run `test_raid_pressure.py`, `test_roam_vikings` and `test_roam_saracens` in
+    Chromium, then bring a raid at a walled village on the phone and use the Sortie.  
+    Why: WebKit on the Spark is the only engine anything ran in, and the owner has never
+    fought a siege with the alert on.  
+    Where: `tests/`, `ios/WebGame/siege.js`.  
+    Done when: both engines pass and he says the alert feels right, not noisy.
+
+13b. **The Map order on his phone.**  
+    What: tap a far point on the Map, close it at once, and watch the army go. Then do the
+    same across water and read the comment.  
+    Why: `d074797b` is tested only by synthetic pointer events in WebKit.  
+    Where: `ios/WebGame/overworld.js`, `roam.js`.  
+    Done when: he confirms the army reaches the point he tapped.
+
+14. **Hard-mode feel at Castle.**  
+    What: playtest the Hard curve and tune if it is brutal.  
+    Why: he flagged that Hard at Castle may be too much even for him.  
+    Where: `PE_ENEMY`, difficulty code, `docs/`.  
+    Done when: he plays it on the phone and says it feels right, with the numbers recorded.
+
+## C. Fix the first session
+
+15. **Onboarding parity.**  
+    What: check whether the intro removal and the three.js loading screen (`b2eeb94f`,
+    `bf3a82f3`) are on `feature/far-tap-and-point-blank` or only on
+    `feature/telemetry-retention`, and port them if missing.  
+    Why: this was the session's original retention goal and he suspects the intro and the
+    long tutorial were killing it.  
+    Where: `feature/telemetry-retention`, `index.html`, loading code.  
+    Done when: a fresh install shows the loading screen, no intro film, and a test covers
+    first launch and second launch.
+
+16. **Short optional tutorial.**  
+    What: cut the tutorial to a short optional path with combat early.  
+    Why: "should be a short optional tutorial but game is intuitive".  
+    Where: tutorial code and strings.  
+    Done when: a new player can skip the tutorial in one tap and the first match starts
+    with combat available.
+
+17. **Autosave and Continue card.**  
+    What: confirm autosave and the Continue card landed as asked on 2026-11-20.  
+    Why: he called it the small change that helps retention immediately.  
+    Where: save code, first-launch UI.  
+    Done when: kill the app mid-match, reopen it, and Continue restores the same state,
+    including age and the town center cap.
+
+18. **Feedback button and rating prompt.**  
+    What: an in-app feedback button, plus an App Store rating prompt after a good moment.  
+    Why: "even if my ratings take a hit i'd like to know what is harming retention", and he
+    wanted 5-star players nudged to review.  
+    Where: UI, telemetry events.  
+    Done when: both exist, both are Spanish, and a test covers when each appears.
+
+19. **First-launch menu.**  
+    What: decide the Campaign, Skirmish, Learn to Play layout he pasted, or reject it.  
+    Why: the current entry flow was never designed for the open world.  
+    Where: first-launch UI.  
+    Done when: he picks a layout and the chosen one is built and tested.
+
+20. **Reach players between sessions.**  
+    What: push notification for a big update, optional email capture, and a share
+    incentive (his idea was a free DLC for friends who download).  
+    Why: he asked for a push notification when a big update hits and for a multiplayer
+    coming soon line in the app.  
+    Where: telemetry worker, accounts, store copy.  
+    Done when: an update notification reaches a test device and the share offer has a
+    written rule that does not break store policy.
+
+21. **Retention readout.**  
+    What: measure post-change D1 and D7 and state plainly whether retention moved.  
+    Why: this is the question the session was opened to answer.  
+    Where: telemetry worker, `docs/STATS_*.md`.  
+    Done when: a dated note shows D1, D7, installs and sessions for at least 7 days after
+    the last onboarding change.
+
+## D. Identity and saves
+
+22. **Accounts.**  
+    What: optional email-code accounts in a separate database, then Sign in with Google.  
+    Why: he asked for both ("via google is good cuz its quick", "i love that").  
+    Where: account service, browser gate, iOS and Android clients.  
+    Done when: a player can play anonymously, later attach an email, and recover the same
+    save on a second device.
+
+23. **Clans, friends and invites.**  
+    What: join a clan, invite a friend, and let a friend spawn nearby, including as an
+    opponent.  
+    Why: he asked for a join a clan feature and friend invites, and said friends could be
+    invited to fight against you too.  
+    Where: design docs, invite pages on `medieval-ages.pages.dev`, account service.  
+    Done when: an invite link creates a room or a neighbourhood placement and the page
+    works without a custom domain.
+
+24. **Cloud saves on real devices.**  
+    What: run the iCloud key-value bridge on iPhone, iPad and Mac, plus conflict and
+    reinstall cases.  
+    Why: he asked "if i start on my iphone and move to my mac or ipad? do i start over or
+    does my account transfer?"  
+    Where: `cloudsave.js`, `ios/OECloudKVS.h`, `docs/CLOUD_SAVE.md`,
+    `release/cloudsave/` entitlements.  
+    Done when: a save moves from phone to iPad and back, an offline conflict keeps the
+    newer version, and a reinstall restores it. Requires his iCloud entitlement steps.
+
+25. **Play Games Saved Games on Android.**  
+    What: build the Google Play path he asked for, next to the file and Auto Backup bridge.  
+    Why: the brief named Google Play Games Saved Games and the current build deviates.  
+    Where: `android/` CloudBridge, Play Console.  
+    Done when: a Google account restores progress on a second Android device. Needs his
+    console setup.
+
+26. **Cross-platform transfer.**  
+    What: decide how an iOS save reaches Android or the browser.  
+    Why: the cloud-save brief asked to investigate it and he asked directly.  
+    Where: design doc, account service.  
+    Done when: a written design and one working transfer, or a written decision not to
+    support it.
+
+## E. King, silver, relics, rating
+
+27. **The five king decisions.**  
+    What: ranked fairness, own-civ cosmetic free, wounded for 60 s in skirmish, registry
+    item ids, and escorts as real units.  
+    Why: none of the king economy or multiplayer wardrobe can be finished without them.  
+    Where: `docs/KING_SYSTEM.md`, this handoff section 3.5.  
+    Done when: he answers all five and the answers are written into the doc.
+
+28. **King system follow-through.**  
+    What: his review of the wardrobe renders, a save-while-garrisoned round trip, the roam
+    window-shift scenario, a WebKit and Chromium hash check, and squires or guards as real
+    units.  
+    Why: the hooks are in but the system has never survived a real session.  
+    Where: `ios/WebGame/king.js`, `tests/test_king.py`, `docs/KING_SYSTEM.md`.  
+    Done when: each item has a passing test and he has looked at the wardrobe once.
+
+29. **King art.**  
+    What: the stout crowned free king, the Gendarme cloth layers, and the flagship hull.  
+    Why: the current free king reads as a monk at phone zoom, and the flagship has no art.  
+    Where: `art/source/king/`, Spark bakes.  
+    Done when: the three assets are baked, wired, and shown to him in the browser.
+
+30. **Silver and relics against a real backend.**  
+    What: run `king-worker/` against D1 and `wrangler dev`, and implement real Apple and
+    Google receipt checks instead of interfaces and fakes.  
+    Why: the design and 17 SQLite tests exist but nothing has ever run against D1.  
+    Where: `king-worker/`, `docs/KING_ECONOMY.md`, `docs/KING_RELICS.md`.  
+    Done when: a sandbox purchase credits silver once, a replay is rejected, and a refund
+    reverses it.
+
+31. **Auction and relic policy, plus legal review.**  
+    What: decide supply tiers, cosmetic-only in ranked, the 5 percent fee, the 14-day trade
+    age, region availability and no gifting; then get a legal read on player auctions.  
+    Why: auctions cannot ship without the Apple and Google answers, and the transcript has
+    no owner decision on any of it.  
+    Where: `docs/KING_RELICS.md`, `king-worker/`, legal notes.  
+    Done when: a written policy exists and a lawyer or a careful store-policy read clears
+    or rejects auctions.
+
+32. **Rating Phase 1 and boards.**  
+    What: server-backed rating, Elo affected by local play, and top-player and clan boards.  
+    Why: he called the rating system his highest priority on 2026-11-23, and he likes the
+    Clash of Clans top-player stats.  
+    Where: `docs/RATING_SYSTEM.md`, account service, `king-worker/` or a new worker.  
+    Done when: two players' ratings change after a match and a cached board renders.
+
+## F. Naval, units and combat rules
+
+33. **Ships Phase B and guns.**  
+    What: boarding and grapple, galley, nef, carrack and galleon art, trade, a hostile
+    Viking ship, guns instead of arrows (longboat excepted), capacity by real ship size,
+    and firing from inside the boat.  
+    Why: he wants naval fights to work like his land fights, and he corrected the arrows
+    twice.  
+    Where: `docs/SHIPS_GAMEPLAY.md`, ship code, `art/source/`.  
+    Done when: a ship carries troops, they shoot from the deck, garrisoned archers add
+    arrows, and a grapple starts a melee.
+
+34. **Fishing boat and fish shoals.**  
+    What: new art and a food mechanic for fishing.  
+    Why: "we haven't even made a fishing ship or fish yet lol".  
+    Where: new asset bake, resource and AI code.  
+    Done when: a fishing boat gathers from a shoal and the shoal depletes.
+
+35. **Long voyages stay compressed.**  
+    What: keep sea travel fast, like land travel.  
+    Why: he rejected long voyages: "no. let's make it compressed like on land".  
+    Where: travel code.  
+    Done when: a cross-Channel trip takes minutes of play, not a real-time passage.
+
+36. **Repair everything.**  
+    What: villagers repair every building, siege engine and ship for its cost in wood, gold
+    or stone; hammer then tap on phone, right click in browser.  
+    Why: "why can't my villagers repair my treb? it should cost gold but i should be able
+    to do it."  
+    Where: repair code, UI, Spanish strings.  
+    Done when: each class repairs for the right cost and the tool works on both inputs.
+
+37. **Ram garrison.**  
+    What: infantry can enter a ram to add speed and attack.  
+    Why: "why can i not garrison my rams? i should be able to with infantry units".  
+    Where: ram code, garrison UI.  
+    Done when: garrisoned infantry change ram speed and damage by the intended amounts.
+
+38. **Trebuchet rules.**  
+    What: friendly damage on, inaccurate with splash, outranges the bombard by 2 tiles.  
+    Why: he called out all three.  
+    Where: siege code, `tests/`.  
+    Done when: a test proves friendly damage, a miss that still splashes, and the range gap.
+
+39. **Ballistics and dodging.**  
+    What: buy ballistics at the barracks in Castle for archers; arrows can be dodged, less
+    easily with ballistics.  
+    Why: he wants the AoE distinction, and gunpowder must stay civ-fixed.  
+    Where: barracks tech, projectile code.  
+    Done when: a dodging hobelar test passes with and without ballistics.
+
+40. **Imperial upgrades.**  
+    What: Cavalier at 300 food and 200 gold, Gendarme at 1300 food and 700 gold, halberdier,
+    onager with six rocks and steel wheels, elite springald, armoured ram, and the Imperial
+    gunpowder matrix by civ.  
+    Why: he scoped Imperial and named the prices and the upgrade chain.  
+    Where: unit defs, tech tree, art bakes.  
+    Done when: each upgrade exists, costs what he said, and its art is distinct.
+
+## G. Store and compliance
+
+41. **Civ gating and the 0.99 purchase.**  
+    What: first three civs free, new civs at 0.99 through a real purchase flow.  
+    Why: his plan, pending his final yes, and Spain is not even on the App Store yet.  
+    Where: store code, `docs/PRODUCTION_READINESS.md`.  
+    Done when: a sandbox purchase unlocks a civ and a restore purchases button works.
+
+42. **Privacy sections and store forms.**  
+    What: apply the four privacy sections (telemetry v2, multiplayer, cloud save, king
+    economy) and update the App Store and Play data forms.  
+    Why: required before the next store build, even though he said he does not care about
+    privacy as a feature.  
+    Where: `docs/PRIVACY_UPDATES_NEEDED.md`, store listings.  
+    Done when: both forms match what the build actually collects and the page is published.
+
+43. **Credits and licence ledger.**  
+    What: a credits screen and a ledger for every asset and audio licence, including his
+    Suno tracks.  
+    Why: production readiness, and his audio is commercially licensed.  
+    Where: `docs/PRODUCTION_READINESS.md`, UI.  
+    Done when: every shipped asset has a row and the screen lists them.
+
+44. **Store metadata and the AI label.**  
+    What: turn off the Play AI-content label if it is wrong, update both listings through
+    their APIs, and add the "multiplayer coming soon" line when it is true.  
+    Why: he asked for API updates and the label change.  
+    Where: App Store Connect, Play Console.  
+    Done when: both listings show the intended text and label. No submission without his
+    approval.
+
+45. **macOS release parity.**  
+    What: update the macOS build with the iOS changes and release it.  
+    Why: "dont forget to release the updated macos version."  
+    Where: `release/`, macOS target.  
+    Done when: a signed macOS build runs the same build number and the cloud-save bridge.
+
+## H. Art, audio, tests and cleanup
+
+46. **Open art jobs.**  
+    What: Italian Gendarme bake, halberd, onager wheels and size, photoreal harbour,
+    realistic ships with different sails, longboat dragon head with a corrected sail,
+    silver Berserker axe, jinete javelins, Chevalier plume and smaller shield, historic
+    banners, and the England banner surfaces.  
+    Why: each was called out by him on sight, and the new civs look wrong without them.  
+    Where: `art/source/`, Spark bakes, JS tinting.  
+    Done when: each is baked, wired, and checked in his Chrome. Period cutoff before 1600.
+
+47. **Chant wiring.**  
+    What: monastery-proximity chant only, distance fade, 3 to 5 s rest, and the alternation
+    scheme; wire the four recordings he supplied.  
+    Why: he supplied his own licensed tracks and the picker artifact, and none of it plays
+    in game yet.  
+    Where: `art/source/chant/`, `docs/CHANT_AUDIO.md`, audio code.  
+    Done when: walking near a monastery plays the right chant, fades with distance, and
+    never triggers from hired units.
+
+48. **Teutonic Knights at monasteries.**  
+    What: hire Teutonic Knights at monasteries, with their chant line.  
+    Why: he asked for the unit and said "Sassa is what teutonic knights say".  
+    Where: monastery code, unit defs, audio.  
+    Done when: a monastery offers the unit and it fights and speaks.
+
+49. **The breath letter.**  
+    What: ask which cut he picked (A to H), then wire it.  
+    Why: he said "i picked the breath i like" and never gave the letter; cut E is installed
+    on a guess.  
+    Where: `art/source/`, villager audio.  
+    Done when: he answers and the chosen cut is the only one shipped.
+
+50. **Gun sound and war lines.**  
+    What: replace the unsatisfying hand cannon and arquebus sounds, and make the Spanish
+    and German war lines more epic.  
+    Why: "they just sound like nails on a chalkboard", and he asked for both sets of lines.  
+    Where: audio assets, `lang_es.js`.  
+    Done when: he listens once and approves.
+
+51. **Fog and ghost-ground sharpness.**  
+    What: decide whether the 4 px per tile ghost ground at phone zoom should change.  
+    Why: he reported the blur after Home three times; the diagnosis says it is by design,
+    not fog.  
+    Where: `docs/FOG_NOTES.md`, render code.  
+    Done when: a design call is recorded and the fog tests still pass.
+
+52. **`test_roam_world` flake.**  
+    What: root-cause the failure that happens about 2 in 9 runs.  
+    Why: an unstable test hides real world-generation regressions.  
+    Where: `tests/test_roam_world.py`.  
+    Done when: 20 consecutive runs pass or the flake is explained and bounded.
+
+53. **`tests/run_ci.sh` functional phase.**  
+    What: run phases 2 and 3 on the Spark.  
+    Why: the static phase is green but no Playwright test has run from the script.  
+    Where: `tests/run_ci.sh`.  
+    Done when: the full script exits 0 on this branch.
+
+54. **Spark cleanup.**  
+    What: clear at least 100 GB of junk left by agents.  
+    Why: he asked for it, and disk pressure is what caused the earlier problems.  
+    Where: Spark home and scratch directories.  
+    Done when: `df` shows the space free and no active job was touched.
+
+55. **His unexplained answers.**  
+    What: ask what "1" and "3 as well" referred to on 2026-11-23 06:05.  
+    Why: the question list is not in either extract, and both answers may be decisions.  
+    Where: conversation.  
+    Done when: the list is recovered and the answers are written into the handoff.
+
+56. **The five multiplayer questions.**  
+    What: reconcile them with the seven-question list he already answered, then ask only
+    what is still open.  
+    Why: asking twice wastes his time, and world raiding rules depend on the answers.  
+    Where: `docs/OPEN_WORLD_MULTIPLAYER.md`, this handoff section 5.  
+    Done when: one canonical question list exists with his answers marked.
+
+57. **Keep these two files current.**  
+    What: update the handoff and this queue when a commit lands or a decision is made.  
+    Why: three handoffs now disagree in places, and the next session will trust whichever
+    file it opens.  
+    Where: this directory.  
+    Done when: every item here has a state, a commit or a date, and section 8 of the
+    handoff is refreshed.
