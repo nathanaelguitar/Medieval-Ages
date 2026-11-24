@@ -77,7 +77,7 @@ def main():
         start(); wait_hob(); p.wait_for_timeout(600)
         kit = ev("""() => ({ vill: units.filter(u => u.team === 0 && u.type === 'vill').length, hob: units.filter(u => u.team === 0 && u.type === 'hob').length, all: units.filter(u => u.team === 0).length,
             tc: buildings.filter(b => b.team === 0 && b.type === 'tc' && !b.scenery).length, other: buildings.filter(b => b.team === 0 && !b.scenery && b.type !== 'tc').length,
-            hobSc: units.filter(u => u.type === 'hob' && u.sc && u.sc.m === '').length, near: (() => { const h = units.find(u => u.type === 'hob'), tc = buildings.find(b => b.team === 0 && b.type === 'tc'); return Math.hypot(h.x - tc.cx, h.y - tc.cy); })(),
+            hobSc: units.filter(u => u.team === 0 && u.type === 'hob' && u.sc && u.sc.m === '').length, near: (() => { const h = units.find(u => u.team === 0 && u.type === 'hob'), tc = buildings.find(b => b.team === 0 && b.type === 'tc'); return Math.hypot(h.x - tc.cx, h.y - tc.cy); })(),
             ready: PELoad.typeReady('hob', 0), idle: idleOf(0) })""")
         check(kit["tc"] == 1 and kit["vill"] == 5 and kit["hob"] == 1 and kit["all"] == 6 and kit["other"] == 1, "the start is a Town Center, the starting House, 5 villagers and ONE Hobelar: %s" % kit)
         check(kit["ready"] and kit["near"] < 8 and kit["hobSc"] == 1, "he stands beside the Town Center (%.1f tiles), his sprite set is loaded, he carries the scout state" % kit["near"])
@@ -85,7 +85,8 @@ def main():
         ev("PE_ROAM.ensureTcInView(); 0"); shot("start")
 
         # ------------------------------------------------------------------ the panel: Explore button, state line, hotkey, Spanish
-        ev("selection = [units.find(u => u.type === 'hob')]; refreshPanel(true); 0"); p.wait_for_timeout(200)
+        # the raiders' own Hobelars are team 1 and stand in the same window: only YOUR scout carries the Explore command
+        ev("selection = [units.find(u => u.team === 0 && u.type === 'hob')]; refreshPanel(true); 0"); p.wait_for_timeout(200)
         pan = ev("""() => ({ btn: !![...document.querySelectorAll('#panel .abtn')].find(b => b.getAttribute('data-a') === 'explore'), hk: HK.explore, es: ES['Explore'], es2: ES['Exploring...'], es3: ES['Returning'], es4: ES['btn::Explore'] })""")
         check(pan["btn"] and pan["hk"] == "Q", "the Hobelar's command panel has the Explore button and a hotkey %s" % pan)
         check(pan["es"] and pan["es2"] and pan["es3"] and pan["es4"], "Spanish strings exist for Explore, Exploring..., Returning")
@@ -98,14 +99,14 @@ def main():
             for (let r = 6; r < 18; r++) for (let a = 0; a < 24; a++) { const tx = Math.round(v.x + Math.cos(a / 24 * 6.283) * r), ty = Math.round(v.y + Math.sin(a / 24 * 6.283) * r);
               if (canPlace(tx, ty, 2)) { const b = mkBuilding(0, 'house', tx, ty, false, DEFS.house.cost); assignBuild(v, b); window.__house = b.id; return } } }""")
         d0 = ev(STATE); win0 = (d0["ox"], d0["oy"])
-        ev("selection = [units.find(u => u.type === 'hob')]; refreshPanel(true); 0")
+        ev("selection = [units.find(u => u.team === 0 && u.type === 'hob')]; refreshPanel(true); 0")
         p.click("#panel .abtn[data-a='explore']")
         sc = ev("PE_SCOUT.info()[0]")
         check(sc["m"] == "x", "Explore puts only the Hobelar on a mission (m=%s)" % sc["m"])
         check(ev("units.filter(u => u.type === 'vill' && u.sc).length") == 0 and ev("units.find(u => u.id === window.__v).order.type") in ("build", "move"), "the villager keeps his build order")
-        info = ev("(() => { const h = units.find(u => u.type === 'hob'); return PE_SCOUT.label(h) })()")
+        info = ev("(() => { const h = units.find(u => u.team === 0 && u.type === 'hob'); return PE_SCOUT.label(h) })()")
         check(bool(info), "the state line says what he does ('%s')" % info)
-        ev("selection = [units.find(u => u.type === 'hob')]; refreshPanel(true); 0"); p.wait_for_timeout(150)
+        ev("selection = [units.find(u => u.team === 0 && u.type === 'hob')]; refreshPanel(true); 0"); p.wait_for_timeout(150)
         check("Exploring" in ev("document.getElementById('panel').textContent"), "his info line shows Exploring...")
         check(ev("idleOf(0)") == ev("units.filter(u => u.team === 0 && u.type === 'vill' && u.order.type === 'idle').length"), "while he explores he is not in the Idle count")
         rows = sim(60)   # a few seconds: he rides out of the window
