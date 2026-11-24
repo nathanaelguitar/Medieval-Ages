@@ -249,11 +249,24 @@
       list.push({ cx: i, cy: j, d: Math.abs(i * CH + CH / 2 - ct.x) + Math.abs(j * CH + CH / 2 - ct.y) });
     }
     list.sort(function (a, b) { return a.d - b.d; });
+    /* The sharp ground is not only for close zooms: a chunk that holds one of YOUR sleeping units or buildings
+       is painted sharp wherever it is on screen, so the ground around your own people never reads as a smear
+       while the empty world beyond stays on the cheap soft texture (owner report 2026-11-23: a conquistador
+       near Home stood on blurry ground until he was tapped and his chunk woke). */
+    var gh = null;
+    if (zoom < K.sharpZoom) {
+      gh = {}; var gr = 1;
+      st.dormant.forEach(function (rec) {
+        rec.units.forEach(function (u) { if (u.team === 0 && !u.dead) { var k = Math.floor(u.x / CH) + ',' + Math.floor(u.y / CH); gh[k] = 1; } });
+        rec.buildings.forEach(function (b) { if (b.team === 0 && !b.dead && !b.scenery) { var k2 = Math.floor((b.tx + b.size / 2) / CH) + ',' + Math.floor((b.ty + b.size / 2) / CH); gh[k2] = 1; } });
+      });
+    }
     var built = 0, missing = 0, tb = now(), hi = zoom >= K.sharpZoom, wm = tb < WARM, per = wm ? K.warmPerFrame : K.texPerFrame, bud = wm ? K.warmBudgetMs : K.texBudgetMs;   /* a camera jump (Home, Army, minimap): paint the ground at the destination now, not two chunks a frame over a blurry overview */
     list.forEach(function (e) {
-      var may = built < per && now() - tb < bud, was = (hi ? TEXH : TEX).has(e.cx + ',' + e.cy);
-      e.tex = getTex(st, e.cx, e.cy, may, hi); if (!e.tex && hi) e.tex = getTex(st, e.cx, e.cy, false, false);   /* the sharp texture is still being painted: the soft one already there stands in */
-      if (!e.tex) missing++; else if (!was && e.tex.px === (hi ? K.pxHi : K.px)) built++;
+      var key = e.cx + ',' + e.cy, whi = hi || !!(gh && gh[key]), tx0 = whi ? TEXH : TEX;
+      var may = built < per && now() - tb < bud, was = tx0.has(key);
+      e.tex = getTex(st, e.cx, e.cy, may, whi); if (!e.tex && whi) e.tex = getTex(st, e.cx, e.cy, false, false);   /* the sharp texture is still being painted: the soft one already there stands in */
+      if (!e.tex) missing++; else if (!was && e.tex.px === (whi ? K.pxHi : K.px)) built++;
     });
     c.save(); c.imageSmoothingEnabled = true;
     if (missing) {                                                                   /* the overview stands in for chunks still being painted */

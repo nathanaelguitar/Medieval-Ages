@@ -65,6 +65,12 @@ def main():
         check(max(r1) < 0.1, "1 s of game time later: fog alpha %s (still clear, no selection)" % r1)
         ev("zoom = 0.3; 0"); j3 = ev(JUMP, m); ev("zoom = 0.5; 0")
         check(j3['miss'] == 0, "the first frame at the minimum zoom (0.3) paints every ghost chunk (stats.missing=%s of %s chunks, %s still cold)" % (j3['miss'], j3['chunks'], j3['cold']))
+        SHARP = """(m) => { const C = PE_WINDOW.state().CH, uk = Math.floor(m.gx / C) + ',' + Math.floor(m.gy / C), list = (PE_ENDLESS._list || []).map(e => ({ k: e.cx + ',' + e.cy, px: e.tex && e.tex.px }));
+          const mine = list.filter(e => e.k === uk)[0], others = list.filter(e => e.k !== uk && e.px); return { uk: uk, mine: mine ? mine.px : null, soft: others.filter(e => e.px === PE_ENDLESS.K.px).length, sharp: others.filter(e => e.px === PE_ENDLESS.K.pxHi).length }; }"""
+        ev("zoom = 0.3; 0"); ev(JUMP, m); sh = ev(SHARP, m)
+        check(sh['mine'] == 8, "zoomed out, the ghost chunk under your own soldier is painted sharp (%s texels/tile, K.pxHi=8) so the ground around him is not the smear (chunk %s)" % (sh['mine'], sh['uk']))
+        check(sh['soft'] >= 1, "the empty ghost ground around it keeps the cheap soft texture (%d soft chunks, %d sharp)" % (sh['soft'], sh['sharp']))
+        ev("zoom = 0.5; 0")
         ev(HOOK); w0 = ev("window.__wg")
         ev("PE_ROAM.camFree = false; PE_ROAM.snap(); 0"); mA = ev(FRAMES, 3); wS = ev("window.__wg") - w0
         check(wS >= 1, "the Army button hook (snap) calls warmGround (%d call(s))" % wS)
