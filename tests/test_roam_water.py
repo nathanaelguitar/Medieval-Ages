@@ -103,6 +103,23 @@ def main():
         d1 = dist()
         check(d0 is not None and (d1 is None or d1 < d0 - 2), "the group made progress toward the shore (%.1f -> %s)" % (d0 or 0, "arrived" if d1 is None else "%.1f" % d1))
 
+        # a LAND tap must not be moved: the shore snap exists for water goals only, and a snap on dry
+        # ground would silently stop the army short of where the player tapped
+        clear_toasts()
+        landpt = ev("""() => { const st = PE_WINDOW.state(), g = PE_ROAM.info().group;
+          for (let gy = 1; gy < st.WIN - 1; gy++) for (let gx = 1; gx < st.WIN - 1; gx++) {
+            if (tiles[gy * MAP + gx] === 2) continue;
+            const wx = gx + st.ox, wy = gy + st.oy; if (Math.hypot(wx - g.gx, wy - g.gy) < 20) continue;
+            return { gx: wx, gy: wy }; }
+          return null; }""")
+        if landpt:
+            ev("([x, y]) => PE_ROAM.go(x, y)", [landpt["gx"], landpt["gy"]])
+            gl2 = goal()
+            t_land = toasts()
+            check(gl2 is not None and abs(gl2["x"] - landpt["gx"]) < 0.01 and abs(gl2["y"] - landpt["gy"]) < 0.01,
+                  "a tap on dry land is left exactly where it was tapped (%s -> %s)" % (json.dumps([landpt["gx"], landpt["gy"]]), json.dumps([gl2["x"], gl2["y"]] if gl2 else None)))
+            check(not [s for s in t_land if "between us" in s], "and a land tap says nothing about water (%s)" % json.dumps(t_land))
+
         # a dry march on the same land says nothing about water: toward home, which is the group's own
         # land by definition, so no comment is right whatever the coast does on the other side
         clear_toasts()
