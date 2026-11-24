@@ -101,6 +101,24 @@ def main():
                 ff(steps, dt); done += steps
             return bool(ev(cond))
 
+        def break_gate(tid):
+            """A walled town at war shuts its gate (index.html gateAt), so the army cannot walk in to hold the
+            centre: three rams break it, the way a fort-2 town is meant to fall. Returns (gate, shut, fell)."""
+            g0 = ev("""(id) => { const g = buildings.find(b => b.gar === id && b.frole === 'gate' && !b.dead);
+                return g ? { hp: Math.round(g.hp) } : null; }""", tid)
+            if not g0: return None, False, False
+            shut = ff_until("!!buildings.find(b => b.gar === '%s' && b.frole === 'gate' && b.fclosed)" % tid, 4, 0.25, 400)
+            shut = shut and ev("""(id) => { const g = buildings.find(b => b.gar === id && b.frole === 'gate' && !b.dead); if (!g) return 0;
+                let n = 0; for (let j = g.ty; j < g.ty + g.size; j++) for (let i = g.tx; i < g.tx + g.size; i++) if (gateAt.get(j * MAP + i) === 1) n++;
+                return n; }""", tid)
+            ev("""(id) => { const g = buildings.find(b => b.gar === id && b.frole === 'gate' && !b.dead);
+                const c = units.find(u => u.team === 0 && !u.dead && u.type === 'knight') || units.find(u => u.team === 0 && !u.dead);
+                if (!c) return 0;
+                for (let i = 0; i < 3; i++) { const u = mkUnit(0, 'ram', c.x + 1.2 + i * 1.1, c.y + 1.1); u.hp = u.maxhp = 4000; u.order = { type: 'attack', target: g }; }
+                return 1; }""", tid)
+            fell = ff_until("!buildings.find(b => b.gar === '%s' && b.frole === 'gate' && !b.dead)" % tid, 40, 0.25, 4000)
+            return g0, shut, fell
+
         town = ev("(() => { const t = PE_REALM.towns()[0]; PE_REALM.posOf(t.id); return { id: t.id, name: t.name, k: t.k, gx: t.gx, gy: t.gy, men: t.men } })()")
         # the fort plan (realm.js fortify) raises a town's garrison / reward tier: the figures come from the town itself, not a hard-coded Feudal table
         book = ev("(id) => { const t = PE_REALM.town(id); return { rank: t.rank, tier: t.tier, gt: t.gt, ft: t.ft, men: t.men, pl: PE_REALM.plunderOf(id), tr: PE_REALM.tributeOf(t.rank, t.gt || t.tier).gold }; }", town["id"])
@@ -203,6 +221,13 @@ def main():
         dead = ff_until("PE_REALM.garrison('%s') === 0" % town["id"], 20, 0.25, 3000)
         check(dead, "the garrison is destroyed")
         check(any("Garrison of Glasgow destroyed" in t for t in ev("window.__toasts")), "toast: Garrison of Glasgow destroyed")
+
+        # ---- a walled town: at war its gate is shut, so the army breaks it before it can hold the centre
+        if ev("PE_FORT.level('%s')" % town["id"]) >= 2:
+            gate0, shut, fell = break_gate(town["id"])
+            check(bool(gate0) and gate0["hp"] > 0, "the fort has a gate with real hit points (hp %s)" % (gate0 and gate0["hp"]))
+            check(shut, "at war the gate shuts: its tiles are blocked to your men")
+            check(fell, "three rams break the gate: a fortified town needs siege, hand weapons alone take minutes")
 
         # ---- hold the centre: ONE card, two buttons; PLUNDER takes the stockpile and nothing else
         r0 = ev("({ g: res[0].g, f: res[0].f, w: res[0].w, s: res[0].s })")

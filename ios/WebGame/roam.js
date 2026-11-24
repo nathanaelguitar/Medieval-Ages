@@ -466,7 +466,10 @@
   function steerWalk(w, main) {
     var st = PW.state(), g = walkGroup(main ? null : w), done = 0, blocked = 0;
     function cancel(why) { if (main) { cancelMain(); try { if (why) toast(T(why)); } catch (_) {} } else { haltWalkers(w.walkers); w.walkers = []; try { if (why) toast(T(why)); } catch (_) {} } }
-    function finish() { haltWalkers(g); if (main) { R.goal = null; R.walkers = null; R.need = false; } else w.walkers = []; }
+    /* Arriving ends the WALK, not the order: a plain march is idled at the point, but an attack-move keeps its
+       last hop's amove so the party engages what stands there (before, the walk left the amove alone; idling it
+       made a party sent to a town or a camp arrive and stand still). */
+    function finish() { haltWalkers(g.filter(function (u) { return !(u.order && u.order.type === 'amove'); })); if (main) { R.goal = null; R.walkers = null; R.need = false; } else w.walkers = []; }
     for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg && !(o.auto && g[k].type === 'monk')) {   /* (a monk's own walk to a wounded man is not a new order) */ cancel('Walk cancelled: new orders'); return; } }
     /* arrival is the group's, not one straggler's: a man held up a tile short of the goal used to keep
        the walk (and its Stop button) alive for ever */
