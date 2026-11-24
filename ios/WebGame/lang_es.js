@@ -1301,3 +1301,20 @@ window.ES=Object.assign(window.ES||{},{
 "You have been winning easily: try {0}?":"Vienes ganando con facilidad: ¿probamos {0}?","This is looking tough: try {0}?":"Se está poniendo cuesta arriba: ¿probamos {0}?","Switch":"Cambiar",
 "Peasant":"Campesino","Yeoman":"Labriego","Squire":"Escudero","Knight":"Caballero","Baron":"Barón","Earl":"Conde","Duke":"Duque","King":"Rey"
 });
+
+/* Far taps, crossings and the pause-menu King button (overworld.js, index.html) */
+window.ES=Object.assign(window.ES||{},{
+"The sea lies between us and that ground.":"El mar está entre nosotros y esa tierra.",
+"A lake lies between us and that ground.":"Un lago está entre nosotros y esa tierra.",
+"A river lies between us and that ground.":"Un río está entre nosotros y esa tierra.",
+"Water lies between us and that ground.":"Hay agua entre nosotros y esa tierra.",
+"The army marches to {0} and sails from there to {1}.":"El ejército marcha a {0} y zarpa desde allí a {1}.",
+"Impassable country lies between us and that ground, and no way round it from here.":"Hay terreno intransitable entre nosotros y esa tierra, y no hay forma de rodearlo desde aquí.",
+"No harbour on this shore to sail from.":"No hay puerto en esta orilla para zarpar.",
+"No way through to that ground from here.":"No hay paso a esa tierra desde aquí.",
+"Water between us and that ground. The men march to the shore; a boat will have to carry them across.":"Hay agua entre nosotros y esa tierra. Los hombres marchan a la orilla; un barco tendrá que llevarlos al otro lado.",
+"Part of that ground is out of reach. The men go as close as they can.":"Parte de esa tierra está fuera de alcance. Los hombres se acercan todo lo que pueden.",
+"That ground is closed off. We go as close as we can.":"Esa tierra está cerrada. Nos acercamos todo lo que podemos.",
+"No way through to that ground.":"No hay paso a esa tierra.",
+"Your King":"Tu rey"
+});

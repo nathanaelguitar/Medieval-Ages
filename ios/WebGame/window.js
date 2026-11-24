@@ -275,7 +275,7 @@
       tileCol[k] = t === 2 ? '#3c6ea0' : P[t][st.CI[gi]];
       grid[k] = (t === 2 || (st.FL[gi] & 4)) ? 0 : 1;
     }
-    mapRev++;   /* the whole grid was rewritten: any cached reachability is stale */
+    if (typeof mapRev === 'number') mapRev++;   /* the whole grid was rewritten: any cached reachability is stale */
     rebuildVH();
   }
   function instRes(d, ox, oy) {
@@ -289,7 +289,7 @@
   function rebuildIndex() {
     resMap.clear(); gateAt.clear(); stakeAt.clear();
     var k, i;
-    mapRev++;   /* every walkable tile is recomputed below from tiles and FL */
+    if (typeof mapRev === 'number') mapRev++;   /* every walkable tile is recomputed below from tiles and FL */
     for (k = 0; k < MAP * MAP; k++) grid[k] = (tiles[k] === 2 || (S.FL[(S.oy + ((k / MAP) | 0)) * S.G + S.ox + (k % MAP)] & 4)) ? 0 : 1;
     for (i = 0; i < resources.length; i++) { var r = resources[i]; if (r.dead || r.animal) continue; k = r.ty * MAP + r.tx; resMap.set(k, r); grid[k] = 0; }
     for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') { if (!b.scenery) gateBlock(b, true); } else gridBlock(b, true); }   /* a city gate is an open arch: everyone walks through */
