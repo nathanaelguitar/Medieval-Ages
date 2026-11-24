@@ -1308,6 +1308,7 @@ window.ES=Object.assign(window.ES||{},{
 "A lake lies between us and that ground.":"Un lago está entre nosotros y esa tierra.",
 "A river lies between us and that ground.":"Un río está entre nosotros y esa tierra.",
 "Water lies between us and that ground.":"Hay agua entre nosotros y esa tierra.",
+"Build a boat, or march round the coast.":"Construye un barco o rodea la costa.","March round the lake.":"Rodea el lago.","Find a ford or a bridge.":"Busca un vado o un puente.",
 "The army marches to {0} and sails from there to {1}.":"El ejército marcha a {0} y zarpa desde allí a {1}.",
 "Impassable country lies between us and that ground, and no way round it from here.":"Hay terreno intransitable entre nosotros y esa tierra, y no hay forma de rodearlo desde aquí.",
 "No harbour on this shore to sail from.":"No hay puerto en esta orilla para zarpar.",

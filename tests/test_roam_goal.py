@@ -41,7 +41,12 @@ def main():
         check(p.evaluate("PE_ROAM.info().goal") is None, "Stop cancels the walk")
         # no progress: a goal inside the sea / a wall stops by itself
         p.evaluate("window.__fp = findPath; findPath = function () { return null }; 0")      # nothing can path: the group cannot make progress
-        p.evaluate("PE_ROAM.go(PE_ROAM.info().group.gx + 80, PE_ROAM.info().group.gy)"); p.evaluate("PE_ROAM.ff(700)")
+        p.evaluate("PE_ROAM.go(PE_ROAM.info().group.gx + 80, PE_ROAM.info().group.gy)")
+        # the walk only gives up after the 14 s no-progress window, and that window starts once the men stop
+        # moving: give it 120 s of game time, and stop as soon as the goal is cleared
+        for _ in range(24):
+            p.evaluate("PE_ROAM.ff(100)")
+            if p.evaluate("PE_ROAM.info().goal") is None: break
         p.evaluate("findPath = window.__fp; 0")
         check(p.evaluate("PE_ROAM.info().goal") is None, "a walk that cannot progress stops by itself")
         br.close()

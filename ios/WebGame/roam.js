@@ -217,19 +217,21 @@
     var all = units.filter(liveOwn), free = all.filter(function (u) { return !busyWorker(u) && !(u.sc && u.sc.m); });
     return free.length ? free : all.filter(function (u) { return !(u.sc && u.sc.m); }).length ? all.filter(function (u) { return !(u.sc && u.sc.m); }) : all;
   }
-  function startWalk(goal, walkers) {
+  function startWalk(goal, walkers, opts) {
     var set = walkers.slice();
     if (R.goal && R.walkers) { var left = R.walkers.filter(function (u) { return liveOwn(u) && set.indexOf(u) < 0; }); if (left.length && set.length && (Math.abs(R.goal.x - goal.x) > 1 || Math.abs(R.goal.y - goal.y) > 1)) R.xw.push({ goal: R.goal, walkers: left, gw: null, need: true }); }
     R.xw.forEach(function (w) { w.walkers = w.walkers.filter(function (u) { return set.indexOf(u) < 0; }); }); R.xw = R.xw.filter(function (w) { return w.walkers.length; });
     R.goal = goal; R.walkers = set; R.gw = null; R.camFree = false; R.need = true;
+    return !(opts && opts.quiet) && noteWater(goal, set);   /* one short comment before the march, once per order */
   }
   function sendScouts(list, gx, gy) { list.forEach(function (u) { if (root.PE_SCOUT) PE_SCOUT.walk(u, gx, gy); }); }
-  R.go = function (gx, gy, quiet) { var st = PW.state(); if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(clampTo(gx, 6, st.G - 6), clampTo(gy, 6, st.G - 6)); return PE_HOME.away && PE_HOME.away.goal; }
-    var set = sendSet(), sc = set.filter(function (u) { return u.sc; }), others = set.filter(function (u) { return !u.sc; }), cx = clampTo(gx, 6, st.G - 6), cy = clampTo(gy, 6, st.G - 6);
+  R.go = function (gx, gy, quiet) { var st = PW.state(), pt = orderPoint(clampTo(gx, 6, st.G - 6), clampTo(gy, 6, st.G - 6));
+    if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(pt.x, pt.y); return PE_HOME.away && PE_HOME.away.goal; }
+    var set = sendSet(), sc = set.filter(function (u) { return u.sc; }), others = set.filter(function (u) { return !u.sc; }), cx = pt.x, cy = pt.y, noted = false;
     sendScouts(sc, cx, cy);
-    if (others.length || !sc.length) { startWalk({ x: cx, y: cy }, others); steer(); }
+    if (others.length || !sc.length) { noted = startWalk({ x: cx, y: cy, water: pt.water, wk: pt.wk }, others, { quiet: quiet }); steer(); }
     var gl = R.goal || { x: cx, y: cy };
-    try { if (quiet) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(T('Walking {0} km. Give any order to stop, or tap \u00d7.', Math.round(Math.hypot(gl.x - g0.gx, gl.y - g0.gy)))); } catch (_) {}
+    try { if (quiet || noted) throw 0; var g0 = R.info().group; if (typeof toast === 'function') toast(T('Walking {0} km. Give any order to stop, or tap \u00d7.', Math.round(Math.hypot(gl.x - g0.gx, gl.y - g0.gy)))); } catch (_) {}
     return others.length || !sc.length ? R.goal : { x: cx, y: cy }; };
   /* Raiding (owner, 2026-11-20): for every enemy building you raze you collect a little gold (a fraction of what it cost; scenery cities are not razable). */
   /* A gatherer far from his Town Center must not go idle (owner, 2026-11-20): when no drop-off is awake in the window but the home Town Center (or a matching camp)
@@ -277,11 +279,11 @@
   R.far = function (u, tx, ty) {
     if (!R.active || !R.ready || u.team !== 0) return false;
     if (tx >= 1 && ty >= 1 && tx < MAP - 1 && ty < MAP - 1) return false;
-    var st = PW.state(), gx = clampTo(tx + st.ox, 6, st.G - 6), gy = clampTo(ty + st.oy, 6, st.G - 6), am = !!(u.order && u.order.type === 'amove');
+    var st = PW.state(), pt = orderPoint(clampTo(tx + st.ox, 6, st.G - 6), clampTo(ty + st.oy, 6, st.G - 6)), gx = pt.x, gy = pt.y, am = !!(u.order && u.order.type === 'amove');
     if (u.sc && root.PE_SCOUT) { PE_SCOUT.walk(u, gx, gy); return true; }                       // the Hobelar scout: his own walk (scout.js)
     if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) {   // the first unit of an order sets the goal of the units that were sent; the others share it
       var set = sendSet().filter(function (e) { return !e.sc; }); if (set.indexOf(u) < 0) set.push(u);
-      startWalk({ x: gx, y: gy, am: am }, set); R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
+      startWalk({ x: gx, y: gy, am: am, water: pt.water, wk: pt.wk }, set); R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
     }
     var g = walkGroup(), idx = Math.max(0, g.indexOf(u));
     u.order = R.goal.am && u.type !== 'monk' ? { type: 'amove', rg: 1, x: u.x, y: u.y, tgt: null } : { type: 'move', rg: 1 }; u.path = null; u.nT = 0;
@@ -289,10 +291,152 @@
   };
   /* the units of the long walk (the group that was ordered; a party that woke up goes on walking with its own units) */
   function walkGroup(w0) { var wl = w0 ? w0.walkers : R.walkers; if (wl) { var w = wl.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; }); if (w.length) return w; } return w0 ? [] : PW.group().filter(function (u) { return !u.sc; }); }
-  R.resumeWalk = function (goal, list) { var sc = list.filter(function (u) { return u.sc; }), rest = list.filter(function (u) { return !u.sc; }); sendScouts(sc, goal.x, goal.y); if (!rest.length && sc.length) return; startWalk({ x: goal.x, y: goal.y }, rest); steer(); };
+  R.resumeWalk = function (goal, list) { var sc = list.filter(function (u) { return u.sc; }), rest = list.filter(function (u) { return !u.sc; }); sendScouts(sc, goal.x, goal.y); if (!rest.length && sc.length) return; startWalk({ x: goal.x, y: goal.y }, rest, { quiet: true }); steer(); };
   function clampTo(v, a, b) { return v < a ? a : v > b ? b : v; }
   function passTile(x, y) { for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) if (passable(x + i, y + j, 0)) return [x + i, y + j]; return null; }
   var ANG = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.14];
+
+  /* ---- what the ground is: water in the window is a tile (2); past the window the baked world says
+     whether a cell is sea, lake, river or walkable land. The two agree at the window's edge (window.js
+     generates the same tiles from this world), so an order can be judged before the window gets there. */
+  function worldCell(st, gx, gy) {
+    var w = st && st.world; if (!w) return null;
+    var x = Math.floor(st.c0x + (Math.floor(gx) + 0.5) / st.F), y = Math.floor(st.c0y + (Math.floor(gy) + 0.5) / st.F);
+    if (x < 0 || y < 0 || x >= w.W || y >= w.H) return null;
+    return { w: w, x: x, y: y, i: y * w.W + x, t: w.terrain[y * w.W + x] };
+  }
+  function inWin(st, gx, gy) { return gx >= st.ox && gy >= st.oy && gx < st.ox + MAP && gy < st.oy + MAP; }
+  function waterKindAt(gx, gy) {
+    var st = PW.state(); if (!st) return null;
+    var x = Math.floor(gx), y = Math.floor(gy);
+    if (inWin(st, x, y)) {
+      var k = (y - st.oy) * MAP + x - st.ox;
+      if (tiles[k] !== 2) return null;
+      var gi = y * st.G + x;
+      if (st.FL && (st.FL[gi] & 1)) return 'river';
+      var c = worldCell(st, x, y);
+      if (c && c.t === 2) return 'lake';
+      return 'sea';
+    }
+    var wc = worldCell(st, gx, gy); if (!wc) return null;
+    if (wc.w.river && (wc.w.river[wc.i] & 1)) return 'river';
+    if (wc.t === 2) return 'lake';
+    if (wc.t <= 1) return 'sea';
+    return null;
+  }
+  function landAt(gx, gy) {
+    var st = PW.state(); if (!st) return false;
+    var x = Math.floor(gx), y = Math.floor(gy);
+    if (inWin(st, x, y)) { var k = (y - st.oy) * MAP + x - st.ox; return tiles[k] !== 2 && passable(x - st.ox, y - st.oy, 0); }
+    var c = worldCell(st, gx, gy); return !!(c && c.t > 2 && c.w.isWalk(c.x, c.y) && !(c.w.river && (c.w.river[c.i] & 1)));
+  }
+  function worldToGlobal(st, x, y) { return [clampTo(Math.round((x + 0.5 - st.c0x) * st.F - 0.5), 6, st.G - 6), clampTo(Math.round((y + 0.5 - st.c0y) * st.F - 0.5), 6, st.G - 6)]; }
+  /* the nearest walkable landing tile to a water goal, the shore that faces the army when two are as near */
+  function shoreNear(gx, gy, ax, ay) {
+    var st = PW.state(); if (!st) return null;
+    var gxi = Math.floor(gx), gyi = Math.floor(gy), best = null, bd = 1e9, ba = 1e9, r, i, j;
+    if (inWin(st, gxi, gyi)) {
+      for (r = 1; r <= 14; r++) {
+        best = null;
+        for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) {
+          if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+          var gx2 = gxi + i, gy2 = gyi + j; if (!landAt(gx2, gy2)) continue;
+          var dg = Math.hypot(gx2 - gx, gy2 - gy), da = Math.hypot(gx2 - ax, gy2 - ay);
+          if (!best || dg < bd - 1e-6 || (Math.abs(dg - bd) <= 1e-6 && da < ba)) { best = [gx2, gy2]; bd = dg; ba = da; }
+        }
+        if (best) return best;
+      }
+    }
+    var c = worldCell(st, gx, gy); if (!c) return null;
+    for (r = 1; r <= 24; r++) {
+      best = null;
+      for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        var wx = c.x + i, wy = c.y + j; if (wx < 0 || wy < 0 || wx >= c.w.W || wy >= c.w.H) continue;
+        var ci = wy * c.w.W + wx;
+        if (c.w.terrain[ci] <= 2 || !c.w.isWalk(wx, wy) || (c.w.river && (c.w.river[ci] & 1))) continue;
+        var gg = worldToGlobal(st, wx, wy), dg2 = Math.hypot(gg[0] - gx, gg[1] - gy), da2 = Math.hypot(gg[0] - ax, gg[1] - ay);
+        if (!best || dg2 < bd - 1e-6 || (Math.abs(dg2 - bd) <= 1e-6 && da2 < ba)) { best = gg; bd = dg2; ba = da2; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  /* a water goal is never a marching goal: snap it to the shore facing the group before the walk starts */
+  function orderPoint(gx, gy) {
+    var wk = waterKindAt(gx, gy);
+    if (!wk) return { x: gx, y: gy, water: false, wk: null };
+    var g0 = R.info().group, sh = shoreNear(gx, gy, g0.gx, g0.gy);
+    return sh ? { x: sh[0], y: sh[1], water: true, wk: wk } : { x: gx, y: gy, water: true, wk: wk };
+  }
+  function waterLine(kind) {
+    return kind === 'sea' ? T('The sea lies between us and that ground.') : kind === 'lake' ? T('A lake lies between us and that ground.') :
+      kind === 'river' ? T('A river lies between us and that ground.') : T('Water lies between us and that ground.');
+  }
+  /* How to get round it: a boat only helps on the open sea. A lake takes no ship and a river is crossed
+     at a ford or a bridge, so those two must never say "build a boat". */
+  function waterWay(kind) {
+    return !kind || kind === 'sea' ? T('Build a boat, or march round the coast.') :
+      kind === 'lake' ? T('March round the lake.') : T('Find a ford or a bridge.');
+  }
+  /* The widest run of water the straight line crosses, in tiles. A river that a ford or a bridge
+     crosses is one or two tiles of water (window.js stamps the fords and bridges dry); a lake, a sea
+     crossing or an estuary is wider. That width, not "did the line touch water", decides whether the
+     march gets a comment: a dry march over a ford must stay silent. */
+  function waterOnLine(ax, ay, bx, by) {
+    var n = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay))), run = 0, best = 0, kind = null;
+    for (var i = 1; i <= n; i++) {
+      var k = waterKindAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
+      if (k) { run++; if (run > best) { best = run; kind = k; } } else run = 0;
+    }
+    return { kind: kind, tiles: best };
+  }
+  /* The comment before the march. It speaks when the tapped ground is water (the order was snapped to
+     the shore), and when the straight line crosses a body of water too wide for a ford. Otherwise the
+     march is dry and the ordinary walk line is the whole message. */
+  function noteWater(goal, set) {
+    var st = PW.state(), kind = goal.wk || null, cx = 0, cy = 0, n = 0;
+    if (!kind) {
+      set.forEach(function (u) { cx += u.x + st.ox; cy += u.y + st.oy; n++; });
+      if (!n) return false;
+      var w = waterOnLine(cx / n, cy / n, goal.x, goal.y);
+      if (w.tiles < 2) return false;                            /* a ford or a bridge: a dry march */
+      kind = w.kind;
+    }
+    if (!kind) return false;
+    goal.wk = kind;
+    try { if (typeof toast === 'function') toast(waterLine(kind) + ' ' + waterWay(kind)); } catch (_) {}
+    return true;
+  }
+  /* A hop may not be a straight line: rivers, lakes, coasts and rock cut it. When the fixed-length fan
+     finds no target (every ray lands beyond the water), flood the walkable component and take the path
+     to its tile nearest the goal. That follows a ford or bridge where one exists, and stops at the
+     shore where none does, instead of giving up a whole hop short of the obstacle. */
+  var NB8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], nbVis = null, nbPar = null, nbQ = null, nbStamp = 0;
+  function nearPath(u, tx, ty) {
+    var sx = Math.floor(u.x), sy = Math.floor(u.y), N = MAP * MAP;
+    if (sx < 0 || sy < 0 || sx >= MAP || sy >= MAP) return null;
+    if (!passable(sx, sy, 0)) { var alt = passTile(sx, sy); if (!alt) return null; sx = alt[0]; sy = alt[1]; }
+    if (!nbVis) { nbVis = new Int32Array(N); nbPar = new Int32Array(N); nbQ = new Int32Array(N); }
+    var stamp = nbStamp = (nbStamp + 1) | 0; if (!stamp) { nbVis.fill(0); stamp = nbStamp = 1; }
+    var start = sy * MAP + sx, head = 0, tail = 0, best = start, bd = Math.pow(sx + 0.5 - tx, 2) + Math.pow(sy + 0.5 - ty, 2);
+    var startD = Math.sqrt(bd);
+    nbVis[start] = stamp; nbPar[start] = -1; nbQ[tail++] = start;
+    while (head < tail) {
+      var k = nbQ[head++], x = k % MAP, y = (k - x) / MAP;
+      for (var d = 0; d < 8; d++) {
+        var dx = NB8[d][0], dy = NB8[d][1], nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= MAP || ny >= MAP || !passable(nx, ny, 0)) continue;
+        if (dx && dy && (!passable(x + dx, y, 0) || !passable(x, y + dy, 0))) continue;
+        var nk = ny * MAP + nx; if (nbVis[nk] === stamp) continue;
+        nbVis[nk] = stamp; nbPar[nk] = k; nbQ[tail++] = nk;
+        var dd = Math.pow(nx + 0.5 - tx, 2) + Math.pow(ny + 0.5 - ty, 2); if (dd < bd) { bd = dd; best = nk; }
+      }
+    }
+    if (best === start || Math.sqrt(bd) > startD - 1) return null;
+    var path = []; for (var q = best; q !== start && q >= 0; q = nbPar[q]) path.push([q % MAP + 0.5, Math.floor(q / MAP) + 0.5]);
+    return path.reverse();
+  }
   /* plan one hop (20 tiles) of u toward the group's global goal; 'done' when it has arrived */
   function hopFor(u, idx, n, st, w) {
     w = w || mainW; var G = w.goal, hop = MAP >= 90 ? 30 : 20, gl = { x: G.x - st.ox, y: G.y - st.oy }, vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
@@ -307,21 +451,43 @@
       var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
       if (p && p.length) { u.order = G.am && !monk ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
     }
-    return false;
+    /* every fixed length ray lands across the water or the rock: walk the reachable ground toward the
+       goal instead (a ford or bridge on that ground is found by the flood itself) */
+    var p2 = nearPath(u, gl.x, gl.y);
+    if (p2 && p2.length) {
+      var end = p2[p2.length - 1];
+      u.order = G.am && !monk ? { type: 'amove', rg: 1, x: end[0], y: end[1], tgt: null } : { type: 'move', rg: 1 };
+      u.path = p2; u.pi = 0; u.dx = end[0]; u.dy = end[1]; u.nT = 0; return false;
+    }
+    return 'blocked';
   }
   /* one step of a walk: its walkers (and only they) hop toward the goal; a command a walker was given (build, gather, attack, a move of his own) cancels THIS walk, an order
      given to anyone else never does */
   function steerWalk(w, main) {
-    var st = PW.state(), g = walkGroup(main ? null : w), gl = { x: w.goal.x - st.ox, y: w.goal.y - st.oy }, done = 0;
+    var st = PW.state(), g = walkGroup(main ? null : w), done = 0, blocked = 0;
     function cancel(why) { if (main) { cancelMain(); try { if (why) toast(T(why)); } catch (_) {} } else { haltWalkers(w.walkers); w.walkers = []; try { if (why) toast(T(why)); } catch (_) {} } }
+    function finish() { haltWalkers(g); if (main) { R.goal = null; R.walkers = null; R.need = false; } else w.walkers = []; }
     for (var k = 0; k < g.length; k++) { var o = g[k].order; if (o && o.type !== 'idle' && !o.rg && !(o.auto && g[k].type === 'monk')) {   /* (a monk's own walk to a wounded man is not a new order) */ cancel('Walk cancelled: new orders'); return; } }
-    /* no way through: if the group has not got closer in 14 s the walk stops instead of wandering in circles */
-    if (g.length) { var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); var dd = Math.hypot(gl.x - cx0 / g.length, gl.y - cy0 / g.length);
-      if (!w.gw || w.gw.goal !== w.goal) w.gw = { goal: w.goal, t: time, d: dd };
-      else if (dd < w.gw.d - 3) { w.gw.t = time; w.gw.d = dd; }
-      else if (time - w.gw.t > 14 && dd > 4) { cancel('No way through there: the group stopped'); return; } }
-    g.forEach(function (u, idx) { if (hopFor(u, idx, g.length, st, w) === 'done') done++; });
-    w.need = false; if (g.length && done === g.length) { if (main) { R.goal = null; R.walkers = null; } else w.walkers = []; }
+    /* arrival is the group's, not one straggler's: a man held up a tile short of the goal used to keep
+       the walk (and its Stop button) alive for ever */
+    if (g.length) {
+      var cx0 = 0, cy0 = 0; g.forEach(function (u) { cx0 += u.x; cy0 += u.y; }); cx0 /= g.length; cy0 /= g.length;
+      var cxg = cx0 + st.ox, cyg = cy0 + st.oy, dd = Math.hypot(w.goal.x - cxg, w.goal.y - cyg);
+      if (dd < 2.5) { finish(); return; }
+      /* no way through: 14 s without the group actually moving (a detour along a bank is movement, a
+         shuffle in front of a wall is not) */
+      if (!w.gw || w.gw.goal !== w.goal) w.gw = { goal: w.goal, t: time, x: cxg, y: cyg };
+      else if (time - w.gw.t > 14) {
+        if (Math.hypot(cxg - w.gw.x, cyg - w.gw.y) < 3) { cancel('No way through to that ground from here.'); return; }
+        w.gw.t = time; w.gw.x = cxg; w.gw.y = cyg;
+      }
+    }
+    g.forEach(function (u, idx) { var r = hopFor(u, idx, g.length, st, w); if (r === 'done') done++; else if (r === 'blocked') blocked++; });
+    w.need = false;
+    /* every man blocked is still not a verdict: a camp, a gate or a crowd can hold them for a moment.
+       The same 14 s as the no-progress rule, or the walk would give up on ground the old code crossed. */
+    if (g.length && blocked === g.length) { if (!w.blkT) w.blkT = time; else if (time - w.blkT > 14) { cancel('No way through to that ground from here.'); return; } } else w.blkT = 0;
+    if (g.length && done === g.length) finish();
   }
   function steer() {
     if (R.goal) steerWalk(mainW, true);

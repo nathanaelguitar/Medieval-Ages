@@ -325,14 +325,16 @@ def main():
         gp0 = ev("PE_ROAM.info().group"); tgt = tl[0]
         p.click('#rtTargets button[data-id="%s"]' % tgt["id"]); p.wait_for_timeout(300)
         check(not ev("PE_OW.isOpen()") and ev("!!PE_ROAM.goal"), "Send group closes the Map and the group walks (a goal is set)")
+        # Attack stops the party at a hold point short of the camp (attack.js holdPoint), and the walk ends when the
+        # GROUP CENTRE is within 2.5 tiles of that point: the distance to the camp centre is the hold distance plus
+        # that arrival band, so the walk finishing is what is checked, not a hand-tuned radius.
         for i in range(60):
             ff(100)
-            gg = ev("PE_ROAM.info().group");
-            if (gg["gx"] - tgt["gx"]) ** 2 + (gg["gy"] - tgt["gy"]) ** 2 < 14 ** 2:
+            if ev("PE_ROAM.goal") is None:
                 break
         gg = ev("PE_ROAM.info().group"); dd = ((gg["gx"] - tgt["gx"]) ** 2 + (gg["gy"] - tgt["gy"]) ** 2) ** .5
         d0 = ((gp0["gx"] - tgt["gx"]) ** 2 + (gp0["gy"] - tgt["gy"]) ** 2) ** .5
-        check(dd < 14 and d0 > 30, "the group marched on its own to the edge of the camp (%.0f -> %.0f tiles)" % (d0, dd))
+        check(ev("PE_ROAM.goal") is None and dd < 18 and d0 > 30, "the group marched on its own to the edge of the camp and stopped (%.0f -> %.0f tiles)" % (d0, dd))
 
         # ------------------------------------------------------------------ i. orders kept across a shift; shift cost with a camp present
         sh = ev("""() => { const S = PE_WINDOW.state(), CH = S.CH; const u = units.find(q => q.team === 0 && q.type === 'vill'); const foe = units.find(q => q.team === 1 && !q.dead && q.enc);
