@@ -166,6 +166,9 @@ def main():
 
         # ------------------------------------------------------------------ c. wheel, drag, tap
         draw_row(0)
+        # hold the world still for this section: the nearest enemy is recomputed at each turn and plant, and a
+        # building finishing elsewhere during a check would move it between the reading and the assertion below
+        ev("paused = true")
         z0 = ev("zoom")
         sx, sy = cl(x0 + 1.5, y0 + 0.5)
         page.mouse.move(sx, sy)
@@ -206,11 +209,16 @@ def main():
         # a tap with no turning plants unturned
         draw_row(0)
         sx, sy = cl(x0 + 1.5, y0 + 0.5)
+        # the default aimed at the nearest enemy can move while the earlier sections run (enemies walk and their
+        # builders finish houses), so read it for this row now instead of reusing the one from section a
+        want = ev("(() => { const c = stakeRowCentre(); return stakeAutoFace(c[0], c[1]); })()")
         page.mouse.click(sx, sy)
         page.wait_for_timeout(100)
         pl = ev(PLANTED)
-        check(len(pl) == 3 and all(ang_diff(p["face"], auto0) < 1e-9 for p in pl), "tap = plant with the default (toward the nearest enemy)")
+        check(len(pl) == 3 and all(ang_diff(p["face"], want) < 1e-9 for p in pl),
+              f"tap = plant with the default (toward the nearest enemy) {want:.3f} ({pl})")
         clear_stakes()
+        ev("paused = false")
         # Esc cancels
         draw_row(0)
         page.keyboard.press("Escape")

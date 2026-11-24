@@ -172,8 +172,10 @@ def main():
 
         # ------------------------------------------------------------------ 5 + 6. enemies, full health, auto-continue
         page, xy = fresh(ctx); x0, y0 = xy
-        run(page, """(([x, y]) => { window.EB = __bld('house', Math.floor(x + 8), Math.floor(y + 1), 0.3, 1); window.ET = __treb(x + 8, y + 6, 30, 1); window.GOOD = __bld('house', Math.floor(x + 2), Math.floor(y + 1), 1);
-          window.MYD = __bld('house', Math.floor(x + 2), Math.floor(y + 6), 0.5); window.V = __vill(x + 4.5, y + 3); selection = [V]; refreshPanel(true); __look([EB, V, ET], 1.8); })""", [x0, y0])
+        # ETREB, not ET: the game's global `ET` (the other team) shadows a window.ET from the test scope, and a
+        # number in __look made the camera NaN, which killed the Playwright driver on the next mouse move
+        run(page, """(([x, y]) => { window.EB = __bld('house', Math.floor(x + 8), Math.floor(y + 1), 0.3, 1); window.ETREB = __treb(x + 8, y + 6, 30, 1); window.GOOD = __bld('house', Math.floor(x + 2), Math.floor(y + 1), 1);
+          window.MYD = __bld('house', Math.floor(x + 2), Math.floor(y + 6), 0.5); window.V = __vill(x + 4.5, y + 3); selection = [V]; refreshPanel(true); __look([EB, V, ETREB], 1.8); })""", [x0, y0])
         page.wait_for_timeout(300)
         bx, by = run(page, "__C(EB.cx, EB.cy, 0)"); click_at(page, bx, by)
         check(run(page, "V.order.type") != "repair", "right-click on an ENEMY damaged building does not repair it (it attacks)")
@@ -182,7 +184,7 @@ def main():
         click_at(page, bx, by, "left")
         check("Cannot repair that" in run(page, "__tail(2)"), "armed, an enemy building: 'Cannot repair that'")
         run(page, "(() => { armRepair(); window.__T.length = 0; })")
-        tx, ty = run(page, "__C(ET.x, ET.y, -16 * zoom)"); click_at(page, tx, ty, "left")
+        tx, ty = run(page, "__C(ETREB.x, ETREB.y, -16 * zoom)"); click_at(page, tx, ty, "left")
         check("Cannot repair that" in run(page, "__tail(2)") and run(page, "V.order.type") != "repair", "armed, another team's siege engine: 'Cannot repair that'")
         run(page, "(() => { armRepair(); window.__T.length = 0; })")
         # nothing damaged of mine -> nothing arms; a full-health house
