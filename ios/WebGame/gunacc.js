@@ -37,6 +37,10 @@
       eng: { base: 0.60, moving: 0.75 }, hre: { base: 0.58, moving: 0.75 }, sco: { base: 0.55, moving: 0.75 } },
     GUN_ACC_DEFAULT: { hc: 0.55, arq: 0.80 },
     far: 0.6,               /* accuracy at max range as a share of the point-blank value (linear in between) */
+    /* At arm's length a gun cannot miss (owner: "point blank should just hit"). Inside this radius the shot is a sure
+       hit whatever the target is doing, because there is no line for it to leave: a man on the muzzle is not a 58 percent
+       shot. It does not change the model's own point-blank value (base at distance 0), it overrides the roll. */
+    pbAt: 1.5,
     movingTarget: 0.85,     /* x vs a moving target (guns) */
     cover: 0.80,            /* x vs a target in a garrison or tucked against one of its own walls / towers */
     shooterMoving: 0.75,    /* x when the shooter is moving as he fires (gunners stop to shoot, so this is a safety hook) */
@@ -67,6 +71,7 @@
   function accuracy(p) {
     var far = p.far === undefined ? T.far : p.far, rng = p.rng > 0 ? p.rng : 1, k = clamp((p.dist || 0) / rng, 0, 1);
     var a = p.base * (1 - (1 - far) * k);
+    if (p.pb > 0 && (p.dist || 0) <= p.pb) return 1;   /* point blank: a sure hit, ahead of every multiplier and the clamp */
     if (p.tMoving) a *= (p.movingMul === undefined ? T.movingTarget : p.movingMul);
     if (p.cover) a *= T.cover;
     if (p.sMoving) a *= T.shooterMoving;
@@ -113,7 +118,7 @@
   }
   function gunAcc(u, t, d) {
     var def = DEFS[u.type], base = gunBase(u.type, civOf(u.team), def);
-    return accuracy({ base: base, dist: d, rng: urng(u), tMoving: !!t.moving, cover: sheltered(t), sMoving: !!u.moving, volley: volleyCount(t, u) });
+    return accuracy({ base: base, dist: d, rng: urng(u), pb: T.pbAt, tMoving: !!t.moving, cover: sheltered(t), sMoving: !!u.moving, volley: volleyCount(t, u) });
   }
   function isArcher(u) {
     if (!u || u.kind !== 'unit') return false;
@@ -159,7 +164,7 @@
   function artAdd(u, k) { if (!u || u.type !== 'cannon') return 0; var b = T.ART_BONUS[civOf(u.team)]; return b && b[k] ? b[k] : 0; }
   function cannon(src, ux, uy, d0, L, gx, gy) {   /* the Bombard's shot: on the aim point, or a miss that deviates 2-8 degrees and ploughs on to max range along its lane */
     var out = { ux: ux, uy: uy, L: L, tx: gx, ty: gy, miss: false };
-    var acc = accuracy({ base: artBase(civOf(src.team)), dist: d0, rng: urng(src) || 1, far: T.artFar });
+    var acc = accuracy({ base: artBase(civOf(src.team)), dist: d0, rng: urng(src) || 1, far: T.artFar, pb: T.pbAt });
     API.stats.cshots = (API.stats.cshots || 0) + 1;
     if (GUN_RNG.next() < acc) return out;
     var dev = (T.devMin + (T.devMax - T.devMin) * GUN_RNG.next()) * Math.PI / 180 * (GUN_RNG.next() < 0.5 ? -1 : 1), ca = Math.cos(dev), sa = Math.sin(dev);

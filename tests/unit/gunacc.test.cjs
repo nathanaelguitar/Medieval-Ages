@@ -34,6 +34,19 @@ test('volley bonus +0.05 per other gunner, max +0.15; veteran hook is additive',
 test('clamp [0.05, 0.98]', function (t) {
   var G = load(); t.eq(G.accuracy({ base: 5, dist: 0, rng: 4 }), 0.98); t.eq(G.accuracy({ base: 0.01, dist: 4, rng: 4 }), 0.05); t.eq(G.accuracy({ base: -1, dist: 1, rng: 4 }), 0.05);
 });
+test('point blank: a sure hit inside the arm\'s-length radius, and the plain model right outside it', function (t) {
+  var G = load(), pb = G.T.pbAt, base = { base: 0.58, rng: 5, pb: pb };
+  t.gt(pb, 1, 'the radius is more than one tile');
+  t.eq(G.accuracy(Object.assign({ dist: 0 }, base)), 1); t.eq(G.accuracy(Object.assign({ dist: 1 }, base)), 1); t.eq(G.accuracy(Object.assign({ dist: pb }, base)), 1);
+  /* nothing multiplies it away: a moving target, cover, a moving shooter and a big volley still give a sure hit at arm's length */
+  t.eq(G.accuracy(Object.assign({ dist: 0.5, tMoving: true, cover: true, sMoving: true, volley: 3 }, base)), 1);
+  /* outside the radius the model is exactly what it was (0.58 hand cannon, linear to 60% of base at max range) */
+  var out = pb + 0.01; t.lt(G.accuracy(Object.assign({ dist: out }, base)), 1); t.near(G.accuracy(Object.assign({ dist: out }, base)), 0.58 * (1 - 0.4 * out / 5), 1e-9);
+  /* no radius passed (the sim's mid-range estimate, an old caller) means no guarantee */
+  t.eq(G.accuracy({ base: 0.58, dist: 0, rng: 5 }), 0.58);
+  /* the clamp cannot flatten the guarantee: 1 is returned ahead of it */
+  t.eq(G.accuracy({ base: 0.05, dist: 0.2, rng: 5, pb: pb }), 1);
+});
 test('civ table: Portugal best, arquebus > hand cannon in every civ, England / Scotland have no land row, DEFS.acc wins', function (t) {
   var G = load(), tb = G.T.GUN_ACC_CIV, ks = Object.keys(tb);
   t.deep(ks.sort(), ['fra', 'hre', 'ita', 'por', 'spa']); t.eq(tb.eng, undefined); t.eq(tb.sco, undefined);
