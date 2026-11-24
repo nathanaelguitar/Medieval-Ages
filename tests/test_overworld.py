@@ -372,6 +372,96 @@ def main():
         check(sorted(sv["disc"]) == sorted(ev(P, "PE_OW.state().discovered")) and len(sv["disc"]) > len(s0["discovered"]), "discoveries made on the way are saved")
         P.close()
 
+        # ---------------------------------------------------------------- j. the crossing comment lands before the march
+        # One tap still; a crossing draws the line and says what lies between the army and the ground,
+        # holds the army for a readable beat (TUNE.crossHold, 0.6 s), then moves. A tap during the beat
+        # replaces the order, and a plain walk never waits.
+        P = page_of(ctx3, "#world")
+        open_world(P); ev(P, HELP)
+        par = ev(P, "(() => { const n = W_.nodes.find(n => n.id === 'fr-paris'); return [n.x, n.y]; })()")
+        beat = ev(P, """([tx, ty]) => { const n0 = PE_OW.state().routeInfo;
+          const st = PE_OW.state(); const [px, py] = [st.cx, st.cy];
+          const r = PE_OW.orderTo(tx, ty); const s = PE_OW.state();
+          return { r, toast: s.toast, info: s.routeInfo, hold: s.hold, route: s.route, moving: s.moving, army: s.army }; }""", par)
+        ports = ev(P, "(ri) => [W_.nodes.find(n => n.id === ri.from).n, W_.nodes.find(n => n.id === ri.to).n]", beat["info"])
+        check(beat["r"]["ok"] and beat["r"]["route"] == "sail" and beat["route"] == "sail" and beat["info"], f"a crossing is still one tap {beat['r']}")
+        check(beat["moving"] and 0.5 <= beat["hold"] <= 0.7, f"the crossing holds the army for a readable beat ({beat['hold']} s)")
+        check(beat["toast"].startswith("The sea lies between us and that ground.") and all(n in beat["toast"] for n in ports),
+              f"the comment names the sea and both harbours {ports}: {beat['toast']!r}")
+        check("Water between us" not in beat["toast"], "the old placeholder wording is gone")
+        a0 = beat["army"]
+        ev(P, "PE_OW.advance(0.4)")
+        s = ev(P, "PE_OW.state()")
+        check(abs(s["army"]["x"] - a0["x"]) < 1e-9 and abs(s["army"]["y"] - a0["y"]) < 1e-9 and 0 < s["hold"] <= 0.2,
+              f"the army has not moved 0.4 s in ({s['hold']} s left)")
+        ev(P, "PE_OW.advance(0.3)")
+        s = ev(P, "PE_OW.state()")
+        check((s["army"]["x"] != a0["x"] or s["army"]["y"] != a0["y"]) and s["hold"] == 0 and s["moving"], "the army starts by itself when the beat ends")
+        out = ev(P, """(() => { let n = 0; while (PE_OW.state().moving && n < 4000) { PE_OW.advance(0.5); n++; } return { n, army: PE_OW.state().army }; })()""")
+        check(abs(out["army"]["x"] - (par[0] + 0.5)) < 0.01 and abs(out["army"]["y"] - (par[1] + 0.5)) < 0.01, "then it sails and walks on to the tapped ground")
+        P.close()
+
+        # a plain land march starts at once: no hold, no water comment
+        P = page_of(ctx3, "#world")
+        open_world(P); ev(P, HELP)
+        walk = ev(P, """(() => { const before = PE_OW.state().army; let cell = null;
+          for (let r = 2; r <= 5 && !cell; r++) for (let dy = -r; dy <= r && !cell; dy++) for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = Math.floor(before.x) + dx, y = Math.floor(before.y) + dy;
+            if (W_.isWalk(x, y) && !W_.nodes.some(n => Math.hypot(n.x - x, n.y - y) < 2.5)) cell = [x, y]; }
+          const r = PE_OW.orderTo(cell[0], cell[1]), s = PE_OW.state(); PE_OW.advance(0.1); const t = PE_OW.state();
+          return { before, cell, r, hold: s.hold, route: s.route, toast: s.toast, moving: s.moving, moved: t.army }; })()""")
+        check(walk["r"]["ok"] and walk["r"]["route"] == "walk" and walk["hold"] == 0 and walk["moving"], "a plain land march has no hold")
+        check("between us" not in walk["toast"], "a plain land march shows no water comment")
+        check(walk["moved"] != walk["before"], "a plain land march is moving in the same frame it was ordered")
+        P.close()
+
+        # a second order during the beat replaces the first, including across water
+        P = page_of(ctx3, "#world")
+        open_world(P); ev(P, HELP)
+        rt = ev(P, """([tx, ty]) => { const before = PE_OW.state().army, r1 = PE_OW.orderTo(tx, ty), s1 = PE_OW.state();
+          let pick = null, r2 = null;
+          for (const id of ['fr-bordeaux', 'fr-marseille', 'es-burgos', 'de-ulm']) {
+            const n = W_.nodes.find(q => q.id === id); if (!n) continue; const rr = PE_OW.orderTo(n.x, n.y);
+            if (rr.ok && rr.route === 'sail') { pick = [id, n.x, n.y]; r2 = rr; break; } }
+          const s2 = PE_OW.state();
+          return { before, r1, r2, pick, s1: { hold: s1.hold, info: s1.routeInfo, toast: s1.toast },
+                   s2: { hold: s2.hold, info: s2.routeInfo, toast: s2.toast, route: s2.route, moving: s2.moving, army: s2.army } }; }""", par)
+        check(rt["r1"]["route"] == "sail" and rt["s1"]["hold"] > 0 and rt["pick"] is not None, f"first crossing held ({rt['r1']}), a second crossing found ({rt['pick']})")
+        check(rt["s2"]["route"] == "sail" and rt["s2"]["info"] != rt["s1"]["info"] and rt["s2"]["hold"] > 0,
+              f"the second order replaces the first at once ({rt['s1']['info']} -> {rt['s2']['info']})")
+        check(rt["s2"]["army"] == rt["before"], "the army has not moved for the abandoned order")
+        end = ev(P, """([x, y]) => { let n = 0; while (PE_OW.state().moving && n < 4000) { PE_OW.advance(0.5); n++; }
+          return { n, army: PE_OW.state().army }; }""", rt["pick"][1:])
+        check(abs(end["army"]["x"] - (rt["pick"][1] + 0.5)) < 0.01 and abs(end["army"]["y"] - (rt["pick"][2] + 0.5)) < 0.01,
+              f"the army ends at the second ground, not the abandoned one ({rt['pick'][0]})")
+        P.close()
+
+        # a real tap during the beat replaces the order: the second tap wins
+        P = page_of(ctx3, "#world")
+        open_world(P); ev(P, HELP)
+        tap2 = ev(P, """([tx, ty]) => { const before = PE_OW.state().army, r = PE_OW.orderTo(tx, ty), s = PE_OW.state(); let cell = null;
+          for (let r2 = 3; r2 <= 7 && !cell; r2++) for (let dy = -r2; dy <= r2 && !cell; dy++) for (let dx = -r2; dx <= r2; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r2) continue;
+            const x = Math.floor(before.x) + dx, y = Math.floor(before.y) + dy;
+            if (!W_.isWalk(x, y) || W_.nodes.some(n => Math.hypot(n.x - x, n.y - y) < 3)) continue;
+            const [px, py] = cellScr(x, y), st = PE_OW.state();
+            if (px < 40 || py < 70 || px > st.vw - 40 || py > st.vh - 60) continue;
+            if (W_.nodes.some(n => { const q = PE_OW.screenOf(n.id); return q && Math.hypot(q[0] - px, q[1] - py) < 34; })) continue;
+            if (Math.hypot(px - st.vw / 2, py - st.vh / 2) < 40) continue;
+            cell = [x, y, px, py]; }
+          return { before, r, hold: s.hold, info: s.routeInfo, toast: s.toast, cell }; }""", par)
+        check(tap2["r"]["route"] == "sail" and tap2["hold"] > 0 and tap2["cell"] is not None, "a crossing is under way and an empty-ground tap point exists")
+        P.mouse.click(tap2["cell"][2], tap2["cell"][3])
+        P.wait_for_timeout(500)
+        s = ev(P, "PE_OW.state()")
+        gone = s["routeInfo"] is None or s["routeInfo"] != tap2["info"]
+        check(gone, f"the tap drops the crossing to the abandoned ground ({tap2['info']} -> {s['routeInfo']})")
+        end = ev(P, """([x, y]) => { let n = 0; while (PE_OW.state().moving && n < 4000) { PE_OW.advance(0.5); n++; }
+          return { n, army: PE_OW.state().army }; }""", tap2["cell"][:2])
+        check(abs(end["army"]["x"] - (tap2["cell"][0] + 0.5)) < 0.01 and abs(end["army"]["y"] - (tap2["cell"][1] + 0.5)) < 0.01,
+              f"the army goes to the new spot, never to the abandoned one ({tap2['cell'][:2]})")
+        P.close()
+
         # drag to steer + camera jump + send army + marches pause while closed + persistence across reload
         P = page_of(ctx3, "#world")
         open_world(P); ev(P, HELP)

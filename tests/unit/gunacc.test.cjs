@@ -11,6 +11,16 @@ test('range: 100% of base at point-blank falling linearly to 60% at max range; c
   t.near(a(0), 0.8, 1e-9); t.near(a(2), 0.8 * 0.8, 1e-9); t.near(a(4), 0.8 * 0.6, 1e-9); t.near(a(9), 0.8 * 0.6, 1e-9);
   for (var d = 0; d < 4; d += 0.25) t.ge(a(d), a(d + 0.25));
 });
+test('point-blank: distance 0 and 0.1 keep the full base accuracy (no muzzle offset, no divide by zero)', function (t) {
+  var G = load(), a = function (d, base, rng) { return G.accuracy({ base: base === undefined ? 0.58 : base, dist: d, rng: rng === undefined ? 4 : rng }); };
+  t.near(a(0), 0.58, 1e-12); t.near(a(0.1), 0.58 * (1 - 0.4 * 0.1 / 4), 1e-12);
+  t.gt(a(0), a(0.1)); t.gt(a(0.1), a(0.2));
+  t.near(a(0, 0.95, 4.5), 0.95, 1e-12);                 /* an arquebus on the target's feet */
+  t.near(a(-2), 0.58, 1e-12);                           /* a negative distance clamps to point-blank */
+  t.near(a(0, 0.58, 0), 0.58, 1e-12);                   /* rng 0 falls back to 1, never NaN */
+  t.near(G.accuracy({ base: 0.58, dist: 0, rng: 4, tMoving: true }), 0.58 * 0.85, 1e-12);
+});
+
 test('target moving -15% (relative), garrison / wall cover -20%, shooter moving -25%', function (t) {
   var G = load(), b = { base: 0.8, dist: 0, rng: 4 }, mk = function (o) { return G.accuracy(Object.assign({}, b, o)); };
   t.near(mk({ tMoving: true }), 0.8 * 0.85, 1e-9); t.near(mk({ cover: true }), 0.8 * 0.8, 1e-9); t.near(mk({ sMoving: true }), 0.8 * 0.75, 1e-9);

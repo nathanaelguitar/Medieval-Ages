@@ -1276,6 +1276,9 @@ let repairPick=false;   /* armed by the hammer / the Repair button / R: the next
 let groundPick=false;   /* armed by T / the Ground button: the next tap is a spot for the selected engines to shell (attack ground) */
 let selection=[],placing=null,box=null,pinch=null,garrisonPick=false,selArm=false;   /* selArm: the Select button is armed, the next drag boxes */
 let LT=0,ET=1;   /* local team (docs/mp/CLIENT_TEAM_ROUTING.md): 0 in single-player and for the host, 1 for the guest; ET = the other team. Only UI, input and render read it, never the sim */
+/* Bumped whenever the walkable grid, the gates or a resource tile changes. The movement caches below
+   (a flooded walking component and a set of goals already known to fail) are only valid for one rev. */
+let mapRev=0;
 let camX=0,camY=0,zoom=0.85,time=0,started=false,over=false,uid=1,lastT=0,afT=0,shake=0,paused=false,hitStopT=0;
 /* Seconds during which the player's own panning outranks the follow camera. Without this the two
    fight: you drag the view somewhere and it immediately drags itself back to your villagers. */
@@ -1672,7 +1675,7 @@ function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer
 /* Farms are open ground: they claim their tiles (grid value 2) so nothing is built on them, but
    units walk across them. A blocking farm laid over a villager used to trap him inside it. */
 function gridBlock(b,on){const v=on?(b.type==='farm'||b.type==='palisade'?2:0):(b.type==='dock'?0:1);   /* a dock on the water gives its tiles back as WATER (blocked for walkers) */
- for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){grid[j*MAP+i]=v;
+ mapRev++;for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){grid[j*MAP+i]=v;
  if(b.type==='palisade'){if(on)stakeAt.set(j*MAP+i,b);else stakeAt.delete(j*MAP+i)}}}
 /* Archer Stakes (DEFS.palisade): tile -> stakes building, for the horseman check in updUnit. 12 HP per stake field crossed
    (a knight has 180, a hobelar 75): enough to think twice, not a wall. */
@@ -1688,7 +1691,7 @@ function stakeMul(sb,u){
  if(L<1e-6)return 1;
  return -(mx*Math.cos(sb.face)+my*Math.sin(sb.face))/L>=Math.cos(STAKE_FRONT)?1:STAKE_BACK_MUL}
 /* A gate owns its tiles in gateAt rather than the shared grid, so only the owner passes. */
-function gateBlock(b,on){for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){
+function gateBlock(b,on){mapRev++;for(let j=b.ty;j<b.ty+b.size;j++)for(let i=b.tx;i<b.tx+b.size;i++){
  const k=j*MAP+i;if(on)gateAt.set(k,b.team);else gateAt.delete(k)}}
 function mkBuilding(team,type,tx,ty,done,paidCost){const d=DEFS[type];
  const b={kind:'bld',id:uid++,team,type,tx,ty,size:d.size,hh:d.hh,hp:done?d.hp:d.hp*0.3,maxhp:d.hp,done:!!done,progress:done?1:0,paidCost:!done&&paidCost?{...paidCost}:null,queue:[],garrison:[],gcap:d.garrison||0,rally:null,rallyRes:null,flash:0,alertT:0,popT:0,smk:0,cd:rnd(1,2),cx:tx+d.size/2,cy:ty+d.size/2,dead:false};
@@ -1877,11 +1880,93 @@ function findPath(sx,sy,gx,gy,team){
    open.push({x:nx,y:ny,g:ng,f:ng+oct(nx,ny)});
   }}
  return null}
+/* The last flood, kept so a group order does not pay for the same component once per man: an army
+   ordered across water all stands in one component. Dropped whenever the grid changes (mapRev). */
+let reachCache={rev:-1,seen:null,key:-1,near:null};
+let pfFail={rev:-1,set:null};   /* goals that already failed from the cached component, for this mapRev */
+/* Water the men cannot walk: the goal is sea, or the straight line to it crosses sea. There are ships
+   (ships.js), but no auto-board: a player has to build a Harbor, train a ship and board it. */
+function waterBetween(ax,ay,bx,by){
+ if(!(window.PE_SHIPS&&PE_SHIPS.isWater))return false;
+ if(PE_SHIPS.isWater(bx,by))return true;
+ const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/0.5));
+ for(let i=1;i<=n;i++)if(PE_SHIPS.isWater(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return true;
+ return false}
+/* A destination outside the map is not a place; pull it to the last whole tile inside. */
+function clampWorld(tx,ty){return[Math.min(MAP-0.5,Math.max(0.5,+tx||0)),Math.min(MAP-0.5,Math.max(0.5,+ty||0))]}
+/* The tile of a flooded component whose centre is nearest the goal. */
+function nearestIn(seen,gx,gy){
+ let best=null,bd=1e9;
+ for(const k of seen){const x=k%MAP,y=(k/MAP)|0,dd=(x-gx)*(x-gx)+(y-gy)*(y-gy);
+  if(dd<bd){bd=dd;best=[x,y]}}
+ return best}
+/* Flood the walking component the man stands in, capped at 4096 tiles so a pathological map cannot
+   stall a frame (the best tile so far is kept), and remember it for the rest of his group. */
+function reachNearest(u,gx,gy){
+ const sx=Math.floor(u.x),sy=Math.floor(u.y);
+ if(sx<0||sy<0||sx>=MAP||sy>=MAP)return null;
+ const k0=sy*MAP+sx;
+ if(reachCache.rev===mapRev&&reachCache.seen&&reachCache.seen.has(k0)){
+  if(reachCache.key!==gx*1000+gy||!reachCache.near){
+   reachCache.key=gx*1000+gy;reachCache.near=nearestIn(reachCache.seen,gx,gy)}
+  return reachCache.near}
+ const seen=new Set(),q=[[sx,sy]];let n=0;
+ if(passable(sx,sy,u.team))seen.add(k0);
+ else for(const[dx,dy]of DIRS){const nx=sx+dx,ny=sy+dy;
+  if(passable(nx,ny,u.team)){seen.add(ny*MAP+nx);q.push([nx,ny])}}
+ while(q.length&&++n<=4096){const[x,y]=q.pop();
+  for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;
+   if(seen.has(ny*MAP+nx)||!passable(nx,ny,u.team))continue;
+   if(dx&&dy&&(!passable(x+dx,y,u.team)||!passable(x,y+dy,u.team)))continue;
+   seen.add(ny*MAP+nx);q.push([nx,ny])}}
+ reachCache={rev:mapRev,seen,key:gx*1000+gy,near:null};
+ reachCache.near=nearestIn(seen,gx,gy);
+ return reachCache.near}
+/* The partial fallback: walk to the nearest tile of this man's own component. In sight of it, walk the
+   straight line; the shore a cut-off army makes for is nearly always open ground. */
+function applyNear(u,gx,gy,wt){
+ const best=reachCache.rev===mapRev&&reachCache.seen&&reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x))
+  ?(reachCache.key!==gx*1000+gy||!reachCache.near?(reachCache.key=gx*1000+gy,reachCache.near=nearestIn(reachCache.seen,gx,gy)):reachCache.near)
+  :reachNearest(u,gx,gy);
+ if(!best){u.path=null;u.pi=0;return false}
+ u.dx=best[0]+0.5;u.dy=best[1]+0.5;
+ let path=losW(u.x,u.y,u.dx,u.dy,u.team)?[[u.dx,u.dy]]
+  :findPath(Math.floor(u.x),Math.floor(u.y),best[0],best[1],u.team);
+ if(path&&!path.length){u.path=null;u.pi=0;u.here=true;return true}
+ u.partial=true;u.water=wt;u.path=path||null;u.pi=0;
+ return !!u.path}
+/* Returns true when a route exists, false when the man already stands on the ground asked for (an
+   arrival, not a stuck order), and undefined only when the roam window took the order instead.
+   Sets u.partial (went as close as it could), u.water (water in between) and u.here (already there). */
 function setPath(u,tx,ty){
  if(window.PE_ROAM&&PE_ROAM.far&&PE_ROAM.far(u,tx,ty))return;   /* roam: a target past the window is walked to by hops (the window follows) */
- u.dx=tx;u.dy=ty;
- u.path=findPath(Math.floor(u.x),Math.floor(u.y),Math.floor(tx),Math.floor(ty),u.team);u.pi=0;
- if(u.path){if(u.path.length){const l=u.path[u.path.length-1];if(dist2(l[0],l[1],tx,ty)>0.05)u.path.push([tx,ty])}else u.path=[[tx,ty]]}}
+ const g=clampWorld(tx,ty);u.dx=g[0];u.dy=g[1];
+ u.partial=false;u.here=false;u.water=false;u.waitT=0;
+ const gx=Math.floor(g[0]),gy=Math.floor(g[1]);
+ /* The key carries the team: passable() reads the gates, so a tile closed to one side can be open to
+    the other, and one side's failed goal must never suppress the other side's order. */
+ const key=u.team*MAP*MAP+gy*MAP+gx;
+ /* A whole army ordered across water makes thirty searches for a goal that does not exist, and each
+    one exhausts the map before giving up. Reachability is a property of the component the man stands
+    in, so the first failure is remembered for the rest of the group and the others go to the shore. */
+ if(pfFail.rev===mapRev&&reachCache.rev===mapRev&&reachCache.seen&&reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x))
+    &&pfFail.set.has(key)){u.partial=true;u.water=waterBetween(u.x,u.y,g[0],g[1]);
+  return applyNear(u,gx,gy,u.water)}
+ let path=findPath(Math.floor(u.x),Math.floor(u.y),gx,gy,u.team);
+ /* An empty route means the unit already stands where the search was going (the tree beside it, the
+    door of the building). That is an arrival, not a waypoint on the solid tile. */
+ if(path&&!path.length){u.path=null;u.pi=0;u.here=true;return false}
+ if(!path){
+  /* No route: make for the nearest ground the unit can actually reach instead of standing still. */
+  if(reachCache.rev!==mapRev||!reachCache.seen||!reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x)))reachNearest(u,gx,gy);
+  if(pfFail.rev!==mapRev)pfFail={rev:mapRev,set:new Set()};
+  pfFail.set.add(key);
+  return applyNear(u,gx,gy,waterBetween(u.x,u.y,g[0],g[1]))}
+ /* keep the exact click as the last waypoint when the path stops short of it */
+ const l=path[path.length-1];
+ if(dist2(l[0],l[1],g[0],g[1])>0.05&&passableAt(g[0],g[1],u.team))path.push([g[0],g[1]]);
+ u.path=path;u.pi=0;
+ return true}
 function navTo(u,tx,ty){if(u.path||time<u.nT)return;u.nT=time+0.7;setPath(u,tx,ty)}
 function tryMove(u,nx,ny){
  const ox=Math.floor(u.x),oy=Math.floor(u.y),fx=Math.floor(nx),fy=Math.floor(ny);
@@ -1914,9 +1999,19 @@ function stepMove(u,tx,ty,dt){const dx=tx-u.x,dy=ty-u.y;const d=Math.hypot(dx,dy
 /* The Mounted Longbowman (DEFS.mlong) shoots on foot: combat() sets u.dism in range; any move then waits `remount` s while he gets back up. */
 function remount(u){if(!u.remT)u.remT=time+(DEFS[u.type].remount||0);if(time<u.remT)return false;u.dism=false;u.remT=0;return true}
 function followPath(u,dt){
+ /* A crossing is announced before the men leave: the tap handler shows the note at the same instant
+    the route is set, so the army stands for a beat and lets the words land. A new order replaces the
+    wait (setPath clears it), and a plain land march never sets it. */
+ if(u.waitT){if(time<u.waitT)return false;u.waitT=0}
  if(!u.path)return true;
  for(;;){const wp=u.path[u.pi];
   if(!wp){u.path=null;return true}
+  /* The ground changed under the route: a building went up across it. Ask again rather than pressing
+     into the wall, and do not report arrival just because the route is gone. */
+  if(!passableAt(wp[0],wp[1],u.team)){
+   u.path=null;
+   if(time>=u.nT){u.nT=time+0.5;setPath(u,u.dx,u.dy)}
+   return !u.path}
   if(stepMove(u,wp[0],wp[1],dt)){u.pi++;continue}
   return false}}
 function separation(){
@@ -2252,7 +2347,7 @@ function end(win,resigned){if(CAMP){campEnd(win,resigned?'You laid down your arm
    put friends in the splash, and outside its minimum range; failing units, the nearest building in reach. */
 function trebTarget(u){
  if(time<(u.acqT||0))return null;u.acqT=time+0.4;
- const D=DEFS[u.type],hi=urng(u)-0.4,lo=D.minRng+0.4,R=D.splash+0.35;
+ const D=DEFS[u.type],hi=urng(u)-0.4,lo=u.type==='cannon'?0:D.minRng+0.4,R=D.splash+0.35;   /* the Bombard is a flat-trajectory gun: it can engage point-blank */
  const foes=units.filter(t=>!t.dead&&!t.garrisoned&&!t.animal&&t.team!==u.team),mine=units.filter(t=>!t.dead&&!t.garrisoned&&t.team===u.team&&t!==u);
  let best=null,bs=0;
  for(const t of foes){const d=Math.hypot(t.x-u.x,t.y-u.y);if(d>hi||d<lo)continue;
@@ -2317,7 +2412,7 @@ function urng(u){const D=DEFS[u.type],r=D.rng;if(!D.ranged||D.siege||D.engine||u
    the best clump at every shot, since the first target may have moved on. */
 function siegeCombat(u,t,c,d,def,dt){
  if(d<=urng(u)+1.6){u.engaged=time;u.foe=t}
- if(d<def.minRng){u.path=null;stepMove(u,u.x-(c[0]-u.x)/Math.max(d,0.01)*3,u.y-(c[1]-u.y)/Math.max(d,0.01)*3,dt);return}
+ if(d<def.minRng&&u.type!=='cannon'){u.path=null;stepMove(u,u.x-(c[0]-u.x)/Math.max(d,0.01)*3,u.y-(c[1]-u.y)/Math.max(d,0.01)*3,dt);return}   /* only the lobbed trebuchet and mangonel back off; the Bombard fires at point-blank (its weak spot is the slow reload) */
  if(d<=urng(u)+0.12){
   u.path=null;u.face=((c[0]-u.x)-(c[1]-u.y))>=0?1:-1;
   if(u.cd<=0&&!u.tp){
@@ -2394,7 +2489,7 @@ function findResByKind(kind,x,y,r,skip){let best=null,bd=r*r;for(const q of reso
 /* Roam world: a city's farm field (b.free, scenery) is claimed by the first villager ordered onto it: it becomes an ordinary player farm (AoE rule). */
 function claimFree(b){b.team=0;b.scenery=false;b.free=false;b.claimed=true;b.hp=b.maxhp=DEFS.farm.hp;b.flash=0;
  if(window.PE_WINDOW&&PE_WINDOW.claim)PE_WINDOW.claim(b);recalcPop();toast(tr('Field claimed'))}
-function deplete(r){r.amt=0;
+function deplete(r){mapRev++;r.amt=0;
  if(r.kind==='bld'){r.dead=true;gridBlock(r,false)}
  /* Game animals never claimed a grid tile or a resMap slot, so they must not release one
     either: clearing the tile they happen to stand on would unblock real terrain. */
@@ -2840,7 +2935,7 @@ function updUnit(u,dt){
    if(reached)u.order={type:'idle'};break}
   case 'agnd':{   /* attack ground: walk into range of the spot and throw there every reload, friends or not, until another order */
    const D=DEFS[u.type],d=Math.hypot(o.x-u.x,o.y-u.y);
-   if(d<D.minRng){u.path=null;stepMove(u,u.x-(o.x-u.x)/Math.max(d,0.01)*3,u.y-(o.y-u.y)/Math.max(d,0.01)*3,dt)}
+   if(d<D.minRng&&u.type!=='cannon'){u.path=null;stepMove(u,u.x-(o.x-u.x)/Math.max(d,0.01)*3,u.y-(o.y-u.y)/Math.max(d,0.01)*3,dt)}   /* attack-ground at point-blank: the Bombard fires, it does not walk away */
    else if(d<=urng(u)+0.12){u.path=null;u.engaged=time;u.foe=o.pt;u.face=((o.x-u.x)-(o.y-u.y))>=0?1:-1;
     if(u.cd<=0&&!u.tp){u.cd=D.cdr;u.fire=time;u.tp={t:time+(D.release||0.65),x:o.x+rnd(-0.35,0.35),y:o.y+rnd(-0.35,0.35)};playAt('sword_swing',u.x,u.y,0.9)}}
    else{if(time>u.nT){u.nT=time+0.75;setPath(u,o.x,o.y)}if(u.path)followPath(u,dt)}
@@ -3013,8 +3108,31 @@ function queueOrders(e,wx,wy){const f=selUnits(LT),off=formSlots(f,wx,wy);
   if(u.oq||u.order.type==='move'||u.order.type==='amove'||u.order.type==='attack'||u.order.type==='build')(u.oq=u.oq||[]).push(o);
   else{rememberTask(u);u.oq=[];if(!runOrd(u,o))u.oq=null}});
  const p=e?entPos(e):[wx,wy];ping(p[0],p[1],e&&e.team===ET?TEAMPING[ET]:'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
+/* Counted from what setPath actually produced for each man, so the tap handler can say the truth:
+   ok (a route for everyone), partial (no route, so the nearest reachable ground), here (no walk
+   needed), water (the ground is across water), dest (where the men are really headed). */
 function orderMove(list,wx,wy){const off=formSlots(list,wx,wy);
- list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15))})}
+ let n=0,part=0,wat=0,at=0,total=0,sx=0,sy=0,sn=0;
+ /* where the men stand now: the water test below runs from here, not from where they end up */
+ let cx0=0,cy0=0;for(const u of list){cx0+=u.x;cy0+=u.y}cx0/=Math.max(1,list.length);cy0/=Math.max(1,list.length);
+ list.forEach((u,i)=>{rememberTask(u);u.oq=null;const o=off?off[i]:FORM[i%FORM.length];u.order={type:'move'};u.path=null;u.nT=0;
+  /* a ship is not a man: it sails on water and has no land route, so it must not be counted against a
+     land order (a mixed selection then reported "no way through" for a fight the foot could reach) */
+  if(u.ship){if(window.PE_SHIPS)PE_SHIPS.move([u],wx,wy,true);return}
+  const res=setPath(u,wx+o[0]+rnd(-0.15,0.15),wy+o[1]+rnd(-0.15,0.15));
+  if(res===undefined)return;   /* roam: a target past the window is walked to by hops */
+  total++;if(u.partial){part++;if(u.water)wat++}
+  if(u.path&&u.path.length)n++;else at++;
+  if(u.dx!==undefined){sx+=u.dx;sy+=u.dy;sn++}});
+ const dest=sn?[sx/sn,sy/sn]:[wx,wy];
+ if(!total)return{ok:true,n:0,partial:false,here:false,water:false,dest};
+ /* Is there water between the army and the ground? Judged once from the middle of the men to the
+    point, not per man: the line from a man at the back can miss a river the column is behind. */
+ const water=part>0&&waterBetween(cx0,cy0,wx,wy);
+ /* Water in the way: hold the men for a beat so the note about the boat can be read first. The route
+    is already drawn, so the wait reads as a decision, not a stall. */
+ if(water){const until=time+0.7;for(const u of list)if(!u.ship&&!u.dead)u.waitT=until}
+ return{ok:n===total&&!part,n,partial:part>0,here:at===total,water,dest}}
 function startPlace(type){
  repairPick=false;
  if(placing&&placing.type===type){placing=null;refreshPanel(true);return}
@@ -3316,7 +3434,13 @@ function tap(px,py,mode){
  const one=rallyBlds();
  if(one.length&&!sel){const b=one[0],rr=resAt(wx,wy);one.forEach(q=>{q.rally={x:wx,y:wy};q.rallyRes=rr});ping(wx,wy,'#7fd4ff');sfx('ok');if(b.type==='tower'||b.type==='castle')toast(tr('Unloaded units will go here'))}
  else{const f=selUnits(LT);
-  if(f.length&&!sel){orderMove(f,wx,wy);ping(wx,wy,'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
+  if(f.length&&!sel){const m=orderMove(f,wx,wy);
+   if(m.ok){ping(wx,wy,'#9fe08a');sfx('ok');voice(f[0].type==='vill'?'ack':'select',f[0])}
+   else if(m.here){/* already on that ground: no ping, no toast */}
+   else if(m.partial){ping(m.dest[0],m.dest[1],'#e6b85c');
+    toast(m.water?'Water between us and that ground. The men march to the shore; a boat will have to carry them across.'
+     :m.n?'Part of that ground is out of reach. The men go as close as they can.':'That ground is closed off. We go as close as we can.')}
+   else{ping(wx,wy,'#ff8a7a');sfx('no');toast('No way through to that ground.')}}
   else if(!cmd&&!(sel&&selAdd))selection=[]}
  refreshPanel(true)}
 function ctrlSel(px,py){const[wx,wy]=scr2w(px,py),e=unitAtScreen(px,py)||entityAt(wx,wy);

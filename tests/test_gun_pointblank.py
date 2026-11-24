@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Point-blank gun accuracy (gunacc.js; docs/OVERWORLD_DESIGN.md "Gun accuracy"). Headless Chromium against file://, seeded GUN_RNG.
+    python3 tests/test_gun_pointblank.py [--browser chromium|webkit] [--n 400]
+
+The contract says a gun is at 100% of its base accuracy at zero distance and 60% at max range. The hand guns never had a minimum
+range, so they already fired on a target standing on the gunner. The Bombard did: siegeCombat() and the attack-ground case backed it
+away from anything inside DEFS.cannon.minRng (2.5 tiles) and it never fired; trebTarget() also refused to acquire a target closer
+than 2.9 tiles. This checks that a hand gun and the Bombard both fire inside 1 tile, that the hit rate is at least the base accuracy
+minus a tolerance, that the Bombard does not retreat, and that the lobbed trebuchet keeps its minimum range. No page errors.
+"""
+import argparse, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+try: import sys as _s, pathlib as _p; _s.path.insert(0, str(next(p for p in _p.Path(__file__).resolve().parents if (p / 'tests' / 'pw_common.py').exists()) / 'tests')); import pw_common  # noqa: E402,F401 (blocks the production Worker hosts: tests/pw_common.py)
+except Exception: print('WARNING: tests/pw_common.py not found, production Worker hosts are NOT blocked', file=__import__('sys').stderr)
+from playwright.sync_api import sync_playwright
+from test_mounted_shooters import run, SETUP, open_game
+
+ARENA = """(() => {
+  const tc = buildings.find(b => b.team === 0 && b.type === 'tc');
+  for (let r = 6; r < 60; r += 1.5) for (let a = 0; a < 64; a++) {
+    const x = tc.cx + Math.cos(a / 64 * 6.283) * r, y = tc.cy + Math.sin(a / 64 * 6.283) * r; let ok = true;
+    for (let j = -3; j <= 9 && ok; j++) for (let i = -3; i <= 9 && ok; i++) if (!passable(Math.floor(x + i), Math.floor(y + j), 0)) ok = false;
+    if (ok) return [x, y];
+  }
+  return null;
+})"""
+
+HELPERS = """(() => {
+  window.__pb = (team, type, x, y) => { const u = mkUnit(team, type, x, y); u.hp = u.maxhp = 1e9; u.hold = false; return u; };
+  window.__fly = (steps) => { const dt = 1 / 30;
+    for (let s = 0; s < (steps || 240); s++) {
+      for (const a of arrows) updArrow(a, dt);
+      arrows = arrows.filter(a => !a.dead);
+      if (!arrows.length) break; }
+    arrows = []; };
+  return true; })()"""
+
+# n shots of a hand gun at a lone target `d` tiles away; the target's hp is the hit count (seeded)
+GUN_POINT = """(([type, d, n, seed, civ]) => {
+  const [x0, y0] = ARENA_XY; TEAM_CIV[0] = civ; GUN_RNG.seed(seed);
+  const u = __pb(0, type, x0, y0), t = __pb(1, 'swords', x0 + d, y0), base = GUNACC.gunBase(type, civ, DEFS[type]);
+  let hits = 0;
+  for (let i = 0; i < n; i++) { const h = t.hp; time += 1; GUNACC.fire(u, t); __fly(); if (t.hp < h) hits++; }
+  const model = GUNACC.accuracy({ base: base, dist: d, rng: urng(u) });
+  u.dead = t.dead = true; arrows = []; return { hits, n, rate: hits / n, base, model };
+})"""
+
+# the real update loop: hand gunners ordered onto a target inside 1 tile
+GUN_GAME = """(([d, n, seed]) => {
+  const [x0, y0] = ARENA_XY; GUN_RNG.seed(seed); TEAM_CIV[0] = 'spa';
+  const g = [], t = __pb(1, 'swords', x0 + d, y0);
+  for (let i = 0; i < n; i++) { const u = __pb(0, 'mhc', x0, y0 + (i - (n - 1) / 2) * 0.35); u.cd = 0; u.order = { type: 'attack', target: t }; g.push(u); }
+  const S = GUNACC.stats, s0 = S.shots, hp0 = t.hp, p0 = g.map(u => [u.x, u.y]);
+  for (let i = 0; i < 300; i++) { time += 1 / 30; update(1 / 30); }
+  const out = { shots: S.shots - s0, dmg: hp0 - t.hp, mv: Math.max(...g.map((u, j) => Math.hypot(u.x - p0[j][0], u.y - p0[j][1]))) };
+  g.concat([t]).forEach(u => u.dead = true); arrows = []; return out;
+})"""
+
+# the Bombard's own accuracy decision at `d`: n shots through spawnCannon (cshots / cmiss)
+ART_MODEL = """(([d, n, seed, civ]) => {
+  const [x0, y0] = ARENA_XY; TEAM_CIV[0] = civ; GUN_RNG.seed(seed);
+  const u = __pb(0, 'cannon', x0, y0), S = GUNACC.stats, c0 = S.cshots || 0, m0 = S.cmiss || 0;
+  for (let i = 0; i < n; i++) spawnCannon(u, x0 + d, y0);
+  const out = { shots: (S.cshots || 0) - c0, miss: (S.cmiss || 0) - m0, base: GUNACC.artBase(civ),
+    model: GUNACC.accuracy({ base: GUNACC.artBase(civ), dist: d, rng: urng(u), far: GUNACC.T.artFar }) };
+  u.dead = true; arrows = []; return out;
+})"""
+
+# the real update loop: a Bombard ordered onto a unit or a ground spot inside its old minimum range
+CANNON_GAME = """(([d, seed, ground]) => {
+  const [x0, y0] = ARENA_XY; GUN_RNG.seed(seed); TEAM_CIV[0] = 'spa';
+  const u = __pb(0, 'cannon', x0, y0), t = __pb(1, 'swords', x0 + d, y0); u.cd = 0;
+  u.order = ground ? { type: 'agnd', x: x0 + d, y: y0 } : { type: 'attack', target: t };
+  const S = GUNACC.stats, c0 = S.cshots || 0, hp0 = t.hp, p0 = [u.x, u.y];
+  for (let i = 0; i < 600; i++) { time += 1 / 30; update(1 / 30); }
+  const out = { shots: (S.cshots || 0) - c0, dmg: hp0 - t.hp, mv: Math.hypot(u.x - p0[0], u.y - p0[1]) };
+  u.dead = t.dead = true; arrows = []; return out;
+})"""
+
+# the lobbed trebuchet keeps its minimum range: it still backs away inside 4 tiles and never fires
+TREB_BACKOFF = """(([d, seed]) => {
+  const [x0, y0] = ARENA_XY; GUN_RNG.seed(seed);
+  const u = __pb(0, 'treb', x0, y0), t = __pb(1, 'swords', x0 + d, y0); u.cd = 0; u.order = { type: 'attack', target: t };
+  const hp0 = t.hp, p0 = [u.x, u.y];
+  for (let i = 0; i < 300; i++) { time += 1 / 30; update(1 / 30); }
+  const out = { dmg: hp0 - t.hp, mv: Math.hypot(u.x - p0[0], u.y - p0[1]) };
+  u.dead = t.dead = true; arrows = []; return out;
+})"""
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--browser", default="chromium"); ap.add_argument("--n", type=int, default=400); a = ap.parse_args()
+    errors, fails = [], []
+
+    def check(ok, msg):
+        print(("PASS " if ok else "FAIL ") + msg)
+        if not ok: fails.append(msg)
+
+    with sync_playwright() as pw:
+        br = getattr(pw, a.browser).launch()
+        ctx = br.new_context(viewport={"width": 1100, "height": 620})
+        page = open_game(ctx, "spa", "fra", errors, "#spawn=arquebusier")
+        run(page, SETUP, ["spa", "fra", 6])
+        run(page, HELPERS)
+        xy = run(page, ARENA)
+        run(page, "((xy) => { window.ARENA_XY = xy; })", xy)
+        check(xy is not None, "found open ground")
+        N = a.n
+
+        # -- the hand gun (Spain's Conquistador): on the gunner's feet and 0.6 tiles, both inside 1
+        for d in (0.1, 0.6):
+            g = run(page, GUN_POINT, ["mhc", d, N, 11, "spa"])
+            print(f"hand cannon at {d} tiles: {g['hits']}/{g['n']} = {g['rate']:.3f}, base {g['base']:.3f}, model {g['model']:.3f}")
+            check(abs(g["rate"] - g["model"]) <= 0.06, f"hand gun point-blank hit rate follows the model at {d} ({g['rate']:.2f} vs {g['model']:.2f})")
+            check(g["rate"] >= g["base"] - 0.08, f"hand gun point-blank hit rate is at least its base minus 0.08 at {d} ({g['rate']:.2f} vs {g['base']:.2f})")
+        gg = run(page, GUN_GAME, [0.6, 6, 7])
+        print("hand guns in the update loop at 0.6 tiles:", gg)
+        check(gg["shots"] >= 10 and gg["dmg"] > 0, f"the game fires and connects at point-blank ({gg['shots']} shots, {gg['dmg']:.0f} damage)")
+        check(gg["mv"] < 0.5, f"the gunners do not back away ({gg['mv']:.2f} tiles)")
+
+        # -- the Bombard: its accuracy decision at 0.5 and 1 tile
+        for d in (0.5, 1.0):
+            b = run(page, ART_MODEL, [d, N, 9, "spa"])
+            rate = 1 - b["miss"] / b["shots"]
+            print(f"Bombard at {d} tiles: {rate:.3f} hits of the shot decision (base {b['base']:.3f}, model {b['model']:.3f})")
+            check(abs(rate - b["model"]) <= 0.06, f"Bombard point-blank hit rate follows the model at {d} ({rate:.2f} vs {b['model']:.2f})")
+            check(rate >= b["base"] - 0.08, f"Bombard point-blank hit rate is at least its base minus 0.08 at {d} ({rate:.2f} vs {b['base']:.2f})")
+        # -- and in the update loop, on a unit at 1 tile and 0.3 tiles, and on ground at 0.8
+        for d in (1.0, 0.3, 0.05):
+            bg = run(page, CANNON_GAME, [d, 9, False])
+            print(f"Bombard ordered at a unit {d} tiles away:", bg)
+            check(bg["shots"] >= 2 and bg["dmg"] > 0, f"the Bombard fires and hits at {d} tiles ({bg['shots']} shots, {bg['dmg']:.0f} damage)")
+            check(bg["mv"] < 0.5, f"the Bombard does not retreat at {d} tiles ({bg['mv']:.2f} tiles)")
+        ba = run(page, CANNON_GAME, [0.8, 9, True])
+        print("Bombard attack-ground at 0.8 tiles:", ba)
+        check(ba["shots"] >= 2, f"the Bombard fires at attack-ground inside its old minimum range ({ba['shots']} shots)")
+        check(ba["mv"] < 0.5, f"attack-ground does not retreat either ({ba['mv']:.2f} tiles)")
+
+        # -- the lobbed trebuchet still cannot shoot its own feet
+        tr = run(page, TREB_BACKOFF, [1.0, 9])
+        print("trebuchet at 1.0 tiles:", tr)
+        check(tr["mv"] > 1 and tr["dmg"] == 0, f"the trebuchet still backs away inside its minimum range ({tr['mv']:.2f} tiles, {tr['dmg']:.0f} damage)")
+
+        page.close(); br.close()
+    check(not errors, f"no page errors {errors[:3]}")
+    print("FAILED: %d" % len(fails) if fails else "ALL PASS")
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

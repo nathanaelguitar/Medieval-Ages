@@ -136,12 +136,15 @@ var ENGINE_PRELUDE = [
   'var units=[],buildings=[],resources=[],arrows=[],parts=[],texts=[],stains=[],corpses=[],selection=[],groups=[],sheepSel=[];',
   'var resMap=new Map(),gateAt=new Map(),stakeAt=new Map();',
   'var placing=null,box=null,groundPick=false,garrisonPick=false,selArm=false,T={on:false},FOG=null,uid=1,time=0,started=true,over=false,paused=false,camX=0,camY=0,zoom=1,cw=844,ch=390,ptc=null,etc=null,CAMP=null;',
+  /* index.html:let mapRev (the movement caches key on it); the same counter has to exist here, and the
+     grid fakes below have to bump it exactly as gridBlock / gateBlock do in the game */
+  'var mapRev=0;',
   'var res=[{w:0,f:0,g:0,s:0},{w:0,f:0,g:0,s:0}],popCap=[200,200],AGE=[2,2],level=1,ai={};',
   'var __toasts=[];function toast(m){__toasts.push(String(m))}',
   'function tr(s){var a=arguments;return String(s).replace(/\\{(\\d)\\}/g,function(_,n){return a[+n+1]})}',
   'function rebuildVH(){} function refreshPanel(){} function recalcPop(){} function sfx(){}',
-  'function gridBlock(b,on){for(var j=0;j<b.size;j++)for(var i=0;i<b.size;i++){var x=b.tx+i,y=b.ty+j;if(x>=0&&y>=0&&x<MAP&&y<MAP)grid[y*MAP+x]=on?0:1}}',
-  'function gateBlock(b,on){gateAt.set(b.ty*MAP+b.tx,b)}',
+  'function gridBlock(b,on){mapRev++;for(var j=0;j<b.size;j++)for(var i=0;i<b.size;i++){var x=b.tx+i,y=b.ty+j;if(x>=0&&y>=0&&x<MAP&&y<MAP)grid[y*MAP+x]=on?0:1}}',
+  'function gateBlock(b,on){mapRev++;gateAt.set(b.ty*MAP+b.tx,b)}',
   'function mkBuilding(team,type,tx,ty,done){var d=DEFS[type]||{size:2,hp:100,hh:10};var b={kind:"bld",id:uid++,team:team,type:type,tx:tx,ty:ty,size:d.size,hh:d.hh,hp:d.hp,maxhp:d.hp,done:!!done,progress:done?1:0,',
   '  paidCost:null,queue:[],garrison:[],gcap:0,rally:null,rallyRes:null,cx:tx+d.size/2,cy:ty+d.size/2,gx:tx+d.size/2,gy:ty+d.size/2,dead:false,amt:type==="farm"?300:undefined};buildings.push(b);gridBlock(b,true);return b}',
   'function mkUnit(team,type,x,y){var d=DEFS[type]||{hp:40};var u={kind:"unit",id:uid++,team:team,type:type,x:x,y:y,hp:d.hp,maxhp:d.hp,order:{type:"idle"},lastTask:null,path:null,pi:0,dx:x,dy:y,lx:x,ly:y,carry:0,nT:0,moving:false,dead:false};units.push(u);return u}',

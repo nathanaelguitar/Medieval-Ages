@@ -34,6 +34,7 @@
     sight: 14,            // the army discovers settlements this close (about 56 km)
     startSight: 26,       // the home region is discovered this far around the start settlement
     walkSpeed: 3,         // cells per second; the same in Walk and Map style (a march across the Channel coast takes about a minute)
+    crossHold: 0.6,       // seconds a crossing waits before it starts, so the water comment can be read first (no longer than this)
     sailMul: 2.2,         // ships cover the sea lanes this much faster than the army walks
     followZoom: 120,      // follow view shows about this many cells across the screen
     graceMin: 25,         // the home grace period (no attacks; camps near home stand their ground): HARD CAP in minutes of play. It ends earlier by awareness (below)
@@ -366,20 +367,65 @@
     return null;
   }
 
+  /* What separates the army from the ground it was sent to, read from the map's own layers rather than
+     assumed: the sailing legs of a route sit on sailable cells, and w.river marks the cells a river runs
+     through. A river is walkable in this bake, so it can only ever be the word when the bake changes
+     that; the helpers follow the data either way. */
+  function waterWord(sea, lake, river) { return sea ? 'sea' : lake ? 'lake' : river ? 'river' : 'water'; }
+  function waterLine(kind) {
+    return kind === 'sea' ? T('The sea lies between us and that ground.') : kind === 'lake' ? T('A lake lies between us and that ground.') :
+           kind === 'river' ? T('A river lies between us and that ground.') : T('Water lies between us and that ground.');
+  }
+  function routeWater(sr) {           // the water the chosen crossing actually sails over
+    var w = S.w, W = w.W, sea = 0, lake = 0, river = 0;
+    /* Every sailing point of the route, wherever it sits in the list: the route is a walk to the near
+       port, a run along the sea lanes, then a walk from the far port, so the water is in the middle. */
+    for (var i = 0; i < sr.pts.length; i++) {
+      if (!sr.pts[i].s) continue;
+      var j = Math.floor(sr.pts[i].y) * W + Math.floor(sr.pts[i].x), t = w.terrain[j];
+      if ((w.river[j] & 1) && (t === 2 || t <= 1)) river++; else if (t === 2) lake++; else sea++;
+    }
+    return waterWord(sea, lake, river);
+  }
+  function gapWord(fx, fy, tx, ty) {  // no route: the straight band between the two shores, by the same layers
+    var w = S.w, W = w.W, dx = tx - fx, dy = ty - fy, n = Math.max(2, Math.ceil(Math.hypot(dx, dy) / 0.25)), sea = 0, lake = 0, river = 0, land = 0;
+    for (var i = 1; i < n; i++) {
+      var x = Math.floor(fx + dx * i / n), y = Math.floor(fy + dy * i / n), j = y * W + x, t = w.terrain[j];
+      if (w.isWalk(x, y)) continue;
+      if ((w.river[j] & 1) && (t === 2 || t <= 1)) river++; else if (t === 2) lake++; else if (t <= 1) sea++; else land++;
+    }
+    return sea || lake || river ? waterWord(sea, lake, river) : land ? 'land' : 'water';
+  }
   function startMotion() { S.last = 0; dirty(); }
+  function cancelHold() {             // a new tap while a crossing waits out its comment: that order is abandoned
+    if (S.path && S.path.hold > 0) { S.path = null; S.route = null; S.routeInfo = null; S.enterOn = null; S.sailing = false; dirty(); }
+  }
   function orderTo(cx, cy) {          // one-tap march; returns {ok, reason, route}
     if (!S.army || !S.ready) return { ok: false, reason: 'notready' };
+    cancelHold();                     // this order replaces any crossing still waiting out its comment
     var w = S.w, W = w.W;
     if (S.sailing) { toast(T('The army is at sea.')); return { ok: false, reason: 'sailing' }; }
     if (!w.isWalk(cx, cy)) { toast(T('Armies march on land only.')); return { ok: false, reason: 'water' }; }
     var a = S.army, ai = Math.floor(a.y) * W + Math.floor(a.x), ti = cy * W + cx, pts = null, route = 'walk';
+    /* An army standing on a cell that is not walkable (just off a pier, say) belongs to no land
+       component: send it from the last ground it held instead of treating the whole sea as home. */
+    if (!S.comp[ai] && S.lastLand) ai = Math.floor(S.lastLand.y) * W + Math.floor(S.lastLand.x);
     if (S.comp[ai] === S.comp[ti]) pts = walkPath(a.x, a.y, cx, cy);
     else {
+      /* Water between the army and the tapped ground. Say so before it starts marching, and name the
+         two harbours it will use: a crossing is a boat's work, not a walk. With no harbour on this
+         shore there is nothing to sail from, and that is the honest answer rather than a silence. */
       var sr = seaRoute(a.x, a.y, cx, cy);
-      if (sr) { pts = sr.pts; route = 'sail'; toast(T('The army sails from {0} to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
+      if (sr) { pts = sr.pts; route = 'sail'; toast(waterLine(routeWater(sr)) + ' ' + T('The army marches to {0} and sails from there to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
+      else { var gw = gapWord(a.x, a.y, cx + 0.5, cy + 0.5); toast(gw === 'land' ? T('Impassable country lies between us and that ground, and no way round it from here.') : waterLine(gw) + ' ' + T('No harbour on this shore to sail from.')); return { ok: false, reason: 'noport' }; }
     }
-    if (!pts || !pts.length) { toast(T('No way across from here.')); return { ok: false, reason: 'noroute' }; }
-    S.pend = null; syncPend(); S.enterOn = null; S.path = { pts: pts, i: 0 }; S.steer = false; S.route = route; if (route === 'walk') S.routeInfo = null;
+    if (!pts || !pts.length) { toast(T('No way through to that ground from here.')); return { ok: false, reason: 'noroute' }; }
+    S.pend = null; syncPend(); S.enterOn = null; S.steer = false;
+    /* A crossing waits out the comment: the route line is drawn and the words are read before the men
+       move. A plain walk starts at once. Any new order replaces S.path, so an abandoned hold can never
+       march the army to the old spot. */
+    S.path = { pts: pts, i: 0, hold: route === 'sail' ? TUNE.crossHold : 0 };
+    S.route = route; if (route === 'walk') S.routeInfo = null;
     startMotion(); return { ok: true, route: route };
   }
   function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); var r = orderTo(n.x, n.y); if (r.ok) S.enterOn = id; return r; }   // arriving opens the settlement
@@ -784,6 +830,7 @@
     var a = S.army, moved = false, arrived = false;
     if (S.steer) moved = steerStep(dt);
     else if (S.path) {
+      if (S.path.hold > 0) { S.path.hold = Math.max(0, S.path.hold - dt); if (!S.path.hold) dirty(); return; }   // the readable beat before a crossing
       var rem = dt;
       while (rem > 1e-9 && S.path) {
         var p = S.path.pts[S.path.i], sp = TUNE.walkSpeed * (p.s ? TUNE.sailMul : 1), dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), can = sp * rem;
@@ -1048,14 +1095,13 @@
     }
     e.preventDefault();
   }
-  function landTap(px, py) {           // an empty-ground tap: close an open card, else confirm a pending far march, else march (far ones ask first)
+  function landTap(px, py) {           // an empty-ground tap: close an open card, else march there
     if (!S.ready || !S.open) return;
     if (!el.card.hidden) { showCard(null); return; }
-    var cx = Math.floor(S.cx + (px - S.vw / 2) / S.sc), cy = Math.floor(S.cy + (py - S.vh / 2) / S.sc), A = S.army, pd = S.pend;
-    if (pd && Math.hypot((pd.x - S.cx) * S.sc + S.vw / 2 - px, (pd.y - S.cy) * S.sc + S.vh / 2 - py) < 28) { confirmMarch(); return; }
-    if (A && S.w.isWalk(cx, cy) && !S.sailing && Math.hypot(cx + 0.5 - A.x, cy + 0.5 - A.y) > FARCELLS) {
-      S.pend = { x: cx + 0.5, y: cy + 0.5 }; syncPend(); toast(T('March here? (tap again or press Go)')); return;
-    }
+    var cx = Math.floor(S.cx + (px - S.vw / 2) / S.sc), cy = Math.floor(S.cy + (py - S.vh / 2) / S.sc);
+    /* The old rule asked a second time for any march past 20 km ("March here? tap again"), and the
+       owner's report was that a far tap simply did nothing. The army now leaves on the first tap at
+       any distance; the only thing that still says anything before it goes is water, in orderTo. */
     S.pend = null; syncPend(); orderTo(cx, cy);
   }
   function tapAt(px, py) {             // a settlement card first; a double tap zooms in; land waits out the double-tap window, then marches
@@ -1064,6 +1110,7 @@
       S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; zoomAt(2, px, py, true); return;
     }
     S.lastTap = { x: px, y: py, t: t };
+    cancelHold();                     // a new tap abandons a crossing still waiting out its comment, at once
     if (n) { clearTimeout(S.tapT); S.tapT = 0; showCard(n); return; }
     clearTimeout(S.tapT); S.tapT = setTimeout(function () { S.tapT = 0; landTap(px, py); }, DBLMS);
   }
@@ -1161,13 +1208,14 @@
     for (var oi = 0; oi < OPENS.length; oi++) { try { OPENS[oi](); } catch (_) {} }
   }
   function close() {
-    var wasOpen = S.open; saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.tapT); clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
+    var wasOpen = S.open; if (S.path && S.path.hold > 0) { S.path = null; S.route = null; S.sailing = false; } saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.tapT); clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
     if (wasOpen) for (var ci = 0; ci < CLOSES.length; ci++) { try { CLOSES[ci](); } catch (_) {} }
   }
   function state() {
     return { open: S.open, ready: S.ready, sc: S.sc, cx: S.cx, cy: S.cy, minSc: S.minSc, maxSc: MAXSC, vw: S.vw, vh: S.vh, frames: S.frames, lod: S.lod,
              selected: S.sel, drawn: S.drawn.length, lastMs: S.lastMs, prepMs: S.prepMs || null, cardShown: !!(el.card && !el.card.hidden), err: S.err,
+             hold: S.path && S.path.hold ? S.path.hold : 0,
              army: S.army ? { x: S.army.x, y: S.army.y } : null, civ: S.civ, follow: S.follow, discovered: Object.keys(S.disc), moving: moving(), sailing: !!S.sailing,
              route: S.path ? S.route : null, routeInfo: S.routeInfo || null, toast: el.toast ? el.toast.textContent : '', pulses: S.pulses.length, known: S.w ? knownBox() : null, pending: !!S.pend, pend: S.pend ? { x: S.pend.x, y: S.pend.y } : null, inertia: !!S.inertia };
   }
