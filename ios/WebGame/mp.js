@@ -241,7 +241,15 @@
       var pack = JSON.parse(new TextDecoder().decode(ab)), r = PE_SAVE.hydrate(pack.snap, { paused: false });
       if (!r.ok) throw new Error('hydrate: ' + r.reason);
       io8.set(pack.mp.rng); X.mp_rng_load(); LV = Object.assign({}, LV, pack.mp.lv);
-      if (MP.relay) X.mp_run_relay_resume(turn, expect === undefined ? turn + MP_DELAY0() : expect, epoch); else X.mp_run_seek(turn, epoch);
+      if (MP.relay) {
+        var exp = expect === undefined ? turn + MP_DELAY0() : expect, d = MP_DELAY0(), t;
+        X.mp_run_relay_resume(turn, exp, epoch);
+        /* The relay merges its first turn at `delay`, and the turns below that are empty for both seats (mp_run_init fills 0..delay-1). A resume clears the
+           slot table, so at the start of a match the sim waited for turn 0 records nobody sends and never took a step (measured: turn 0, 0 ticks, ~1300
+           stalls). Mark only that guaranteed-empty prefix, and cap it at `delay`: a mid-match resync can also arrive as SNAPSHOT(0) while `expect` is our
+           next unsent turn, and those turns carry the peer's real commands, which the replay must still apply. */
+        if (turn === 0) for (t = turn; t < exp && t < d; t++) { X.mp_payload_in(0, t, 0); X.mp_payload_in(1, t, 0); }
+      } else X.mp_run_seek(turn, epoch);
       MP.desync = null; MP.hashes = {}; return r;
     });
   };
