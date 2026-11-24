@@ -68,10 +68,27 @@ def main():
             check(back and back["shown"], f"{name}: F19 'Back to group' chip is shown right after homeView")
             ev("PE_ROAM.backToGroup()")
             check(ev("document.getElementById('roamPos').textContent") != after, f"{name}: F19 caption refreshed right after backToGroup")
-            ev("PE_ROAM.go(PE_ROAM.info().group.gx + 40, PE_ROAM.info().group.gy)"); p.wait_for_timeout(500)
+            # a LAND goal: since the crossing comment, a goal in water says "the sea lies between us" instead of
+            # the walking line, and this check is about the walking line naming the x
+            land = ev("""() => { const st = PE_WINDOW.state(), g = PE_ROAM.info().group, gx = g.gx - st.ox, gy = g.gy - st.oy;   /* the group is reported in GLOBAL tiles */
+              for (let d = 34; d >= 6; d--) for (let a = 0; a < 32; a++) { const th = a * Math.PI / 16, x = Math.round(gx + Math.cos(th) * d), y = Math.round(gy + Math.sin(th) * d);
+                if (x > 4 && y > 4 && x < MAP - 5 && y < MAP - 5 && passable(x, y, 0)) return [x + st.ox, y + st.oy]; }
+              return null }""")
+            check(bool(land), f"{name}: F19 a land goal is within 34 tiles of the group %s" % (land,))
+            ev("([x, y]) => PE_ROAM.go(x, y)", land if land else [0, 0]); p.wait_for_timeout(500)
             toast = ev("document.getElementById('toasts').innerText"); stop = ev("document.getElementById('roamStop').textContent + '|' + document.getElementById('roamStop').getAttribute('aria-label')")
             check("×" in toast and "Stop" not in toast.replace("Walking", ""), f"{name}: F19 the walk toast names the x button, not 'Stop' ({toast!r})")
             check(stop.startswith("×"), f"{name}: F19 the chip button is the x")
+            # and a goal in water gets the crossing comment, not a march
+            wat = ev("""() => { const st = PE_WINDOW.state(), g = PE_ROAM.info().group, gx = g.gx - st.ox, gy = g.gy - st.oy;
+              for (let d = 8; d <= 40; d++) for (let a = 0; a < 32; a++) { const th = a * Math.PI / 16, x = Math.round(gx + Math.cos(th) * d), y = Math.round(gy + Math.sin(th) * d);
+                if (x > 4 && y > 4 && x < MAP - 5 && y < MAP - 5 && PE_SHIPS && PE_SHIPS.isWater(x + st.ox, y + st.oy)) return [x + st.ox, y + st.oy]; }
+              return null }""")
+            if wat:
+                ev("() => { const t = document.getElementById('toasts'); if (t) t.innerText = '' }")
+                ev("([x, y]) => PE_ROAM.go(x, y)", wat); p.wait_for_timeout(400)
+                wt = ev("document.getElementById('toasts').innerText")
+                check("between us and that ground" in wt, f"{name}: F19 a goal in water gets the crossing comment ({wt!r})")
             ev("PE_ROAM.cancelGoal && PE_ROAM.cancelGoal('x')"); ev("PE_ROAM.teleport(PE_ROAM.home.x + 2, PE_ROAM.home.y + 2)"); p.wait_for_timeout(300)
 
             # F02 / F17: the panel
