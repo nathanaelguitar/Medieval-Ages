@@ -1150,6 +1150,7 @@ const ramCap=r=>window.PE_IMP&&PE_IMP.has&&PE_IMP.has(r.team,'armoured_ram')?RAM
 const ramCrew=r=>{const n=Math.min(r.garrison?r.garrison.length:0,ramCap(r));return{n,cap:ramCap(r),atk:Math.min(RAMX.atkMax,RAMX.atkPer*n),spd:Math.min(RAMX.spdMax,RAMX.spdPer*n)}};
 /* Buildings that shoot: Town Center, Guard Tower and Castle. */
 const SHOOTS={tc:1,tower:1,castle:1};
+const sNo=b=>b.scenery&&!(b.fort&&!b.neu);   /* roam: city scenery is not a target, but the walls / gates / towers / keep of a FORTIFIED town of a hostile realm are (fortify.js: b.fort) */
 const shootR2=b=>(DEFS[b.type].range||36)+(window.PE_IMP?PE_IMP.dRange2(b):0);
 const KCT={tree:'w',berry:'f',gold:'g',stone:'s',farm:'f',boar:'f',sheep:'f'};
 const CTI={w:'🪵',f:'🍖',g:'🪙',s:'🪨'};
@@ -2149,7 +2150,7 @@ function updBolt(a,dt){
   /* distance from the unit to this step's segment */
   const wx=t.x-a.x,wy=t.y-a.y,k=clamp(wx*a.ux+wy*a.uy,0,st),ex=wx-a.ux*k,ey=wy-a.uy*k;
   if(ex*ex+ey*ey<=R*R){a.hit.add(t);damage(t,a.dmg,a.team,a.src);hitFx(t.x,t.y);playAt('arrow_hit',t.x,t.y,0.8);BOLT.hits++}}
- for(const b of buildings){if(b.dead||b.team===a.team||b.type==='farm'||b.scenery)continue;   /* roam: city scenery is not a target */
+ for(const b of buildings){if(b.dead||b.team===a.team||b.type==='farm'||sNo(b))continue;   /* roam: city scenery is not a target */
   if(nx>b.tx&&nx<b.tx+b.size&&ny>b.ty&&ny<b.ty+b.size){damage(b,a.dmg,a.team,a.src);hitFx(nx,ny);playAt('arrow_hit',nx,ny,0.6);a.dead=true;return}}
  a.x=nx;a.y=ny;a.trav+=st;a.rem=a.L-a.trav;
  a.life-=dt;if(a.trav>=a.L-1e-4||a.life<=0)a.dead=true}
@@ -2164,7 +2165,7 @@ function updCannon(a,dt){
   a.hit.add(t);const own=t.team===a.team,amt=a.dmg*(1-0.45*Math.sqrt(d2)/R)*(own?0.5:1);
   damage(t,amt,a.team,a.src);hitFx(t.x,t.y);
   if(own)TREB.own++;else{TREB.hits++;TREB.dmg+=amt;if(t.dead)TREB.kills++;playAt('arrow_hit',t.x,t.y,0.8)}}
- for(const b of buildings){if(b.dead||b.type==='farm'||b.scenery)continue;
+ for(const b of buildings){if(b.dead||b.type==='farm'||sNo(b))continue;
   if(nx>b.tx&&nx<b.tx+b.size&&ny>b.ty&&ny<b.ty+b.size){const D=DEFS[a.src.type],own=b.team===a.team;
    damage(b,a.dmg*D.bld*(own?0.5:1),a.team,a.src);burst(nx,ny,'#b9a47a',14,60);playAt('building_collapse',nx,ny,0.5);
    a.tx=nx;a.ty=ny;a.dead=true;return}}
@@ -2190,7 +2191,7 @@ function stoneLands(a){
   const own=t.team===a.team,amt=a.dmg*(1-0.4*d/R)*(own?fm:1);
   damage(t,amt,a.team,a.src);TREB.dmg+=amt;if(own){TREB.own++;TREB.ownDmg+=amt;ff=true}else TREB.hits++;if(t.dead&&!own)TREB.kills++;
   if(!own&&t.team===1)sally=true}
- for(const b of buildings){if(b.dead||b.scenery)continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
+ for(const b of buildings){if(b.dead||sNo(b))continue;const c=closestPoint(b,x,y);if(Math.hypot(c[0]-x,c[1]-y)>R)continue;
   const own=b.team===a.team,amt=a.dmg*D.bld*(own?fm:1);damage(b,amt,a.team,a.src);TREB.dmg+=amt;if(own){TREB.ownDmg+=amt;ff=true}}
  if(ff&&a.team===LT&&window.TREBACC&&TREBACC.friendlyFire(time))toast('Friendly fire!')   /* the player learns a stone hurts its own side (once per fight) */
  if(sally)trebSally(a.src)}
@@ -2245,6 +2246,9 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
     if(dist2(u.x,u.y,t.x,t.y)>16||!(u.order.type==='idle'||u.order.auto))continue;
     u.sallyT=time+12;u.order={type:'attack',target:src,auto:true,sally:true,ax:u.x,ay:u.y};u.path=null;u.nT=0}}}
  if(src&&src.kind==='unit'){const tk=t.kind==='bld'?'bld':t.type,bt=BONUS[src.type],cb=civ(src.team,'bonus'),ct=cb&&cb[src.type],m=(ct&&ct[tk])||(bt&&bt[tk]);if(m)amt*=m;if(window.PE_IMP)amt*=PE_IMP.bonusMul(src,t)}
+ /* A fortified town's stonework turns hand weapons and arrows: only siege breaks a wall at speed (fortify.js; docs/FORTIFIED_TOWNS.md
+    "a ram party breaches in seconds; an infantry party hacks for minutes under the arrows"). */
+ if(t.fort&&t.frole&&src&&src.kind==='unit'&&!DEFS[src.type].siege&&src.type!=='ram')amt*=0.12;
  /* Plate armour turns arrows. A mission can flag a unit `armor` (0-1): ranged blows are reduced
     by that fraction, melee is not. It is what let men-at-arms close through a longbow storm. */
  if(t.armor&&src&&src.kind==='unit'&&DEFS[src.type].ranged&&!DEFS[src.type].siege)amt*=1-t.armor;
@@ -2310,7 +2314,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
    col:t.team===LT?'#ff9a8a':'#ffe08a'})}
  if(t.kind==='unit'&&t.type==='vill'&&t.team!==fromTeam&&t.hp<t.maxhp*0.5&&time>t.fleeT){
   const d=findDrop(t);if(d){t.order={type:'move'};setPath(t,d.cx,d.cy);t.fleeT=time+8}}
- if(t.team===1&&fromTeam===0&&time>t.alertT){
+ if(t.team===1&&fromTeam===0&&!t.fort&&time>t.alertT){   /* a hit fortress wall does not call the garrison out: it holds behind the walls (fortify.js) */
   t.alertT=time+5;
   units.forEach(u=>{if(CAMP&&(u.hold||dist2(u.x,u.y,t.x!==undefined?t.x:t.cx,t.y!==undefined?t.y:t.cy)>100))return;if(u.team===1&&u.type!=='vill'&&u.type!=='ram'&&!u.dead&&u.order.type==='idle'){u.order={type:'amove',x:t.x!==undefined?t.x:t.cx,y:t.y!==undefined?t.y:t.cy,tgt:null};u.path=null;u.nT=0;setPath(u,u.order.x,u.order.y)}})}
  if(t.hp<=0)kill(t)}
@@ -2329,7 +2333,7 @@ function kill(t){
   if(t.garrison&&t.garrison.length){const out=releaseGarrison(t);if(t.type==='ram')out.forEach(m=>{m.hp=Math.min(m.hp,m.maxhp*RAMX.ejectHp)})}   /* the crew of a broken ram step out, at 80% of their health at most */
   if(isEngine(t)){burst(t.x,t.y,'#8a6238',18,72);burst(t.x,t.y,'#5a3d20',10,46);playAt('building_collapse',t.x,t.y,0.7);addCorpse(t)}   /* it splinters into planks (the death clip, once baked); no blood */
   else{bleed(t,14);addStain(t.x,t.y,rnd(7,9.5),1.6);addCorpse(t);playAt('death_grunt',t.x,t.y,0.6)}}
- else{playAt('building_collapse',t.cx,t.cy,0.8);try{if(t.team===1&&window.PE_ROAM&&PE_ROAM.onRaze)PE_ROAM.onRaze(t)}catch(_){}if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
+ else{if(t.fort&&window.PE_FORT)PE_FORT.broke(t);playAt('building_collapse',t.cx,t.cy,0.8);try{if(t.team===1&&window.PE_ROAM&&PE_ROAM.onRaze)PE_ROAM.onRaze(t)}catch(_){}if(t.type==='gate')gateBlock(t,false);else gridBlock(t,false);
   if(t.garrison&&t.garrison.length)releaseGarrison(t);recalcPop();burst(t.cx,t.cy,'#9a9a9a',24,80);burst(t.cx,t.cy,'#d9b36a',10,60);
   /* the heavy shake and crash belong to YOUR buildings falling (and to the defeat itself, see end/campEnd); the enemy's falling, which is how you win, stays calm */
   if(t.team===LT){shake=Math.max(shake,t.type==='tc'?7:5);sfx('crash')}else shake=Math.max(shake,t.type==='tc'?0:1.5);
@@ -2368,7 +2372,7 @@ function trebTarget(u){
   sc-=d*0.01;if(sc>bs+0.2){bs=sc;best=t}}
  if(best)return best;
  let bd=1e9;
- for(const b of buildings){if(b.dead||b.team===u.team||b.scenery)continue;const c=closestPoint(b,u.x,u.y),d=Math.hypot(c[0]-u.x,c[1]-u.y);
+ for(const b of buildings){if(b.dead||b.team===u.team||sNo(b))continue;const c=closestPoint(b,u.x,u.y),d=Math.hypot(c[0]-u.x,c[1]-u.y);
   if(d>hi||d<lo||d>=bd)continue;
   if(mine.some(m=>Math.hypot(m.x-c[0],m.y-c[1])<=R+1))continue;bd=d;best=b}
  return best}
@@ -2385,11 +2389,11 @@ function acquire(u,r){
   const d=dist2(u.x,u.y,t.x,t.y)*(t.king?PE_KING.K.targetMul:1);if(d<bd){bd=d;best=t}}   /* a king draws the eye a little (king.js) */
  if(best)return best;
  bd=r*r+4;
- for(const b of buildings){if(b.dead||b.team===u.team||b.type==='palisade'||b.scenery)continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}   /* stakes are walked through, not hacked down, unless ordered */
+ for(const b of buildings){if(b.dead||b.team===u.team||b.type==='palisade'||sNo(b))continue;const d=dist2(u.x,u.y,b.cx,b.cy);if(d<bd){bd=d;best=b}}   /* stakes are walked through, not hacked down, unless ordered */
  return best}
 /* A ram looks for buildings only: the nearest enemy building within r of it (to its nearest edge), fields excepted (open ground). */
 function ramTarget(u,r){if(u.team===1)r=Math.max(r,12);let best=null,bd=r*r;   /* the AI's rams look further: they are sent at a base */
- for(const b of buildings){if(b.dead||b.team===u.team||b.type==='farm'||b.scenery)continue;const c=closestPoint(b,u.x,u.y),d=dist2(u.x,u.y,c[0],c[1]);if(d<bd){bd=d;best=b}}
+ for(const b of buildings){if(b.dead||b.team===u.team||b.type==='farm'||sNo(b))continue;const c=closestPoint(b,u.x,u.y),d=dist2(u.x,u.y,c[0],c[1]);if(d<bd){bd=d;best=b}}
  return best}
 /* Attack range with civ bonuses. England (the red Three Lions side) draws the longbow: its archers reach
    +1 tile in the Feudal Age (+2 as Longbowmen once the Castle Age exists). */
@@ -3310,7 +3314,7 @@ function entityAt(wx,wy){
  let best=null,bd=0.3;
  for(const u of units){if(u.dead||u.garrisoned||(FOG&&!fogShows(u))||(window.PE_ENDLESS&&PE_ENDLESS.hides(u)))continue;const d=dist2(wx,wy,u.x,u.y);if(d<bd){bd=d;best=u}}
  if(best)return best;
- for(const b of buildings){if(b.dead||(b.scenery&&!b.use&&!b.free)||(FOG&&!fogShows(b)))continue;const k=b.hh/32;   /* city scenery cannot be picked, ordered against or selected; a roam monastery / camp / shrine (b.use) can: it is where you hire and rest */
+ for(const b of buildings){if(b.dead||(b.scenery&&!b.use&&!b.free&&!b.fort)||(FOG&&!fogShows(b)))continue;const k=b.hh/32;   /* city scenery cannot be picked, ordered against or selected; a roam monastery / camp / shrine (b.use) can: it is where you hire and rest */
   if(wx>b.tx-0.3&&wx<b.tx+b.size+0.3&&wy>b.ty-0.3&&wy<b.ty+b.size+0.3)return b;
   if(wx>b.tx-0.3-k&&wx<b.tx+b.size+0.3-k&&wy>b.ty-0.3-k&&wy<b.ty+b.size+0.3-k)return b}
  let br=null;let brd=0.55;
@@ -6259,7 +6263,7 @@ function update(dt){
     parts.push({x:sx+rnd(-b.size*7,b.size*7),y:sy+rnd(-2,6),vx:rnd(-10,10),vy:-rnd(8,20),g:18,life:0,max:rnd(0.5,0.9),r:rnd(1.8,3.2),col:'rgba(206,190,158,.6)'})}
    continue}
   /* the gate lifts its portcullis while one of the owner's units is in the gateway */
-  if(b.type==='gate')b.gateOpen=!!b.scenery||units.some(u=>!u.dead&&!u.garrisoned&&u.team===b.team&&dist2(u.x,u.y,b.cx,b.cy)<3.2);
+  if(b.type==='gate')b.gateOpen=(!!b.scenery&&!b.fort)||(!!b.fort&&!b.fclosed)||units.some(u=>!u.dead&&!u.garrisoned&&u.team===b.team&&dist2(u.x,u.y,b.cx,b.cy)<3.2);
   if(b.rep)repeatTick(b,dt);   /* Repeat production belongs to the building, either seat (multiplayer); only team 0 can set it in single-player */
   if(b.queue.length){const q=b.queue[0];q.t+=dt;
    if(q.t>=q.total){
@@ -6271,13 +6275,15 @@ function update(dt){
      else{b.queue.shift();spawnFrom(b,q.type);if(q.type==='vill'&&b.team===LT){const nu=units[units.length-1];/* the owner's 'shh-ha' when a villager is produced (local Chatterbox take) */playAt('vill_spawn_'+(nu&&nu.sex==='f'?'f':'m'),b.cx,b.cy,1.1)}}}
     else{q.t=q.total;
      if(b.team===LT)notice(tr('Population limit: build a House'))}}}
-  if(SHOOTS[b.type]&&b.done&&!b.scenery){b.cd-=dt;
+  /* a fortified town's wall towers fight (fortify.js): they are scenery, but of a hostile town they are real towers, and quiet while the town is
+     neutral or inside its surprise hold */
+  if(SHOOTS[b.type]&&b.done&&(!b.scenery||(b.fort&&b.frole==='tower'))&&!b.neu&&!b.peace){b.cd-=dt;
    if(b.cd<=0){
     /* Targets, in order: the one the player ordered (tap the tower, then an enemy, or the sword),
        the nearest enemy units, and failing those the nearest enemy building in reach -- so a
        forward tower chips away at the enemy's Town Center on its own. One arrow of its own plus
        one per unit garrisoned. */
-    const bd0=DEFS[b.type],r2=shootR2(b),dmg=bd0.atk||8,n=(bd0.arrows||1)+b.garrison.length;
+    const bd0=DEFS[b.type],r2=shootR2(b),dmg=bd0.atk||8,n=(bd0.arrows||1)+(b.garrison?b.garrison.length:0)+(b.xarr||0);
     const inR=t=>{const c=closestPoint(t,b.cx,b.cy);return dist2(c[0],c[1],b.cx,b.cy)<r2};
     if(b.focus&&(b.focus.dead||b.focus.hp<=0||b.focus.garrisoned))b.focus=null;
     let tg=[];
@@ -7821,6 +7827,7 @@ if(!CAMP&&CAMP_BOOT&&CAMP_BOOT.menu)campMenu(CAMP_BOOT.menu==='card'?'card':(CAM
 <script src="trebacc.js"></script>   <!-- trebuchet scatter + friendly fire (docs/IMPERIAL_AGE.md "Trebuchet accuracy"); a pure model, independent of gunacc.js -->
 <script src="gunacc.js"></script>   <!-- gun / arrow accuracy model (docs/OVERWORLD_DESIGN.md "Gun accuracy"); after the game script (it needs DEFS) -->
 <script src="imperial.js"></script>
+<script src="fortify.js"></script>   <!-- fortified towns, lazy re-roster at first contact (docs/FORTIFIED_TOWNS.md) -->
 <script src="enemyage.js"></script>   <!-- enemy armies scale with the player's age in the roam world (docs/ENEMY_REALMS.md "Age scaling"); wraps PE_ENC.banditForce / PE_REALM.garrisonSize, feeds the team-1 stat layer in imperial.js -->
 <script src="rating.js"></script>   <!-- the Glicko-2 maths, pure (docs/RATING_SYSTEM.md); also loaded by node tests and, later, the Worker -->
 <script src="ratinglocal.js"></script>   <!-- Phase 0: the hidden LOCAL rating (offline only) that seeds the adaptive difficulty, the difficulty suggestion and the Settings rank line; remote key rating_local -->

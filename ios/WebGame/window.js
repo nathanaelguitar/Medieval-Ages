@@ -206,7 +206,7 @@
       var o = st.sites[i]; if (o === s || Math.abs(o.gx - s.gx) > 40 || Math.abs(o.gy - s.gy) > 40 || !cityBetter(o, s)) continue;
       cityOf(st, o).mask.forEach(function (k) { taken.add(k); });
     }
-    c = root.PE_CITY.layout({ id: s.id, t: s.t, gx: s.gx, gy: s.gy, G: G }, cityProbe(st), taken);
+    c = root.PE_CITY.layout({ id: s.id, t: s.t, gx: s.gx, gy: s.gy, G: G, fort: root.PE_REALM && root.PE_REALM.fortOf ? root.PE_REALM.fortOf(s.id) : 0 }, cityProbe(st), taken);   /* a fortified town of the realms (realm.js fortOf) gets walls, gates, towers and a keep */
     var mask = new Set(); c.parts.forEach(function (p) { for (var b = -1; b <= p.size; b++) for (var a = -1; a <= p.size; a++) mask.add((p.y + b) * G + p.x + a); });
     c.mask = mask; c.parts.forEach(function (p) { p.site = s.idx; });
     st.cities.set(s.idx, c); return c;
@@ -292,7 +292,7 @@
     if (typeof mapRev === 'number') mapRev++;   /* every walkable tile is recomputed below from tiles and FL */
     for (k = 0; k < MAP * MAP; k++) grid[k] = (tiles[k] === 2 || (S.FL[(S.oy + ((k / MAP) | 0)) * S.G + S.ox + (k % MAP)] & 4)) ? 0 : 1;
     for (i = 0; i < resources.length; i++) { var r = resources[i]; if (r.dead || r.animal) continue; k = r.ty * MAP + r.tx; resMap.set(k, r); grid[k] = 0; }
-    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') { if (!b.scenery) gateBlock(b, true); } else gridBlock(b, true); }   /* a city gate is an open arch: everyone walks through */
+    for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') { if (!b.scenery || b.fclosed) gateBlock(b, true); } else gridBlock(b, true); }   /* a city gate is an open arch: everyone walks through */
   }
   /* SCENERY RULE (deterministic, tested): a city part exists in the engine iff its whole footprint lies inside the active window. Scenery is never
      parked or saved; a shift drops it all and re-creates the parts of the new window (so a part cut by the window edge is simply absent until a window
@@ -324,9 +324,10 @@
       var b = mkBuilding(1, p.type, p.x - st.ox, p.y - st.oy, true);
       b.scenery = true; b.hp = b.maxhp = 1e6; b.site = p.site; b.role = p.role;
       if (p.axis) b.axis = p.axis;
+      if (root.PE_FORT) root.PE_FORT.part(b, p, st);   /* a fortified town's wall / gate / tower / keep: real hit points, a closed gate while the town is hostile (fortify.js) */
       if (p.type === 'farm' && !p.enc) { b.free = true; b.fkey = p.x + ',' + p.y; }   /* a city's field: a villager ordered onto it claims it (index.html claimFree) */
       if (p.enc) { b.enc = p.enc; if (p.use) b.use = true; if (p.name) b.encName = p.name; }
-      if (p.type === 'gate') gateBlock(b, false);
+      if (p.type === 'gate') gateBlock(b, !!b.fclosed);
       n++;
     });
     return n;

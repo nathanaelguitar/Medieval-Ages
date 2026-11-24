@@ -20,6 +20,17 @@ function cells(p) { var l = []; for (var b = 0; b < p.size; b++) for (var a = 0;
 var IDS = []; for (var i = 0; i < 24; i++) IDS.push('xx-town-' + i);
 IDS.push('fr-paris', 'en-london', 'sc-stirling', 'es-burgos', 'fr-tours', 'en-winchester');
 
+test('fortified layouts (site.fort): fort 0 / 1 / unset are the old layout; counts of walls, gates, towers and keep by level; a promoted village gets a small ring', function (t) {
+  var cnt = function (l) { var c = { wall: 0, gate: 0, tower: 0, keep: 0 }; l.parts.forEach(function (q) { if (c[q.role] !== undefined) c[q.role]++; }); return c; };
+  var mk = function (id, rk, fort) { return C.layout({ id: id, t: rk, gx: 1000, gy: 1000, G: G, fort: fort }, flat(), null); };
+  t.eq(JSON.stringify(mk('u1', 3, 0).parts), JSON.stringify(lay('u1', 3, 1000, 1000).parts)); t.eq(JSON.stringify(mk('u1', 3, 1).parts), JSON.stringify(lay('u1', 3, 1000, 1000).parts)); t.eq(JSON.stringify(mk('u2', 4, undefined).parts), JSON.stringify(lay('u2', 4, 1000, 1000).parts));
+  var f2 = cnt(mk('u3', 3, 2)), f3 = cnt(mk('u4', 2, 3)), f4 = cnt(mk('u5', 1, 4)), v = mk('u6', 4, 2);
+  t.eq(f2.gate, 1); t.eq(f2.tower, 2); t.eq(f2.keep, 0); t.ge(f2.wall, 40); t.eq(f3.gate, 2); t.eq(f3.tower, 8); t.eq(f3.keep, 1); t.eq(f4.gate, 4); t.eq(f4.tower, 12); t.eq(f4.keep, 1);
+  t.eq(v.r, 6); t.eq(cnt(v).gate, 1); t.eq(v.fort, 2); t.eq(mk('u3', 3, 2).fort, 2); t.eq(mk('u3', 3, 0).fort, 0);
+  t.eq(JSON.stringify(mk('u3', 3, 3).parts), JSON.stringify(mk('u3', 3, 3).parts), 'deterministic');
+  [2, 3, 4].forEach(function (fl) { t.le(C.extent(fl === 4 ? 1 : fl === 3 ? 2 : 3), 26); });
+});
+
 test('rank table: hamlet has no wall, town 1 gate (N), city 2 (NS), great city 4 (NSEW); extent covers walls plus suburbs', function (t) {
   t.eq(C.RANKS[4].r, 0); t.eq(C.RANKS[3].gates, 'N'); t.eq(C.RANKS[2].gates, 'NS'); t.eq(C.RANKS[1].gates, 'NSEW');
   t.eq(C.rankOf(99), C.RANKS[4], 'unknown rank is a hamlet'); t.eq(C.rankOf(undefined), C.RANKS[4]);

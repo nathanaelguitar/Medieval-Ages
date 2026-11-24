@@ -107,12 +107,28 @@ test('plan over the baked world: deterministic, no town in the home region, none
     for (var i = 1; i < p.length; i++) t.ge(p[i].km, p[i - 1].km);
     t.eq(p.filter(function (x) { return x.k === 13; }).length, 0, 'Aragon is folded into Spain (12)');
     if (civ === 'spa') t.eq(p.filter(function (x) { return x.k === 12 && !x.own; }).length, 0, 'every Castile or Aragon town is own-country for a Spaniard'); else t.gt(p.filter(function (x) { return x.k === 12 && !x.own; }).length, 50, 'Castile + Aragon are one realm of enemy towns for the others');
-    var f = p[0]; t.eq(f.tier, 1, civ); t.ge(f.men, 4); t.le(f.men, 6); t.ge(f.km, 18); t.le(f.km, 70, 'the nearest AI town is close'); t.eq(p.filter(function (x) { return x.km < 130; }).length >= 5, true, 'a handful more within 130 km');
+    var f = p.filter(function (x) { return !x.ft; })[0]; t.eq(f.tier, 1, civ); t.ge(f.men, 4); t.le(f.men, 6); t.ge(f.km, 18); t.le(f.km, 70, 'the nearest AI town is close'); t.eq(p.filter(function (x) { return x.km < 130; }).length >= 5, true, 'a handful more within 130 km');
     out[civ] = { name: f.name, km: Math.round(f.km), rank: f.rank, men: f.men, own: f.own, next: p.slice(1, 4).map(function (x) { return x.name + ' ' + Math.round(x.km); }) };
-    p.slice(0, 12).forEach(function (x) { if (x.rank === 'capital' || x.km >= 168) return; t.eq(x.tier, 1, 'early towns are tier 1'); t.le(x.men, 6); });
+    p.slice(0, 12).forEach(function (x) { if (x.rank === 'capital' || x.km >= 168) return; t.eq(x.tier, 1, 'early towns are tier 1 (by distance)'); if (!x.ft) t.le(x.men, 6); else { t.ge(x.gt, 2, 'a fortified town has at least the garrison tier of its fort level'); t.ge(x.men, 13); } });
+    var pOff = R(c, 'PE_REALM.plan(__w.nodes, __h, ' + home.k + ', PE_REALM.tune({ fortEnabled: false }))'); t.eq(pOff.filter(function (x) { return x.ft; }).length, 0, 'fortEnabled false = no fortified town'); pOff.slice(0, 12).forEach(function (x) { if (x.rank !== 'capital' && x.km < 168) t.le(x.men, 6, 'the old plan'); });
     t.eq(p.filter(function (x) { return x.rank === 'capital' && x.t <= 2; }).every(function (x) { return x.tier >= 2; }), true);
   });
   console.log('first enemy towns ' + JSON.stringify(out));
+});
+
+test('fort level: town 2, city 3, capital 4, +1 from distance tier 3, capped by the distance (no fortress under 120 km, no citadel under 250 km), none for hamlets or under fortMinKm', function (t) {
+  var c = setup(), f = function (rank, tier, km) { return R(c, 'PE_REALM.fortLevel("' + rank + '",' + tier + ',' + km + ')'); };
+  t.eq(f('hamlet', 1, 100), 0); t.eq(f('village', 1, 100), 0); t.eq(f('town', 1, 100), 2); t.eq(f('town', 1, 29), 0, 'under fortMinKm'); t.eq(f('city', 1, 119), 2, 'a city under 120 km is only fort 2'); t.eq(f('city', 1, 120), 3); t.eq(f('capital', 2, 200), 3); t.eq(f('capital', 2, 250), 4);
+  t.eq(f('town', 3, 400), 3, 'distance tier 3: +1'); t.eq(f('city', 3, 400), 4); t.eq(f('town', 1, 100) , R(c, 'PE_REALM.fortLevel("town",1,100,PE_REALM.tune({fortEnabled:true}))')); t.eq(R(c, 'PE_REALM.fortLevel("town",1,100,PE_REALM.tune({fortEnabled:false}))'), 0);
+});
+
+test('fortify: gt = max(tier, ft), men from gt; GUARANTEE: with no fortified town in 150 km the nearest village / hamlet is promoted to fort 2; deterministic', function (t) {
+  var c = setup(); c.__t = [{ id: 'a', rank: 'hamlet', tier: 1, km: 40 }, { id: 'b', rank: 'village', tier: 1, km: 90 }, { id: 'c', rank: 'town', tier: 1, km: 200 }, { id: 'd', rank: 'hamlet', tier: 1, km: 10 }];
+  var o = R(c, 'PE_REALM.fortify(__t.map(function (x) { return Object.assign({}, x); }))');
+  t.eq(o[0].ft, 2, 'the nearest hamlet in range is promoted'); t.eq(o[0].promoted, 1); t.eq(o[1].ft, 0); t.eq(o[2].ft, 2); t.eq(o[3].ft, 0, 'under fortMinKm: never');
+  t.eq(o[0].gt, 2); t.ge(o[0].men, 8, 'a fort 2 hamlet has the tier-2 garrison'); t.eq(o[1].gt, 1); t.le(o[1].men, 6);
+  c.__t = [{ id: 'a', rank: 'town', tier: 1, km: 60 }, { id: 'b', rank: 'hamlet', tier: 1, km: 40 }]; var o2 = R(c, 'PE_REALM.fortify(__t.map(function (x) { return Object.assign({}, x); }))'); t.eq(o2[1].ft, 0, 'a town already within the guarantee: no promotion'); t.eq(o2[0].ft, 2);
+  t.deep(R(c, 'PE_REALM.fortify(__t.map(function (x) { return Object.assign({}, x); }))'), o2);
 });
 
 test('stockpile by rank (about 30% lower), a repeat plunder within realmRegrowMin yields 25%, then it recovers; the subjugation purse is small', function (t) {

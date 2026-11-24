@@ -207,7 +207,7 @@
   }
   function grant(bumpIn) { try { return imp() && imp().grant && X.L().stat > 0 ? imp().grant(1, K.ups, bumpIn) : 0; } catch (_) { return 0; } }
   function menRefresh() {   /* the towns' planned garrison size follows the age (the Attack sheet, forcePower) */
-    try { var RL = root.PE_REALM; if (!RL || !RL.towns || !RL.__enemyAge) return; RL.towns().forEach(function (t) { if (t.__m0 === undefined) t.__m0 = RL.__enemyAge.call(RL, t.rank, t.tier); t.men = X.active() ? X.garrisonOf(t.__m0, X.effAge(t.tier, undefined, t.rank), X.mul()) : t.__m0; }); } catch (_) {}
+    try { var RL = root.PE_REALM; if (!RL || !RL.towns || !RL.__enemyAge) return; RL.towns().forEach(function (t) { var gt = t.gt || t.tier; if (t.__m0 === undefined) t.__m0 = RL.__enemyAge.call(RL, t.rank, gt); t.men = X.active() ? X.garrisonOf(t.__m0, X.effAge(gt, undefined, t.rank), X.mul()) : t.__m0; }); } catch (_) {}
   }
   /* called by the 0.5 s tick and by tests: team 1's age follows the player's (AGE[1], so the civ's own Crossbowman / Long Swordsman / Two-Handed rows, ranges, names and sprites apply to the enemy like to a player of that age;
      nothing in the open world reads AGE[1] otherwise: aiThink needs a team-1 Town Center); a cheat jump 2 -> 4 too; a loaded game re-owns the Imperial upgrades (not saved: no HP bump, the saved men have it);

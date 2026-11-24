@@ -1136,7 +1136,7 @@ window.ES=Object.assign(window.ES||{},{
 });
 /* enemy realms (realm.js, docs/ENEMY_REALMS.md) */
 window.ES=Object.assign(window.ES||{},{
-"War: {0}":"Guerra: {0}","{0} is subdued":"{0} está sometido","Garrison of {0} destroyed":"Guarnición de {0} destruida",
+"War: {0}":"Guerra: {0}","Fortified town: needs siege":"Villa fortificada: pide asedio","Fortress: needs siege":"Fortaleza: pide asedio","Citadel: needs siege":"Ciudadela: pide asedio","The keep of {0} has fallen: the garrison surrenders":"Cayó el torreón de {0}: la guarnición se rinde","Breach! The defences of {0} are broken":"¡Brecha! Las defensas de {0} están rotas","{0} is subdued":"{0} está sometido","Garrison of {0} destroyed":"Guarnición de {0} destruida",
 "You captured {0}: +{1} gold tribute every {2} min":"Has conquistado {0}: +{1} de oro de tributo cada {2} min",
 "Tribute from {0}: +{1} gold":"Tributo de {0}: +{1} de oro","Your tributary towns paid {0} gold while you were away":"Tus pueblos tributarios pagaron {0} de oro mientras estabas fuera","Tributary":"Tributario","Subdued":"Sometido","{0} tributary":"{0} tributario(s)","+{0} gold / {1} min":"+{0} de oro / {1} min","Enemy town of {0}":"Pueblo enemigo de {0}"
 });

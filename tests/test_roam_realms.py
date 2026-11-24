@@ -66,14 +66,15 @@ def main():
                 ctx.close(); continue
             p.evaluate(FAST)
             info = p.evaluate("""() => { const T = PE_REALM.towns(), st = PE_WINDOW.state(), h = PE_ROAM.site, home = h.k;
-                const f = T[0]; return { n: T.length, first: { id: f.id, name: f.name, km: f.km, tier: f.tier, men: f.men, rank: f.rank, k: f.k, own: f.own }, home: home, own: T.filter(t => t.own).length, bad: T.filter(t => t.own !== (t.k === (home === 13 ? 12 : home))).length,
+                const f = T[0]; return { n: T.length, first: { id: f.id, name: f.name, km: f.km, tier: f.tier, gt: f.gt, ft: f.ft, men: f.men, rank: f.rank, k: f.k, own: f.own }, home: home, own: T.filter(t => t.own).length, bad: T.filter(t => t.own !== (t.k === (home === 13 ? 12 : home))).length,
                   near: T.filter(t => t.km < 18).length, sorted: T.every((t, i) => !i || T[i - 1].km <= t.km), tier1: T.filter(t => t.km < 168 && t.rank !== 'capital').every(t => t.tier === 1) } }""")
             firsts[civ] = info["first"]
             sp = p.evaluate("({ fold: PE_DIPLO.realmOf(13), name: PE_DIPLO.realmName(12), k13: PE_REALM.towns().filter(t => t.k === 13).length, k12: PE_REALM.towns().filter(t => t.k === 12 && !t.own).length, tbl: PE_DIPLO.table.spa.concat(PE_DIPLO.table.fra) })")
             check(sp["fold"] == 12 and sp["name"] == "Spain" and sp["k13"] == 0 and (sp["k12"] == 0) == (civ == "spa") and 13 not in sp["tbl"], "[%s] Spain is one realm: Aragon folds into 12, no town of region 13, Spanish home has no enemy Spain towns (%d)" % (civ, sp["k12"]))
             check(info["n"] > 500 and info["own"] > 5 and info["bad"] == 0 and info["near"] == 0 and info["sorted"], "[%s] %d AI towns (%d own-country neutral city-states), none under 18 km, nearest first" % (civ, info["n"], info["own"]))
             f = info["first"]
-            check(f["km"] >= 18 and f["km"] <= 70 and f["tier"] == 1 and 4 <= f["men"] <= 6, "[%s] first AI town %s: %.0f km, tier %d, %d men (%s)" % (civ, f["name"], f["km"], f["tier"], f["men"], f["rank"]))
+            # a fort-2 guarantee raises the nearest town's garrison tier to 2, so its garrison is 13 men, not the 5 of a bare Feudal town
+            check(f["km"] >= 18 and f["km"] <= 70 and f["tier"] == 1 and 4 <= f["men"] <= 20 and f["gt"] >= f["tier"], "[%s] first AI town %s: %.0f km, tier %d (garrison tier %d, fort %d), %d men (%s)" % (civ, f["name"], f["km"], f["tier"], f["gt"], f["ft"], f["men"], f["rank"]))
             check(info["tier1"], "[%s] every ordinary town within 168 km is tier 1" % civ)
             ctx.close()
         print("FIRSTS " + json.dumps(firsts))
@@ -101,12 +102,16 @@ def main():
             return bool(ev(cond))
 
         town = ev("(() => { const t = PE_REALM.towns()[0]; PE_REALM.posOf(t.id); return { id: t.id, name: t.name, k: t.k, gx: t.gx, gy: t.gy, men: t.men } })()")
+        # the fort plan (realm.js fortify) raises a town's garrison / reward tier: the figures come from the town itself, not a hard-coded Feudal table
+        book = ev("(id) => { const t = PE_REALM.town(id); return { rank: t.rank, tier: t.tier, gt: t.gt, ft: t.ft, men: t.men, pl: PE_REALM.plunderOf(id), tr: PE_REALM.tributeOf(t.rank, t.gt || t.tier).gold }; }", town["id"])
+        PL = "Plunder: %d gold, %d food, %d wood, %d stone" % (book["pl"]["g"], book["pl"]["f"], book["pl"]["w"], book["pl"]["s"])
+        TR = "Tribute: %d gold every 5 min" % book["tr"]
         check(town["name"] == "Glasgow" and ev("PE_REALM.town('%s').own" % town["id"]), "Scotland's first AI town is Glasgow, an own-country neutral city-state")
         check(ev("PE_DIPLO.stance(%d)" % town["k"]) == "neutral" and not ev("PE_REALM.hostile('%s')" % town["id"]), "it is Neutral by default (the home site itself is no target)")
         check(not ev("PE_REALM.towns().some(t => t.id === PE_ROAM.site.id)"), "the home site is unattackable")
         sub_t = ev("(() => { const t = PE_REALM.towns()[1]; PE_REALM.posOf(t.id); return { id: t.id, name: t.name, k: t.k, gx: t.gx, gy: t.gy, men: t.men } })()")
         stock0 = ev("PE_REALM.plunderOf('%s')" % town["id"])
-        check(stock0 == {"g": 420, "f": 350, "w": 140, "s": 70}, "a town holds 420 gold 350 food 140 wood 70 stone: %s" % json.dumps(stock0))
+        check(stock0 == book["pl"], "a tier-%d town holds %s: %s" % (book["gt"], json.dumps(book["pl"]), json.dumps(stock0)))
 
         # ---- the attack sheet with nothing discovered
         ev("""(() => { const R = PE_ROAM.info().home, st = PE_WINDOW.state(); const h = units.filter(u => u.team === 0 && !u.dead && u.type !== 'vill' && !u.sc).length;
@@ -142,7 +147,7 @@ def main():
         ev("PE_ROAM.openMap()")
         p.wait_for_function("PE_OW.isOpen() && document.querySelectorAll('#rtTargets .rtRow').length > 0", timeout=20000)
         rows = ev("[...document.querySelectorAll('#rtTargets .rtRow')].map(r => r.textContent)")
-        check(any("Glasgow" in r and "Tribute: 15 gold every 5 min" in r and "Plunder: 420 gold, 350 food, 140 wood, 70 stone" in r and "6 men" in r and "●" in r for r in rows), "Glasgow is in the Targets once discovered: tier pip, men, plunder and tribute values: %r" % rows[:1])
+        check(any("Glasgow" in r and TR in r and PL in r and "%d men" % book["men"] in r and "●" in r for r in rows), "Glasgow is in the Targets once discovered: tier pip, men, plunder and tribute values: %r" % rows[:1])
         check(ev("!!document.querySelector('#rtTargets button[data-atk]')"), "the Targets panel has the Attack entry")
         shot("realm_targets.png")
         # the big map card of the town: realm and garrison line, no declare-war prompt anywhere
@@ -160,7 +165,7 @@ def main():
         check(all(rws[i]["dist"] <= rws[i + 1]["dist"] for i in range(len(rws) - 1)), "rows are in distance order")
         check(bw[0]["diff"] in ("easy", "fair"), "10 knights against the garrison is %s" % bw[0]["diff"])
         txt = ev("document.getElementById('atkSheet').innerText")
-        check("(surprise attack)" in txt and "Quick attack" in txt and "Plunder: 420 gold" in txt and "Tribute: 15 gold every 5 min" in txt and ("Easy" in txt or "Fair" in txt), "the sheet shows the chip, hint, plunder and tribute: %r" % txt[:220].replace("\n", " | "))
+        check("(surprise attack)" in txt and "Quick attack" in txt and PL in txt and TR in txt and ("Easy" in txt or "Fair" in txt), "the sheet shows the chip, hint, plunder and tribute: %r" % txt[:220].replace("\n", " | "))
         q = ev("PE_ATTACK.quick()"); fairs = [r for r in rws if r["diff"] == "fair"]
         check(q and ((fairs and q["id"] == fairs[0]["id"]) or (not fairs and q["diff"] == "easy")), "Quick attack picks the nearest Fair target (else the nearest Easy): %s" % (q and q["name"]))
         shot("realm_attack_sheet.png")
@@ -207,19 +212,19 @@ def main():
         check(got, "holding the centre of the empty town offers the choice")
         p.wait_for_timeout(300)
         cc = ev("(() => { const c = document.getElementById('rlmChoice'); return c && { shown: getComputedStyle(c).display !== 'none', t: c.innerText, b: c.querySelectorAll('button').length } })()")
-        check(cc and cc["shown"] and cc["b"] == 3 and "Plunder" in cc["t"] and "420 gold, 350 food, 140 wood, 70 stone" in cc["t"] and "Subjugate" in cc["t"] and "Tribute: 15 gold every 5 min" in cc["t"] and "Raze" in cc["t"], "one small card with three big buttons: %r" % (cc and cc["t"].replace("\n", " | ")))
+        check(cc and cc["shown"] and cc["b"] == 3 and "Plunder" in cc["t"] and PL.replace("Plunder: ", "") in cc["t"] and "Subjugate" in cc["t"] and TR in cc["t"] and "Raze" in cc["t"], "one small card with three big buttons: %r" % (cc and cc["t"].replace("\n", " | ")))
         shot("realm_choice.png")
         check(not ev("PE_REALM.captured('%s')" % town["id"]) and ev("res[0].g") == r0["g"], "nothing is paid before you choose")
         ev("document.querySelector('#rlmChoice button[data-c=plunder]').click()")
         r1 = ev("({ g: res[0].g, f: res[0].f, w: res[0].w, s: res[0].s })")
-        check(r1["g"] - r0["g"] == 420 and r1["f"] - r0["f"] == 350 and r1["w"] - r0["w"] == 140 and r1["s"] - r0["s"] == 70, "plunder credits the stockpile: %s -> %s" % (json.dumps(r0), json.dumps(r1)))
+        check(r1["g"] - r0["g"] == book["pl"]["g"] and r1["f"] - r0["f"] == book["pl"]["f"] and r1["w"] - r0["w"] == book["pl"]["w"] and r1["s"] - r0["s"] == book["pl"]["s"], "plunder credits the stockpile: %s -> %s" % (json.dumps(r0), json.dumps(r1)))
         check(not ev("PE_REALM.captured('%s')" % town["id"]) and any("You plundered Glasgow" in t for t in ev("window.__toasts")), "the town is not yours (no tribute); toast: You plundered Glasgow")
         ff(600, 0.25); p.wait_for_timeout(200)
         r2 = ev("({ g: res[0].g, f: res[0].f, w: res[0].w, s: res[0].s })")
         check(r2 == r1 and ev("PE_REALM.pending()") is None and ev("PE_REALM.stats().plundered") == 1, "no double reward while you stay (resources unchanged, no second card)")
         check(not ev("PE_REALM.choose('plunder', '%s')" % town["id"]), "choosing again for the same fall is refused")
         again = ev("PE_REALM.plunderOf('%s')" % town["id"])
-        check(again["g"] == 105 and again["f"] == 87, "a plundered town holds a reduced stockpile (a repeat within the regrow time yields 25%%) (%s)" % json.dumps(again))
+        check(again["g"] == book["pl"]["g"] // 4 and again["f"] == book["pl"]["f"] // 4, "a plundered town holds a reduced stockpile (a repeat within the regrow time yields 25%%) (%s)" % json.dumps(again))
         p.wait_for_timeout(300); shot("realm_captured.png")
 
         # ---- the second town (Perth): SUBJUGATE: smaller purse, tribute, its fields work for you
@@ -281,6 +286,8 @@ def main():
         ev("PE_ENDLESS.discoverDisc(%d, %d, 12); PE_ROAM.teleport(%d - 16, %d); 0" % (t3["gx"], t3["gy"], t3["gx"], t3["gy"])); ff(40, 0.25)
         ev("selection = units.filter(u => u.team === 0 && !u.dead && u.type === 'knight'); PE_ATTACK.go('%s'); 0" % t3["id"])
         check(ff_until("PE_REALM.garrison('%s') === 0 && PE_REALM.recOf('%s') && PE_REALM.recOf('%s').sp" % (t3["id"], t3["id"], t3["id"]), 20, 0.25, 5000), "[%s] garrison destroyed" % t3["name"])
+        # a hostile fortified town shuts its gate: open a breach so the knights can walk to the centre (the siege itself is test_world_challenge.py)
+        ev("(id) => { const w = buildings.find(b => b.fort && b.gar === id && b.frole === 'wall' && !b.dead); if (w) damage(w, 1e9, 0, null); }", t3["id"])
         hold = """(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); const ks = units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead);
             ks.forEach(u => { u.order = { type: 'move' }; u.path = null; setPath(u, t.gx - st.ox + 0.5 + (u.id %% 3) * 0.5, t.gy - st.oy + 0.5 + (u.id %% 2) * 0.5); }); return ks.length })()""" % t3["id"]
         ev(hold)
@@ -294,13 +301,16 @@ def main():
         ff(40, 0.25); a1 = ev("PE_REALM.recOf('%s').rzp" % t3["id"])
         check(a1 > 5, "the raze progress runs with 8+ soldiers at its heart (%.1f s of 45)" % a1)
         p.wait_for_timeout(200); shot("realm_raze.png")
-        ev("units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).slice(0, 5).forEach(u => { u.order = { type: 'move' }; u.path = null; setPath(u, %d - PE_WINDOW.state().ox + 25, %d - PE_WINDOW.state().oy); }); 0" % (t3["gx"], t3["gy"]))
+        # walk five of them out of the ring outright: the rule under test is "fewer than 8 men at the heart", not the path out of a walled town
+        ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).slice(0, 5).forEach(u => { u.x = t.gx - st.ox + 25; u.y = t.gy - st.oy; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; }); return 1 })()""" % t3["id"])
         ff(120, 0.25); a2 = ev("PE_REALM.recOf('%s').rzp" % t3["id"])
         check(a2 < a1 and not ev("PE_REALM.razed('%s')" % t3["id"]), "with fewer than 8 soldiers the raze is interrupted and falls away (%.1f -> %.1f)" % (a1, a2))
-        ev(hold)
+        # and back to the heart (placed, not walked: the rule is the head count, the wall is test_world_challenge.py's)
+        ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).forEach((u, i) => { u.x = t.gx - st.ox + 0.5 + (i %% 3) * 0.5; u.y = t.gy - st.oy + 0.5 + (i %% 2) * 0.5; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; }); return 1 })()""" % t3["id"])
         check(ff_until("PE_REALM.razed('%s')" % t3["id"], 20, 0.25, 4000), "the town is razed once the 8 soldiers are back")
-        g1 = ev("({ g: res[0].g, f: res[0].f })"); lr = ev("PE_REALM.lastRaze")
-        check(g1["g"] - g0["g"] == lr["gold"] + stock["g"] and g1["f"] - g0["f"] == stock["f"] and lr["gold"] == rz_gold, "gold = the small raze gold %d + the stockpile %d; food +%d" % (lr["gold"], stock["g"], g1["f"] - g0["f"]))
+        g1 = ev("({ g: res[0].g, f: res[0].f })"); lr = ev("PE_REALM.lastRaze") or {}
+        check(lr.get("gold") == rz_gold and g1["g"] - g0["g"] == lr.get("gold", 0) + stock["g"] and g1["f"] - g0["f"] == stock["f"],
+              "gold = the small raze gold %s + the stockpile %d; food +%d" % (lr.get("gold", "MISSING"), stock["g"], g1["f"] - g0["f"]))
         ff(1500, 0.25)
         check(ev("res[0].g") == g1["g"] and not ev("PE_REALM.captured('%s')" % t3["id"]), "a razed town pays no tribute (gold unchanged over 6 game minutes)")
         n_after = ev("buildings.filter(b => b.scenery && b.site === %d && !['wall','tower','gate'].includes(b.role)).length" % idx)

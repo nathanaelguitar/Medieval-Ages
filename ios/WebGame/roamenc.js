@@ -196,6 +196,7 @@
       placedIn(st, c[0], c[1]).forEach(function (P) { S.seen[P.id] = 1; if (due(P)) spawn(st, P); });
     });
   };
+  X.resetSite = function (id) { var r = S && S.rec[id]; if (!r) return false; r.sp = 0; return true; };   /* fortify.js lazy re-roster: the camp rolls again at its next wake / spawn */
   X.spawn = function (id) { var st = PW.state(), P = findP(id); return P && awake(st, P) ? spawn(st, P) : -1; };   // test hook: (re)populate an awake place now
 
   /* ----------------------------------------------------------- state queries */

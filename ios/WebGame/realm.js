@@ -19,7 +19,9 @@
     realmStockpileTierMul: 0.2, realmStockRecoverMin: 180, realmRepeatFrac: 0.25,
     realmSubjugatePurseMul: 0.25, realmRevoltChance: 0.25, realmRevoltAfterMin: 20, realmGuardKm: 40,
     realmRazeSec: 45, realmRazeMen: 8, realmRazeR: 8, realmRazeFrac: 0.04, realmRazePartGold: 3, realmRazeGoldCap: 120, realmRebuildMin: 90, realmMineR: 28,
-    realmAwayScale: 0.2, realmAwayCapPeriods: 12, realmRegrowMin: 120
+    realmAwayScale: 0.2, realmAwayCapPeriods: 12, realmRegrowMin: 120,
+    /* FORTIFIED TOWNS (docs/FORTIFIED_TOWNS.md): fort level of a town = by rank (town 2, city 3, capital 4), +1 from distance tier 3, capped by the distance from home; a town that holds a fort has the garrison / reward tier of its level */
+    fortEnabled: true, fortMinKm: 30, fortNoT3Km: 120, fortNoT4Km: 250, fortGuaranteeKm: 150, fortPromoteMaxKm: 320
   };
   var BASE = [0, 5, 10, 16, 26];                                   /* the size of a tier's garrison before the rank multiplier */
   var RANKS = ['hamlet', 'village', 'town', 'city', 'capital'];
@@ -144,7 +146,25 @@
       out.push({ id: n.id, name: n.n, k: nk, t: n.t, rank: rank, tier: tier, civ: REALM_CIV[nk], km: km, men: X.garrisonSize(rank, tier, k), x: n.x, y: n.y, own: nk === homeRegion });
     });
     out.sort(function (a, b) { return a.km - b.km || (a.id < b.id ? -1 : 1); });
+    X.fortify(out, k);
     return out;
+  };
+  /* PURE. The fort level of a town: 0 none (hamlet / village, or closer than fortMinKm), 2 walled town, 3 city fortress, 4 capital; +1 for distance tier 3 and up; capped by the distance (no fortress under fortNoT3Km, no capital-grade under fortNoT4Km). */
+  X.fortLevel = function (rank, tier, km, k) {
+    k = k || K; if (!k.fortEnabled || !(km >= k.fortMinKm)) return 0;
+    var b = rank === 'capital' ? 4 : rank === 'city' ? 3 : rank === 'town' ? 2 : 0; if (!b) return 0;
+    var l = Math.min(4, b + (tier >= 3 ? 1 : 0));
+    if (km < k.fortNoT3Km) l = Math.min(l, 2); else if (km < k.fortNoT4Km) l = Math.min(l, 3);
+    return l;
+  };
+  /* PURE. Sets ft (fort level) and gt (the garrison / reward tier: the larger of the distance tier and the fort level) on every planned town (sorted by distance) and men from gt.
+     GUARANTEE: when no fortified town lies within fortGuaranteeKm, the nearest village / hamlet between fortMinKm and fortPromoteMaxKm is promoted to a small walled fort 2. */
+  X.fortify = function (towns, k) {
+    k = k || K; var any = false, i, t;
+    towns.forEach(function (t) { t.ft = X.fortLevel(t.rank, t.tier, t.km, k); if (t.ft && t.km <= k.fortGuaranteeKm) any = true; });
+    if (k.fortEnabled && !any) for (i = 0; i < towns.length; i++) { t = towns[i]; if (!t.ft && t.km >= k.fortMinKm && t.km <= k.fortPromoteMaxKm) { t.ft = 2; t.promoted = 1; break; } }
+    towns.forEach(function (t) { t.gt = t.ft >= 2 ? Math.max(t.tier, t.ft) : t.tier; t.men = X.garrisonSize(t.rank, t.gt, k); });
+    return towns;
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = X;
@@ -191,6 +211,8 @@
   X.subdued = function (realm) { return !!(S && S.sub[realm]); };
   X.captured = function (id) { var r = S && S.rec[id]; return !!(r && r.cap); };
   X.stats = function () { return S ? { captured: S.st.cap, destroyed: S.st.destroyed, paid: S.st.paid, plundered: S.st.plundered, revolts: S.st.revolts, razed: S.st.razed } : null; };
+  X.recRef = function (id) { return S && S.rec[id] || null; };   /* the live record (fortify.js) */
+  X.resetSite = function (id) { var r = S && S.rec[id]; if (!r || r.cap) return false; r.sp = 0; return true; };   /* the garrison rolls again at the next wake / spawn (fortify.js lazy re-roster) */
   X.recOf = function (id) { return S && S.rec[id] ? JSON.parse(JSON.stringify(S.rec[id])) : null; };
 
   /* tile position of a town in the window's global grid (null until the window exists) */
@@ -254,13 +276,14 @@
     return out;
   }
   function spawn(st, t) {
-    var r = rec(t.id), k = kk(), ros = r.reb ? X.garrisonRoster('hamlet', 1, t.civ, k) : X.garrisonRoster(t.rank, t.tier, t.civ, k), types = [];
+    var r = rec(t.id), k = kk(), ros = r.reb ? X.garrisonRoster('hamlet', 1, t.civ, k) : X.garrisonRoster(t.rank, (t.gt||t.tier), t.civ, k), types = [];
+    if (!r.reb && root.PE_FORT) { try { ros = root.PE_FORT.roster(ros, t); } catch (_) {} }   /* fortify.js: siege defenders of a fortress */
     Object.keys(ros).sort().forEach(function (ty) { for (var i = 0; i < ros[ty]; i++) types.push(ty); });
     var slots = slotsFor(t, st, types.length), war = townWar(t);
     types.forEach(function (ty, i) {
       var p = slots[i % Math.max(1, slots.length)] || [Math.floor(t.gx - st.ox), Math.floor(t.gy - st.oy)], u = mkUnit(1, playable(ty), p[0] + 0.5, p[1] + 0.5);
       u.gar = t.id; u.slot = i; u.face = (i & 1) ? 1 : -1; u.px = p[0] + 0.5; u.py = p[1] + 0.5;
-      applyStance(u, 'def'); u.leash = k.realmLeash; u.sallyT = 1e12; u.neu = !war; u.peace = !war;
+      applyStance(u, 'def'); u.leash = (root.PE_FORT && root.PE_FORT.leash(t, k.realmLeash)) || k.realmLeash; u.sallyT = 1e12; u.neu = !war; u.peace = !war;
     });
     r.sp = 1; r.cl = 0; r.done = 0; r.cs = 0; r.ch = 0; return types.length;
   }
@@ -291,7 +314,7 @@
   function addG(n) { res[0].g += n; if (S.lastG !== undefined) S.lastG += n; }   /* gold this module pays does not count as your own income */
   function income10() { return (S.inc || []).reduce(function (a, e) { return a + e[1]; }, 0); }
   function rankIdx(t, k) {                                         /* 0 = the richest tributary */
-    var base = X.tributeOf(t.rank, t.tier, k).gold, n = 0; S.towns.forEach(function (o) { var r = S.rec[o.id]; if (!r || !r.cap || o === t) return; var b = X.tributeOf(o.rank, o.tier, k).gold; if (b > base || (b === base && o.id < t.id)) n++; }); return n;
+    var base = X.tributeOf(t.rank, (t.gt||t.tier), k).gold, n = 0; S.towns.forEach(function (o) { var r = S.rec[o.id]; if (!r || !r.cap || o === t) return; var b = X.tributeOf(o.rank, (o.gt||o.tier), k).gold; if (b > base || (b === base && o.id < t.id)) n++; }); return n;
   }
   function tributeTick(dt) {
     var k = kk(), iv = X.intervalSec(k), g = null;
@@ -304,7 +327,7 @@
       var adv = X.tributeAdvance(r.acc, dt, iv); r.acc = adv.acc;
       for (var i = 0; i < adv.n; i++) {
         if (!X.revoltHalf(time - (r.gd || 0), k)) {                /* no tribute while the revolt countdown is past half */
-          var tr = X.tributeOf(t.rank, t.tier, k), idx = rankIdx(t, k), win = S.paidTr.filter(function (e) { return time - e[0] < iv; }).reduce(function (a, e) { return a + e[1]; }, 0), gold = X.tributePay(tr.gold, idx, win, X.tributeCap(income10(), k), k);
+          var tr = X.tributeOf(t.rank, (t.gt||t.tier), k), idx = rankIdx(t, k), win = S.paidTr.filter(function (e) { return time - e[0] < iv; }).reduce(function (a, e) { return a + e[1]; }, 0), gold = X.tributePay(tr.gold, idx, win, X.tributeCap(income10(), k), k);
           if (gold > 0) { addG(gold); S.st.paid += gold; S.paidTr.push([time, gold]); X.lastTribute = { id: t.id, gold: gold, at: clock() }; say(T('Tribute from {0}: +{1} gold', t.name, gold)); }
           r.pays = (r.pays | 0) + 1; if (tr.men && X.conscriptDue(r.pays, k)) r.pend = Math.min(k.realmConscriptCap, (r.pend | 0) + 1);
         }
@@ -332,7 +355,7 @@
   function reset$(t) { var r = rec(t.id); r.cs = 0; r.ch = 0; hideChoice(); return r; }
   /* the garrison is dead and you held the centre: ONE small card, two big buttons (PLUNDER now, or SUBJUGATE for tribute); walking away chooses nothing and the garrison regrows */
   function plunder(st, t, k) {
-    var r = rec(t.id), now = clock(), av = X.stockAvail(t.rank, t.tier, r.pl, now, k);
+    var r = rec(t.id), now = clock(), av = X.stockAvail(t.rank, (t.gt||t.tier), r.pl, now, k);
     addG(av.g); res[0].f += av.f; res[0].w += av.w; res[0].s += av.s; S.st.paid += av.g; r.pl = now; r.done = 1; r.ch = 0; r.cs = 0; hideChoice();
     flipTown(t); S.st.plundered++;
     texts.push({ x: t.gx - st.ox + 0.5, y: t.gy - st.oy - 1, str: X.stockText(av), t: 0, col: '#ffd27a' });
@@ -343,9 +366,9 @@
   function subjugate(st, t, k) {
     var r = rec(t.id); r.cap = 1; r.at = clock(); r.acc = 0; r.cs = 0; r.ch = 0; r.cl = 0; r.done = 1; r.gd = typeof time === 'number' ? time : 0; r.pays = 0; hideChoice(); S.st.cap++;
     flipTown(t);
-    var purse = X.subjugatePurse(t.rank, t.tier, k); addG(purse); S.st.paid += purse;
+    var purse = X.subjugatePurse(t.rank, (t.gt||t.tier), k); addG(purse); S.st.paid += purse;
     texts.push({ x: t.gx - st.ox + 0.5, y: t.gy - st.oy - 1, str: purse + ' ' + T('gold'), t: 0, col: '#ffd27a' });
-    var tr = X.tributeOf(t.rank, t.tier, k), nf = claimFields(t);
+    var tr = X.tributeOf(t.rank, (t.gt||t.tier), k), nf = claimFields(t);
     try { var E = root.PE_ENDLESS; if (E && E.discoverDisc) E.discoverDisc(t.gx, t.gy, k.realmRevealR); } catch (_) {}
     if (t.rank === 'capital' && !t.own && !S.sub[t.k]) { S.sub[t.k] = 1; say(T('{0} is subdued', regionName(t.k))); }
     say(T('You captured {0}: +{1} gold tribute every {2} min', t.name, tr.gold, k.realmTributeIntervalMin)); horn();
@@ -369,7 +392,7 @@
   };
   function startRaze(t) { var r = rec(t.id); r.razing = 1; r.ch = 0; r.cs = 0; flipTown(t); hideChoice(); say(T('Razing {0}: keep 8 soldiers at its heart', t.name)); }
   function razeDone(st, t, k) {
-    var r = rec(t.id), now = clock(), av = X.stockAvail(t.rank, t.tier, r.pl, now, k), gold = X.razeValue(t.id);
+    var r = rec(t.id), now = clock(), av = X.stockAvail(t.rank, (t.gt||t.tier), r.pl, now, k), gold = X.razeValue(t.id);
     addG(av.g + gold); res[0].f += av.f; res[0].w += av.w; res[0].s += av.s; S.st.paid += av.g + gold;
     r.rz = 1; r.rzT = typeof time === 'number' ? time : 1; r.razing = 0; r.rzp = 0; r.done = 1; r.pl = now; r.cap = 0; r.cs = 0; S.st.razed++;
     var idx = S.site && S.site[t.id] ? S.site[t.id].idx : -1, n = 0;
@@ -391,7 +414,7 @@
     if (!cardCss) { cardCss = true; var sty = doc.createElement('style'); sty.textContent = '#rlmChoice{position:fixed;z-index:43;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,calc(100vw - 20px));box-sizing:border-box;background:rgba(10,14,9,.95);border:1px solid #c9a253;border-radius:12px;padding:8px 10px 10px;box-shadow:0 6px 20px rgba(0,0,0,.6);font:12px/1.3 Palatino,Georgia,serif;color:#efe8d6;display:none}#rlmChoice b{display:block;color:#ecd29a;font-size:14px;margin-bottom:6px}#rlmChoice button{display:block;width:100%;min-height:46px;margin:4px 0 0;padding:6px 10px;font:700 13px Palatino,Georgia,serif;color:#fff3d0;border-radius:10px;cursor:pointer;touch-action:manipulation;text-align:left}#rlmChoice .rlmP{background:#8e2a22;border:1px solid #e0a27a}#rlmChoice .rlmS{background:#7a5a1c;border:1px solid #c9a253}#rlmChoice .rlmR{background:#3a3a3a;border:1px solid #bdb59f}#rlmChoice small{display:block;font-weight:400;color:#f0e4c2}'; doc.head.appendChild(sty); }
     if (!card) { card = doc.createElement('div'); card.id = 'rlmChoice'; ['pointerdown', 'touchstart', 'mousedown'].forEach(function (n) { card.addEventListener(n, function (ev) { ev.stopPropagation(); }); });
       card.addEventListener('click', function (ev) { ev.stopPropagation(); var b = ev.target.closest && ev.target.closest('button[data-c]'); if (b) X.choose(b.getAttribute('data-c')); }); doc.body.appendChild(card); }
-    var av = X.stockAvail(t.rank, t.tier, r.pl, clock(), k), tr = X.tributeOf(t.rank, t.tier, k);
+    var av = X.stockAvail(t.rank, (t.gt||t.tier), r.pl, clock(), k), tr = X.tributeOf(t.rank, (t.gt||t.tier), k);
     card.innerHTML = '<b>' + esc(t.name) + '</b><button type="button" class="rlmP" data-c="plunder">' + esc(T('Plunder')) + '<small>' + esc(X.stockText(av) || T('nothing')) + '</small></button><button type="button" class="rlmS" data-c="subjugate">' + esc(T('Subjugate')) + '<small>' + esc(T('Tribute: {0} gold every {1} min', tr.gold, k.realmTributeIntervalMin)) + '</small></button><button type="button" class="rlmR" data-c="raze">' + esc(T('Raze')) + '<small>' + esc(T('Wipe it out: +{0} gold and the stockpile, no tribute', X.razeValue(t.id))) + '</small></button>';
     card.style.display = 'block';
   }
@@ -441,7 +464,7 @@
   };
   X.away = function (sec) {
     if (!S) return null; var k = kk(), list = [];
-    S.towns.forEach(function (t) { var r = S.rec[t.id]; if (r && r.cap) list.push({ id: t.id, rank: t.rank, tier: t.tier, acc: r.acc, pend: r.pend }); });
+    S.towns.forEach(function (t) { var r = S.rec[t.id]; if (r && r.cap) list.push({ id: t.id, rank: t.rank, tier: (t.gt||t.tier), acc: r.acc, pend: r.pend }); });
     S.towns.forEach(function (t) { var r = S.rec[t.id]; if (r && r.rz && r.rzT > 0) r.rzT = Math.min(r.rzT - sec * k.realmAwayScale, r.rzT); });
     if (!list.length) return null; var out = X.awayTribute(list, sec, k);
     out.per.forEach(function (p) { var r = S.rec[p.id]; r.acc = p.acc; r.pend = p.pend; });
@@ -457,9 +480,9 @@
     var o = []; if (g) o.push(g + ' ' + T('gold')); if (s2) o.push(s2 + ' ' + T('stone')); return o.join(', ');
   };
   function info(t, from, st) {
-    var r = S.rec[t.id], k = kk(), tr = X.tributeOf(t.rank, t.tier, k), cp = !!(r && r.cap), av = X.stockAvail(t.rank, t.tier, r && r.pl, clock(), k);
-    return { id: t.id, town: true, name: t.name, realm: regionName(t.k), realmId: t.k, tier: t.tier, rank: t.rank, force: t.men, gx: t.gx, gy: t.gy, dist: from ? Math.hypot(t.gx - from.gx, t.gy - from.gy) : t.km,
-      tribute: tr.gold, captured: cp, hostile: townWar(t), own: !!t.own, plunder: av, plunderText: X.stockText(av), purse: X.subjugatePurse(t.rank, t.tier, k), mines: X.minesText(t.id), razed: !!(r && r.rz), left: cp ? 0 : (r && r.sp ? liveCount(t.id) : t.men) };
+    var r = S.rec[t.id], k = kk(), tr = X.tributeOf(t.rank, (t.gt||t.tier), k), cp = !!(r && r.cap), av = X.stockAvail(t.rank, (t.gt||t.tier), r && r.pl, clock(), k);
+    return { id: t.id, town: true, name: t.name, realm: regionName(t.k), realmId: t.k, tier: t.tier, gt: t.gt || t.tier, fort: t.ft | 0, rank: t.rank, force: t.men, gx: t.gx, gy: t.gy, dist: from ? Math.hypot(t.gx - from.gx, t.gy - from.gy) : t.km,
+      tribute: tr.gold, captured: cp, hostile: townWar(t), own: !!t.own, plunder: av, plunderText: X.stockText(av), purse: X.subjugatePurse(t.rank, (t.gt||t.tier), k), mines: X.minesText(t.id), razed: !!(r && r.rz), left: cp ? 0 : (r && r.sp ? liveCount(t.id) : t.men) };
   }
   X.targets = function (from) {                                    /* seen or discovered enemy towns (not yet captured), nearest first */
     var st = PW() && PW().state(); if (!S || !st) return []; sites(st); var out = [];
@@ -471,11 +494,11 @@
     S.towns.forEach(function (t) { if (X.captured(t.id)) { var i = info(t, null, st); i.pend = S.rec[t.id].pend | 0; out.push(i); } });
     return out;
   };
-  X.purseFor = function (id) { var t = S && S.byId[id]; return t ? X.subjugatePurse(t.rank, t.tier, kk()) : 0; };
-  X.plunderOf = function (id) { var t = S && S.byId[id], r = t && S.rec[id]; return t ? X.stockAvail(t.rank, t.tier, r && r.pl, clock(), kk()) : null; };
+  X.purseFor = function (id) { var t = S && S.byId[id]; return t ? X.subjugatePurse(t.rank, (t.gt||t.tier), kk()) : 0; };
+  X.plunderOf = function (id) { var t = S && S.byId[id], r = t && S.rec[id]; return t ? X.stockAvail(t.rank, (t.gt||t.tier), r && r.pl, clock(), kk()) : null; };
   X.forcePower = function (id) {                                   /* power of the garrison still standing (its roster x left / planned), the pure unit power of home.js */
     var t = S && S.byId[id], H = root.PE_HOME; if (!t || !H || !H.raidUnitPower) return 0;
-    var ros = X.garrisonRoster(t.rank, t.tier, t.civ, kk()), p = 0, u, r = S.rec[id]; for (u in ros) p += ros[u] * H.raidUnitPower(u);
+    var ros = X.garrisonRoster(t.rank, (t.gt||t.tier), t.civ, kk()), p = 0, u, r = S.rec[id]; for (u in ros) p += ros[u] * H.raidUnitPower(u);
     var left = r && r.sp ? liveCount(id) : t.men; return p * Math.min(1, left / Math.max(1, t.men));
   };
   X.send = function (id) {                                         /* march the group to the edge of the town (no prompt: attack it as you like) */
@@ -486,8 +509,9 @@
     R.go(pos.gx + vx / L * stop, pos.gy + vy / L * stop); return true;
   };
   X.rowHtml = function (t) {
-    var pips = new Array(t.tier + 1).join('●');
-    return '<div class="rtRow" data-row="' + esc(t.id) + '"><div><span class="rtPips">' + pips + '</span> <b>' + esc(t.name) + '</b> <span class="rtNo">' + esc(t.realm) + '</span><br><span class="rtNo">' + T('{0} km', Math.round(t.dist)) +
+    var pips = new Array((t.gt||t.tier) + 1).join('●');
+    var fl = t.fort >= 2 && root.PE_FORT ? ' <span class="rtNo" style="color:#e5a85a">\u2656 ' + esc(root.PE_FORT.label(t.fort)) + '</span>' : '';
+    return '<div class="rtRow" data-row="' + esc(t.id) + '"><div><span class="rtPips">' + pips + '</span> <b>' + esc(t.name) + '</b> <span class="rtNo">' + esc(t.realm) + '</span>' + fl + '<br><span class="rtNo">' + T('{0} km', Math.round(t.dist)) +
       '</span> · <span class="rtNo">' + (t.left === 1 ? T('1 man') : T('{0} men', t.left)) + '</span> · <span class="rtNo">' + T('Tribute: {0} gold every {1} min', t.tribute, kk().realmTributeIntervalMin) + '</span><br><span class="rtNo">' + T('Plunder: {0}', t.plunderText || T('nothing')) + (t.mines ? ' \u00b7 ' + T('Mines: {0}', t.mines) : '') + '</span></div><button data-id="' + esc(t.id) + '">' + T('Send group') + '</button></div>';
   };
   X.tributaryHtml = function () {
@@ -501,7 +525,7 @@
   X.cardLine = function (id) {                                     /* the big map's card for a seen town */
     if (!S || !S.byId[id]) return ''; var st = PW().state(), t = S.byId[id]; sites(st); var i = info(t, null, st);
     if (i.captured) return T('Tributary') + ' · ' + T('+{0} gold / {1} min', i.tribute, kk().realmTributeIntervalMin);
-    return (i.own ? T('Neutral town') : T('Enemy town of {0}', i.realm)) + ' \u00b7 ' + (i.left === 1 ? T('1 man') : T('{0} men', i.left)) + ' \u00b7 ' + T('Plunder: {0}', i.plunderText || T('nothing')) + ' \u00b7 ' + T('Tribute: {0} gold every {1} min', i.tribute, kk().realmTributeIntervalMin);
+    return (i.fort >= 2 && root.PE_FORT ? root.PE_FORT.label(i.fort) + ' \u00b7 ' : '') + (i.own ? T('Neutral town') : T('Enemy town of {0}', i.realm)) + ' \u00b7 ' + (i.left === 1 ? T('1 man') : T('{0} men', i.left)) + ' \u00b7 ' + T('Plunder: {0}', i.plunderText || T('nothing')) + ' \u00b7 ' + T('Tribute: {0} gold every {1} min', i.tribute, kk().realmTributeIntervalMin);
   };
   /* the big map: a banner and a tower on every town that holds a garrison (gold flag when it is yours) */
   X.mapIcon = function (c, Xp, Yp, r, n, sc) {
@@ -510,6 +534,7 @@
     c.beginPath(); c.moveTo(Xp, Yp - r); c.lineTo(Xp, Yp - h); c.stroke();
     c.beginPath(); c.moveTo(Xp, Yp - h); c.lineTo(Xp + 8, Yp - h + 2.5); c.lineTo(Xp + 5.5, Yp - h + 5.5); c.lineTo(Xp + 8, Yp - h + 8.5); c.lineTo(Xp, Yp - h + 8.5); c.closePath(); c.fill(); c.stroke();
     if (!cp) { c.fillStyle = '#5b2a22'; c.fillRect(Xp - r - 4, Yp - 3, 3, 6); c.strokeRect(Xp - r - 4, Yp - 3, 3, 6); }
+    if (!cp && t.ft >= 2) { c.fillStyle = '#8a8f95'; c.strokeStyle = '#1b0a08'; c.lineWidth = 1.2; var w = 4 + t.ft; c.fillRect(Xp - w - r - 3, Yp - 2 - t.ft, w, w + 2); c.strokeRect(Xp - w - r - 3, Yp - 2 - t.ft, w, w + 2); c.fillStyle = '#1b0a08'; for (var ci = 0; ci < 3; ci++) c.fillRect(Xp - w - r - 3 + ci * (w / 3), Yp - 4 - t.ft, w / 3 - 0.5, 2); }   /* a fortified town: a crenellated tower */
     if (sc >= 2.4) { c.font = '600 10px Palatino,Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(14,18,10,.85)'; var nm = regionName(t.k); c.strokeText(nm, Xp, Yp + r + 9); c.fillStyle = cp ? '#f1cf7a' : '#f0b0a8'; c.fillText(nm, Xp, Yp + r + 9); c.textAlign = 'start'; }
     c.restore();
   };
@@ -524,7 +549,7 @@
       var cp = X.captured(t.id), h = 62 * z + 10;
       c.strokeStyle = '#1b1408'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(sx, sy - 4 * z); c.lineTo(sx, sy - h); c.stroke(); c.strokeStyle = '#d9bb7a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(sx, sy - 4 * z); c.lineTo(sx, sy - h); c.stroke();
       c.fillStyle = cp ? '#d9a93a' : '#8e1f1a'; c.strokeStyle = '#1b0a08'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(sx + 1, sy - h); c.lineTo(sx + 19, sy - h + 4); c.lineTo(sx + 14, sy - h + 11); c.lineTo(sx + 19, sy - h + 18); c.lineTo(sx + 1, sy - h + 18); c.closePath(); c.fill(); c.stroke();
-      if (!cp) { c.fillStyle = '#e5534b'; for (var i = 0; i < t.tier; i++) { c.beginPath(); c.arc(sx + (i - (t.tier - 1) / 2) * 7, sy - h - 8, 2.5, 0, 6.2832); c.fill(); c.stroke(); } }
+      if (!cp) { c.fillStyle = '#e5534b'; for (var i = 0; i < (t.gt||t.tier); i++) { c.beginPath(); c.arc(sx + (i - ((t.gt||t.tier) - 1) / 2) * 7, sy - h - 8, 2.5, 0, 6.2832); c.fill(); c.stroke(); } }
       var rr = S.rec[t.id]; if (rr && rr.razing && rr.rzp > 0) { var fr = Math.min(1, rr.rzp / kk().realmRazeSec); c.save(); c.lineWidth = 5; c.strokeStyle = 'rgba(14,10,4,.7)'; c.beginPath(); c.arc(sx, sy, 26, 0, 6.2832); c.stroke(); c.strokeStyle = '#e5534b'; c.beginPath(); c.arc(sx, sy, 26, -1.5708, -1.5708 + 6.2832 * fr); c.stroke(); c.restore(); }
       c.save(); c.font = '700 12px Palatino,Georgia,serif'; c.lineJoin = 'round'; c.lineWidth = 3.4; c.strokeStyle = 'rgba(14,10,4,.9)'; var txt = t.name + ' · ' + regionName(t.k); c.strokeText(txt, sx, sy - h - 20); c.fillStyle = cp ? '#f1cf7a' : '#f3e6c0'; c.fillText(txt, sx, sy - h - 20); c.restore();
     });
