@@ -1,28 +1,30 @@
 # Unfinished work, one ordered queue (2026-11-24, evening)
 
 Read `HANDOFF_2026-11-24.md` first, especially section 7 (his rulings) and section 8
-(what is unverified). The order below is the order I would work in: close the one open
-gameplay bug, prove the multiplayer path, finish the world, fix the first session, then
-identity, economy, naval, store, and art. Each item says what it is, why it matters to
-him, where the work lives, and what would prove it done.
+(what is unverified). The order below is the order I would work in: run the full suite,
+prove the multiplayer path, finish the world, fix the first session, then identity,
+economy, naval, store, and art. Each item says what it is, why it matters to him, where
+the work lives, and what would prove it done.
 
 Items marked DONE were landed on 2026-11-24 and name the commit. Read them before you
 redo anything in their area.
 
-## 0. Open bug first
+## 0. Full suite first
 
-0. **A far attack order stops about four tiles short.**  
-   What: `tests/test_roam_realms.py` fails 8 checks in the Perth subjugation block; the
-   knights stop 4 to 4.5 tiles from the town, the garrison never spawns, and the goal is
-   already null. A bisect puts it on `home.js autoParty()` from `5d9bc09e`.  
-   Why: it is the owner's own report ("my army doesn't even go there") in the attack
-   path, and it blocks a green realm suite.  
-   Where: `ios/WebGame/home.js` (`autoParty`, `onShift`, `H.leave`),
-   `ios/WebGame/roam.js` (`steerWalk`, `finish`, `originAround`, `shiftTo`),
-   `tests/test_roam_realms.py`. Spark `~/ag_far` is set up for it.  
-   Done when: `test_roam_realms.py` is green twice, `test_roam_army_home.py` stays green,
-   and a march in progress can never be converted into an away party by a window shift.
+0. **DONE: a far attack order stops about four tiles short (`92ae2664`).**  
+   What was wrong: `PE_ROAM.go()` gave every order to the stranded away party, so a few
+   tail-enders took the attack meant for the visible army and the town never woke. The
+   order now goes to the party only when nothing of yours is selected with it.  
+   Green in WebKit: `test_roam_realms.py` ALL PASSED, `test_roam_army_home.py` 0
+   failures, `test_map_far_march.py` ALL PASS, `test_roam_fog_leaks.py` 0 failed.  
+   Still open: his phone, Chromium, and six suites that had not run against the commit.
    Details in `HANDOFF_2026-11-24.md` section 3.19.
+
+0b. **`tests/run_ci.sh`, never run on this branch.**  
+   What: the full functional phase, every Playwright suite, one at a time on the Spark.  
+   Why: there is no single green number for the branch, only individually quoted suites.  
+   Done when: the script completes on `92ae2664` or later and every failure is either
+   fixed or named with its cause.
 
 ## A. Prove the multiplayer path
 
