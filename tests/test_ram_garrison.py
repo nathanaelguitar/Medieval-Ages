@@ -201,7 +201,7 @@ def main():
         check(arm["inside"] and arm["foeHp"], "with an enemy beside the woken ram the men inside neither fight nor get hurt %s" % arm)
         q.evaluate(STEP, 5)
         check(q.evaluate("(() => { const r = units.find(u => u.id === window.__rr.id); return r && r.garrison.length === 4 && r.garrison.every(m => m.garrisoned === r) })()"), "and they are still inside after the world runs on")
-        aud = q.evaluate("""() => { const left = []; for (const k of Object.keys(DEFS)) { const d = DEFS[k]; if (d.size || d.ranged || d.mounted || d.engine || d.ship || d.siege || d.gun || k === 'vill' || k === 'monk' || d.at === 'dock' || k === 'age' || k.indexOf('r_') === 0) continue; /* 'age' and r_* are the research pseudo-entries */ if (!RAMX.crew.has(k)) left.push(k) } return left }""")
+        aud = q.evaluate("""() => { const left = []; for (const k of Object.keys(DEFS)) { const d = DEFS[k]; if (d.size || d.ranged || d.mounted || d.engine || d.ship || d.siege || d.gun || k === 'vill' || k === 'monk' || d.king || d.at === 'dock' || k === 'age' || k.indexOf('r_') === 0) continue; /* 'age' and r_* are the research pseudo-entries; a king is a named commander (king.js), never ram crew */ if (!RAMX.crew.has(k)) left.push(k) } return left }""")
         check(aud == [] or aud == ["hob"], "every melee foot unit in DEFS is in RAMX.crew (leftovers: %s)" % aud)
         q.close()
         # ---------------------------------------------------------------- g. Spanish
