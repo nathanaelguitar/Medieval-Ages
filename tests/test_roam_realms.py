@@ -317,6 +317,13 @@ def main():
             ks.forEach(u => { u.order = { type: 'move' }; u.path = null; setPath(u, t.gx - st.ox + 0.5 + (u.id %% 3) * 0.5, t.gy - st.oy + 0.5 + (u.id %% 2) * 0.5); }); return ks.length })()""" % t3["id"]
         ev(hold)
         check(ff_until("PE_REALM.pending() === '%s'" % t3["id"], 20, 0.25, 4000), "the card is up for %s" % t3["name"])
+        # the assault costs men: a walled tier-2 city with towers killed one of the ten, and the raze rule needs
+        # realmRazeMen (8) alive within realmRazeR (8) tiles of the centre. A player brings a bigger party; the
+        # test tops the survivors up so the block tests the rule and not the fight's attrition.
+        live_n = ev("""(id) => { const st = PE_WINDOW.state(), t = PE_REALM.town(id);
+            const ks = units.filter(u => u.team === 0 && !u.dead && u.type === 'knight');
+            for (let i = ks.length; i < 10; i++) { const u = mkUnit(0, 'knight', t.gx - st.ox + 0.5 + (i % 3) * 0.5, t.gy - st.oy + 0.5 + (i % 2) * 0.5); u.hp = u.maxhp; }
+            return { before: ks.length, after: units.filter(u => u.team === 0 && !u.dead && u.type === 'knight').length }; }""", t3["id"])
         rz_gold = ev("PE_REALM.razeValue('%s')" % t3["id"]); stock = ev("PE_REALM.plunderOf('%s')" % t3["id"])
         check(0 < rz_gold <= 120, "the raze gold of a whole %s is small and capped: %d" % (t3["rank"], rz_gold))
         g0 = ev("({ g: res[0].g, f: res[0].f })"); idx = ev("PE_WINDOW.state().sites.find(s => s.id === '%s').idx" % t3["id"])
@@ -324,7 +331,7 @@ def main():
         ev("document.querySelector('#rlmChoice button[data-c=raze]').click()")
         check(ev("PE_REALM.recOf('%s').razing" % t3["id"]) == 1 and ev("PE_REALM.recOf('%s').rz" % t3["id"]) == 0, "Raze starts a timer, it is not instant")
         ff(40, 0.25); a1 = ev("PE_REALM.recOf('%s').rzp" % t3["id"])
-        check(a1 > 5, "the raze progress runs with 8+ soldiers at its heart (%.1f s of 45)" % a1)
+        check(a1 > 5, "the raze progress runs with 8+ soldiers at its heart (%.1f s of 45, %d alive after the assault)" % (a1, live_n["after"]))
         p.wait_for_timeout(200); shot("realm_raze.png")
         # walk five of them out of the ring outright: the rule under test is "fewer than 8 men at the heart", not the path out of a walled town
         ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).slice(0, 5).forEach(u => { u.x = t.gx - st.ox + 25; u.y = t.gy - st.oy; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; }); return 1 })()""" % t3["id"])
