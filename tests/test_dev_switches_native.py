@@ -19,6 +19,17 @@ BASE = "window.PE_SKIP_INTRO=true;window.PE_SKIP_CIVPICK=true;try{localStorage.s
 FLAGS = {"iOS/Mac/Android shell (OE_NATIVE_INTRO)": "window.OE_NATIVE_INTRO=true;", "Mac (OE_MAC)": "window.OE_MAC=true;", "Android (OEAndroid)": "window.OEAndroid={};"}
 
 
+# The ?cheat top-up is a 400 ms interval, but the game's own frame loop can hold the main thread for
+# most of a second on a loaded machine (measured 1.5 s from the write to the top-up on the Spark), so
+# "it happened" waits for it and "it must not happen" waits well past one interval before deciding.
+STILL = 3000
+
+
+def topped(p, ms=15000):
+    try: p.wait_for_function("res[0].w === 99999", timeout=ms); return True
+    except Exception: return False
+
+
 def main():
     fails = []
     def check(ok, msg):
@@ -33,14 +44,14 @@ def main():
         # control: the rigs keep their switches
         ctx, p, errs = page("", URL + "?fresh&cheat&spawn=monk#menu")
         check(p.evaluate("localStorage.getItem('pe_save_v1:marker')") is None and p.evaluate("typeof PE_DEVSPAWN") == "object", "control (no shell flag): ?fresh wipes the save keys and ?spawn loads devspawn.js")
-        p.evaluate("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready", timeout=120000); p.evaluate("res[0].w = 10; PE_ROAM.ff(4)"); p.wait_for_timeout(900)
-        check(p.evaluate("res[0].w") == 99999, "control (no shell flag): ?cheat tops the stock up (the test can fail)")
+        p.evaluate("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready", timeout=120000); p.evaluate("res[0].w = 10; PE_ROAM.ff(4)")
+        check(topped(p), "control (no shell flag): ?cheat tops the stock up (the test can fail)")
         ctx.close()
         for name, flag in FLAGS.items():
             ctx, p, errs = page(flag, URL + "?fresh&cheat&spawn=monk&spawnfoe=berserker#menu")
             check(p.evaluate("localStorage.getItem('pe_save_v1:marker')") == "keepme" and p.evaluate("localStorage.getItem('pe_roam_v1:marker')") == "keepme", "%s: ?fresh wipes nothing" % name)
             check(p.evaluate("typeof PE_DEVSPAWN") == "undefined" and p.evaluate("!document.querySelector('script[src=\"devspawn.js\"]')"), "%s: ?spawn does not load devspawn.js" % name)
-            p.evaluate("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready", timeout=120000); p.evaluate("res[0].w = 10; res[0].f = 10; PE_ROAM.ff(4)"); p.wait_for_timeout(900)
+            p.evaluate("PE_ROAM.begin()"); p.wait_for_function("PE_ROAM.ready", timeout=120000); p.evaluate("res[0].w = 10; res[0].f = 10; PE_ROAM.ff(4)"); p.wait_for_timeout(STILL)
             check(p.evaluate("res[0].w < 99999 && res[0].f < 99999"), "%s: ?cheat does not top the stock up (wood %s)" % (name, p.evaluate("res[0].w")))
             ctx.close()
             ctx, p, errs = page(flag, URL + "#sandbox=fra"); p.wait_for_timeout(2500)

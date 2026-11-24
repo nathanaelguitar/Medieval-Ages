@@ -2,7 +2,7 @@
 """ROAM RENDER COST (perf pass 2026-11-21). Headless against file://; loose budgets with a wide noise margin, measured against a baseline taken in the SAME run.
     python3 tests/test_roam_perf.py [--browser webkit|chromium]
 
-  - DENSE CITY PAN: Paris (116 scenery buildings) at max zoom-out (0.3), the camera panning: median of 60 frames under 20 ms, and not more than 2.5x a baseline
+  - DENSE CITY PAN: Paris (about 116 scenery buildings at the site, 50+ of them inside one window) at max zoom-out (0.3), the camera panning: median of 60 frames under 20 ms, and not more than 2.5x a baseline
     frame (open country, same zoom) plus 8 ms.
   - GHOST UNITS: 100 sleeping units of the player drawn as ghosts (dormant chunks): the extra cost over 0 sleepers under 20 ms (median of 40 frames).
   - the silhouette pass (a unit behind a building or a tree) only works on its own small box, not on screen-sized canvases (checked on the scratch canvases).
@@ -57,7 +57,7 @@ def main():
 
         # ---- dense city pan at zoom 0.3
         ev("() => { const S = PE_WINDOW.state(), s = S.sites.find(x => x.id === 'fr-paris'); PE_ROAM.teleport(s.gx, s.gy + 3); zoom = 0.3; PE_ROAM.snap(); }"); p.wait_for_timeout(1500)
-        scen = ev("buildings.filter(b => b.scenery).length"); check(scen > 60, "Paris: a dense city in the window (%d scenery buildings)" % scen)
+        scen = ev("buildings.filter(b => b.scenery).length"); check(scen >= 50, "Paris: a dense city in the window (%d scenery buildings, 53 to 59 across runs: the count follows where the 56-tile window lands on the city)" % scen)
         city = min((ev(PAN, 60) for _ in range(3)), key=lambda r: r["med"])
         ev("() => { const S = PE_WINDOW.state(); PE_ROAM.teleport(S.sites[0].gx + 400, S.sites[0].gy + 400); zoom = 0.3; PE_ROAM.snap(); }"); p.wait_for_timeout(1200)
         flat = min((ev(PAN, 60) for _ in range(3)), key=lambda r: r["med"])
