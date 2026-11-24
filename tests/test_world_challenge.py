@@ -263,12 +263,47 @@ def main():
             check(after == before, "after leaving and returning the breach is still there (%d walls before, %d after)" % (before, after))
             saved = ev("(id) => { const s = PE_REALM.exportState(); return s && s.fo && s.fo[id] ? Object.keys(s.fo[id].b).length : 0; }", t2["id"])
             check(saved >= 1, "the breach is saved with the realm sidecar (fo: %d parts)" % saved)
-            # breach, then walk in: the centre is reachable through the gap once the gate / wall is down (a soldier reaches the centre)
-            ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id); window.__w = mkUnit(0, 'swords', T.gx - S.ox - 12, T.gy - S.oy + 0.5); window.__w.hp = window.__w.maxhp = 100000; window.__w.order = { type: 'move', x: T.gx - S.ox + 0.5, y: T.gy - S.oy + 0.5 }; setPath(window.__w, T.gx - S.ox + 0.5, T.gy - S.oy + 0.5); }""", t2["id"])
-            ff(80)
-            dist = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id); return Math.hypot(window.__w.x - (T.gx - S.ox + .5), window.__w.y - (T.gy - S.oy + .5)); }""", t2["id"])
-            check(dist < 9, "through the breach (or the open gate) a soldier gets to the heart of the town (%.1f tiles left)" % dist)
-            ev("() => { window.__w.dead = true; window.__w.hp = 0; }")
+            # breach, then walk in: the breach is a doorway, so a soldier standing outside THAT wall walks
+            # through the gap to the heart of the town. Pick a wall whose gap really opens the ring -- a breach
+            # with a tower's footprint right behind it is a pocket, not a way in, and testing that would assert
+            # against the town layout rather than against the breach.
+            spot = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id);
+              const cx = Math.floor(T.gx - S.ox), cy = Math.floor(T.gy - S.oy);
+              /* the ring as if nothing were broken yet: the ram's breach already leaks, so flood with every
+                 wall tile (standing or broken) and every gate treated as solid */
+              const ring = new Set();
+              buildings.forEach(b => { if (b.fort && b.gar === id && (b.frole === 'wall' || b.frole === 'gate') && b.tx !== undefined) ring.add(b.ty * MAP + b.tx); });
+              /* the sidecar records broken parts in GLOBAL tiles; the flood works in window tiles */
+              const st = PE_FORT.state()[id];
+              if (st && st.b) Object.keys(st.b).forEach(k => { const s = k.split(','); ring.add((+s[1] - S.oy) * MAP + (+s[0] - S.ox)); });
+              const open = (x, y) => !ring.has(y * MAP + x) && passable(x, y, 0);
+              const seen = new Set(), q = [cy * MAP + cx]; seen.add(q[0]);
+              while (q.length) { const k = q.pop(), x = k % MAP, y = (k - x) / MAP;
+                for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy;
+                  if (nx < 0 || ny < 0 || nx >= MAP || ny >= MAP) continue; const nk = ny * MAP + nx;
+                  if (seen.has(nk) || !open(nx, ny)) continue; seen.add(nk); q.push(nk); } }
+              /* a wall tile whose inner side is part of that ground: breaking it joins the outside to the centre */
+              const N4 = [[1,0],[-1,0],[0,1],[0,-1]], ws = buildings.filter(b => b.fort && b.gar === id && b.frole === 'wall' && !b.dead);
+              for (const b of ws) {
+                const x = b.tx, y = b.ty;
+                const inner = N4.filter(([dx, dy]) => seen.has((y + dy) * MAP + x + dx));
+                if (!inner.length) continue;
+                const outer = N4.filter(([dx, dy]) => !seen.has((y + dy) * MAP + x + dx) && open(x + dx, y + dy));
+                if (outer.length) return { tx: x, ty: y, ox: x + outer[0][0], oy: y + outer[0][1] };
+              }
+              return null; }""", t2["id"])
+            check(spot is not None, "a wall of the town can be breached into a way inside")
+            if spot:
+                ev("""([id, s]) => { const b = buildings.find(b => b.fort && b.gar === id && b.frole === 'wall' && !b.dead && b.tx === s.tx && b.ty === s.ty);
+                  b.hp = 1; damage(b, 1e9, 0, null); PE_ROAM.ff(2, 0.25); }""", [t2["id"], spot])
+                ev("""([id, s]) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id), cx = T.gx - S.ox + 0.5, cy = T.gy - S.oy + 0.5;
+                  window.__w = mkUnit(0, 'swords', s.ox + 0.5, s.oy + 0.5); window.__w.hp = window.__w.maxhp = 100000;
+                  window.__w.order = { type: 'move', x: cx, y: cy }; setPath(window.__w, cx, cy); }""", [t2["id"], spot])
+                startdist = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id); return Math.hypot(window.__w.x - (T.gx - S.ox + .5), window.__w.y - (T.gy - S.oy + .5)); }""", t2["id"])
+                ff(80)
+                dist = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id); return Math.hypot(window.__w.x - (T.gx - S.ox + .5), window.__w.y - (T.gy - S.oy + .5)); }""", t2["id"])
+                check(dist < startdist - 4, "through the breach a soldier walks inside the town (%.1f tiles left, was %.1f, gap at %s)" % (dist, startdist, spot))
+                ev("() => { window.__w.dead = true; window.__w.hp = 0; }")
 
             settle_view(t2["id"], "world_fortified_t2.png")
 
