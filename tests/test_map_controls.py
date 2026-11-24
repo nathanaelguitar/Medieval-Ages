@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Big map controls (owner 2026-11-21): a DRAG pans the view over the map (inertia, clamped to the known area) and never moves the group; pinch / wheel / double tap zoom;
-a TAP (< 8 px, < 400 ms) marches, a far march (> 20 km) asks once (tap the same spot again, or press Go); 'Whole map' fits the discovered world, 'Centre on group'
-brings the view back to the group; the caption and Spanish strings; the Targets panel never covers the controls. Views: 1280x720 mouse, 844x390 and 390x844 touch.
+"""Big map controls (owner 2026-11-21, far-tap rule changed 2026-11-23): a DRAG pans the view over the map (inertia, clamped to the known area) and never moves the group; pinch / wheel / double tap zoom;
+a TAP (< 8 px, < 400 ms) marches, and a far march goes on that same first tap with no question first (owner: a far tap that only asked read as doing nothing);
+'Whole map' fits the discovered world, 'Centre on group' brings the view back to the group; the caption and Spanish strings; the Targets panel never covers the controls. Views: 1280x720 mouse, 844x390 and 390x844 touch.
 Screenshots go to /tmp/ow_preview/mapctl_*.png.   python3 tests/test_map_controls.py"""
 import sys
 from pathlib import Path
@@ -118,26 +118,19 @@ def main():
             else: check(False, f"{name}: no land spot near the group for the short tap")
             ev("PE_OW.setFollow(true)"); p.wait_for_timeout(250)
             a1 = st()["army"]
-            # FAR tap needs one more tap on the same spot
+            # FAR tap goes on the first tap: no question, no pending spot, no Go button (owner 2026-11-23:
+            # "if I set a far point on the map, my army doesn't even go there")
             sp4 = free_spot(14, 40)
             if sp4:
                 tap(sp4[0], sp4[1]); p.wait_for_timeout(450)
-                s5 = st(); check(s5["pending"] and not s5["moving"] and s5["army"] == a1, f"{name}: a far tap only asks (pending, the group stays)")
-                check("March here?" in ev("document.getElementById('owToast').textContent") and ev("document.getElementById('owGoM').offsetWidth > 0"), f"{name}: the question and a Go button are shown")
-                p.screenshot(path=str(OUT / f"mapctl_{tag}_confirm.png"))
-                gr = ev("(() => { const r = document.getElementById('owGoM').getBoundingClientRect(), t = document.getElementById('rtTargets'); const q = t ? t.getBoundingClientRect() : null; return { g: [r.left, r.top, r.right, r.bottom], t: q ? [q.left, q.top, q.right, q.bottom] : null }; })()")
-                check(not gr["t"] or not hit(gr["g"], gr["t"]), f"{name}: the Go button is clear of the Targets panel")
-                tap(sp4[0], sp4[1]); p.wait_for_timeout(450)
-                s6 = st(); check(s6["moving"] and not s6["pending"], f"{name}: tapping the same spot again confirms the march")
-                ev("PE_OW.advance(0.01)")
-                # a different far spot, then the Go button
-                ev("PE_OW.setFollow(true)"); ev("PE_OW.orderTo(Math.floor(PE_OW.state().army.x), Math.floor(PE_OW.state().army.y))"); p.wait_for_timeout(200)
-                a2 = st()["army"]; sp5 = free_spot(16, 44)
-                if sp5:
-                    tap(sp5[0], sp5[1]); p.wait_for_timeout(450); ok1 = st()["pending"] and not st()["moving"]
-                    p.click("#owGoM"); p.wait_for_timeout(300)
-                    check(ok1 and st()["moving"] and not st()["pending"], f"{name}: the Go button confirms a far march")
-            else: check(False, f"{name}: no far land spot for the confirmation test")
+                s5 = st(); check(s5["moving"] and not s5["pending"], f"{name}: a far tap marches at once, with no question first")
+                check("March here?" not in ev("document.getElementById('owToast').textContent") and not ev("document.getElementById('owGoM').offsetWidth > 0"), f"{name}: no question and no Go button for a far march")
+                d0 = ev("([x, y]) => { const a = PE_OW.state().army; return Math.hypot(a.x - x, a.y - y) }", [sp4[2], sp4[3]])
+                ev("PE_OW.advance(25)"); p.wait_for_timeout(150)
+                d1 = ev("([x, y]) => { const a = PE_OW.state().army; return Math.hypot(a.x - x, a.y - y) }", [sp4[2], sp4[3]])
+                check(d1 < d0 - 1, f"{name}: the group really walks toward the far tap (%.1f -> %.1f cells)" % (d0, d1))
+                p.screenshot(path=str(OUT / f"mapctl_{tag}_far.png"))
+            else: check(False, f"{name}: no far land spot for the far march test")
             ev("PE_OW.advance(400)"); ev("PE_OW.setFollow(true)"); p.wait_for_timeout(250)
             # a far pending marker is cancelled by a drag? no: it stays, and a tap elsewhere replaces it
             # zoom: wheel, synthetic two-finger pinch, double tap
