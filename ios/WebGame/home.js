@@ -319,7 +319,12 @@
      behind (window.js parked.own) becomes the marching party with no goal, when no soldier of yours is left in view: it stands where it is, the chip and the minimap find it, and it wakes when the window comes back. */
   function autoParty(po) {
     var R0 = root.PE_ROAM, list = po.filter(function (u) { return !u.dead && units.indexOf(u) < 0 && u.type !== 'vill' && !u.sc && !worker(u); }); if (!list.length) return;
-    if (units.some(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u.type !== 'vill' && !u.sc; })) return;   /* soldiers still in view (an army out, a garrison left at home): you can see where your army is, nothing to find */
+    /* Soldiers still in view mean nothing to find -- but only while they stand WITH the sleepers. One knight who
+       chased a raider into the new window used to veto the whole party, and the ten men left behind then had no
+       chip and no way back (owner bug 2026-11-21, the disappearing knights). A live soldier further off than a
+       clump's reach is not standing with them, so the sleepers still become the party. */
+    var live = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u.type !== 'vill' && !u.sc; });
+    if (live.length) { var c0 = centre(list); if (live.every(function (u) { return Math.hypot(u.x - c0.x, u.y - c0.y) < 12; })) return; }
     var goal = null; if (R0 && R0.goal && R0.walkers && R0.walkers.some(function (u) { return list.indexOf(u) >= 0; })) { goal = { x: R0.goal.x, y: R0.goal.y }; R0.goal = null; R0.gw = null; R0.walkers = null; }   /* its long walk goes on */
     if (!H.leave(list, goal)) return; H.away.auto = true;
     if (!H.homing) try { toast(T('Your army stayed behind. Tap Back to group.')); } catch (_) {}

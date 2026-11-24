@@ -579,6 +579,11 @@
     if (a) {
       var o = originAround(a.x, a.y), party = a.units.slice(); if (st.ox !== o[0] || st.oy !== o[1]) PW.shiftTo(o[0], o[1]);
       if (PE_HOME.away) PE_HOME.wake(true); else selection = party.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; });   // the shift already woke the party: select it
+      /* One of your soldiers can already stand in the window: a shift keeps every man inside the ground that both windows share, so a knight
+         who walked that far never joined the marching party (home.js autoParty). The button says Back to group and the men in front of you
+         march with it, or the next tap sends 11 of 12 and leaves him standing (owner bug 2026-11-21, the disappearing knights). */
+      var extra = units.filter(function (u) { return u.kind === 'unit' && u.team === LT && !u.dead && !u.garrisoned && u.type !== 'vill' && selection.indexOf(u) < 0; });
+      if (extra.length) { selection = selection.concat(extra); try { refreshPanel(true); } catch (_) {} }
     }
     R.viewHome = false; R.snap(); if (R.hudNow) R.hudNow(); return true;
   };
