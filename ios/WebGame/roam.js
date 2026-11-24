@@ -754,10 +754,19 @@
   };
   function mapClosed() {
     if (!R.mapOpen) return; R.mapOpen = false;
-    var OW = root.PE_OW, E = OW.econ, st = PW.state(), a = E.army();
+    var OW = root.PE_OW, E = OW.econ, st = PW.state(), a = E.armyGoal ? E.armyGoal() : E.army();
     OW.econ.roamMode(false); try { OW.econ.setGate(null); } catch (_) {} setPaused(false);
-    /* the army marker moved (tap + Send army): the group walks there */
-    if (a && R.mapStart && Math.hypot(a.x - R.mapStart.x, a.y - R.mapStart.y) > 1.5) R.go((a.x - st.c0x) * st.F - 0.5, (a.y - st.c0y) * st.F - 0.5);
+    /* a tap or Send army set a destination on the Map: the group walks to that ground, not to the
+       marker's momentary position (a far order had moved its marker a fraction of a cell by the time
+       the Map closed, so the group stayed put or walked a couple of tiles) */
+    if (a && R.mapStart && Math.hypot(a.x - R.mapStart.x, a.y - R.mapStart.y) > 1.5) {
+      var gx = (a.x - st.c0x) * st.F - 0.5, gy = (a.y - st.c0y) * st.F - 0.5;
+      /* a march already bound for that ground (a pan during it, or the same order twice) is not a new
+         order: quiet, so the men get no second comment for it */
+      var gl = root.PE_HOME && PE_HOME.away ? PE_HOME.away.goal : R.goal;
+      var same = !!(gl && Math.hypot(gl.x - gx, gl.y - gy) < 3);
+      R.go(gx, gy, same);
+    }
     R.need = true;
   }
   if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.onClose) root.PE_OW.econ.onClose(mapClosed);

@@ -157,8 +157,8 @@
 
   var S = { ready: false, loading: null, open: false, w: null, cv: null, ctx: null, vw: 0, vh: 0, dpr: 1, cx: 0, cy: 0, sc: 1, minSc: 0.5,
             dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null,
-            army: null, civ: 'sco', disc: {}, path: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
-            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null };
+            army: null, civ: 'sco', disc: {}, path: null, dest: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
+            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null, tapP: null };
   var el = {};
 
   function loadScript(src) {
@@ -428,7 +428,13 @@
        component: send it from the last ground it held instead of treating the whole sea as home. */
     if (!S.comp[ai] && S.lastLand) ai = Math.floor(S.lastLand.y) * W + Math.floor(S.lastLand.x);
     if (S.comp[ai] === S.comp[ti]) pts = walkPath(a.x, a.y, cx, cy);
-    else {
+    else if (ROAM) {
+      /* The roam world owns the march: here the Map only marks where the order points. Draw the proxy
+         marker along its own shore, but keep the tapped ground as the order's destination; roam.js walks
+         there by hops and speaks for the water once, when the Map closes. */
+      var nearR = nearestComp(S.comp[ai], cx + 0.5, cy + 0.5);
+      if (nearR) pts = walkPath(a.x, a.y, nearR[0], nearR[1]);
+    } else {
       /* Water between the army and the tapped ground. Say so before it starts marching, and name the
          two harbours it will use: a crossing is a boat's work, not a walk. With no harbour on this
          shore there is nothing to sail from, and that is the honest answer rather than a silence. */
@@ -450,14 +456,28 @@
         if (!pts || !pts.length) return { ok: false, reason: 'noport' };
       }
     }
-    if (!pts || !pts.length) { toast(T('No way through to that ground from here.')); return { ok: false, reason: 'noroute' }; }
+    if (!pts || !pts.length) {
+      if (!ROAM) { toast(T('No way through to that ground from here.')); return { ok: false, reason: 'noroute' }; }
+      /* The roam world walks by hops, so the Map needs no line of its own: the order stands on the
+         tapped ground alone and roam.js makes the march when the Map closes. */
+      S.pend = null; syncPend(); S.enterOn = null; S.steer = false;
+      S.dest = { x: cx + 0.5, y: cy + 0.5 };
+      S.path = null; S.route = null; S.routeInfo = null; S.sailing = false;
+      startMotion(); return { ok: true, route: 'walk' };
+    }
     S.pend = null; syncPend(); S.enterOn = null; S.steer = false;
+    S.dest = { x: cx + 0.5, y: cy + 0.5 };        // the ground that was ordered, kept for the roam glue
     /* A crossing waits out the comment: the route line is drawn and the words are read before the men
        move. A plain walk starts at once. Any new order replaces S.path, so an abandoned hold can never
        march the army to the old spot. */
     S.path = { pts: pts, i: 0, hold: wait };
     S.route = route; if (route === 'walk') S.routeInfo = null;
     startMotion(); return partial ? { ok: false, reason: 'noport', route: route, partial: true } : { ok: true, route: route };
+  }
+  function armyGoal() {               // where the Map last sent the army: the ordered ground, else the route end, else where it stands
+    if (S.dest) return { x: S.dest.x, y: S.dest.y };
+    if (S.path && S.path.pts && S.path.pts.length) { var p = S.path.pts[S.path.pts.length - 1]; return { x: p.x, y: p.y }; }
+    return S.army ? { x: S.army.x, y: S.army.y } : null;
   }
   function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); var r = orderTo(n.x, n.y); if (r.ok) S.enterOn = id; return r; }   // arriving opens the settlement
   function goTo(id) {                  // jump the CAMERA only; the army stays where it is
@@ -1138,12 +1158,13 @@
   function tapAt(px, py) {             // a settlement card first; a double tap zooms in; land waits out the double-tap window, then marches
     var t = now(), lt = S.lastTap, n = hit(px, py);
     if (lt && t - lt.t < DBLMS && Math.hypot(px - lt.x, py - lt.y) < 30) {
-      S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; zoomAt(2, px, py, true); return;
+      S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; zoomAt(2, px, py, true); return;
     }
     S.lastTap = { x: px, y: py, t: t };
     cancelHold();                     // a new tap abandons a crossing still waiting out its comment, at once
-    if (n) { clearTimeout(S.tapT); S.tapT = 0; showCard(n); return; }
-    clearTimeout(S.tapT); S.tapT = setTimeout(function () { S.tapT = 0; landTap(px, py); }, DBLMS);
+    if (n) { clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; showCard(n); return; }
+    clearTimeout(S.tapT); S.tapP = [px, py];     // kept so close() can flush a tap that lands inside the window
+    S.tapT = setTimeout(function () { S.tapT = 0; S.tapP = null; landTap(px, py); }, DBLMS);
   }
   function onUp(e) {
     var p = S.pointers[e.pointerId]; if (!p) return;
@@ -1225,6 +1246,7 @@
     el.hint.textContent = T('Drag to look around · Tap to march · Pinch to zoom') + '. ' + T(CREDITS);
   }
   async function open() {
+    S.dest = null; S.tapP = null;     // a fresh session: only an order given while it is open counts for the roam glue
     buildDom(); S.open = true; el.ov.style.display = 'block'; el.load.style.display = 'flex'; el.load.textContent = T('Loading the map...');
     resize();
     try { await prepare(); } catch (e) { el.load.textContent = T('The map could not be loaded.'); return; }
@@ -1239,7 +1261,12 @@
     for (var oi = 0; oi < OPENS.length; oi++) { try { OPENS[oi](); } catch (_) {} }
   }
   function close() {
-    var wasOpen = S.open; if (S.path && S.path.hold > 0) { S.path = null; S.route = null; S.sailing = false; } saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.tapT); clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
+    var wasOpen = S.open;
+    /* A tap is held for the double-tap window: closing the Map inside that window must not lose the
+       order (owner's live far-tap bug). Flush it now, while the view still says which cell it was. */
+    var tp = S.tapP; S.tapP = null;
+    if (wasOpen && S.tapT) { clearTimeout(S.tapT); S.tapT = 0; if (tp) landTap(tp[0], tp[1]); }
+    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
     if (wasOpen) for (var ci = 0; ci < CLOSES.length; ci++) { try { CLOSES[ci](); } catch (_) {} }
   }
@@ -1263,7 +1290,7 @@
     camp: function () { return S.merc ? S.merc.id : null; }, hire: hire, unitCost: unitCost,
     expected: function () { var e = 0, nby = Math.ceil(S.w.H / ECON.block); for (var by = 0; by < nby; by++) for (var bx = 0; bx < S.pbw; bx++) e += blockCells(bx, by).e; return e; },
     home: function () { return S.home; }, distHome: distHome, richMul: richMul, densMul: densMul, rebuild: function () { buildPlaces(); }, floats: function () { return S.floats.length; }, drawn: function () { return S.pn | 0; },
-    ext: function () { return S.eco ? S.eco.x : null; }, save: saveState, toast: toast, army: function () { return S.army ? { x: S.army.x, y: S.army.y } : null; },
+    ext: function () { return S.eco ? S.eco.x : null; }, save: saveState, toast: toast, army: function () { return S.army ? { x: S.army.x, y: S.army.y } : null; }, armyGoal: armyGoal,
     setGold: function (n) { S.eco.g = Math.max(0, Math.floor(n)); syncHud(); }, setRoster: function (r) { S.eco.r = cleanRoster(r); S.chipKey = ''; dirty(); },
     float: function (x, y, txt) { S.floats.push({ x: x, y: y, t0: performance.now(), txt: txt }); dirty(); }, dom: function () { return el.ov || null; }, dirty: dirty, isOpen: function () { return S.open; },
     onStep: function (fn) { STEPS.push(fn); }, onOpen: function (fn) { OPENS.push(fn); }, onClose: function (fn) { CLOSES.push(fn); },
@@ -1278,13 +1305,13 @@
     offersFor: function (p) { return offersOf(p); }, squadOf: function (type) { return { type: type, n: ECON.squad, price: r5(unitCost(type) * ECON.squad) }; },
     unitName: unitName, homeId: function (civ) { return HOME[civ] || null; }, nowMs: nowMs, civ: function () { return S.civ; }, profileAt: function (x, y) { return profileOf({ x: Math.floor(x), y: Math.floor(y) }); },
     warp: function (x, y) {   // test hook: put the army on a land cell and run the same bookkeeping as a step
-      if (!S.army || !S.w.isWalk(Math.floor(x), Math.floor(y))) return false; S.army.x = x; S.army.y = y; S.lastLand = { x: x, y: y }; S.path = null; S.sailing = false;
+      if (!S.army || !S.w.isWalk(Math.floor(x), Math.floor(y))) return false; S.army.x = x; S.army.y = y; S.lastLand = { x: x, y: y }; S.path = null; S.dest = null; S.route = null; S.routeInfo = null; S.sailing = false;
       discoverNear(TUNE.sight, false); econStep(false); buildFog(); syncEnter(); if (S.follow) { S.cx = x; S.cy = y; clampView(); } saveState(); dirty(); return true;
     },
     registerKind: function (name, def) { KINDS[name] = def; }, labelRoom: function (x, y, w) { var b = S.lbl; if (!b) return true; var bx = x - w / 2, by = y - 7; for (var q = 0; q < b.length; q++) { var o = b[q]; if (bx < o[2] && bx + w > o[0] && by < o[3] && by + 14 > o[1]) return false; } b.push([bx, by, bx + w, by + 14]); return true; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
   };
   root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
-                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, fogCv: function () { return S.fog; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); } };
+                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, fogCv: function () { return S.fog; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); }, armyGoal: armyGoal };
 
   /* ---- the menu card (only when enabled) ---- */
   /* a hidden switch for testing on a phone (no URL hash there): press and hold the game title for 2 seconds on the main menu to turn the World card on or off */
