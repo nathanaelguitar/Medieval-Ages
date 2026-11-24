@@ -228,8 +228,11 @@
   }
   X.posOf = function (id) { var st = PW() && PW().state(); if (!S || !st) return null; sites(st); var t = S.byId[id]; return t && t.gx !== undefined ? { gx: t.gx, gy: t.gy } : null; };
   function awake(st, t) { var cx = Math.floor(t.gx / st.CH), cy = Math.floor(t.gy / st.CH), ox = st.ox / st.CH, oy = st.oy / st.CH, n = st.WIN / st.CH; return cx >= ox && cx < ox + n && cy >= oy && cy < oy + n; }
+  /* Discovered ground only. A spawned garrison (r.sp) or a captured town (r.cap) is not sight: the chunk
+     wakes inside the live window, so counting it listed an enemy town the player had never seen. On frame 1
+     that was Glasgow, "Fortified town: needs siege", under fog (QA finding F06). A capture needs no entry
+     here: the Targets list skips captured towns and the tributaries list names them. */
   function seen(st, t) {
-    var r = S.rec[t.id]; if (r && (r.sp || r.cap)) return true;
     var EN = root.PE_ENDLESS; return !!(EN && EN.discovered && EN.discovered(t.gx, t.gy));
   }
 
