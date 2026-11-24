@@ -1582,7 +1582,7 @@ function grassPick(x,y){
 function dirtPick(x,y){
  if(x===undefined)return DIRT[1];
  return DIRT[clamp(Math.round(vnoise(x*0.3,y*0.3,3)*(DIRT.length-1)),0,DIRT.length-1)]}
-function forceGrass(tx,ty,w,h,pad){for(let j=ty-pad;j<ty+h+pad;j++)for(let i=tx-pad;i<tx+w+pad;i++){if(i<1||j<1||i>MAP-2||j>MAP-2)continue;const k=j*MAP+i;if(tiles[k]===2){tiles[k]=0;tileCol[k]=grassPick();grid[k]=1}}}
+function forceGrass(tx,ty,w,h,pad){let ch=false;for(let j=ty-pad;j<ty+h+pad;j++)for(let i=tx-pad;i<tx+w+pad;i++){if(i<1||j<1||i>MAP-2||j>MAP-2)continue;const k=j*MAP+i;if(tiles[k]===2){tiles[k]=0;tileCol[k]=grassPick();grid[k]=1;ch=true}}if(ch)mapRev++;}   /* opened ground: drop cached reachability */
 function genTerrain(){
  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){tiles[y*MAP+x]=0;tileCol[y*MAP+x]=grassPick(x,y)}
  for(let k=0;k<9;k++){let x=(Math.random()*MAP)|0,y=(Math.random()*MAP)|0;for(let n=0;n<24;n++){if(x>1&&y>1&&x<MAP-1&&y<MAP-1){tiles[y*MAP+x]=1;tileCol[y*MAP+x]=dirtPick(x,y)}x+=((Math.random()*3)|0)-1;y+=((Math.random()*3)|0)-1}}

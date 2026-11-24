@@ -41,6 +41,7 @@
     if (T.on && typeof tutEnd === 'function') { try { tutEnd(true); } catch (e) {} }
     T.on = false;
     tiles.fill(0); decor.fill(0); waterD.fill(0); elev.fill(0); grid.fill(1);
+    mapRev++;   /* the walkable grid was cleared and will be rebuilt */
     for (var i = 0; i < MAP * MAP; i++) tileCol[i] = undefined;
     FOG = null; uid = 1; time = 0;
   }
@@ -61,6 +62,7 @@
   function setWater(x, y, depth) {
     if (x < 0 || y < 0 || x >= MAP || y >= MAP) return;
     var k = y * MAP + x; tiles[k] = 2; tileCol[k] = '#3c6ea0'; waterD[k] = clamp(Math.round(depth), 40, 255); grid[k] = 0;
+    mapRev++;   /* new water closes a tile: cached reachability must be dropped */
   }
 
   /* ---- terrain from the world cell's profile ---- */
@@ -141,7 +143,7 @@
     return null;
   }
   function okRes(x, y) { var k = y * MAP + x; return x >= 2 && y >= 2 && x < MAP - 2 && y < MAP - 2 && tiles[k] < 2 && grid[k] === 1 && !nearBldRaw(x, y) && !resMap.has(k); }
-  function put(kind, x, y, amt) { var k = y * MAP + x, r = { kind: kind, tx: x, ty: y, gx: x + 0.5, gy: y + 0.5, amt: amt, dead: false }; resources.push(r); resMap.set(k, r); grid[k] = 0; }
+  function put(kind, x, y, amt) { var k = y * MAP + x, r = { kind: kind, tx: x, ty: y, gx: x + 0.5, gy: y + 0.5, amt: amt, dead: false }; resources.push(r); resMap.set(k, r); grid[k] = 0; mapRev++; }
   function putAnimal(R, kind, x, y, amt) {
     var r = { kind: kind, tx: x, ty: y, gx: x + 0.5, gy: y + 0.5, amt: amt, amt0: amt, dead: false, animal: true, hx: x + 0.5, hy: y + 0.5, wt: rnd(1, 4), wax: 0, way: 0, face: R() < 0.5 ? 1 : -1, flee: 0, fx: 0, fy: 0 };
     if (kind === 'boar') { r.hp = r.maxhp = 60; r.bite = 0; }
