@@ -227,7 +227,14 @@
   }
   function sendScouts(list, gx, gy) { list.forEach(function (u) { if (root.PE_SCOUT) PE_SCOUT.walk(u, gx, gy); }); }
   R.go = function (gx, gy, quiet) { var st = PW.state(), pt = orderPoint(clampTo(gx, 6, st.G - 6), clampTo(gy, 6, st.G - 6));
-    if (root.PE_HOME && PE_HOME.away) { PE_HOME.sendTo(pt.x, pt.y); return PE_HOME.away && PE_HOME.away.goal; }
+    /* An order given to men you can SEE binds those men. The away party takes the order only when nothing of yours
+       is selected, which is the case the party exists for: the men out of view, with the chip and the minimap to
+       find them. Before this, any away party swallowed every order, so a tap in front of the ten knights sent the
+       three stranded men instead and the knights stood still (measured 2026-11-24: the attack on Perth moved the
+       stranded three, they stopped 4.5 tiles short, the town never woke and its garrison never spawned). The Map is
+       unaffected: openMap() brings the window back to the party first, so no party is away while it is open. */
+    var selLive = selection.some(function (e) { return e.kind === 'unit' && liveOwn(e); });
+    if (root.PE_HOME && PE_HOME.away && !selLive) { PE_HOME.sendTo(pt.x, pt.y); return PE_HOME.away && PE_HOME.away.goal; }
     var set = sendSet(), sc = set.filter(function (u) { return u.sc; }), others = set.filter(function (u) { return !u.sc; }), cx = pt.x, cy = pt.y, noted = false;
     sendScouts(sc, cx, cy);
     if (others.length || !sc.length) { noted = startWalk({ x: cx, y: cy, water: pt.water, wk: pt.wk }, others, { quiet: quiet }); steer(); }
