@@ -18,7 +18,7 @@
     realmStockpile: { hamlet: { g: 100, f: 100, w: 0, s: 0 }, village: { g: 200, f: 170, w: 0, s: 0 }, town: { g: 420, f: 350, w: 140, s: 70 }, city: { g: 1000, f: 700, w: 350, s: 200 }, capital: { g: 1750, f: 1050, w: 560, s: 350 } },
     realmStockpileTierMul: 0.2, realmStockRecoverMin: 180, realmRepeatFrac: 0.25,
     realmSubjugatePurseMul: 0.25, realmRevoltChance: 0.25, realmRevoltAfterMin: 20, realmGuardKm: 40,
-    realmRazeSec: 45, realmRazeMen: 8, realmRazeR: 8, realmRazeFrac: 0.04, realmRazePartGold: 3, realmRazeGoldCap: 120, realmRebuildMin: 90, realmMineR: 28,
+    realmRazeSec: 45, realmRazeMen: 8, realmRazeR: 8, realmRazeRPad: 3, realmRazeFrac: 0.04, realmRazePartGold: 3, realmRazeGoldCap: 120, realmRebuildMin: 90, realmMineR: 28,
     realmAwayScale: 0.2, realmAwayCapPeriods: 12, realmRegrowMin: 120,
     /* FORTIFIED TOWNS (docs/FORTIFIED_TOWNS.md): fort level of a town = by rank (town 2, city 3, capital 4), +1 from distance tier 3, capped by the distance from home; a town that holds a fort has the garrison / reward tier of its level */
     fortEnabled: true, fortMinKm: 30, fortNoT3Km: 120, fortNoT4Km: 250, fortGuaranteeKm: 150, fortPromoteMaxKm: 320
@@ -123,7 +123,10 @@
   /* a tributary revolts only when no soldier of yours was near for realmRevoltAfterMin game minutes, and then by a seeded roll per payment (never Math.random) */
   X.revoltDue = function (sinceGuardSec, k) { k = k || K; return sinceGuardSec >= k.realmRevoltAfterMin * 60; };
   X.revoltRoll = function (id, n, k) { k = k || K; return hashOf(id + ':' + n) / 4294967296 < k.realmRevoltChance; };
-  /* RAZE: soldiers adjacent (realmRazeMen within realmRazeR tiles) wipe the town out in realmRazeSec; siege engines or torches halve it; too few men and the work falls away at half speed */
+  /* RAZE: soldiers (realmRazeMen within realmRazeR tiles, or within the town's own wall ring plus realmRazeRPad) wipe the town out in
+     realmRazeSec; siege engines or torches halve it; too few men and the work falls away at half speed. Owner decision 2026-11-24: a
+     walled town can be burned from OUTSIDE the wall, so the radius grows with the fort (a fort-2 town ring sits 8 tiles from the centre,
+     a city 11, a great city 14; a fixed 8 would only ever reach the inside of the biggest). */
   X.razeStep = function (t, dt, men, siege, k) {
     k = k || K; dt = Math.max(0, dt || 0); var rate = men >= k.realmRazeMen ? (siege ? 2 : 1) : 0, n = rate ? (t || 0) + dt * rate : Math.max(0, (t || 0) - dt * 0.5);
     return { t: n, done: rate > 0 && n >= k.realmRazeSec, rate: rate };
@@ -390,7 +393,20 @@
     var t = S && S.byId[id], st = PW() && PW().state(); if (!t || !st) return 0; if (t.rzv !== undefined) return t.rzv; sites(st); var si = S.site[id]; if (!si) return 0;
     var parts = PW().cityOf(st, si).parts; t.rzv = X.razeGold(parts.map(function (p) { return p.type; }), costOf, kk()); return t.rzv;
   };
-  function startRaze(t) { var r = rec(t.id); r.razing = 1; r.ch = 0; r.cs = 0; flipTown(t); hideChoice(); say(T('Razing {0}: keep 8 soldiers at its heart', t.name)); }
+  /* how far from the centre a man still counts as burning the place: past the town's own wall ring when it has one, so the party
+     that just stormed the gate and killed the garrison can also stand outside and put it to the torch */
+  function razeR(t, k) {
+    var base = (k || kk()).realmRazeR, pad = (k || kk()).realmRazeRPad || 0, st = PW() && PW().state(); if (!t || !st) return base;
+    var cx = t.gx - st.ox + 0.5, cy = t.gy - st.oy + 0.5, R = 0;
+    if (typeof buildings !== 'undefined') buildings.forEach(function (b) {
+      if (!b || b.dead || !b.fort || b.gar !== t.id || !(b.frole === 'wall' || b.frole === 'gate' || b.frole === 'tower')) return;
+      var x0 = b.tx !== undefined ? b.tx : b.cx, y0 = b.ty !== undefined ? b.ty : b.cy, sz = b.size || 1;   /* a window building's tx/ty are WINDOW tiles, the town centre is converted to them */
+      R = Math.max(R, Math.abs(x0 - cx), Math.abs(x0 + sz - cx), Math.abs(y0 - cy), Math.abs(y0 + sz - cy));
+    });
+    return R > 0 ? Math.max(base, Math.ceil(R + pad)) : base;
+  }
+  X.razeR = razeR;                                             /* exposed so a test can ask what the rule is on this town */
+  function startRaze(t) { var r = rec(t.id); r.razing = 1; r.ch = 0; r.cs = 0; flipTown(t); hideChoice(); say(T('Razing {0}: keep 8 soldiers at the walls', t.name)); }
   function razeDone(st, t, k) {
     var r = rec(t.id), now = clock(), av = X.stockAvail(t.rank, (t.gt||t.tier), r.pl, now, k), gold = X.razeValue(t.id);
     addG(av.g + gold); res[0].f += av.f; res[0].w += av.w; res[0].s += av.s; S.st.paid += av.g + gold;
@@ -428,7 +444,7 @@
     if (!left) {
       if (!r.cl) { r.cl = clock(); S.st.destroyed++; say(T('Garrison of {0} destroyed', t.name)); try { sfx('ok'); } catch (_) {} }
       if (r.razing) {
-        var sol = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u.type !== 'vill' && u.type !== 'monk' && !u.animal && Math.hypot(u.x - (t.gx - st.ox + 0.5), u.y - (t.gy - st.oy + 0.5)) <= k.realmRazeR; });
+        var rr = razeR(t, k), sol = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && u.type !== 'vill' && u.type !== 'monk' && !u.animal && Math.hypot(u.x - (t.gx - st.ox + 0.5), u.y - (t.gy - st.oy + 0.5)) <= rr; });
         var siege = sol.some(function (u) { return u.type === 'ram' || (DEFS[u.type] && (DEFS[u.type].siege || DEFS[u.type].engine)); }), rs = X.razeStep(r.rzp, dt, sol.length, siege, k);
         r.rzp = rs.t; if (rs.done) razeDone(st, t, k); return;
       }

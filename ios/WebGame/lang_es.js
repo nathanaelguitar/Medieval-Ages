@@ -1240,7 +1240,7 @@ window.ES=Object.assign(window.ES||{},{
 });
 /* raze (realm.js) */
 window.ES=Object.assign(window.ES||{},{
-"Raze":"Arrasar","Razing {0}: keep 8 soldiers at its heart":"Arrasando {0}: mantén 8 soldados en su centro","Wipe it out: +{0} gold and the stockpile, no tribute":"Aniquilarlo: +{0} de oro y las reservas, sin tributo",
+"Raze":"Arrasar","Razing {0}: keep 8 soldiers at the walls":"Arrasando {0}: mantén 8 soldados en las murallas","Wipe it out: +{0} gold and the stockpile, no tribute":"Aniquilarlo: +{0} de oro y las reservas, sin tributo",
 "{0} is razed: +{1} gold":"{0} fue arrasado: +{1} de oro","{0} is rebuilt":"{0} fue reconstruido","Mines: {0}":"Minas: {0}"
 });
 
@@ -1252,7 +1252,7 @@ window.ES=Object.assign(window.ES||{},{
 });
 /* raze (realm.js) */
 window.ES=Object.assign(window.ES||{},{
-"Raze":"Arrasar","Razing {0}: keep 8 soldiers at its heart":"Arrasando {0}: mantén 8 soldados en su centro","Wipe it out: +{0} gold and the stockpile, no tribute":"Aniquilarlo: +{0} de oro y las reservas, sin tributo",
+"Raze":"Arrasar","Razing {0}: keep 8 soldiers at the walls":"Arrasando {0}: mantén 8 soldados en las murallas","Wipe it out: +{0} gold and the stockpile, no tribute":"Aniquilarlo: +{0} de oro y las reservas, sin tributo",
 "{0} is razed: +{1} gold":"{0} fue arrasado: +{1} de oro","{0} is rebuilt":"{0} fue reconstruido","Mines: {0}":"Minas: {0}"
 });
 

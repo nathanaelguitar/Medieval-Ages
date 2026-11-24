@@ -337,9 +337,27 @@ def main():
         ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).slice(0, 5).forEach(u => { u.x = t.gx - st.ox + 25; u.y = t.gy - st.oy; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; }); return 1 })()""" % t3["id"])
         ff(120, 0.25); a2 = ev("PE_REALM.recOf('%s').rzp" % t3["id"])
         check(a2 < a1 and not ev("PE_REALM.razed('%s')" % t3["id"]), "with fewer than 8 soldiers the raze is interrupted and falls away (%.1f -> %.1f)" % (a1, a2))
-        # and back to the heart (placed, not walked: the rule is the head count, the wall is test_world_challenge.py's)
-        ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).forEach((u, i) => { u.x = t.gx - st.ox + 0.5 + (i %% 3) * 0.5; u.y = t.gy - st.oy + 0.5 + (i %% 2) * 0.5; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; }); return 1 })()""" % t3["id"])
-        check(ff_until("PE_REALM.razed('%s')" % t3["id"], 20, 0.25, 4000), "the town is razed once the 8 soldiers are back")
+        # OWNER DECISION 2026-11-24: a walled town may be burned from OUTSIDE the wall, so the radius grows with
+        # the fort. Measure the town's own ring and check the rule covers it with room to stand outside.
+        ring = ev("""(id) => { const st = PE_WINDOW.state(), t = PE_REALM.town(id); let R = 0;
+            buildings.forEach(b => { if (!b || b.dead || !b.fort || b.gar !== id || !['wall', 'gate', 'tower'].includes(b.frole)) return;
+              const x0 = b.tx, y0 = b.ty, sz = b.size || 1, cx = t.gx - st.ox + 0.5, cy = t.gy - st.oy + 0.5;
+              R = Math.max(R, Math.abs(x0 - cx), Math.abs(x0 + sz - cx), Math.abs(y0 - cy), Math.abs(y0 + sz - cy)); });
+            return { R: R, need: PE_REALM.razeR(t), base: PE_REALM.K.realmRazeR, fort: PE_FORT.level ? PE_FORT.level(id) : 0 }; }""", t3["id"])
+        check(ring["R"] > 0 and ring["need"] >= ring["R"] + 2 and ring["need"] > ring["base"],
+              "[%s] the raze radius covers the wall ring with room outside it: ring %s, rule %s, tune base %s, fort %s" % (t3["name"], ring["R"], ring["need"], ring["base"], ring["fort"]))
+        # and back with everyone OUTSIDE the wall (placed, not walked: the rule is the head count and the radius, the breach is test_world_challenge.py's)
+        ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'), R = %d;
+            units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).forEach((u, i) => {
+              u.x = t.gx - st.ox + R + 1.2 + (i %% 2) * 0.6; u.y = t.gy - st.oy + 0.5 + Math.floor(i / 2) * 0.6;
+              u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; });
+            return units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).length })()""" % (t3["id"], int(ring["R"])))
+        outside = ev("""(a) => { const st = PE_WINDOW.state(), t = PE_REALM.town(a.id), R = a.R, rr = PE_REALM.razeR(t);
+            const ks = units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead);
+            return { n: ks.length, inside: ks.filter(u => Math.hypot(u.x - (t.gx - st.ox + 0.5), u.y - (t.gy - st.oy + 0.5)) <= R).length, inReach: ks.filter(u => Math.hypot(u.x - (t.gx - st.ox + 0.5), u.y - (t.gy - st.oy + 0.5)) <= rr).length }; }""", {"id": t3["id"], "R": ring["R"]})
+        check(outside["n"] >= 8 and outside["inside"] == 0 and outside["inReach"] == outside["n"],
+              "all %d knights stand outside the wall (%d inside) and still count for the raze (%d in reach)" % (outside["n"], outside["inside"], outside["inReach"]))
+        check(ff_until("PE_REALM.razed('%s')" % t3["id"], 20, 0.25, 4000), "the town is razed with the 8 soldiers outside its wall, not at its heart")
         g1 = ev("({ g: res[0].g, f: res[0].f })"); lr = ev("PE_REALM.lastRaze") or {}
         check(lr.get("gold") == rz_gold and g1["g"] - g0["g"] == lr.get("gold", 0) + stock["g"] and g1["f"] - g0["f"] == stock["f"],
               "gold = the small raze gold %s + the stockpile %d; food +%d" % (lr.get("gold", "MISSING"), stock["g"], g1["f"] - g0["f"]))
