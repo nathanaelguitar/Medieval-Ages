@@ -20,6 +20,22 @@ redo anything in their area.
    Still open: his phone, Chromium, and six suites that had not run against the commit.
    Details in `HANDOFF_2026-11-24.md` section 3.19.
 
+0c. **The king economy speaks a different slot vocabulary than the client.**  
+   What: `king.js` `SLOTS` is `body, head, armor, cloak, weapon, shield, mount, banner,
+   squires, guards`. The server catalogs use a different set. `catalog/items.json` has
+   `armor` 2, `ship_skin` 2, `garment` 1, `helm` 1, `appearance` 1, `identity` 1, `ship`
+   1. `catalog/relics.json` has `weapon` 7, `crown` 3, `garment` 1, `trinket` 1, `crest`
+   1. So four client slots (`body`, `armor`, `shield`, `mount`) exist server-side, three
+   relic slots (`weapon`, `armor`) match, and nine catalog values (`garment`, `helm`,
+   `crown`, `trinket`, `crest`, `ship`, `ship_skin`, `appearance`, `identity`) do not map
+   to anything the client can wear. Nothing joins the two today because the economy is
+   scaffolding with no D1 and no client wiring, so nothing is broken yet. It breaks the
+   day a purchased item has to land in a slot.  
+   Why: whoever wires the store should not discover it at that moment.  
+   Where: `king-worker/catalog/*.json`, `docs/KING_RELICS.md`, `ios/WebGame/king.js`.  
+   Done when: one table maps catalog slot to client slot, with a test that every item in
+   both catalogs maps.
+
 0b. **`tests/run_ci.sh`, never run on this branch.**  
    What: the full functional phase, every Playwright suite, one at a time on the Spark.  
    Why: there is no single green number for the branch, only individually quoted suites.  
