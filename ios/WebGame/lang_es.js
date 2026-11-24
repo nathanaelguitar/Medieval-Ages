@@ -91,7 +91,6 @@ window.ES=Object.assign(window.ES||{},{
 "Survey the lands of Western Europe, from Scotland to Castile.":"Recorre las tierras de Europa occidental, de Escocia a Castilla.",
 "Loading the map...":"Cargando el mapa...",
 "The map could not be loaded.":"No se pudo cargar el mapa.",
-"Drag to move, pinch to zoom.":"Arrastra para moverte, pellizca para acercar.",
 "Map data: Natural Earth (public domain), Copernicus DEM, GeoNames (CC BY 4.0).":"Datos del mapa: Natural Earth (dominio público), Copernicus DEM, GeoNames (CC BY 4.0).",
 "Discovered {0}":"Descubierto: {0}",
 "Walk up to it first":"Acércate primero","Hire {0} {1}":"Contratar {0} {1}","Nothing left here":"Aquí ya no queda nada","Take relic":"Tomar la reliquia","Relic":"Reliquia","Search the ruins":"Registrar las ruinas","Search":"Registrar",
@@ -101,14 +100,10 @@ window.ES=Object.assign(window.ES||{},{
 "Want to try a different civ?":"¿Quieres probar otra civilización?","Start again as {0}":"Empezar de nuevo como {0}","Choose a civ":"Elegir civilización",
 "Map":"Mapa","Home":"Inicio","Open country":"Campo abierto","At home":"En casa","In {0}":"En {0}","Near {0}":"Cerca de {0}","{0} km {1} of home":"A {0} km al {1} de casa",
 "north":"norte","north-east":"noreste","east":"este","south-east":"sureste","south":"sur","south-west":"suroeste","west":"oeste","north-west":"noroeste","Hamlet":"Aldea",
-"Whole map":"Mapa entero","Follow army":"Seguir al ejército","Go":"Ir","Send army":"Enviar ejército",
-"Tap land to march, drag to steer, pinch to zoom.":"Toca la tierra para marchar, arrastra para guiar, pellizca para acercar.",
-"Drag to move, pinch to zoom, tap land to march.":"Arrastra para moverte, pellizca para acercar, toca la tierra para marchar.",
+"Whole map":"Mapa entero","Go":"Ir","Send army":"Enviar ejército",
 "Centre on group":"Centrar en el grupo","Drag to look around · Tap to march · Pinch to zoom":"Arrastra para mirar · Toca para marchar · Pellizca para acercar","March here? (tap again or press Go)":"¿Marchar aquí? (toca otra vez o pulsa Ir)",
 "Armies march on land only.":"Los ejércitos solo marchan por tierra.",
-"No way across from here.":"No hay paso desde aquí.",
 "The army is at sea.":"El ejército está en el mar.",
-"The army sails from {0} to {1}.":"El ejército zarpa de {0} a {1}.",
 "Great city":"Gran ciudad","City":"Ciudad","Town":"Villa","Market town":"Villa de mercado",
 "River port: ships can dock here.":"Puerto fluvial: aquí pueden atracar los barcos.",
 "Seaport: ships can dock here.":"Puerto de mar: aquí pueden atracar los barcos.",
@@ -244,7 +239,6 @@ window.ES=Object.assign(window.ES||{},{
 "Wood for {0} farm · {1} idle":"Madera para {0} granja · {1} inactivos",
 "Wood for {0} farms · {1} idle":"Madera para {0} granjas · {1} inactivos",
 "{0} soldiers · your whole army":"{0} soldados · todo tu ejército",
-"Only foot soldiers ride in a ram":"Solo los soldados de a pie van en un ariete",
 "Only infantry ride in a ram":"Solo la infantería va en un ariete",
 "Crew {0}/{1}: +{2}% attack, +{3}% speed":"Dotación {0}/{1}: +{2}% ataque, +{3}% velocidad",
 "Infantry inside push and swing: +15% attack and +6% speed a man":"La infantería dentro empuja y bate: +15% de ataque y +6% de velocidad por hombre",
@@ -289,7 +283,6 @@ window.ES=Object.assign(window.ES||{},{
 "Hit points":"Puntos de vida",
 " (building…)":" (construyendo…)",
 " · {0}/{1} garrisoned":" · {0}/{1} guarnecidos",
-" · {0}/{1} inside":" · {0}/{1} dentro",
 " · {0} food":" · {0} comida",
 "{0} units":"{0} unidades",
 "Drawing {0}: drag across the map":"Dibujando {0}: arrastra por el mapa",
@@ -460,14 +453,11 @@ window.ES=Object.assign(window.ES||{},{
 "Walk cancelled: new orders":"Marcha cancelada: nuevas órdenes",
 "No way through there: the group stopped":"No hay paso por ahí: el grupo se detuvo",
 "Walking {0} km. Give any order to stop, or tap \u00d7.":"Caminando {0} km. Da cualquier orden para detenerte, o toca \u00d7.",
-"Walking: {0} km to go":"Caminando: faltan {0} km",
 "Walk stopped":"Marcha detenida",
 "Stop":"Detener",
-"Home view":"Vista del pueblo","Walking: {0} km":"Caminando: {0} km","Hold to send the group home":"Mantén pulsado para enviar el grupo a casa","Back to group":"Volver al grupo","Send group home":"Enviar el grupo a casa",
-"Group walking: {0} km to go":"El grupo camina: faltan {0} km","Your group has arrived. Tap Back to group.":"Tu grupo ha llegado. Toca Volver al grupo.",
-"Your village earned {0} while you were away":"Tu pueblo ganó {0} mientras no estabas","Your village earned {0} gold while you were away":"Tu pueblo ganó {0} de oro mientras no estabas","{0} wood":"{0} de madera","{0} food":"{0} de comida","{0} gold":"{0} de oro","{0} stone":"{0} de piedra",
-"While you were away: {0} built, {1} trained":"Mientras no estabas: {0} construidos, {1} entrenados","Recenter":"Centrar","Open the map":"Abrir el mapa","Home village":"Pueblo","Your group":"Tu grupo",
-"At sea":"En el mar","The Wilds":"Tierras salvajes","Army":"Ejército","Zoom the minimap":"Ampliar el minimapa",
+"Home view":"Vista del pueblo","Walking: {0} km":"Caminando: {0} km","Hold to send the group home":"Mantén pulsado para enviar el grupo a casa","Back to group":"Volver al grupo","Send group home":"Enviar el grupo a casa","Your group has arrived. Tap Back to group.":"Tu grupo ha llegado. Toca Volver al grupo.","Your village earned {0} gold while you were away":"Tu pueblo ganó {0} de oro mientras no estabas",
+"While you were away: {0} built, {1} trained":"Mientras no estabas: {0} construidos, {1} entrenados","Recenter":"Centrar","Your group":"Tu grupo",
+"At sea":"En el mar","The Wilds":"Tierras salvajes","Army":"Ejército",
 "against":"contra",
 "min":"min",
 "{0}/{1} won":"{0}/{1} ganadas",
@@ -1111,7 +1101,6 @@ window.ES=Object.assign(window.ES||{},{
 "Confirm Cancel":"Confirmar",
 "btn::M. Longbow":"A. montado",
 "btn::M. Crossbow":"B. montado",
-"btn::M. Cannon":"Esping. montado",
 "btn::Wood":"Aserr.",
 "btn::Castle Age":"Castillos",
 "The southern French battle comes up.":"Llega la división francesa del sur.",
@@ -1149,15 +1138,13 @@ window.ES=Object.assign(window.ES||{},{
 window.ES=Object.assign(window.ES||{},{
 "War: {0}":"Guerra: {0}","{0} is subdued":"{0} está sometido","Garrison of {0} destroyed":"Guarnición de {0} destruida",
 "You captured {0}: +{1} gold tribute every {2} min":"Has conquistado {0}: +{1} de oro de tributo cada {2} min",
-"Tribute from {0}: +{1} gold":"Tributo de {0}: +{1} de oro","Your tributary towns paid {0} gold while you were away":"Tus pueblos tributarios pagaron {0} de oro mientras estabas fuera",
-"Tribute {0}":"Tributo {0}","Tributary":"Tributario","Subdued":"Sometido","{0} tributary":"{0} tributario(s)","+{0} gold / {1} min":"+{0} de oro / {1} min","Enemy town of {0}":"Pueblo enemigo de {0}"
+"Tribute from {0}: +{1} gold":"Tributo de {0}: +{1} de oro","Your tributary towns paid {0} gold while you were away":"Tus pueblos tributarios pagaron {0} de oro mientras estabas fuera","Tributary":"Tributario","Subdued":"Sometido","{0} tributary":"{0} tributario(s)","+{0} gold / {1} min":"+{0} de oro / {1} min","Enemy town of {0}":"Pueblo enemigo de {0}"
 });
 /* the attack sheet (attack.js) */
 window.ES=Object.assign(window.ES||{},{
 "Nearby targets":"Objetivos cercanos","Deploying: {0}":"Desplegando: {0}","Quick attack":"Ataque rápido","Attack":"Atacar","Attacking {0}":"Atacando {0}","Send scout":"Enviar explorador",
 "Easy":"Fácil","Fair":"Parejo","Hard":"Difícil","Deadly":"Mortal","(surprise attack)":"(ataque por sorpresa)","(breaks the alliance)":"(rompe la alianza)",
-"No good targets nearby: explore with your scout":"No hay buenos objetivos cerca: explora con tu explorador","No targets discovered yet. Explore to find them.":"Aún no hay objetivos descubiertos. Explora para encontrarlos.",
-"Spoils {0} · Tribute {1}":"Botín {0} · Tributo {1}","Loot {0}":"Botín {0}","Close":"Cerrar",
+"No good targets nearby: explore with your scout":"No hay buenos objetivos cerca: explora con tu explorador","No targets discovered yet. Explore to find them.":"Aún no hay objetivos descubiertos. Explora para encontrarlos.","Loot {0}":"Botín {0}","Close":"Cerrar",
 "Heal":"Curar","Heals wounded soldiers":"Cura a los soldados heridos","btn::Monk":"Monje","btn::Monastery":"Monasterio"
 });
 
@@ -1189,8 +1176,7 @@ Object.assign(window.ES,{
 "Notifications: On":"Notificaciones: S\u00ed",
 "Notifications: Off":"Notificaciones: No",
 "Rate Medieval Ages":"Valorar Medieval Ages",
-"Done":"Listo",
-"What would make you play more? Even a harsh answer helps. Nothing but your words is sent.":"\u00bfQu\u00e9 te har\u00eda jugar m\u00e1s? Incluso una respuesta dura ayuda. Solo se env\u00edan tus palabras."
+"Done":"Listo"
 });
 /* Browser sign-in gate (signin.js) */
 window.ES=Object.assign(window.ES||{},{
@@ -1315,5 +1301,3 @@ window.ES=Object.assign(window.ES||{},{
 "You have been winning easily: try {0}?":"Vienes ganando con facilidad: ¿probamos {0}?","This is looking tough: try {0}?":"Se está poniendo cuesta arriba: ¿probamos {0}?","Switch":"Cambiar",
 "Peasant":"Campesino","Yeoman":"Labriego","Squire":"Escudero","Knight":"Caballero","Baron":"Barón","Earl":"Conde","Duke":"Duque","King":"Rey"
 });
-/* Cloud save (cloudsave.js, docs/CLOUD_SAVE.md): only keys not defined above */
-window.ES=Object.assign(window.ES||{},{"Cloud save": "Guardado en la nube", "Cloud": "Nube", "This device": "Este dispositivo", "nothing saved": "nada guardado", "Sync now": "Sincronizar ahora", "Backups": "Copias de seguridad", "No backups yet.": "Aún no hay copias.", "Saved version": "Versión guardada", "Before a restore": "Antes de una restauración", "Kept from the cloud": "Conservada de la nube", "Backup": "Copia", "Restore": "Restaurar", "Replace this device?": "¿Reemplazar este dispositivo?", "Use this device": "Usar este dispositivo", "Use cloud": "Usar la nube", "Keep both": "Conservar ambos", "Decide later": "Decidir después", "Keep as is": "Dejar como está", "Upload this device anyway": "Subir este dispositivo de todos modos", "Restore from cloud": "Restaurar desde la nube", "Load cloud progress": "Cargar el progreso de la nube", "Synced": "Sincronizado", "Synced {0}": "Sincronizado {0}", "Waiting for network": "Esperando la red", "Waiting for network.": "Esperando la red.", "Conflict: choose": "Conflicto: elige", "Not uploaded: this device has less progress": "No se subió: este dispositivo tiene menos progreso", "Newer progress found in the cloud": "Hay progreso más reciente en la nube", "A saved kingdom was found in the cloud": "Se encontró un reino guardado en la nube", "Cloud save is off: sign in to iCloud / Google on this device": "El guardado en la nube está apagado: inicia sesión en iCloud / Google en este dispositivo", "Saved on this device. Sign in to iCloud to sync.": "Guardado en este dispositivo. Inicia sesión en iCloud para sincronizar.", "This save is too large to sync": "Esta partida es demasiado grande para sincronizar", "This save is too large to sync.": "Esta partida es demasiado grande para sincronizar.", "Update the game to use the cloud save": "Actualiza el juego para usar el guardado en la nube", "Something went wrong, nothing was lost": "Algo salió mal, no se perdió nada", "Ready": "Listo", "Saved in your iCloud, free. Continue on your iPhone, iPad and Mac with the same Apple ID.": "Guardado gratis en tu iCloud. Continúa en tu iPhone, iPad y Mac con el mismo Apple ID.", "Backed up by Android Auto Backup, free. It restores your kingdom when you reinstall or set up a new phone.": "Respaldado gratis por la copia de seguridad automática de Android. Recupera tu reino al reinstalar o al configurar un teléfono nuevo.", "Cloud save is not available on this device.": "El guardado en la nube no está disponible en este dispositivo.", "This device and the cloud both have changes. Nothing was overwritten. Which one do you want to keep?": "Este dispositivo y la nube tienen cambios. No se sobrescribió nada. ¿Cuál quieres conservar?", "This device has no saved kingdom now, so nothing was uploaded.": "Este dispositivo ya no tiene un reino guardado, así que no se subió nada.", "This device has less progress than the cloud copy, so it was not uploaded.": "Este dispositivo tiene menos progreso que la copia en la nube, así que no se subió.", "This device has no saved kingdom. Restore the one from the cloud?": "Este dispositivo no tiene un reino guardado. ¿Restaurar el de la nube?", "The cloud has newer progress than this device. Load it?": "La nube tiene progreso más reciente que este dispositivo. ¿Cargarlo?", "Careful: the other side has {0}.": "Ojo: el otro lado tiene {0}.", "a lower age": "una edad menor", "fewer kingdoms": "menos reinos", "fewer relics": "menos reliquias", "less campaign progress": "menos progreso en la campaña", "fewer villages": "menos aldeas", "much less time played": "mucho menos tiempo jugado", "Loaded. Restarting...": "Cargado. Reiniciando...", "This save cannot be loaded by this version of the game. Update the game first; nothing was changed.": "Esta partida no se puede cargar con esta versión del juego. Actualiza el juego primero; no se cambió nada.", "Something went wrong.": "Algo salió mal.", "Could not open this backup.": "No se pudo abrir esta copia.", "Could not make a safety copy of this device, nothing was changed.": "No se pudo hacer una copia de seguridad de este dispositivo, no se cambió nada.", "Could not write the save, nothing was changed.": "No se pudo escribir la partida, no se cambió nada.", "The cloud copy could not be read.": "No se pudo leer la copia de la nube.", "Cloud save: choose in Settings > Cloud save": "Guardado en la nube: elige en Ajustes > Guardado en la nube", "1 kingdom": "1 reino", "{0} kingdoms": "{0} reinos", "Age {0}": "Edad {0}", "Imperial Age": "Edad Imperial", "{0} h {1} m": "{0} h {1} min", "{0} m": "{0} min", "{0}, {1}, played {2}, last saved {3}": "{0}, {1}, jugado {2}, guardado por última vez {3}", "just now": "justo ahora", "{0} min ago": "hace {0} min", "{0} h ago": "hace {0} h", "{0} d ago": "hace {0} d"});

@@ -103,7 +103,7 @@ Not added: repairing damaged buildings, matchmaking/network multiplayer, mid-bat
 The title screen's **Campaign** button opens two historical campaigns, each playable from either side:
 
 - **The Wars of Scottish Independence** (1297–1314): Stirling Bridge, Falkirk, Bannockburn. Scotland or England.
-- **The Hundred Years' War** (1346–1415): Crécy, Poitiers, Agincourt. England or France.
+- **The Hundred Years' War** (1346–1450): Crécy, Poitiers, Agincourt, Formigny. England or France.
 
 Each mission has a briefing with primary and optional objectives, a scripted battle with phases and reinforcements, and a debriefing with casualties, survivors, time, optional objectives and an epilogue that separates the historical outcome from the player's. Missions unlock in order per faction and can be replayed. The Hundred Years' War missions add morale, fatigue, limited arrows, mud and deployable stakes; see [docs/HUNDRED_YEARS_WAR.md](docs/HUNDRED_YEARS_WAR.md).
 

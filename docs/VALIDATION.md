@@ -9,7 +9,7 @@ Environment: macOS with Xcode 26.5, iOS SDK, CMake, Node, and a connected iPhone
 | Check | Result |
 | --- | --- |
 | Pocket Empires JavaScript syntax | Passed with `node --check`. |
-| CMake/CTest portable project checks | 2 of 2 registered suites passed. |
+| CMake/CTest portable project checks | 3 suites are registered. This table said 2 of 2; all 3 passed in the 2026-11-23 Linux re-run below. |
 | iOS device build | Passed: `xcodebuild` produced the arm64 Debug app. |
 | Code signing | Passed: `codesign --verify --deep --strict`. |
 | Install | Passed: `devicectl` installed `com.nathanaelguitar.openempire`. |
@@ -59,9 +59,32 @@ After adding bone-attached unit equipment and animated 0 A.D. boar/sheep sprites
 | Check | Result |
 | --- | --- |
 | Python regression suite | Passed: 16 tests, including skeleton attach points, fauna asset references, and generated sprite-manifest completeness. |
-| CMake/CTest portable suites | Passed: 2 of 2. |
+| CMake/CTest portable suites | 3 registered; all 3 passed in the 2026-11-23 re-run below. |
 | Pocket Empires inline JavaScript parse | Passed with Node. |
 | Python script compilation | Passed for both art bakers and the new art tests. |
 | Resume launcher syntax | Passed with `zsh -n`. |
 | Patch whitespace check | Passed with `git diff --check`. |
 | iPhone build/install and touch gameplay after these art changes | Not rerun; the earlier device result above applies to the preceding build only. |
+
+## Re-run of the CTest suites, November 23, 2026
+
+Both tables above were written when two portable suites existed. `CMakeLists.txt` now registers
+three, so all three were re-run on 2026-11-23 on Linux:
+
+```sh
+cmake -S . -B /tmp/ma-bt-py312-3335568 -DOE_BUILD_TESTS=ON -DPython3_EXECUTABLE=/usr/bin/python3
+cmake --build /tmp/ma-bt-py312-3335568 --parallel
+ctest --test-dir /tmp/ma-bt-py312-3335568 --output-on-failure
+```
+
+| Check | Result |
+| --- | --- |
+| `portable_input_clock_assets` | Passed. |
+| `patch_preparation` | Passed. |
+| `zeroad_art_sources` | Passed. |
+
+`Python3_EXECUTABLE` is named because `scripts/bake_zeroad_art.py` imports PIL at module load, so
+`zeroad_art_sources` needs an interpreter that has Pillow. The interpreter used here was
+`/usr/bin/python3` 3.12.3 with Pillow 10.2.0; without PIL that suite fails at import and the
+other two still pass. No device, Xcode or macOS check was rerun in this pass. The transcript is
+[docs/test-logs/ctest.txt](test-logs/ctest.txt).

@@ -13,6 +13,31 @@ bake = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bake)
 
 
+def strip_leading_comments(text):
+    """Return text with any leading run of // line comments and /* ... */ block comments removed.
+
+    The art pipeline writes a provenance comment block at the top of every manifest_*.js, and the
+    number of lines grows as passes are added (the generator line, then one per post-processing
+    pass). Match whole comments rather than popping a fixed count of lines, so a one-line comment,
+    a run of them, and a multi-line block all reduce to the same manifest body.
+    """
+    i = 0
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end + 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                break  # unterminated block: leave it for the prefix assertion to report
+            i = end + 2
+        else:
+            break
+    return text[i:]
+
+
 class ZeroADArtTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -61,13 +86,7 @@ class ZeroADArtTests(unittest.TestCase):
             # (manifest_masks_<unit>.js, such as manifest_masks_cog_r.js, are the per-unit mask files: same exemption.)
             if path.name.startswith("manifest_masks"):
                 continue
-            # The pipeline emits a variable number of leading comment lines (the generator
-            # line, then one per post-processing pass), so drop all of them rather than
-            # exactly one. Dropping a fixed count broke as soon as a second pass was added.
-            lines = path.read_text().splitlines()
-            while lines and lines[0].lstrip().startswith(("/*", "//")):
-                lines.pop(0)
-            body = "\n".join(lines)
+            body = strip_leading_comments(path.read_text())
             self.assertTrue(body.startswith(prefix), path.name)
             manifest.update(json.loads(body[len(prefix):].rstrip().removesuffix(");")))
         for kind in ("boar", "sheep"):
