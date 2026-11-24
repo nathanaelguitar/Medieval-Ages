@@ -15,12 +15,13 @@
  * KILL SWITCH / TUNING (remoteconfig.js): enemy_age_scale (1 = on, 0 = off: every number below is the old behaviour) and enemy_strength_mul (1.0; scales the counts of
  * a force, the garrison size and the raid budget). X.over holds test overrides; X.K holds the small tunables.
  * API  PE_ENEMY: K over scale() mul() active() age() effAge(tier) compose(base,tier,civ,ea,o) roster(base,tier,civ) garrison(n,tier) raidMaxStrength(age,base)
- *      powerMul(age) addSiege(roster,src,tier,age) hp(type) hpAt(type,age) atk(type) sync() tick() ups() */
+ *      powerMul(age) addSiege(roster,src,tier,age) hp(type) hpAt(type,age) atk(type) sync() tick() ups()
+ *      geo(level) campMul(power,age) playerPower() */
 (function (root) {
   'use strict';
   var X = {};
   var K = {
-    lag: 1, lagTier: 1,                                                    /* tier <= lagTier places use age - lag (min Feudal): the backwater */
+    lag: 0, lagTier: 1, hamletLag: 1,                                      /* tier <= lagTier places use age - lag (min Feudal): the backwater. lag 0 (owner 2026-11-23): a camp fights at YOUR age; a hamlet keeps one age behind */
     stat: { 3: { pct: 10, atk: 1 }, 4: { pct: 20, atk: 2 } },              /* the stat layer by enemy age (PE_IMP.T.berserker when present) */
     garMul: { 2: 1, 3: 1.25, 4: 1.5 },                                     /* garrison size by age */
     maxStrength: { 2: 1, 3: 1.1, 4: 1.2 },                                 /* raidMaxStrength multiplier by age */
@@ -28,17 +29,23 @@
     ups: ['cavalier', 'halberdier', 'plate', 'arbalester'],                /* the Imperial upgrades team 1 owns (the real PE_IMP.UPG ids) */
     siegeMinMen: 6,
     arqCivs: ['spa', 'por', 'hre', 'ita'],
-    arqN: { 1: 0, 2: 0, 3: 2, 4: 4 }
+    arqN: { 1: 0, 2: 0, 3: 2, 4: 4 },
+    camp: { base: 0.75, perPower: 1 / 90, min: 0.8, max: 2.2, perAge: 0.1 }   /* camp strength by the player's power (docs/RAIDS.md "Camp strength") */
   };
   X.K = K; X.over = {};
   /* DIFFICULTY (docs/DIFFICULTY.md): ONE table. Every row is read at the moment something spawns or rolls (raids, garrisons, rosters, stat layer): changing the level takes effect for the NEXT ones, nothing on the map is reset.
      strength: counts of a force and the raid budget; ageOff: the enemy's age against yours (min Feudal; hamlets / camps keep their one-age backwater lag on top); ahead: towns of tier 3+ field the NEXT age when you are Castle+;
      garMul: garrison size; stat: the per-age stat layer (0 = none, 1.5 = half again); raidFreq: raid probability; firstRaidMin: minutes added before the first raid roll; warnAdd: seconds on every raid warning
      (raids, Vikings, Saracens); siege: multiplier on the siege pieces of the big raids; regrow: garrison regrow time (< 1 = reinforced faster). Remote config enemy_age_scale / enemy_strength_mul stay global multipliers on top. */
+  /* geo: WHERE the enemies are (docs/FORTIFIED_TOWNS.md "Enemy settlement distance by difficulty"), in km from home. Read once by PE_REALM.plan at world
+     creation, so changing the level or a remote override never moves a world that already exists (the plan is static). 0 = "keep the old rule". */
   var LEVELS = {
-    easy:   { strength: 0.6, ageOff: -1, ahead: 0, garMul: 0.7, stat: 0,   raidFreq: 0.6,  firstRaidMin: 6, warnAdd: 30,  siege: 0,   regrow: 1.3 },
-    medium: { strength: 1,   ageOff: 0,  ahead: 0, garMul: 1,   stat: 1,   raidFreq: 1,    firstRaidMin: 0, warnAdd: 0,   siege: 1,   regrow: 1 },
-    hard:   { strength: 1.5, ageOff: 0,  ahead: 1, garMul: 1.3, stat: 1.5, raidFreq: 1.35, firstRaidMin: 0, warnAdd: -20, siege: 1.5, regrow: 0.7 }
+    easy:   { strength: 0.6, ageOff: -1, ahead: 0, garMul: 0.7, stat: 0,   raidFreq: 0.6,  firstRaidMin: 6, warnAdd: 30,  siege: 0,   regrow: 1.3,
+              geo: { fortFirstKm: 120, hostileFirstKm: 70, campFirstKm: 41, tierFactor: 1,   capitalKm: 0,   fort3MinKm: 120, density: 1 } },
+    medium: { strength: 1,   ageOff: 0,  ahead: 0, garMul: 1,   stat: 1,   raidFreq: 1,    firstRaidMin: 0, warnAdd: 0,   siege: 1,   regrow: 1,
+              geo: { fortFirstKm: 80,  hostileFirstKm: 45, campFirstKm: 30, tierFactor: 0.6, capitalKm: 350, fort3MinKm: 100, density: 1.3 } },
+    hard:   { strength: 1.5, ageOff: 0,  ahead: 1, garMul: 1.3, stat: 1.5, raidFreq: 1.35, firstRaidMin: 0, warnAdd: -20, siege: 1.5, regrow: 0.7,
+              geo: { fortFirstKm: 50,  hostileFirstKm: 30, campFirstKm: 25, tierFactor: 0.4, capitalKm: 250, fort3MinKm: 60,  density: 1.7 } }
   };
   X.LEVELS = LEVELS;
   var ADAPT = { floor: 0.7, cap: 1.35, step: 0.05, everySec: 300, gain: 0.35, smooth: 0.7, decay: 0.02, minWarn: 20,
@@ -52,6 +59,12 @@
   X.uiOn = function () { return cfgBool('difficulty_ui', true); };   /* remote kill switch: off = Medium, no adaptive, no chips */
   X.levelKey = function () { var l = X.over.level || DF.level; return X.uiOn() && LEVELS[l] ? l : 'medium'; };
   X.L = function () { return LEVELS[X.levelKey()]; };
+  /* the geography row of a level, remote `geo_<key>` overrides on top (0 = no override). PURE apart from PE_CFG. */
+  X.geo = function (lvl) {
+    var row = LEVELS[lvl || X.levelKey()] || LEVELS.medium, g = Object.assign({}, row.geo);
+    Object.keys(g).forEach(function (k) { var v = cfgNum('geo_' + k, 0); if (v > 0) g[k] = v; });
+    return g;
+  };
   X.adaptive = function () { if (!X.uiOn()) return false; var a = X.over.adaptive !== undefined ? X.over.adaptive : DF.ad; return a === null || a === undefined ? X.levelKey() !== 'hard' : !!a; };
   X.adaptMul = function () { return X.adaptive() ? (X.over.adaptMul !== undefined ? X.over.adaptMul : DF.mul) : 1; };
   X.onChange = function (f) { if (typeof f === 'function') subs.push(f); };
@@ -97,7 +110,7 @@
   X.ctx = null;   /* set around a garrison roster ({ rank }) and a raid ({ full }): only a tier-1 HAMLET or a tier-1 bandit camp (no context) is a backwater */
   X.effAge = function (tier, age, rank, full) {
     var a = age === undefined ? X.age() : age, back = tier <= K.lagTier && !full && !(rank && rank !== 'hamlet');
-    if (back) return Math.max(2, a - K.lag);
+    if (back) return Math.max(2, a - (rank === 'hamlet' ? K.hamletLag : K.lag));
     if (age === undefined && X.active() && X.L().ahead && playerAge() >= 3 && tier >= 3) return Math.min(4, a + 1);   /* Hard: the big realms are a step ahead */
     return a;
   };
@@ -121,6 +134,15 @@
   /* PURE: the garrison size for the age (the realm's own size x the age multiplier x strength mul) */
   X.garrisonOf = function (n, ea, mul, max) { return Math.max(1, Math.min(max || K.garMax, Math.round(n * (K.garMul[clampn(ea, 2, 4)] || 1) * (mul || 1)))); };
   X.raidMaxStrength = function (age, base) { if (!X.active()) return base; return base * (K.maxStrength[X.shift(clampn(age, 2, 4))] || 1) * X.mul(); };
+  /* the player's power, the same number the raid budget is built from (PE_RAID.defenceValue: the Town Center, walls, towers, castles, garrisons and soldiers at home) */
+  X.playerPower = function () { try { return root.PE_RAID && root.PE_RAID.defenceValue ? root.PE_RAID.defenceValue() : 0; } catch (_) { return 0; } };
+  /* PURE. Camp strength by the player's power and age (owner 2026-11-23). A camp answers an army, not a timetable: an empty village still meets a real
+     camp (the floor keeps it honest), a strong one meets a bigger. Returns a multiplier for the counts of the camp's roster. */
+  X.campMul = function (power, age, o) {
+    o = o || K.camp; var p = Math.max(0, isFinite(power) ? power : 0), a = clampn(age | 0 || 2, 2, 4);
+    var m = clampn(o.base + p * o.perPower, o.min, o.max) * (1 + o.perAge * (a - 2));
+    return Math.round(clampn(m, o.min, o.max) * 100) / 100;
+  };
   /* the average unit is about this much stronger (sqrt of HP x damage) with the layer: used by the away resolver */
   X.powerMul = function (age) { age = X.shift(age); var s = X.active() ? X.L().stat : 0; if (!s || age < 3) return 1; var r = rows()[clampn(age, 3, 4)]; return Math.sqrt((1 + s * r.pct / 100) * (1 + s * r.atk / 8)); };
 
@@ -128,7 +150,9 @@
   function haveSet(t) { try { return typeof DIR_UNIT !== 'undefined' && !!DIR_UNIT[t]; } catch (_) { return false; } }
   X.roster = function (base, tier, civ) {
     if (!X.active()) return base;
-    var c = X.ctx || {}, ea = X.effAge(tier, undefined, c.rank, c.full), out = X.compose(base, tier, civ, ea, { mul: X.mul() });
+    var c = X.ctx || {}, ea = X.effAge(tier, undefined, c.rank, c.full), m = X.mul();
+    if (c.camp) m *= X.campMul(X.playerPower(), X.age());   /* roamenc.js forceOf: a camp answers the army in front of it, not a fixed Feudal table */
+    var out = X.compose(base, tier, civ, ea, { mul: m });
     if (out.arquebusier) {
       if (!haveSet('arquebusier')) { try { imp().loadArq && imp().loadArq(); } catch (_) {} out.archer = (out.archer || 0) + out.arquebusier; delete out.arquebusier; }
     }

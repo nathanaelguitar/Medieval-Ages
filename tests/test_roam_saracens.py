@@ -3,7 +3,7 @@
 
     python3 tests/test_roam_saracens.py [--browser webkit|chromium] [--out DIR]
 
-a. A Spanish village: no raid before late Feudal (the first raid waits), then the FIRST raid is Saracen: tier 1, 3 to 5 men (riders 'jn' + light foot), the warning is >= 75 s with the toast
+a. A Spanish village: no raid before late Feudal (the first raid waits), then the FIRST raid is Saracen: tier 1, 3 to 5 men (Jinetes only, owner 2026-11-23), the warning is >= 75 s with the toast
    'Saracen riders come from the south ... Archers and towers keep them off.' (the herald in the toast), the horn, the chip 'Saracens in' with the herald, a green marker on the minimap; from the south.
 b. They ride in live from the south carrying the Almoravid banner (drawStandards), the first raid wounds villagers but kills none, and they HIT AND RUN: they leave after saracenLiveSec (90 s) by riding away
    (flee phase), shorter than the generic 150 s.
@@ -91,7 +91,7 @@ def main():
         check(ff_until("PE_RAID.active() !== null", 40, 0.25, 8000), "late Feudal: the raid is launched")
         act = ev("PE_RAID.active()"); stt = ev("PE_RAID.state().act"); w = ev("PE_RAID.lastWarn")
         check(ev("time") >= 700 and act["sx"] and act["n"] == 1 and act["tier"] == 1 and 3 <= act["men"] <= 5 and act["mode"] == "warn", "the first raid is a Saracen one: tier 1, 3 to 5 men, warning phase (%s, t=%.0f)" % (json.dumps(act), ev("time")))
-        check(all(t in ("jn", "archer", "swords") for t in stt["roster"]) and stt["roster"].get("jn", 0) >= 1, "riders (jn) with light foot: %s" % json.dumps(stt["roster"]))
+        check(set(stt["roster"]) == {"jn"} and stt["roster"].get("jn", 0) >= 1, "Jinetes only, no light foot and no archers: %s" % json.dumps(stt["roster"]))
         check(w["sec"] >= 75 and w["sec"] < 150 and act["eta"] >= 70, "warned %.0f s before arrival: >= 75 s and faster than the 150 s foot march" % w["sec"])
         check(act["dir"] in ("south", "south-east"), "they ride from the south or south-east (%s)" % act["dir"])
         check("horn" in ev("window.__sfx"), "the horn cue sounded")

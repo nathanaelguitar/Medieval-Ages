@@ -21,7 +21,8 @@
     realmRazeSec: 45, realmRazeMen: 8, realmRazeR: 8, realmRazeRPad: 3, realmRazeFrac: 0.04, realmRazePartGold: 3, realmRazeGoldCap: 120, realmRebuildMin: 90, realmMineR: 28,
     realmAwayScale: 0.2, realmAwayCapPeriods: 12, realmRegrowMin: 120,
     /* FORTIFIED TOWNS (docs/FORTIFIED_TOWNS.md): fort level of a town = by rank (town 2, city 3, capital 4), +1 from distance tier 3, capped by the distance from home; a town that holds a fort has the garrison / reward tier of its level */
-    fortEnabled: true, fortMinKm: 30, fortNoT3Km: 120, fortNoT4Km: 250, fortGuaranteeKm: 150, fortPromoteMaxKm: 320
+    fortEnabled: true, fortMinKm: 30, fortNoT3Km: 120, fortNoT4Km: 250, fortGuaranteeKm: 150, fortPromoteMaxKm: 320,
+    fortFirstKm: 0   /* 0 = fortGuaranteeKm (150). PE_ENEMY.geo(): the difficulty's first fortified town, Easy 120 / Medium 80 / Hard 50 km (docs/FORTIFIED_TOWNS.md) */
   };
   var BASE = [0, 5, 10, 16, 26];                                   /* the size of a tier's garrison before the rank multiplier */
   var RANKS = ['hamlet', 'village', 'town', 'city', 'capital'];
@@ -141,6 +142,13 @@
   /* every attackable town of a world: nodes {id,n,k,t,pop,x,y} (cells; one cell is 4 km), your home node, your home region. Pure and sorted by distance. */
   X.plan = function (nodes, home, homeRegion, k, cellKm) {
     k = k || K; cellKm = cellKm || 4; var capOf = {}, out = [];
+    var geo = root.PE_ENEMY && root.PE_ENEMY.geo ? root.PE_ENEMY.geo() : null;   /* the difficulty's distances (enemyage.js), read once at world creation */
+    if (geo) {   /* the fort guarantee and the first level-3 town follow the difficulty row; the other geo rows are read by the modules that own them */
+      var g2 = {};
+      if (geo.fortFirstKm > 0) g2.fortFirstKm = geo.fortFirstKm;
+      if (geo.fort3MinKm > 0) g2.fortNoT3Km = geo.fort3MinKm;
+      if (Object.keys(g2).length) k = Object.assign({}, k, g2);
+    }
     nodes.forEach(function (n) { if (n.k > 0) { var rk = realmOf(n.k), c = capOf[rk]; if (!c || n.t < c.t || (n.t === c.t && (n.pop || 0) > (c.pop || 0))) capOf[rk] = n; } });
     nodes.forEach(function (n) {
       var nk = realmOf(n.k); if (!(n.k > 0) || nk === 18 || !REALM_CIV[nk]) return;   /* own-country towns are neutral city-states: attackable too (the home site itself is closer than realmMinKm) */
@@ -163,9 +171,13 @@
   /* PURE. Sets ft (fort level) and gt (the garrison / reward tier: the larger of the distance tier and the fort level) on every planned town (sorted by distance) and men from gt.
      GUARANTEE: when no fortified town lies within fortGuaranteeKm, the nearest village / hamlet between fortMinKm and fortPromoteMaxKm is promoted to a small walled fort 2. */
   X.fortify = function (towns, k) {
-    k = k || K; var any = false, i, t;
-    towns.forEach(function (t) { t.ft = X.fortLevel(t.rank, t.tier, t.km, k); if (t.ft && t.km <= k.fortGuaranteeKm) any = true; });
-    if (k.fortEnabled && !any) for (i = 0; i < towns.length; i++) { t = towns[i]; if (!t.ft && t.km >= k.fortMinKm && t.km <= k.fortPromoteMaxKm) { t.ft = 2; t.promoted = 1; break; } }
+    k = k || K; var any = false, i, t, pick = null, g = k.fortFirstKm > 0 ? k.fortFirstKm : k.fortGuaranteeKm;   /* the difficulty's distance: Easy 120, Medium 80, Hard 50 */
+    towns.forEach(function (t) { t.ft = X.fortLevel(t.rank, t.tier, t.km, k); if (t.ft && t.km <= g) any = true; });
+    if (k.fortEnabled && !any) {   /* the nearest unfortified town inside the radius; when the baked map has none that close, the nearest one there is */
+      for (i = 0; i < towns.length && !pick; i++) { t = towns[i]; if (!t.ft && t.km >= k.fortMinKm && t.km <= g) pick = t; }
+      for (i = 0; i < towns.length && !pick; i++) { t = towns[i]; if (!t.ft && t.km >= k.fortMinKm && t.km <= k.fortPromoteMaxKm) pick = t; }
+      if (pick) { pick.ft = 2; pick.promoted = 1; }
+    }
     towns.forEach(function (t) { t.gt = t.ft >= 2 ? Math.max(t.tier, t.ft) : t.tier; t.men = X.garrisonSize(t.rank, t.gt, k); });
     return towns;
   };
@@ -503,7 +515,7 @@
     return { id: t.id, town: true, name: t.name, realm: regionName(t.k), realmId: t.k, tier: t.tier, gt: t.gt || t.tier, fort: t.ft | 0, rank: t.rank, force: t.men, gx: t.gx, gy: t.gy, dist: from ? Math.hypot(t.gx - from.gx, t.gy - from.gy) : t.km,
       tribute: tr.gold, captured: cp, hostile: townWar(t), own: !!t.own, plunder: av, plunderText: X.stockText(av), purse: X.subjugatePurse(t.rank, (t.gt||t.tier), k), mines: X.minesText(t.id), razed: !!(r && r.rz), left: cp ? 0 : (r && r.sp ? liveCount(t.id) : t.men) };
   }
-  X.targets = function (from) {                                    /* seen or discovered enemy towns (not yet captured), nearest first */
+  X.targets = function (from) {                                    /* discovered enemy towns (not yet captured), nearest first */
     var st = PW() && PW().state(); if (!S || !st) return []; sites(st); var out = [];
     S.towns.forEach(function (t) { if (t.gx === undefined || X.captured(t.id) || !seen(st, t)) return; out.push(info(t, from, st)); });
     out.sort(function (a, b) { return a.dist - b.dist || (a.id < b.id ? -1 : 1); }); return out;

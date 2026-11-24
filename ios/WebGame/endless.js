@@ -738,6 +738,7 @@
       c.restore();
     }
     if (root.PE_RAID) { try { PE_RAID.mmDraw(c, X, Y, rim); } catch (_) {} }                    /* a raid on its way: a dashed line to the village and a pulsing dot */
+    if (root.PE_SIEGE) { try { PE_SIEGE.mmDraw(c, X, Y, rim); } catch (_) {} }                  /* a siege on your village: a red ring at the engines (siege.js) */
     c.restore();
     return true;
   };

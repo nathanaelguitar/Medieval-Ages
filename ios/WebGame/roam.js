@@ -156,6 +156,7 @@
       if (root.PE_RAID && !restored) { try { PE_RAID.reset(); } catch (_) {} }
       if (root.PE_VIKING && !restored) { try { PE_VIKING.reset(); } catch (_) {} }
       if (root.PE_SARACEN && !restored) { try { PE_SARACEN.reset(); } catch (_) {} }
+      if (root.PE_SIEGE && !restored) { try { PE_SIEGE.reset(); } catch (_) {} }
       ai.next = time + 1e9;                                                  // no AI: the bandit camps are neutral hostile units on defensive stance (roamenc.js), nobody raids the village yet
       R.defeated = null; R.strT = 0; R.strikes = 0; R.xw = [];
       if (root.PE_OW && root.PE_OW.econ && root.PE_OW.econ.bindRoster) PE_OW.econ.bindRoster(groupRoster);   // the Map's roster chip IS the live count of the group's units
@@ -514,7 +515,7 @@
   }
   var regT = 0;
   R.tick = function () {
-    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if (root.PE_RAID) PE_RAID.tick(); if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); armyHome(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
+    var r = PW.tick(); if (root.PE_HOME) PE_HOME.tick(); if (root.PE_SCOUT) PE_SCOUT.tick(); if (root.PE_RAID) PE_RAID.tick(); if (root.PE_SIEGE) { try { PE_SIEGE.tick(); } catch (_) {} } if ((R.goal || R.xw.length) && time >= R.steerT) { R.steerT = time + 0.4; steer(); } if (time >= regT) { regT = time + 2; regroup(); armyHome(); try { recalcPop(); } catch (_) {} }   /* the pop cap counts sleeping buildings too: keep it fresh (a restored game briefly showed 14/0) */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.tick();
     if (root.PE_REALM) PE_REALM.tick();
     if (root.PE_ATTACK) PE_ATTACK.tick();

@@ -6,7 +6,7 @@
 a. LAZY RE-ROSTER at first contact: a camp / garrison spawned at Feudal, left behind, then approached at Castle / Imperial has the roster of the CURRENT age (stamp u.ea); an old save (no stamps) re-rosters on approach;
    a damaged group and a group in view are never touched; a live group out of sight follows a dev-switch age jump.
 b. FORTIFIED TOWN GENERATION (pure layouts): walls / gates / towers / keep counts by level, a path through a gate, walls close the ring, deterministic; hamlets keep the old layout byte for byte.
-c. PLACEMENT: 10 homes: the nearest fortified town is inside the guarantee, no fortress under 120 km, deterministic plan.
+c. PLACEMENT: 10 homes: the nearest fortified town is inside the difficulty's first-fort distance, no fortress under its fort-3 distance, deterministic plan.
 d. IN THE ENGINE: a fortified town has real walls / gates / towers / keep, a neutral town keeps open gates and quiet towers, the first blow flips the town to war and closes the gates, towers shoot, the garrison holds behind the walls,
    a ram party breaches quickly and an infantry party much more slowly, the keep falling ends the garrison, broken parts stay broken across a window shift, the town repairs when its garrison regrows.
 e. DIFFICULTY: Easy / Medium / Hard change garrison, siege defenders and tower arrows. REWARDS and the Targets row ("needs siege").
@@ -81,9 +81,10 @@ def main():
         check(len(camps) >= 5, "at least 5 non-gentle tier>=2 camps to test with (%d)" % len(camps))
         cA, cB, cC, cD, cE = camps[0], camps[1], camps[2], camps[3], camps[4]
         BY = """(id) => { const us = units.filter(u => u.enc === id && !u.dead), by = {}; us.forEach(u => by[u.type] = (by[u.type] || 0) + 1); return { by, n: us.length, ea: Array.from(new Set(us.map(u => u.ea))) }; }"""
-        EXP = """(c) => { const r = PE_ENC.banditForce(c.tier, c.civ || 'default'), by = {}; Object.keys(r).forEach(k => by[k] = r[k]); return by; }"""
+        # a camp is the age table TIMES the player-power multiplier (enemyage.js ctx.camp): ask with the same context
+        EXP = """(c) => { const o = PE_ENEMY.ctx; PE_ENEMY.ctx = { camp: 1 }; const r = PE_ENC.banditForce(c.tier, c.civ || 'default'), by = {}; Object.keys(r).forEach(k => by[k] = r[k]); PE_ENEMY.ctx = o; return by; }"""
         # the arquebusier's sprites load lazily: a camp that spawns in the moment before they are in rolls them back into archers (enemyage.js)
-        EXPF = """(c) => { const r = PE_ENC.banditForce(c.tier, c.civ || 'default'), by = {}; Object.keys(r).forEach(k => by[k] = r[k]); if (by.arquebusier) { by.archer = (by.archer || 0) + by.arquebusier; delete by.arquebusier; } return by; }"""
+        EXPF = """(c) => { const o = PE_ENEMY.ctx; PE_ENEMY.ctx = { camp: 1 }; const r = PE_ENC.banditForce(c.tier, c.civ || 'default'), by = {}; Object.keys(r).forEach(k => by[k] = r[k]); PE_ENEMY.ctx = o; if (by.arquebusier) { by.archer = (by.archer || 0) + by.arquebusier; delete by.arquebusier; } return by; }"""
         def visit(c, dx=-22):
             rescue(ev("(id) => PE_RENC.place(id).gx", c["id"]), ev("(id) => PE_RENC.place(id).gy", c["id"]))
             ev("""([id, dx]) => { const P = PE_RENC.place(id); PE_ROAM.teleport(P.gx + dx, P.gy); }""", [c["id"], dx]); ff(40)
@@ -160,20 +161,23 @@ def main():
         check(all(lay["open_" + k] and not lay["shut_" + k] for k in ("f2", "f3", "f4", "v2")), "a path from outside to the centre exists through a gate and only through a gate (walls close the ring)")
 
         # ------------------------------------------------------------------ c. placement over 10 homes
+        geo = ev("PE_ENEMY.geo()")
+        print("placement row (Medium): " + json.dumps(geo))
         pl = ev("""async () => {
           const w = await PE_ROAM.getWorld(), nodes = w.nodes, K = PE_REALM.tune(), fold = k => ({ 13: 12, 20: 16 })[k] || k;
+          const geo = PE_ENEMY.geo();
           const homes = ['sc-stirling', 'en-winchester', 'fr-tours', 'es-burgos'].map(id => nodes.find(n => n.id === id)).filter(Boolean);
           const cand = nodes.filter(n => n.t <= 3 && n.k > 0 && n.k !== 18).sort((a, b) => (a.id < b.id ? -1 : 1)); for (let i = 3; homes.length < 10 && i < cand.length; i += Math.floor(cand.length / 7)) if (!homes.includes(cand[i])) homes.push(cand[i]);
           const rows = homes.map(h => { const plan = PE_REALM.plan(nodes, { x: h.x, y: h.y }, fold(h.k), K), plan2 = PE_REALM.plan(nodes, { x: h.x, y: h.y }, fold(h.k), K), f = plan.filter(t => t.ft >= 2);
             return { id: h.id, n: plan.length, nearest: f[0] ? { name: f[0].name, km: Math.round(f[0].km), ft: f[0].ft, rank: f[0].rank, own: f[0].own, promoted: !!f[0].promoted, men: f[0].men } : null, f2in150: f.filter(t => t.km <= 150).length, f2in300: f.filter(t => t.km <= 300).length,
-              bigNear: f.filter(t => t.ft >= 3 && t.km < 120).length, det: JSON.stringify(plan.map(t => [t.id, t.ft, t.gt, t.men])) === JSON.stringify(plan2.map(t => [t.id, t.ft, t.gt, t.men])), nearestBandit: null }; });
+              bigNear: f.filter(t => t.ft >= 3 && t.km < geo.fort3MinKm).length, det: JSON.stringify(plan.map(t => [t.id, t.ft, t.gt, t.men])) === JSON.stringify(plan2.map(t => [t.id, t.ft, t.gt, t.men])), nearestBandit: null }; });
           return rows; }""")
         for r in pl:
             print("home %-16s nearest fort: %s" % (r["id"], json.dumps(r["nearest"])))
         check(len(pl) >= 10, "placement checked for %d homes" % len(pl))
-        check(all(r["nearest"] and r["nearest"]["km"] <= 150 for r in pl), "the nearest fortified town is inside the guarantee (150 km) for every home (max %s km)" % max(r["nearest"]["km"] for r in pl))
+        check(all(r["nearest"] and r["nearest"]["km"] <= geo["fortFirstKm"] for r in pl), "the nearest fortified town is inside the difficulty's first-fort distance (%d km) for every home (max %s km)" % (geo["fortFirstKm"], max(r["nearest"]["km"] for r in pl)))
         check(all(r["f2in300"] >= 2 for r in pl), "at least 2 fortified towns within 300 km of every home (min %d)" % min(r["f2in300"] for r in pl))
-        check(all(r["bigNear"] == 0 for r in pl), "never a fort 3+ closer than 120 km of home")
+        check(all(r["bigNear"] == 0 for r in pl), "never a fort 3+ closer than the difficulty's fort-3 distance (%d km) of home" % geo["fort3MinKm"])
         check(all(r["det"] for r in pl), "the plan (fort level, garrison tier, men) is deterministic")
 
         def view(tid, name, dist=9):
@@ -263,48 +267,44 @@ def main():
             check(after == before, "after leaving and returning the breach is still there (%d walls before, %d after)" % (before, after))
             saved = ev("(id) => { const s = PE_REALM.exportState(); return s && s.fo && s.fo[id] ? Object.keys(s.fo[id].b).length : 0; }", t2["id"])
             check(saved >= 1, "the breach is saved with the realm sidecar (fo: %d parts)" % saved)
-            # breach, then walk in: the breach is a doorway, so a soldier standing outside THAT wall walks
-            # through the gap to the heart of the town. Pick a wall whose gap really opens the ring -- a breach
-            # with a tower's footprint right behind it is a pocket, not a way in, and testing that would assert
-            # against the town layout rather than against the breach.
-            spot = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id);
-              const cx = Math.floor(T.gx - S.ox), cy = Math.floor(T.gy - S.oy);
-              /* the ring as if nothing were broken yet: the ram's breach already leaks, so flood with every
-                 wall tile (standing or broken) and every gate treated as solid */
-              const ring = new Set();
-              buildings.forEach(b => { if (b.fort && b.gar === id && (b.frole === 'wall' || b.frole === 'gate') && b.tx !== undefined) ring.add(b.ty * MAP + b.tx); });
-              /* the sidecar records broken parts in GLOBAL tiles; the flood works in window tiles */
-              const st = PE_FORT.state()[id];
-              if (st && st.b) Object.keys(st.b).forEach(k => { const s = k.split(','); ring.add((+s[1] - S.oy) * MAP + (+s[0] - S.ox)); });
-              const open = (x, y) => !ring.has(y * MAP + x) && passable(x, y, 0);
-              const seen = new Set(), q = [cy * MAP + cx]; seen.add(q[0]);
-              while (q.length) { const k = q.pop(), x = k % MAP, y = (k - x) / MAP;
-                for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy;
-                  if (nx < 0 || ny < 0 || nx >= MAP || ny >= MAP) continue; const nk = ny * MAP + nx;
-                  if (seen.has(nk) || !open(nx, ny)) continue; seen.add(nk); q.push(nk); } }
-              /* a wall tile whose inner side is part of that ground: breaking it joins the outside to the centre */
-              const N4 = [[1,0],[-1,0],[0,1],[0,-1]], ws = buildings.filter(b => b.fort && b.gar === id && b.frole === 'wall' && !b.dead);
-              for (const b of ws) {
-                const x = b.tx, y = b.ty;
-                const inner = N4.filter(([dx, dy]) => seen.has((y + dy) * MAP + x + dx));
-                if (!inner.length) continue;
-                const outer = N4.filter(([dx, dy]) => !seen.has((y + dy) * MAP + x + dx) && open(x + dx, y + dy));
-                if (outer.length) return { tx: x, ty: y, ox: x + outer[0][0], oy: y + outer[0][1] };
+            # breach, then walk in: a broken wall is a doorway, so a soldier sent to the heart of the town
+            # gets there. The wall ring is wider than one window can hold, so the flood that decides "inside"
+            # leaks through the arc that is not instantiated and no tile qualifies. Try the walls themselves
+            # instead: break one, stand a man just outside it, and see whether he reaches the centre. A tile
+            # with a tower's footprint right behind it is a pocket and will fail, so several are tried and one
+            # that admits the man is the proof.
+            cands = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id), cx = T.gx - S.ox, cy = T.gy - S.oy;
+              const N4 = [[1,0],[-1,0],[0,1],[0,-1]], out = [];
+              const solid = (x, y) => buildings.some(b => b.tx === x && b.ty === y && (b.frole === 'wall' || b.frole === 'gate' || b.frole === 'tower'));
+              for (const b of buildings) {
+                if (!(b.fort && b.gar === id && b.frole === 'wall' && !b.dead)) continue;
+                const d = Math.hypot(b.tx + 0.5 - cx, b.ty + 0.5 - cy); if (d < 4) continue;
+                for (const [dx, dy] of N4) {
+                  const ox = b.tx + dx, oy = b.ty + dy, ix = b.tx - dx, iy = b.ty - dy;
+                  if (!passable(ox, oy, 0) || solid(ox, oy) || !passable(ix, iy, 0)) continue;
+                  out.push({ tx: b.tx, ty: b.ty, ox: ox, oy: oy });
+                }
               }
-              return null; }""", t2["id"])
-            check(spot is not None, "a wall of the town can be breached into a way inside")
-            if spot:
+              /* the outermost walls only: outer ground must be further from the centre than the wall */
+              const far = out.filter(q => Math.hypot(q.ox + 0.5 - cx, q.oy + 0.5 - cy) > Math.hypot(q.tx + 0.5 - cx, q.ty + 0.5 - cy));
+              return far.slice(0, 8); }""", t2["id"])
+            check(len(cands) > 0, "there are walls of the town with open ground outside them (%d)" % len(cands))
+            admitted, tried, worst = 0, 0, None
+            for c in cands[:4]:
                 ev("""([id, s]) => { const b = buildings.find(b => b.fort && b.gar === id && b.frole === 'wall' && !b.dead && b.tx === s.tx && b.ty === s.ty);
-                  b.hp = 1; damage(b, 1e9, 0, null); PE_ROAM.ff(2, 0.25); }""", [t2["id"], spot])
-                ev("""([id, s]) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id), cx = T.gx - S.ox + 0.5, cy = T.gy - S.oy + 0.5;
+                  if (!b) return; b.hp = 1; damage(b, 1e9, 0, null); PE_ROAM.ff(2, 0.25);
+                  const S = PE_WINDOW.state(), T = PE_REALM.town(id);
                   window.__w = mkUnit(0, 'swords', s.ox + 0.5, s.oy + 0.5); window.__w.hp = window.__w.maxhp = 100000;
-                  window.__w.order = { type: 'move', x: cx, y: cy }; setPath(window.__w, cx, cy); }""", [t2["id"], spot])
-                startdist = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id); return Math.hypot(window.__w.x - (T.gx - S.ox + .5), window.__w.y - (T.gy - S.oy + .5)); }""", t2["id"])
+                  window.__w.order = { type: 'move', x: T.gx - S.ox + 0.5, y: T.gy - S.oy + 0.5 };
+                  setPath(window.__w, T.gx - S.ox + 0.5, T.gy - S.oy + 0.5); }""", [t2["id"], c])
                 ff(80)
-                dist = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id); return Math.hypot(window.__w.x - (T.gx - S.ox + .5), window.__w.y - (T.gy - S.oy + .5)); }""", t2["id"])
-                check(dist < startdist - 4, "through the breach a soldier walks inside the town (%.1f tiles left, was %.1f, gap at %s)" % (dist, startdist, spot))
-                ev("() => { window.__w.dead = true; window.__w.hp = 0; }")
-
+                left = ev("""(id) => { const S = PE_WINDOW.state(), T = PE_REALM.town(id);
+                  const d = Math.hypot(window.__w.x - (T.gx - S.ox + .5), window.__w.y - (T.gy - S.oy + .5)); window.__w.dead = true; window.__w.hp = 0; return d; }""", t2["id"])
+                tried += 1
+                if worst is None or left > worst: worst = left
+                if left < 3: admitted += 1
+                if admitted: break
+            check(admitted > 0, "through a breach a soldier walks to the heart of the town (tried %d walls, nearest got %.1f tiles from the centre)" % (tried, worst if worst is not None else -1))
             settle_view(t2["id"], "world_fortified_t2.png")
 
             # -------------------------------------------------------------- the town repairs when its garrison regrows

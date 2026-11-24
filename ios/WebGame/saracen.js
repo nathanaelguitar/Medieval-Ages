@@ -64,9 +64,15 @@
     share = share === undefined || share === null ? K().share : share;
     return rnd(21, n | 0, i | 0) < share ? 'sx' : 'camp';
   };
-  /* the roster by tier: Jinetes and a few light foot, bigger with the tier (raid.js fits it into the power budget: weakest men first, at most raidMaxStrength x the defence) */
-  var FORCE = { 1: { jn: 3, archer: 1 }, 2: { jn: 4, archer: 2, swords: 2 }, 3: { jn: 6, archer: 3, swords: 3 }, 4: { jn: 8, archer: 4, swords: 4 } };
+  /* the roster by tier: JINETES ONLY (owner 2026-11-23: "it should be berserkers or jinetes depending on region"; docs/FORTIFIED_TOWNS.md "Themed raiders by region").
+     No archers, no swords, no siege. raid.js sizes the pool from the power budget (raidMaxStrength x your defence) and the tier only says how big the pool may be. */
+  var FORCE = { 1: { jn: 4 }, 2: { jn: 6 }, 3: { jn: 8 }, 4: { jn: 10 } };
   X.force = function (tier) { return Object.assign({}, FORCE[clampn(Math.round(tier) || 1, 1, 4)]); };
+  /* the region rule for the GENERIC raid (raid.js sources): an Iberian home meets Jinetes, never the generic bandit camp */
+  X.themeOk = function () {
+    var k = K(), r = R(); if (!k.enabled || !on() || !r) return false;
+    return X.eligibleFor(r.civ, homeRegion());
+  };
   /* the tier of Saracen raid number r (1 = the first, small) at Age age */
   X.tierFor = function (r, age) { return r <= 1 ? 1 : clampn(Math.min(age || 2, 1 + Math.floor(r / 2), 4), 1, 4); };
   /* where they ride in from: south or south-east of the home (radians, y grows southward), a little spread; a pure function of (seed, r) */

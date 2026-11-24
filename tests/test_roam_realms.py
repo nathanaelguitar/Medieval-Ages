@@ -127,7 +127,13 @@ def main():
         check(town["name"] == "Glasgow" and ev("PE_REALM.town('%s').own" % town["id"]), "Scotland's first AI town is Glasgow, an own-country neutral city-state")
         check(ev("PE_DIPLO.stance(%d)" % town["k"]) == "neutral" and not ev("PE_REALM.hostile('%s')" % town["id"]), "it is Neutral by default (the home site itself is no target)")
         check(not ev("PE_REALM.towns().some(t => t.id === PE_ROAM.site.id)"), "the home site is unattackable")
-        sub_t = ev("(() => { const t = PE_REALM.towns()[1]; PE_REALM.posOf(t.id); return { id: t.id, name: t.name, k: t.k, gx: t.gx, gy: t.gy, men: t.men } })()")
+        # a town without a fort: this block is the subjugation flow (purse, tribute, the fields), and a
+        # knight party cannot kill a garrison that stands behind walls. Fortified towns have their own
+        # suite (test_world_challenge.py). The difficulty geography (enemyage.js geo) puts a fort 2 town
+        # within 80 km of home on Medium, which is often the second town, so pick by fort level.
+        sub_t = ev("""(() => { const ts = PE_REALM.towns(), pick = ts.find(t => !PE_FORT.level(t.id)) || ts[1];
+          PE_REALM.posOf(pick.id); return { id: pick.id, name: pick.name, k: pick.k, gx: pick.gx, gy: pick.gy, men: pick.men, fort: PE_FORT.level(pick.id) }; })()""")
+        print("subjugation town: %s (fort %s)" % (sub_t["name"], sub_t["fort"]))
         stock0 = ev("PE_REALM.plunderOf('%s')" % town["id"])
         check(stock0 == book["pl"], "a tier-%d town holds %s: %s" % (book["gt"], json.dumps(book["pl"]), json.dumps(stock0)))
 

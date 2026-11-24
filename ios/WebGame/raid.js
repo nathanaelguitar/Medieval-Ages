@@ -82,9 +82,10 @@
   X.sources = function () {
     var r = R(), st = PW.state(), hm = r && r.home, k = K(), out = [];
     if (!hm || !st) return out;
+    var theme = raidTheme();   /* the region's raider theme (docs/FORTIFIED_TOWNS.md "Themed raiders by region"): Iberia first, then the Atlantic */
     if (root.PE_RENC && PE_RENC.active()) PE_RENC.list('bandits').forEach(function (p) {
       if (PE_RENC.cleared(p.id) || !(PE_RENC.seen(p.id) || p.d <= k.reach)) return;
-      out.push({ id: p.id, kind: 'camp', name: T('Bandits'), tier: p.tier, d: p.d, gx: (p.cx - st.c0x) * st.F, gy: (p.cy - st.c0y) * st.F, civ: p.data && p.data.civ || null });
+      out.push({ id: p.id, kind: 'camp', name: theme === 'vk' ? T('Vikings') : theme === 'sx' ? T('Saracens') : T('Bandits'), theme: theme || null, tier: p.tier, d: p.d, gx: (p.cx - st.c0x) * st.F, gy: (p.cy - st.c0y) * st.F, civ: p.data && p.data.civ || null });
     });
     var D = root.PE_DIPLO; if (D && D.realms) D.realms().forEach(function (rl) {
       if (rl.yours || !D.atWar(rl.id) || (root.PE_REALM && PE_REALM.subdued && PE_REALM.subdued(rl.id))) return; var best = null, bd = 1e9;
@@ -95,6 +96,14 @@
     out.sort(function (a, b) { return a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     return out;
   };
+  /* the regional raider theme of THIS home: 'sx' (Iberian: Jinetes), 'vk' (Atlantic: berserkers) or null (the generic camp). No second region system: the two
+     raider modules' own eligibility rules answer (docs/FORTIFIED_TOWNS.md). A killed module (vikingEnabled / saracenEnabled false) hands its homes back to bandits. */
+  function raidTheme() {
+    var r = R(); if (!r || !r.site) return null;
+    try { if (root.PE_SARACEN && PE_SARACEN.themeOk && PE_SARACEN.themeOk()) return 'sx'; } catch (_) {}
+    try { if (root.PE_VIKING && PE_VIKING.themeOk && PE_VIKING.themeOk()) return 'vk'; } catch (_) {}
+    return null;
+  }
   function playable(t) {   /* the same substitutions as the camps (roamenc.js): a unit whose sprite set is not loaded fights as its nearest kin */
     try { if (typeof MS_ON !== 'undefined' && (t === 'mxbow' || t === 'mlong' || t === 'jn' || t === 'mhc') && !MS_ON[t]) return 'archer'; if (t === 'hob' && typeof HOB_ON !== 'undefined' && !HOB_ON) return 'knight'; } catch (_) {}
     return t;
@@ -113,12 +122,17 @@
   function plan(src, n, o) {   /* o (Viking raids, viking.js): { force, tier, minMen, first } */
     o = o || {}; var EA = root.PE_ENEMY, k = K(), age = ageNow(), tier = o.tier || (n <= 1 ? 1 : clampn(Math.min(src.tier, age, n === 2 ? 2 : 4), 1, 4)), force;
     if (EA && !o.force && !o.tier) tier = EA.raidTier(tier, age, n);   /* enemyage.js: from the 3rd raid on, at least tier 2 in the Castle Age and tier 3 in the Imperial one */
-    force = o.force ? Object.assign({}, o.force) : (EA ? EA.forRaid(tier, src.civ) : ENC.banditForce(tier, src.civ));   /* a raid on you is of the full enemy age, whatever the distance of its camp */
-    var full = H.raidRosterPower(force) * (1 + k.ageMul * (age - 2)) * (1 + k.popMul * popNow()), D = H.raidDefenceValue(X.defence().def, k), cap = (EA && !o.force ? EA.raidMaxStrength(age, k.maxStrength) : k.maxStrength) * Math.max(D, k.minDef);
-    var roster = fitRoster(force, Math.min(full, cap), Math.max(k.minMen, o.minMen || 0), (o.force ? o.first : n <= 1) ? k.firstMaxMen : k.maxMen), men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; });
-    if (EA && !o.force) { roster = EA.addSiege(roster, src, tier, age); men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; }); }   /* enemyage.js: a ram / mangonel in a big realm raid from the Castle Age */
+    var D = H.raidDefenceValue(X.defence().def, k), cap = (EA && !o.force ? EA.raidMaxStrength(age, k.maxStrength) : k.maxStrength) * Math.max(D, k.minDef);
+    var maxMen = (o.force ? o.first : n <= 1) ? k.firstMaxMen : k.maxMen, minMen = Math.max(k.minMen, o.minMen || 0), themed = !o.force && src.theme ? src.theme : null;
+    if (themed) {   /* the region's raider: Berserkers (Atlantic) or Jinetes (Iberia), sized by the power budget, never siege (docs/FORTIFIED_TOWNS.md) */
+      var ty = themed === 'vk' ? 'berserker' : 'jn', cnt = Math.max(minMen, Math.min(maxMen, Math.round(cap / Math.max(1, H.raidUnitPower(ty)))));
+      force = {}; force[ty] = cnt;
+    } else force = o.force ? Object.assign({}, o.force) : (EA ? EA.forRaid(tier, src.civ) : ENC.banditForce(tier, src.civ));   /* a raid on you is of the full enemy age, whatever the distance of its camp */
+    var full = H.raidRosterPower(force) * (1 + k.ageMul * (age - 2)) * (1 + k.popMul * popNow());
+    var roster = fitRoster(force, Math.min(full, cap), minMen, maxMen), men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; });
+    if (EA && !o.force && !themed) { roster = EA.addSiege(roster, src, tier, age); men = 0; Object.keys(roster).forEach(function (t) { men += roster[t]; }); }   /* enemyage.js: a ram / mangonel in a big realm raid from the Castle Age */
     var ang = Math.atan2(src.gy - R().home.y, src.gx - R().home.x);
-    return { n: n, src: { id: src.id, kind: src.kind, name: src.name }, tier: tier, roster: roster, men: men, power: Math.round(H.raidRosterPower(roster)), pm: EA ? EA.powerMul(age) : 1, dir: ang, mode: 'warn', ids: [] };
+    return { n: n, src: { id: src.id, kind: src.kind, name: src.name, theme: themed }, tier: tier, roster: roster, men: men, power: Math.round(H.raidRosterPower(roster)), pm: EA ? EA.powerMul(age) : 1, dir: ang, mode: 'warn', ids: [] };
   }
 
   /* ---------------------------------------------------------------- the clock ---------------------------------------------------------------- */
@@ -174,7 +188,11 @@
     S.n++; a.warnAt = tn; a.arriveAt = tn + w; a.total = w; S.act = a;
     var eta = Math.max(1, Math.round(w / 60)), etaT = eta === 1 ? T('1 minute') : T('{0} minutes', eta), dw = T(dirWord(a.dir));
     var km = armyKm();   /* owner 2026-11-21: warned while the army was 90 km out and did not know what to do: say how far it is and that » sends it home */
-    try { toast(km ? (src.kind === 'realm' ? T('Raiders from {0} approach from the {1}, about {2}. Your army is {3} km from home: tap \u00bb to send it home.', src.name, dw, etaT, km) : T('Bandits approach from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.', dw, etaT, km)) : src.kind === 'realm' ? T('Raiders from {0} approach from the {1}, about {2}', src.name, dw, etaT) : T('Bandits approach from the {0}, about {1}', dw, etaT)); } catch (_) {}
+    var line;
+    if (src.kind === 'realm') line = km ? T('Raiders from {0} approach from the {1}, about {2}. Your army is {3} km from home: tap \u00bb to send it home.', src.name, dw, etaT, km) : T('Raiders from {0} approach from the {1}, about {2}', src.name, dw, etaT);
+    else if (src.theme) line = km ? T('{0} approach from the {1}, about {2}. Your army is {3} km from home: tap \u00bb to send it home.', T(src.name), dw, etaT, km) : T('{0} approach from the {1}, about {2}', T(src.name), dw, etaT);   /* a regional raider names itself (Vikings, Saracens), not the bandits */
+    else line = km ? T('Bandits approach from the {0}, about {1}. Your army is {2} km from home: tap \u00bb to send it home.', dw, etaT, km) : T('Bandits approach from the {0}, about {1}', dw, etaT);
+    try { toast(line); } catch (_) {}
     try { sfx('horn'); } catch (_) {}
     X.lastWarn = { n: a.n, sec: w, at: tn, dir: dirWord(a.dir) };
     return a;

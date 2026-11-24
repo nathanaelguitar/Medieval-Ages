@@ -112,7 +112,11 @@ def main():
         # ------------------------------------------------------------------ b. a camp wakes with its chunk
         camp = pick("bandits", "q.tier === 2")
         check(camp is not None, "found a tier 2 camp (%s)" % (camp and camp["id"]))
-        n_force = ev("(id) => { const q = PE_RENC.list('bandits').find(x => x.id === id); const f = PE_ENC.banditForce(q.tier, q.data.civ); return Object.values(f).reduce((a, b) => a + b, 0); }", camp["id"])
+        # the spawn goes through roamenc.js forceOf(), which asks enemyage.js for a camp roster with the player's power (ctx.camp); the expectation has to take the same road
+        n_force = ev("""(id) => { const q = PE_RENC.list('bandits').find(x => x.id === id), E = PE_ENEMY, o = E && E.ctx;
+            if (E) E.ctx = { camp: true };
+            try { const f = PE_ENC.banditForce(q.tier, q.data.civ, q.data.gentle ? (PE_OW.econ.tune.enc.firstContactForce || true) : 0); return Object.values(f).reduce((a, b) => a + b, 0); }
+            finally { if (E) E.ctx = o; } }""", camp["id"])
         asleep = ev("(id) => ({ live: units.filter(u => u.enc === id).length, rec: PE_RENC.state().rec[id] || null })", camp["id"])
         check(asleep["live"] == 0 and asleep["rec"] is None, "the camp does not exist while its chunk sleeps")
         pos = goto_place(camp["id"], 11)
@@ -152,11 +156,13 @@ def main():
         check(r["moved"] < 0.6 and r["acting"] == 0, "outside their sight (9.5 tiles) nothing happens: no bandit moves (max %.2f tiles) and none attacks" % r["moved"])
         r = ev(setup, [camp["id"], 5.0])
         r = ev("""(id) => { const us = units.filter(u => u.enc === id && !u.dead), m = selection[0], leash = PE_OW.econ.tune.enc.banditLeash; let engaged = false, maxOut = 0, hits = 0;
+            const S0 = PE_WINDOW.state(), oldMargin = S0.margin; S0.margin = 1;   // a bigger camp sits lower in the window, so the man's 16-tile run would otherwise tip the roaming window one chunk and park the camp: this check is about the leash, so keep the window put
             for (let i = 0; i < 80; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); if (us.some(u => u.order.type === 'attack')) engaged = true; }
             // he runs 16 tiles further south (kept alive by his hp): the camp must stay put
             const tx = clamp(m.x, 3, MAP - 4), ty = clamp(m.y + 16, 3, MAP - 4); m.order = { type: 'move' }; m.path = null; setPath(m, tx, ty);
             for (let i = 0; i < 400; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); us.forEach(u => { if (u.dead) return; const d = Math.hypot(u.x - __post.get(u.id).x, u.y - __post.get(u.id).y); if (d > maxOut) maxOut = d; }); }
             let worst = 0; us.forEach(u => { if (!u.dead) worst = Math.max(worst, Math.hypot(u.x - __post.get(u.id).x, u.y - __post.get(u.id).y)); });
+            S0.margin = oldMargin;
             return { engaged: engaged, maxOut: maxOut, leash: leash, worst: worst, mdist: Math.hypot(m.x - __post.get(us[0].id).x, m.y - __post.get(us[0].id).y) }; }""", camp["id"])
         check(r["engaged"], "a man who comes within sight (5 tiles) is answered")
         check(r["maxOut"] <= r["leash"] + 3.0, "no bandit strays more than leash %d (+ a body's reach) from its post: max %.1f tiles" % (r["leash"], r["maxOut"]))

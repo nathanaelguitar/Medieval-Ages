@@ -45,11 +45,14 @@ test('the amounts at several stages (documented in docs/VIKINGS.md)', async func
   rows.forEach(function (r) { t.eq(dm(c, r[1]), r[2], r[0]); });
 });
 
-test('the longboat roster: the first raid is small axemen + archers with no berserker; the berserker comes from the second raid and grows, capped', async function (t) {
-  var c = await setup(); function f(r) { return H.ev(c, 'PE_VIKING.force(' + r + ')'); }
-  t.deep(f(1), { vaxe: 3, archer: 2 }); t.ok(f(2).berserker === 1 && !f(1).berserker);
-  var n1 = Object.values(f(1)).reduce(function (a, b) { return a + b; }, 0); t.ge(n1, 4); t.le(n1, 6, 'the first raid is 4 to 6 men');
-  for (var r = 3; r < 30; r++) { t.le(f(r).berserker, 6); t.ge(f(r).vaxe, f(r - 1).vaxe); }
+test('the longboat roster: BERSERKERS ONLY at every raid (owner 2026-11-23), growing and capped; the archer minority is off unless vikingArcherFrac asks', async function (t) {
+  var c = await setup(); function f(r, af) { c.__r = r; c.__af = af === undefined ? null : af; return H.ev(c, 'PE_VIKING.force(__r, __af)'); }
+  t.eq(H.ev(c, 'PE_VIKING.K_DEF.archerFrac'), 0, 'the default theme has no archers');
+  t.deep(f(1), { berserker: 5 }, 'the first raid is 5 berserkers'); t.deep(f(2), { berserker: 8 });
+  t.deep(f(10), { berserker: 24 }, 'capped at 24'); t.deep(f(40), f(10));
+  for (var r = 1; r < 30; r++) { var o = f(r); t.deep(Object.keys(o), ['berserker'], 'no axemen and no archers at raid ' + r); if (r > 1) t.ge(o.berserker, f(r - 1).berserker, 'grows'); t.le(o.berserker, 24); }
+  var m = f(10, 0.25); t.eq(m.archer, 6); t.eq(m.berserker, 18); t.eq(m.berserker + m.archer, 24, 'the optional correction keeps a 25% archer minority');
+  t.eq(f(10, 0.5).archer, 12, 'the share is clamped at half');
 });
 
 test('seeded draws: a pure function of (world seed, what, index), never Math.random', async function (t) {

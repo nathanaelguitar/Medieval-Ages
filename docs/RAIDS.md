@@ -11,6 +11,8 @@ fight, if you are away a pure function settles it and you get one calm report wh
 ## Who raids
 - **Bandit camps** that are not cleared and that either your units have SEEN (`PE_RENC.seen`, includes the pacing model's "first camp seen") or lie within `raidReach` cells of home
   (default 30 cells = about 120 km; one cell is 4 km). The camp's tier is the tier it has today (by distance from home).
+- **Regional raiders** (owner 2026-11-23): a camp in an Atlantic home is named **Vikings** and fields Berserkers; a camp in Iberia is named **Saracens** and fields
+  Jinetes. The generic bandit roster is used only where neither theme applies. The warning names the raiders. See "Themed raiders by region".
 - **Realms at war with you**: every realm whose stance you set to Enemy (`PE_DIPLO.atWar`). The raid comes from that realm's nearest discovered town; its tier is by distance
   (`1 + floor(cells / 65)`, 1 to 4). Neutral and Ally realms never raid. With the current rules no AI realm is Enemy unless you set it, so for most players the early raiders are bandit camps.
 - Cleared camps do not raid (clearing a camp is also defence). A camp that regrows can raid again.
@@ -100,8 +102,64 @@ The hooks in `raid.js` (one line each, like the Vikings'): `PE_SARACEN.tick()`, 
 Tuning `PE_OW.econ.tune.saracen<Key>`: `Enabled` true, `Share` 0.6 (or `raidSaracenShare`), `LateFeudalMin` 12, `MaxAge` 3, `FirstRaidLethal` false, `WarnSec` 75, `WarnJitterSec` 15, `LiveSec` 90, `FleeSec` 6, `FirstMinMen` 3, `StartKm` 60, `EnemyFirstMin` 3, `EnemyIntervalMin` 8.
 Counterplay: archers (range 5.5 against 4), towers (the riders keep out of their reach), stakes, garrisons and walls; melee alone cannot catch the riders and the raid ends by the withdraw timeout. Full rules in `docs/OVERWORLD_DESIGN.md` "Spain: Saracen raiders".
 
+## Themed raiders by region (owner 2026-11-23; `raid.js`, `viking.js`, `saracen.js`; BUILT)
+The owner: "raids are men at arms and archers; it should be berserkers or jinetes depending on region." The generic camp raid is now regional:
+- `raid.js raidTheme()` asks the two raider modules' own rules. `PE_SARACEN.themeOk()` answers first (Iberia: Spain, Portugal), then `PE_VIKING.themeOk()` (an Atlantic home with a sea or river route from the Nordic coast: Scotland, England and Italy today; France's Tours has no route and keeps bandits). A killed module
+  (`vikingEnabled` / `saracenEnabled` false) hands its homes back to bandits.
+- A camp `source` carries `theme` (`'vk'` / `'sx'`) and the name the player reads: **Vikings** / **Saracens** / **Bandits**.
+- `plan()` builds the themed roster from the power budget (`PE_ENEMY.raidMaxStrength` x `max(defence, minDef)`, capped by your Age): `{berserker: n}` for the Vikings, `{jn: n}` for the Saracens.
+  Themed raids never bring siege (no ram, mangonel, springald or bombard), at every age and difficulty, and never use `vaxe`, `swords`, `archer` or men-at-arms.
+- The warning names the raiders: "Vikings approach from the south, about 2 minutes" (and the army-distance variant). The toast keys are in `lang_es.js`.
+- **Archer minority is off by default.** `PE_VIKING.tune().archerFrac` is 0 (berserkers only). A later owner correction allows 25 to 30 percent archers; the tuning key `vikingArcherFrac` 0.25 turns it on without a release (a band of 24 becomes 18 berserkers and 6 archers). `PE_VIKING.force(r, frac)` is pure and unit-tested.
+- Saracens were already Jinetes only (`saracen.js force(tier)`); the generic path now uses that pool too. The Saracens still stop after the Castle Age as designed.
+
+## Camp strength by player power (owner 2026-11-23; `enemyage.js`, `roamenc.js forceOf`; BUILT)
+The owner: a camp should answer the army in front of it, not a fixed Feudal table. `PE_ENEMY.campMul(power, age)` scales the counts of a bandit camp's roster:
+
+    campMul = clamp(0.75 + power / 90, 0.8, 2.2) x (1 + 0.10 x (age - 2)), then clamped to 0.8 .. 2.2 again
+
+`power` is `PE_ENEMY.playerPower()` = `PE_RAID.defenceValue()` (the Town Center, walls, towers, castles, garrisons and soldiers at home). An empty village still meets a real camp (floor 0.8);
+a strong one meets up to 2.2 times the men. It is applied only when `PE_ENEMY.ctx.camp` is set, which `roamenc.js forceOf` does for camps. The gentle first-contact camp keeps the pacing table.
+The regional camp raids (above) scale with the same player power through their power budget, so a stronger village meets more Berserkers or Jinetes too.
+
+## `K.lag` 0, `K.hamletLag` 1 (owner 2026-11-23; `enemyage.js`; BUILT)
+`PE_ENEMY.K.lag` is now **0**: a tier-1 bandit camp fights at YOUR age, not one behind. The one-age backwater is kept only for a tier-1 **hamlet** (`K.hamletLag` 1), which is a quiet
+settlement rather than a raider. `effAge(tier, age, rank)` uses `lag` for camps and `hamletLag` for hamlets; towns, villages, cities and raids use the full age. `tests/unit/enemyage.test.cjs`
+keeps the hamlet assertions and asserts the camp at full age.
+
+## The siege alert and Sortie (owner 2026-11-23; `siege.js`; BUILT)
+The owner: "enemy villages can bring siege and you get alerted you're being sieged", and "for rams, you need mangonels behind your walls, or melee sorties."
+- **When.** An enemy siege engine (any team-1 unit whose `DEFS` entry has `engine`) within `K.range` (14) tiles of one of your buildings, or its first blow on one (`PE_SIEGE.hit` from `index.html damage()`, remembered `K.hitMemorySec` 30 s and looked for `K.hitRange` 24 tiles), starts a siege row per building.
+- **One alert per site per `K.alertSec` (30 s)**, while the engines are there. Everything else is quiet: a far engine and a raid without an engine raise nothing.
+- **What fires:** a toast ("England is sieging your House: 1 ram"; plural: "Bandits are sieging ...", "{0} are sieging {1}: {2}"), the attack horn (`attackHorn`, not the raid warning's `sfx('horn')`), a world ping
+  (`ping`) and a pulsing ring on the minimap (`PE_SIEGE.mmDraw`, hooked in `endless.js`), `lastNote` so Space / Home jumps there, and the small alert card (`#siegeCard`) with **Sortie** and **View**.
+- **Targets list.** `roamenc.js renderTargets` puts up to 2 siege rows at the top of `#rtTargets` while the Map is open, each with its own Sortie button.
+- **Sortie (one tap).** The card, the Targets row and the command panel (next to Unload, when the selected building has soldiers) release the garrison: the nearest enemy engine within `K.sortieRange` (10) tiles is the
+  target, soldiers from the selected building or the nearest garrison within `K.pickRange` (26) tiles step out on an attack-move, villagers stay inside, and the men walk back in when idle after
+  `K.sortieSec` (20 s, still trying for `K.sortieWalkSec` 40 s). The camera shifting to the party is the roaming window following them, not a lost order: they are inside archer range and shoot the ram.
+- **Nothing is saved.** The rows are read from the live units; a reload finds the engines where they are. Copy is English and every line has its Spanish key. Test: `tests/test_raid_pressure.py` sections d and e.
+
+## The difficulty geography (owner 2026-11-23; `enemyage.js geo()`, `realm.js plan`; PARTLY BUILT)
+`PE_ENEMY.LEVELS.<level>.geo` is the distance table in km from home. `PE_ENEMY.geo(level)` returns the row (remote `geo_<key>` overrides above 0) and `PE_REALM.plan` reads it **once at world creation**,
+so a later level change never moves an existing world.
+
+| key | Easy | Medium | Hard |
+|---|---|---|---|
+| `fortFirstKm` | 120 | 80 | 50 |
+| `hostileFirstKm` | 70 | 45 | 30 |
+| `campFirstKm` | 41 | 30 | 25 |
+| `tierFactor` | 1.0 | 0.6 | 0.4 |
+| `capitalKm` | 0 | 350 | 250 |
+| `fort3MinKm` | 120 | 100 | 60 |
+| `density` | 1.0 | 1.3 | 1.7 |
+
+**Wired today:** `fortFirstKm` is the radius of the fort guarantee (`realm.js fortify`) and `fort3MinKm` feeds `fortNoT3Km` (no fort level 3 closer). Measured with the pure plan: the first fortified town is
+34 to 100 km on Easy, 34 to 68 on Medium and 34 to 68 on Hard, and no fort 3 is closer than its level's floor for any of the four named homes. One baked-map exception: **Es-burgos on Hard has no settlement
+inside 50 km** (the nearest, Medina de Pomar, is 68.4 km), so the guarantee promotes the nearest available town at 68.4 km. **Not built:** the frontier-outpost lever for exactly this case, and the
+`hostileFirstKm` / `campFirstKm` / `tierFactor` / `capitalKm` / `density` levers (they are read by no module yet). Test: `tests/test_raid_pressure.py` sections a and b.
+
 ## Age scaling (owner, 2026-11-22; `enemyage.js`, docs/ENEMY_REALMS.md "Age scaling")
-A raid is of the FULL enemy age (the tier of its camp is only a distance): from the 3rd raid on its tier is at least 2 in the Castle Age and at least 3 in the Imperial one (still `min(.., Age)`; the first two raids are as before), its roster is the table of that age (Castle: knights, mounted archers, more pikemen; Imperial: more of them, plate men-at-arms, arquebusiers for spa / por / hre / ita), the raiders are men of that age (`AGE[1]`: Long Swordsmen, Crossbowmen, the +10% / +20% HP of the light cavalry, the team-1 stat layer for knights and pikes, the Chevalier / Halberdier / Plate / Arbalester upgrades in the Imperial Age), and the budget is `raidMaxStrength` x 1.0 / 1.1 / 1.2 x `enemy_strength_mul` (still x max(defence, minDef), so a raid is never stronger than 1.25 / 1.375 / 1.5 x what you defend with). The away resolver multiplies the raid's power by `pm` = 1.00 / 1.11 / 1.22. A raid of a realm at war with at least 6 men brings a ram (Castle, tier >= 2) and from the Imperial Age a mangonel (tier >= 3). Vikings and Saracens keep their rosters (Viking raids stay axemen + the Berserker's own buff; the Saracens stop after the Castle Age as designed) and only meet the same team-1 age. Remote config `enemy_age_scale` 0 restores the old behaviour. Hooks in `raid.js`: `plan()` (tier floor, roster, budget, siege, `pm`), the two `raidResolve` calls and the save (`pm`); `home.js raidResolve` reads `raid.pm`.
+A raid is of the FULL enemy age (the tier of its camp is only a distance): from the 3rd raid on its tier is at least 2 in the Castle Age and at least 3 in the Imperial one (still `min(.., Age)`; the first two raids are as before), its roster is the table of that age (Castle: knights, mounted archers, more pikemen; Imperial: more of them, plate men-at-arms, arquebusiers for spa / por / hre / ita), the raiders are men of that age (`AGE[1]`: Long Swordsmen, Crossbowmen, the +10% / +20% HP of the light cavalry, the team-1 stat layer for knights and pikes, the Chevalier / Halberdier / Plate / Arbalester upgrades in the Imperial Age), and the budget is `raidMaxStrength` x 1.0 / 1.1 / 1.2 x `enemy_strength_mul` (still x max(defence, minDef), so a raid is never stronger than 1.25 / 1.375 / 1.5 x what you defend with). The away resolver multiplies the raid's power by `pm` = 1.00 / 1.11 / 1.22. A raid of a realm at war with at least 6 men brings a ram (Castle, tier >= 2) and from the Imperial Age a mangonel (tier >= 3). Vikings and Saracens keep their rosters (Viking raids are Berserkers only, with the optional archer minority off by default; the Saracens are Jinetes only and stop after the Castle Age as designed) and only meet the same team-1 age. `PE_ENEMY.K.lag` is 0 (a camp fights at your age); only a tier-1 hamlet keeps one age back (`K.hamletLag` 1). Remote config `enemy_age_scale` 0 restores the old behaviour. Hooks in `raid.js`: `plan()` (tier floor, roster, budget, siege, `pm`), the two `raidResolve` calls and the save (`pm`); `home.js raidResolve` reads `raid.pm`.
 
 ## Deferred (not in this slice)
 - AI armies marching across the world map to YOUR village: raiders appear from the edge of the window for the time being (their travel is the telegraph's ETA).

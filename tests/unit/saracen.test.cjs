@@ -38,11 +38,11 @@ test('the REAL baked homes: Burgos lies in an Iberian region, Stirling, Winchest
   c.__a = ['spa', reg.spa]; t.eq(H.ev(c, 'PE_SARACEN.eligibleFor(__a[0], __a[1])'), true);
 });
 
-test('the roster by tier: riders (jn) and a few light foot, growing and capped; tier 1 is small (4 men)', async function (t) {
+test('the roster by tier: JINETES ONLY (owner 2026-11-23), growing and capped; tier 1 is small (4 men)', async function (t) {
   var c = await setup(); function f(n) { return H.ev(c, 'PE_SARACEN.force(' + n + ')'); }
-  t.deep(f(1), { jn: 3, archer: 1 }); var sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + o[k]; }, 0); };
-  t.ge(sum(f(1)), 3); t.le(sum(f(1)), 5);
-  for (var n = 2; n <= 4; n++) { t.ok(f(n).jn > 0, 'riders in tier ' + n); t.gt(sum(f(n)), sum(f(n - 1)), 'bigger with the tier'); Object.keys(f(n)).forEach(function (k) { t.ok(['jn', 'archer', 'swords'].indexOf(k) >= 0, 'light units only: ' + k); }); }
+  t.deep(f(1), { jn: 4 }); t.deep(f(2), { jn: 6 }); t.deep(f(3), { jn: 8 }); t.deep(f(4), { jn: 10 }); var sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + o[k]; }, 0); };
+  t.ge(sum(f(1)), 3); t.le(sum(f(1)), 6);
+  for (var n = 2; n <= 4; n++) { t.ok(f(n).jn > 0, 'riders in tier ' + n); t.gt(sum(f(n)), sum(f(n - 1)), 'bigger with the tier'); Object.keys(f(n)).forEach(function (k) { t.eq(k, 'jn', 'no light foot and no archers: ' + k); }); }
   t.deep(f(9), f(4), 'capped at tier 4'); t.deep(f(0), f(1), 'never under tier 1');
   t.eq(H.ev(c, 'PE_SARACEN.tierFor(1, 4)'), 1, 'the first raid is tier 1 whatever the Age'); t.eq(H.ev(c, 'PE_SARACEN.tierFor(2, 2)'), 2); t.eq(H.ev(c, 'PE_SARACEN.tierFor(9, 2)'), 2, 'capped by the Age'); t.eq(H.ev(c, 'PE_SARACEN.tierFor(9, 4)'), 4);
 });

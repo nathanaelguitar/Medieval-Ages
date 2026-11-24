@@ -168,7 +168,7 @@ def main():
         arr = ev("PE_RAID.state()")
         check(got and act["vk"] and act["mode"] == "warn" and act["n"] == 1 and act["tier"] == 1 and 4 <= act["men"] <= 6, "the longboat raid sails: first raid tier 1, 4 to 6 men, in its warning phase (%s)" % json.dumps(act))
         check(abs(ev("time") + act["eta"] - due) < 3, "it is scheduled to arrive at the deadline (t=%.0f + eta %.0f = %.0f, due %.0f)" % (ev("time"), act["eta"], ev("time") + act["eta"], due))
-        check(all(k in ("vaxe", "archer") for k in stn["roster"]), "the first raid has no berserker: %s" % json.dumps(stn["roster"]))
+        check(set(stn["roster"]) == {"berserker"} and 4 <= stn["men"] <= 6, "the first raid is berserkers only, 4 to 6 men: %s" % json.dumps(stn["roster"]))
         check("horn" in ev("window.__sfx"), "the horn sounded for the longboats")
         p.wait_for_timeout(500); tt = " | ".join(toasts())
         check("Longboats sail in from the" in tt, "the toast names the direction: %r" % tt[:100])
@@ -182,7 +182,7 @@ def main():
         # arrival: Stirling's window has no coast: the raiders come in over land after the sea leg
         check(ff_until("PE_RAID.active() && PE_RAID.active().mode === 'live'", 10, 0.5, 2000), "the raid arrives as live raiders at the deadline")
         live = ev("(() => { const rs = units.filter(u => u.team === 1 && u.rdn !== undefined); return { n: rs.length, types: rs.map(u => u.type).sort() }; })()")
-        check(live["n"] == act["men"] and set(live["types"]) <= {"vaxe", "archer"}, "the live raiders are the Viking roster: %s" % json.dumps(live["types"]))
+        check(live["n"] == act["men"] and set(live["types"]) == {"berserker"}, "the live raiders are berserkers only, no axemen and no archers: %s" % json.dumps(live["types"]))
         ff(300, 0.25)
         ff_until("PE_RAID.active() === null", 20, 0.25, 4000)
         h = ev("PE_RAID.history()"); last = h[-1]
@@ -198,12 +198,12 @@ def main():
         check(a2 and a2["vk"] and ev("time") >= due2 - 1 and ev("PE_VIKING.state().truce") is False and ev("PE_VIKING.state().ref") >= 1, "an ignored demand times out and the longboats sail (t=%.0f, deadline %.0f)" % (ev("time"), due2))
         ff_until("PE_RAID.active() === null", 20, 0.25, 6000)
 
-        # raid 2 brings the berserker (a defended village so the power budget allows him)
+        # raid 2 is a bigger band of berserkers (a defended village so the power budget allows them)
         ev("PE_VIKING.reset(); PE_RAID.reset(); PE_VIKING._set({ raids: 1 }); 0")
         ev("""(() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc'); for (let i = 0; i < 10; i++) { const u = mkUnit(0, 'swords', tc.cx + 4 + (i % 5) * 0.9, tc.cy + 6 + Math.floor(i / 5) * 0.9); applyStance(u, 'agg'); } recalcPop(); })()""")
         r2 = ev("PE_VIKING.launch()")
         r2s = ev("PE_RAID.state().act.roster")
-        check(r2 and r2["n"] == 2 and r2s.get("berserker", 0) >= 1 and r2s.get("vaxe", 0) >= 3, "raid 2 brings the berserker as the elite: %s" % json.dumps(r2s))
+        check(r2 and r2["n"] == 2 and r2s.get("berserker", 0) >= 3 and set(r2s) == {"berserker"}, "raid 2 is a bigger berserker band, no axemen or archers: %s" % json.dumps(r2s))
         ff_until("PE_RAID.active() === null", 20, 0.25, 8000)
         ev("units.filter(u => u.team === 0 && u.type === 'swords').forEach(u => { u.dead = true; }); units = units.filter(u => !u.dead); PE_WINDOW.rebuildIndex(); recalcPop(); 0")
 

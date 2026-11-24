@@ -22,7 +22,7 @@
     enabled: true, lateFeudalMin: 12, firstDelayMin: 2, repeatMin: 3, afterRaidMin: 12, threatMin: 5, warnSec: 90, truceMin: 30,
     baseGold: 60, goldPerPop: 3, goldPerTown: 25, goldAgeMul: 0.35, goldGrowth: 0.25, minGold: 50, maxGold: 400, stockPct: 0.75,
     reach: 14, riverReach: 6, riverLen: 60, routeKm: 60, landKm: 26, marchSecPerKm: 0.6, marchMaxS: 150,
-    enemyFirstMin: 3, enemyIntervalMin: 10, firstMinMen: 4,
+    enemyFirstMin: 3, enemyIntervalMin: 10, firstMinMen: 4, archerFrac: 0,   /* the raid theme: 0 = berserkers only (owner 2026-11-23); 0.25 to 0.3 adds the later correction's archer minority */
     footMarchSec: 150, footKm: 60, mercMul: 1.35, mercAxe: 4, mercBerserker: 2, mercVarangian: 2, mercNorman: 2, mercCastleAge: 3, mercNeedsTruce: true
   };
   X.K_DEF = K_DEF;
@@ -158,13 +158,17 @@
     return Math.round(clampn(Math.round(raw / 5) * 5, k.minGold, cap) / 5) * 5;
   }
   X.demand = demand;
-  /* the Viking roster of raid number r (1 = the first, small and weak): axemen and archers, the berserker as an elite from the second raid; raid.js fits it into the power budget */
-  function force(r) {
-    if (r <= 1) return { vaxe: 3, archer: 2 };
-    if (r === 2) return { vaxe: 4, archer: 3, berserker: 1 };
-    return { vaxe: 3 + r, archer: 2 + Math.floor(r / 2), berserker: Math.min(6, 1 + Math.floor(r / 2)) };
+  /* The Viking raid THEME (owner 2026-11-23: "viking raids should just be berserkers, no siege"; docs/FORTIFIED_TOWNS.md "Themed raiders by region"): berserkers only, no
+     axemen, no men-at-arms, no siege, at every age and difficulty. A later owner correction allows a 25 to 30% archer minority: it is OFF by default (archerFrac 0) and
+     the tuning key vikingArcherFrac 0.25 turns it on without a release. raid.js sizes the raid from the power budget (PE_ENEMY.raidMaxStrength x your defence). */
+  function force(r, archerFrac) {
+    var af = archerFrac === undefined || archerFrac === null ? K().archerFrac : archerFrac, n = r <= 1 ? 5 : Math.min(24, 4 + 2 * r);
+    var a = Math.round(n * clampn(af || 0, 0, 0.5));
+    return a > 0 ? { berserker: Math.max(1, n - a), archer: a } : { berserker: n };
   }
   X.force = force;
+  /* the region rule for the GENERIC raid (raid.js sources): an Atlantic home (a sea or river route from the Nordic coast) meets Vikings, not bandits */
+  X.themeOk = function () { var k = K(); if (!k.enabled || !on()) return false; try { return !!X.eligibility().ok; } catch (_) { return false; } };
 
   /* ---------------------------------------------------------------- the village, as numbers ---------------------------------------------------------------- */
   function townsNow() {
