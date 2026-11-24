@@ -23,7 +23,7 @@ redo anything in their area.
 0b. **`tests/run_ci.sh`, never run on this branch.**  
    What: the full functional phase, every Playwright suite, one at a time on the Spark.  
    Why: there is no single green number for the branch, only individually quoted suites.  
-   Done when: the script completes on `92ae2664` or later and every failure is either
+   Done when: the script completes on `76df640a` or later and every failure is either
    fixed or named with its cause.
 
 ## A. Prove the multiplayer path
