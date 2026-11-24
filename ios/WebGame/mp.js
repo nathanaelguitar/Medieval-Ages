@@ -154,7 +154,10 @@
   };
   MP.stop = function () { MP.on = false; if (MP._orig) { root.autosaveNow = MP._orig.autosaveNow; if (root.PE_SAVE) PE_SAVE.autosave = MP._orig.autosave; root.end = MP._orig.end; MP._orig = null; } };
   /* content fingerprint for the lobby handshake: both clients must report the same value or the match must not start (different build, or DEFS registered differently) */
-  MP.fingerprint = function () { var k = Object.keys(DEFS).sort().join(','), h = 2166136261, i; k += '|' + (root.OE_VERSION !== undefined ? root.OE_VERSION : '') + '|' + MP.info.version; for (i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
+  /* Modules whose DEFS rows can still be pending register a finisher in root.PE_CONTENT (viking.js); run them all before hashing so
+     the same build always hashes the same table whatever order the engine ran its timers in. */
+  function settleContent() { var q = root.PE_CONTENT, i; if (!q) return; for (i = 0; i < q.length; i++) { try { q[i](); } catch (_) { } } }
+  MP.fingerprint = function () { settleContent(); var k = Object.keys(DEFS).sort().join(','), h = 2166136261, i; k += '|' + (root.OE_VERSION !== undefined ? root.OE_VERSION : '') + '|' + MP.info.version; for (i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
   function turnStart() {
     var n, a, i, args;
     while ((n = X.mp_turn_next()) >= 0) {

@@ -278,6 +278,11 @@ EXPORT void mp_run_relay_resume(int turn, int expect, int new_epoch) {
   for (i = 0; i < MP_MAXSEATS; i++) { applied_id[i] = 0; for (j = 0; j < MP_RING; j++) slots[i][j].turn = -1; }
   for (i = 0; i < 64; i++) hrec[i].turn = -1;
   epoch = new_epoch & 255; cur_turn = turn; tick_in_turn = 0; announced = 0; stall = 0; outlen = 0; bad_turn = bad_seat = -1; hash_marked = turn; closed_to = expect - 1;
+  /* The delay turns at the very start of a match (0..firstTurn-1) are implicit: they are never sent and the relay
+     never replays them, so both seats' empty slots must exist here or mp_tb_have() fails and the match never runs a
+     single tick (measured 2026-11-23: both clients sat at turn 0 with zero packets for minutes). A mid-match resync
+     starts at a real turn and must stay unfilled: the relay replays its payloads from there. */
+  if (turn == 0) for (i = turn; i < expect && i < delay; i++) fill_empty(i);
 }
 EXPORT uint32_t mp_payload_cmdseq(void) { return out_last_id; }                       /* the TURN frame's cmdSeq (id of the last command issued so far) */
 EXPORT int mp_payload_in(int seat, int turn, int len) {                                /* a seat's payload from a TURNS record, bytes in mp_io() */

@@ -317,7 +317,7 @@
   }
   function walkPath(fx, fy, tx, ty) { // exact start point, target cell -> straightened waypoints (start excluded), or null
     var cells = astar(Math.floor(fx), Math.floor(fy), tx, ty); if (!cells) return null;
-    if (cells.length === 1) return [{ x: tx + 0.5, y: ty + 0.5 }];
+    if (cells.length === 1) return [{ x: fx, y: fy }];   // the army is in the target cell already: keep the exact spot, do not shuffle to the cell centre
     var pts = [{ x: fx, y: fy }].concat(cells.slice(1)); pts[pts.length - 1] = { x: tx + 0.5, y: ty + 0.5 };
     var out = [], i = 0, last = pts.length - 1;
     while (i < last) {
@@ -400,13 +400,30 @@
   function cancelHold() {             // a new tap while a crossing waits out its comment: that order is abandoned
     if (S.path && S.path.hold > 0) { S.path = null; S.route = null; S.routeInfo = null; S.enterOn = null; S.sailing = false; dirty(); }
   }
-  function orderTo(cx, cy) {          // one-tap march; returns {ok, reason, route}
+  function hushToast() {              // a new order takes the screen: the old comment goes with the old order
+    if (!el.toast) return;
+    clearTimeout(S.toastT);
+    el.toast.classList.remove('on');
+    el.toast.textContent = '';
+  }
+  function nearestComp(cid, tx, ty) { // the cell of this land component nearest the target: where a no-harbour order makes for
+    if (!cid) return null;
+    var W = S.w.W, n = W * S.w.H, best = -1, bd = Infinity;
+    for (var i = 0; i < n; i++) {
+      if (S.comp[i] !== cid) continue;
+      var x = i % W, y = (i - x) / W, dx = x + 0.5 - tx, dy = y + 0.5 - ty, dd = dx * dx + dy * dy;
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    return best < 0 ? null : [best % W, Math.floor(best / W)];
+  }
+  function orderTo(cx, cy) {          // one-tap march; returns {ok, reason, route, partial}
     if (!S.army || !S.ready) return { ok: false, reason: 'notready' };
     cancelHold();                     // this order replaces any crossing still waiting out its comment
+    hushToast();                      // and its words: a dry march must not leave the old water note on screen
     var w = S.w, W = w.W;
     if (S.sailing) { toast(T('The army is at sea.')); return { ok: false, reason: 'sailing' }; }
     if (!w.isWalk(cx, cy)) { toast(T('Armies march on land only.')); return { ok: false, reason: 'water' }; }
-    var a = S.army, ai = Math.floor(a.y) * W + Math.floor(a.x), ti = cy * W + cx, pts = null, route = 'walk';
+    var a = S.army, ai = Math.floor(a.y) * W + Math.floor(a.x), ti = cy * W + cx, pts = null, route = 'walk', partial = false, wait = 0;
     /* An army standing on a cell that is not walkable (just off a pier, say) belongs to no land
        component: send it from the last ground it held instead of treating the whole sea as home. */
     if (!S.comp[ai] && S.lastLand) ai = Math.floor(S.lastLand.y) * W + Math.floor(S.lastLand.x);
@@ -416,17 +433,31 @@
          two harbours it will use: a crossing is a boat's work, not a walk. With no harbour on this
          shore there is nothing to sail from, and that is the honest answer rather than a silence. */
       var sr = seaRoute(a.x, a.y, cx, cy);
-      if (sr) { pts = sr.pts; route = 'sail'; toast(waterLine(routeWater(sr)) + ' ' + T('The army marches to {0} and sails from there to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
-      else { var gw = gapWord(a.x, a.y, cx + 0.5, cy + 0.5); toast(gw === 'land' ? T('Impassable country lies between us and that ground, and no way round it from here.') : waterLine(gw) + ' ' + T('No harbour on this shore to sail from.')); return { ok: false, reason: 'noport' }; }
+      if (sr) { pts = sr.pts; route = 'sail'; wait = TUNE.crossHold; toast(waterLine(routeWater(sr)) + ' ' + T('The army marches to {0} and sails from there to {1}.', sr.from.n, sr.to.n)); S.routeInfo = { from: sr.from.id, to: sr.to.id }; }
+      else {
+        var gw = gapWord(a.x, a.y, cx + 0.5, cy + 0.5), ac = S.comp[ai];
+        if (gw !== 'land') {
+          /* No harbour route: the men still make for the closest ground they can reach on this side,
+             so a far tap never leaves them standing where they were. The comment comes first. */
+          var near = nearestComp(ac, cx + 0.5, cy + 0.5);
+          if (near) { pts = walkPath(a.x, a.y, near[0], near[1]); partial = true; wait = TUNE.crossHold; }
+          /* Name the water, then the one shore that is missing its harbour: this one when the army
+             has nowhere to sail from, the far one when the tapped ground has nowhere to sail to. */
+          var nearP = 0, farP = 0, ps = portList();
+          for (var pi = 0; pi < ps.length; pi++) { var pp = ps[pi], pc = S.comp[pp.y * W + pp.x]; if (pc === ac) nearP++; else if (pc === S.comp[ti]) farP++; }
+          toast(waterLine(gw) + ' ' + T(nearP ? (farP ? 'No way through to that ground from here.' : 'No harbour on the far shore to sail to.') : 'No harbour on this shore to sail from.'));
+        } else toast(T('Impassable country lies between us and that ground, and no way round it from here.'));
+        if (!pts || !pts.length) return { ok: false, reason: 'noport' };
+      }
     }
     if (!pts || !pts.length) { toast(T('No way through to that ground from here.')); return { ok: false, reason: 'noroute' }; }
     S.pend = null; syncPend(); S.enterOn = null; S.steer = false;
     /* A crossing waits out the comment: the route line is drawn and the words are read before the men
        move. A plain walk starts at once. Any new order replaces S.path, so an abandoned hold can never
        march the army to the old spot. */
-    S.path = { pts: pts, i: 0, hold: route === 'sail' ? TUNE.crossHold : 0 };
+    S.path = { pts: pts, i: 0, hold: wait };
     S.route = route; if (route === 'walk') S.routeInfo = null;
-    startMotion(); return { ok: true, route: route };
+    startMotion(); return partial ? { ok: false, reason: 'noport', route: route, partial: true } : { ok: true, route: route };
   }
   function sendArmy(id) { var n = S.ids[id]; if (!n || !S.disc[id]) return { ok: false, reason: 'unknown' }; showCard(null); var r = orderTo(n.x, n.y); if (r.ok) S.enterOn = id; return r; }   // arriving opens the settlement
   function goTo(id) {                  // jump the CAMERA only; the army stays where it is

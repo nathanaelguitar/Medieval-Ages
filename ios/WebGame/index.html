@@ -1887,8 +1887,10 @@ function findPath(sx,sy,gx,gy,team){
   }}
  return null}
 /* The last flood, kept so a group order does not pay for the same component once per man: an army
-   ordered across water all stands in one component. Dropped whenever the grid changes (mapRev). */
-let reachCache={rev:-1,seen:null,key:-1,near:null};
+   ordered across water all stands in one component. Dropped whenever the grid changes (mapRev). A
+   gate is open only to its owner, so the flood is keyed by team too: one side's reach must never
+   send the other side's men to ground their gates have closed. */
+let reachCache={rev:-1,team:-1,seen:null,key:-1,near:null};
 let pfFail={rev:-1,set:null};   /* goals that already failed from the cached component, for this mapRev */
 /* Water the men cannot walk: the goal is sea, or the straight line to it crosses sea. There are ships
    (ships.js), but no auto-board: a player has to build a Harbor, train a ship and board it. */
@@ -1912,7 +1914,7 @@ function reachNearest(u,gx,gy){
  const sx=Math.floor(u.x),sy=Math.floor(u.y);
  if(sx<0||sy<0||sx>=MAP||sy>=MAP)return null;
  const k0=sy*MAP+sx;
- if(reachCache.rev===mapRev&&reachCache.seen&&reachCache.seen.has(k0)){
+ if(reachCache.rev===mapRev&&reachCache.team===u.team&&reachCache.seen&&reachCache.seen.has(k0)){
   if(reachCache.key!==gx*1000+gy||!reachCache.near){
    reachCache.key=gx*1000+gy;reachCache.near=nearestIn(reachCache.seen,gx,gy)}
   return reachCache.near}
@@ -1925,13 +1927,13 @@ function reachNearest(u,gx,gy){
    if(seen.has(ny*MAP+nx)||!passable(nx,ny,u.team))continue;
    if(dx&&dy&&(!passable(x+dx,y,u.team)||!passable(x,y+dy,u.team)))continue;
    seen.add(ny*MAP+nx);q.push([nx,ny])}}
- reachCache={rev:mapRev,seen,key:gx*1000+gy,near:null};
+ reachCache={rev:mapRev,team:u.team,seen,key:gx*1000+gy,near:null};
  reachCache.near=nearestIn(seen,gx,gy);
  return reachCache.near}
 /* The partial fallback: walk to the nearest tile of this man's own component. In sight of it, walk the
    straight line; the shore a cut-off army makes for is nearly always open ground. */
 function applyNear(u,gx,gy,wt){
- const best=reachCache.rev===mapRev&&reachCache.seen&&reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x))
+ const best=reachCache.rev===mapRev&&reachCache.team===u.team&&reachCache.seen&&reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x))
   ?(reachCache.key!==gx*1000+gy||!reachCache.near?(reachCache.key=gx*1000+gy,reachCache.near=nearestIn(reachCache.seen,gx,gy)):reachCache.near)
   :reachNearest(u,gx,gy);
  if(!best){u.path=null;u.pi=0;return false}
@@ -1955,7 +1957,7 @@ function setPath(u,tx,ty){
  /* A whole army ordered across water makes thirty searches for a goal that does not exist, and each
     one exhausts the map before giving up. Reachability is a property of the component the man stands
     in, so the first failure is remembered for the rest of the group and the others go to the shore. */
- if(pfFail.rev===mapRev&&reachCache.rev===mapRev&&reachCache.seen&&reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x))
+ if(pfFail.rev===mapRev&&reachCache.rev===mapRev&&reachCache.team===u.team&&reachCache.seen&&reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x))
     &&pfFail.set.has(key)){u.partial=true;u.water=waterBetween(u.x,u.y,g[0],g[1]);
   return applyNear(u,gx,gy,u.water)}
  let path=findPath(Math.floor(u.x),Math.floor(u.y),gx,gy,u.team);
@@ -1964,7 +1966,7 @@ function setPath(u,tx,ty){
  if(path&&!path.length){u.path=null;u.pi=0;u.here=true;return false}
  if(!path){
   /* No route: make for the nearest ground the unit can actually reach instead of standing still. */
-  if(reachCache.rev!==mapRev||!reachCache.seen||!reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x)))reachNearest(u,gx,gy);
+  if(reachCache.rev!==mapRev||reachCache.team!==u.team||!reachCache.seen||!reachCache.seen.has(Math.floor(u.y)*MAP+Math.floor(u.x)))reachNearest(u,gx,gy);
   if(pfFail.rev!==mapRev)pfFail={rev:mapRev,set:new Set()};
   pfFail.set.add(key);
   return applyNear(u,gx,gy,waterBetween(u.x,u.y,g[0],g[1]))}

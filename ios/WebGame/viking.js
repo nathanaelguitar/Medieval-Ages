@@ -68,7 +68,13 @@
     } catch (_) { return false; }
   }
   X.ensureDefs = ensureDefs;
+  (root.PE_CONTENT = root.PE_CONTENT || []).push(ensureDefs);   /* mp.js's fingerprint() settles these before hashing: the zero-delay timer below can run before or after the lobby opens depending on the engine (measured: 67 keys in WebKit, 63 in Chromium) */
+  /* DEFS is declared by an inline script that runs after this file, and a zero-delay timer lands after it in
+     one engine and before it in another (measured 2026-11-23: WebKit had the four units at load, Chromium kept
+     63 DEFS keys instead of 67, and two clients in a private match then reported different build fingerprints
+     and refused to start). Retry once the document is parsed so the roster is the same in every engine. */
   if (root.setTimeout) root.setTimeout(ensureDefs, 0);
+  if (root.addEventListener) { root.addEventListener('DOMContentLoaded', ensureDefs); root.addEventListener('load', ensureDefs); }
 
   /* ---------------------------------------------------------------- the sea, from the baked world ---------------------------------------------------------------- */
   /* build(world): the sea cells connected to the Scandinavian coast (mask 1) and the river cells that run out of that sea (mask 2, up to riverLen cells upstream), the BFS parent of every

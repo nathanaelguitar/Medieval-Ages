@@ -465,7 +465,12 @@
   X.station = function (u, tx, ty) { return gunStation(u, tx, ty, ballOf(u).rng); };
   X.canGround = function (u) { return !!(u && u.ship && !u.dead && u.team === 0 && ballOf(u)); };
   function gunAcc(u) { var acc = 0.6; try { var a = root.GUNACC && GUNACC.T && GUNACC.T.SHIP_GUN_ACC && GUNACC.T.SHIP_GUN_ACC[civOf(u.team)]; if (a) acc = a.base; } catch (_) {} return acc; }
-  X.sigma = function (u, d, P) { P = P || ballOf(u); var k = P && P.shot === 'grape' ? 0.5 : 1; return k * (0.3 + 0.9 * Math.min(1.2, d / (P ? P.rng : 8))) * (1.4 - gunAcc(u)) * (u.moving ? 1.5 : 1); };   /* the scatter of one shot (tiles, one standard deviation) */
+  X.sigma = function (u, d, P) { P = P || ballOf(u); var k = P && P.shot === 'grape' ? 0.5 : 1;
+    /* Point blank is point blank (owner, 2026-11-23: "at point blank range I should get 100% accuracy"). The land gun model already
+       gives full base accuracy at distance 0; the ship's scatter also closes to nothing inside a tile, so a raft touching the hull
+       cannot be missed, and only opens up again past 2 tiles. */
+    var near = Math.min(1, Math.max(0, d) / 2);
+    return k * near * (0.3 + 0.9 * Math.min(1.2, d / (P ? P.rng : 8))) * (1.4 - gunAcc(u)) * (u.moving ? 1.5 : 1); };   /* the scatter of one shot (tiles, one standard deviation) */
   function gauss() { var a = Math.max(1e-9, Math.random()), b = Math.random(); return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b); }
   /* the painted gun ports: in world coordinates from the hull's heading (S.h): k along the keel (-1 stern .. +1 bow), side = +1 / -1 (the right / left of the bow) */
   function port(u, k, side) {
@@ -547,7 +552,7 @@
       var c = closestPoint(t, u.x, u.y); tx = c[0]; ty = c[1];
     } else { tx = o.x; ty = o.y; }
     var d = Math.hypot(tx - u.x, ty - u.y);
-    if (d <= R - 0.3 && d >= 1.2) {   /* in range: heave to, turn the broadside, fire */
+    if (d <= R - 0.3) {   /* in range, at any distance: heave to, turn the broadside, fire. A boarding raft touching the hull is point blank, not a blind spot. */
       u.path = null; u.moving = false; o.ok = true;
       if (P.arcs === 'broadside') {   /* the carrack's guns are on her sides: bring a beam to the target */
         var a1 = Math.atan2(ty - u.y, tx - u.x) + Math.PI / 2, a2 = a1 - Math.PI, want = Math.abs(core.angDiff(S.h, a1)) <= Math.abs(core.angDiff(S.h, a2)) ? a1 : a2;
@@ -556,7 +561,6 @@
       if ((S.cd[P.id] || 0) <= 0) salvo(u, P, tx, ty, true);
       return;
     }
-    if (d < 1.2) return;
     /* out of range: plan a station (every 1.2 s, or when the target has moved) */
     var moved = o.px === undefined || Math.hypot(tx - o.px, ty - o.py) > 1.5;
     if (!u.path || moved) {

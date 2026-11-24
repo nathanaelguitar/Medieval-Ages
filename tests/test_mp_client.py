@@ -77,7 +77,15 @@ def run(a):
         script = """(seat)=>{
           const mine=units.filter(u=>u.team===LT&&u.type==='vill'&&!u.dead), tc=buildings.find(b=>b.team===LT&&b.type==='tc');
           selection=[tc]; tryQueue(tc,'vill'); tryQueue(tc,'vill');
-          selection=mine.slice(0,3); const c=[tc.cx+4,tc.cy+(seat?-4:4)]; placing={type:'house',ghost:c}; tryPlace(c[0],c[1]);
+          selection=mine.slice(0,3);
+          /* find ground the map actually allows: a fixed offset landed on trees in one run and both houses were refused */
+          let c=null;
+          for(let r=2;r<=9&&!c;r++)for(let dy=-r;dy<=r&&!c;dy++)for(let dx=-r;dx<=r;dx++){
+            if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+            const x=tc.cx+dx,y=tc.cy+dy;if(x<2||y<2||x>MAP-3||y>MAP-3)continue;
+            if(canPlace(Math.round(x-1),Math.round(y-1),2,'house')){c=[x,y];break}}
+          if(!c)return{vills:mine.length,spot:null};
+          placing={type:'house',ghost:c}; tryPlace(c[0],c[1]);
           selection=mine.slice(3,5); const r=resources.filter(q=>!q.dead&&q.kind==='tree').sort((p,q)=>Math.hypot(p.gx-tc.cx,p.gy-tc.cy)-Math.hypot(q.gx-tc.cx,q.gy-tc.cy))[0];
           if(r){const s=w2s(r.gx,r.gy);tap((s[0]-camX)*zoom+cw/2,(s[1]-camY)*zoom+ch/2,'cmd')}
           return {vills:mine.length,res:JSON.stringify(res[LT])}}"""

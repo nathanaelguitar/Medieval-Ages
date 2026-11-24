@@ -152,6 +152,23 @@ def main():
             selection = [q]; tap(px, py, 'cmd'); const ord = q.order && q.order.type;
             for (let i = 0; i < 600; i++) __step(1, 0.1); return { ord, hp: b.hp, max: 4000, d1: Math.hypot(q.x - b.cx, q.y - b.cy) }; })()""")
         check(ab is not None and ab["ord"] == "attack" and ab["hp"] < ab["max"], "a right-click on an enemy building on the shore orders an attack and the carrack bombards it (%s)" % json.dumps(ab))
+        # ---------------------------------------------------------------- d2. point blank: a raft touching the hull is not a blind spot
+        # The order used to refuse to fire inside 1.2 tiles, so a hull could not shoot what was touching it. Now the ship fires at
+        # any distance in range and the scatter closes to nothing at point blank, like the land gun model at distance 0.
+        pb = ev("""(() => {
+          __clear(); units.filter(u => u.ship).forEach(u => u.dead = true);
+          const sp = __coast, s = mkUnit(0, 'carrack', sp[0] + 0.5, sp[1] + 0.5); s.hp = s.maxhp = 99999; s.order = { type: 'idle' };
+          const foe = mkUnit(1, 'swords', s.x + 0.4, s.y + 0.4); foe.hp = foe.maxhp = 9999; foe.stance = 'stand'; foe.order = { type: 'idle' };
+          const out = { sigma0: PE_SHIPS.sigma(s, 0), sigma05: PE_SHIPS.sigma(s, 0.5), sigma3: PE_SHIPS.sigma(s, 3) };
+          window.__shipBalls = 0; window.__shipIron = 0; window.__shipDmg = 0;
+          s.order = { type: 'attack', target: foe, auto: false, ok: false };
+          for (let i = 0; i < 250; i++) { foe.x = s.x + 0.4; foe.y = s.y + 0.4; __step(1, 0.05); }
+          out.balls = window.__shipBalls; out.dmg = window.__shipDmg; out.hp = foe.hp;
+          out.d = Math.hypot(foe.x - s.x, foe.y - s.y); out.ord = s.order && s.order.type;
+          return out; })()""")
+        check(pb["sigma0"] == 0 and pb["sigma05"] < pb["sigma3"], "ship scatter closes to zero at point blank and opens with range (sd 0 / %.3f / %.3f tiles)" % (pb["sigma05"], pb["sigma3"]))
+        check(pb["balls"] > 0 and pb["hp"] < 9999, "a carrack ordered at a target %.2f tiles away fires and hits (%d balls, %d damage)" % (pb["d"], pb["balls"], pb["dmg"]))
+        check(pb["ord"] == "attack", "the point-blank order is kept, not dropped to idle (%s)" % pb["ord"])
         # ---------------------------------------------------------------- e. a screenshot of a broadside in progress
         ev("""(() => { __clear(); units.filter(u => u.ship).forEach(u => u.dead = true); buildings.filter(b => b.team === 1).forEach(b => b.dead = true); const sp = __coast, s = mkUnit(0, 'carrack', sp[0] + 0.5, sp[1] + 0.5); s.hp = s.maxhp = 99999; window.__sh = s;
             let land = null, bd = 1e9; for (let y = 0; y < MAP; y++) for (let x = 0; x < MAP; x++) { if (tiles[y * MAP + x] === 2 || !passable(x, y, 0)) continue; const d = Math.hypot(x + 0.5 - s.x, y + 0.5 - s.y); if (d > 6 && d < 8 && d < bd) { bd = d; land = [x, y]; } }

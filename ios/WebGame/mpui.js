@@ -46,6 +46,10 @@
     bar = doc.createElement('div'); bar.id = 'mpBar'; doc.body.appendChild(bar);
   }
   function box(html) { mk(); $('mpBox').innerHTML = html; ov.style.display = 'flex'; }
+  /* A redraw must not throw away the civilization the player just picked: the join form and the lobby both
+     redraw on every tap, and defaulting to civs()[0] each time silently reset the choice (measured 2026-11-23: the
+     guest tapped England, the form redrew, the lobby showed Scotland, and the match could not start). */
+  function pickCiv() { var l = civs(); U.civ = l.indexOf(U.civ) >= 0 ? U.civ : (l[0] || 'sco'); return U.civ; }
   function civRow(sel, taken) {
     var nm = G('CIV_NAME') || {};
     return '<div class="mpCivs" id="mpCivs">' + civs().map(function (c) { return '<button class="mpCiv' + (c === sel ? ' on' : '') + '" data-civ="' + c + '"' + (c === taken ? ' disabled' : '') + '><img src="' + ARMS[c] + '" alt="">' + esc(T(nm[c])) + '</button>'; }).join('') + '</div>';
@@ -76,14 +80,14 @@
   /* ---------------- create / join ---------------- */
   function info() { return { civ: U.civ, fp: fp, v: 1 }; }
   function lobbyUi(host) {
-    U.mySeat = host ? 0 : 1; U.civ = civs()[0] || 'sco';
+    U.mySeat = host ? 0 : 1; pickCiv();
     box('<h2>' + esc(T(host ? 'Private match' : 'Joining')) + '</h2><div class="mpSpin"></div><div class="mpSt" id="mpSt">' + esc(T('Connecting...')) + '</div>');
     var p = PE_MP.load().then(function () { fp = PE_MP.fingerprint(); return host ? N.create(info()) : null; });
     p.then(function (r) { if (host) { roomInfo = r; renderLobby(); } }, function (e) { showErr(e); });
   }
   function showErr(e) { box('<h2>' + esc(T('Multiplayer')) + '</h2><p class="mpErr">' + esc(errText(e)) + '</p><button class="bigbtn" id="mpOk">' + esc(T('Back')) + '</button>'); $('mpOk').onclick = U.open; }
   function joinUi() {
-    U.mySeat = 1; U.civ = civs()[0] || 'sco';
+    U.mySeat = 1; pickCiv();
     var pre = ''; try { var m = /[#&?]join=([A-Za-z0-9._~-]+)/.exec(root.location.hash + root.location.search); if (m) pre = m[1]; } catch (_) { }
     box('<h2>' + esc(T('Join match')) + '</h2><p>' + esc(T('Enter the code and PIN from your friend, or paste the invitation.')) + '</p><input class="mpIn" id="mpCodeIn" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="80" placeholder="ABC234" value="' + esc(pre) + '"><input class="mpIn" id="mpPinIn" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN 4821" style="font-size:24px">' +
       '<div class="mpSt" id="mpSt"></div><p>' + esc(T('Your civilization')) + '</p>' + civRow(U.civ) + '<div class="mpRow"><button class="bigbtn" id="mpGo">' + esc(T('Join')) + '</button><button class="mpBtn alt" id="mpBack">' + esc(T('Back')) + '</button></div>');

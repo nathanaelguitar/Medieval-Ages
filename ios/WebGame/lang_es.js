@@ -1311,6 +1311,7 @@ window.ES=Object.assign(window.ES||{},{
 "The army marches to {0} and sails from there to {1}.":"El ejército marcha a {0} y zarpa desde allí a {1}.",
 "Impassable country lies between us and that ground, and no way round it from here.":"Hay terreno intransitable entre nosotros y esa tierra, y no hay forma de rodearlo desde aquí.",
 "No harbour on this shore to sail from.":"No hay puerto en esta orilla para zarpar.",
+"No harbour on the far shore to sail to.":"No hay puerto en la otra orilla para desembarcar.",
 "No way through to that ground from here.":"No hay paso a esa tierra desde aquí.",
 "Water between us and that ground. The men march to the shore; a boat will have to carry them across.":"Hay agua entre nosotros y esa tierra. Los hombres marchan a la orilla; un barco tendrá que llevarlos al otro lado.",
 "Part of that ground is out of reach. The men go as close as they can.":"Parte de esa tierra está fuera de alcance. Los hombres se acercan todo lo que pueden.",

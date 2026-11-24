@@ -460,6 +460,23 @@ def main():
           return { n, army: PE_OW.state().army }; }""", tap2["cell"][:2])
         check(abs(end["army"]["x"] - (tap2["cell"][0] + 0.5)) < 0.01 and abs(end["army"]["y"] - (tap2["cell"][1] + 0.5)) < 0.01,
               f"the army goes to the new spot, never to the abandoned one ({tap2['cell'][:2]})")
+
+        # a tap on the army's own cell is a walk of zero: no shuffle to the cell centre, no hold, no comment
+        same = ev(P, """(() => { PE_OW.econ.warp(211.5, 122.5); const b = PE_OW.state().army; const r = PE_OW.orderTo(211, 122);
+          const s = PE_OW.state(); PE_OW.advance(0.6); return { b, r, s, a: PE_OW.state().army }; })()""")
+        check(same["r"]["ok"] and same["r"]["route"] == "walk" and same["s"]["hold"] == 0 and same["a"] == same["b"] and same["s"]["toast"] == "",
+              f"a tap on the army's own cell is a walk of zero, no hold, no comment (army stayed at {same['a']})")
+
+        # no harbour on either shore: the comment names this shore, and the men still march to the nearest ground
+        far = ev(P, """(() => { PE_OW.econ.warp(368.5, 3.5); const b = PE_OW.state().army; const r = PE_OW.orderTo(465, 46); const s = PE_OW.state();
+          PE_OW.advance(6.0); return { b, r, s, a: PE_OW.state().army }; })()""")
+        d0 = math.hypot(far["b"]["x"] - 465.5, far["b"]["y"] - 46.5)
+        d1 = math.hypot(far["a"]["x"] - 465.5, far["a"]["y"] - 46.5)
+        check(far["r"]["reason"] == "noport" and far["r"].get("partial") and far["s"]["moving"],
+              f"no harbour on either shore: a partial march, not a stall ({far['r']})")
+        check(far["s"]["toast"].startswith("The sea lies between us and that ground.") and "No harbour on this shore to sail from." in far["s"]["toast"],
+              f"the comment names the sea and the shore without a boat ({far['s']['toast']!r})")
+        check(d1 < d0 - 1.0, f"the men walk toward the closest ground they can reach ({d0:.1f} -> {d1:.1f} cells in 6 s)")
         P.close()
 
         # drag to steer + camera jump + send army + marches pause while closed + persistence across reload
@@ -517,6 +534,11 @@ def main():
         ev(P, "PE_OW.tune.walkSpeed = 3")
         # persistence across reload
         ev(P, "PE_OW.advance(120)")
+        # A march still running when the page reloads would be saved a frame or two later by pagehide,
+        # so the reload check below needs a settled army, not a snapshot of a moving one.
+        settled = ev(P, """(() => { let n = 0; while (PE_OW.state().moving && n < 4000) { PE_OW.advance(0.5); n++; }
+          return { n, moving: PE_OW.state().moving, army: PE_OW.state().army }; })()""")
+        check(not settled["moving"], f"the march is settled before the reload check ({settled['n']} extra half-seconds)")
         pre = ev(P, "PE_OW.state()")
         raw = ev(P, "localStorage.getItem('pe_world_v1')")
         check(raw is not None and len(raw) < 20000, f"saved state is small JSON ({len(raw or '')} bytes)")
@@ -524,8 +546,11 @@ def main():
         P.wait_for_timeout(1500)
         open_world(P)
         post = ev(P, "PE_OW.state()")
-        check(abs(post["army"]["x"] - pre["army"]["x"]) < 0.01 and abs(post["army"]["y"] - pre["army"]["y"]) < 0.01 and sorted(post["discovered"]) == sorted(pre["discovered"]) and post["civ"] == pre["civ"],
-              f"reload restores army, discovered places ({len(post['discovered'])}) and civ")
+        same_army = abs(post["army"]["x"] - pre["army"]["x"]) < 0.01 and abs(post["army"]["y"] - pre["army"]["y"]) < 0.01
+        same_disc = sorted(post["discovered"]) == sorted(pre["discovered"])
+        check(same_army and same_disc and post["civ"] == pre["civ"],
+              f"reload restores army, discovered places ({len(post['discovered'])}) and civ "
+              f"(army {pre['army']} -> {post['army']}, disc {sorted(pre['discovered'])} -> {sorted(post['discovered'])}, civ {pre['civ']} -> {post['civ']})")
         check(not post["moving"], "after a reload the army stands still (app-closed progress is a later slice)")
         P.close()
 

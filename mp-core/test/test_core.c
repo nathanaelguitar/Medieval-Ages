@@ -61,6 +61,12 @@ int main(int argc, char **argv) {
   /* desync detector */
   mp_run_init(2, 0, 2, 2); mp_desync_reset();
   { int n = mp_pkt_hash(5, 111, 222); (void)n; mp_run_init(2, 1, 2, 2); }
+  /* relay start: the delay turns are implicit and never travel, so a resume at turn 0 must still run a tick */
+  mp_run_init(2, 0, 2, 2); mp_run_relay(1); mp_run_relay_resume(0, 2, 1);
+  { int f = mp_run_poll(); CHECK(f != MP_R_WAIT, "relay start runs tick 0 without waiting for the implicit delay turns"); }
+  /* a mid-match resync must NOT pre-fill: the relay replays the real payloads from `turn` */
+  mp_run_init(2, 0, 2, 2); mp_run_relay(1); mp_run_relay_resume(40, 42, 2);
+  { int f = mp_run_poll(); CHECK(f == MP_R_WAIT, "relay resync at a real turn waits for that turn's payloads"); }
   printf("%s\n", fails ? "FAILED" : "native tests passed");
   (void)argc; (void)argv; return fails != 0;
 }

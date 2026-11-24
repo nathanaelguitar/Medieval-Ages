@@ -62,6 +62,16 @@
   }
   function sendJson(o) { return wsSend(JSON.stringify(o)); }
 
+  /* A socket that can no longer send is dead even if no close event ever arrives: a phone that lost the network, or a
+     half-open close the relay never answers (measured 2026-11-23: the guest stopped sending and froze for good, with
+     onclose never fired and no retry scheduled). Every outbound frame checks the result, and the first failure takes
+     the same path as a real close: count it, tell the UI, and retry with backoff. */
+  function deadSocket() {
+    if (closing || S.bg || !ws) return;
+    var w = ws; ws = null; try { w.onclose = null; w.close(4000, 'dead'); } catch (_) { }
+    onDrop('dead');
+  }
+
   /* ---------------- create / join / lobby ---------------- */
   function adopt(seat, j, info) {
     S.seat = seat; S.room = j.room; tok = seat ? j.guestToken : j.hostToken; S.invite = j.invite || S.invite || ''; S.pin = j.pin || ''; S.joinSecret = j.joinSecret || S.joinSecret || '';
@@ -96,7 +106,7 @@
     sock.onclose = function (ev) { if (ws !== sock) return; ws = null; clearInterval(pingT); onDrop(ev && ev.code, ev && ev.reason); };
     sock.onerror = function () { };
   }
-  function ping() { pingAt = Date.now(); wsSend('ping'); }
+  function ping() { pingAt = Date.now(); if (!wsSend('ping')) deadSocket(); }
   function scheduleRetry() {
     if (closing || S.state === 'ended' || S.bg) return;
     var d = Math.min(8000, 400 * Math.pow(2, backoff++)) * (0.75 + Math.random() * 0.5);   /* exponential backoff with jitter (cosmetic Math.random: outside the sim step) */
@@ -163,7 +173,7 @@
     var fr = encodeTurn(p.turn, Math.max(0, PE_MP.turn()), p.cmdSeq, S.rtt, hash ? hash.turn : -1, hash ? hash.b8 : null, p.bytes);
     sent[p.turn] = fr; S.nextSend = p.turn + 1; delete sent[p.turn - 700]; T.frames++;
     if (root.PE_MPSTAT) root.PE_MPSTAT.turnOut(p.turn);
-    wsSend(fr);
+    if (!wsSend(fr)) deadSocket();
   };
   N.onHash = function (h) { var b8 = new Uint8Array(8), v = new DataView(b8.buffer); v.setUint32(0, h.lo, true); v.setUint32(4, h.hi, true); hashQ = { turn: h.turn, b8: b8, lo: h.lo, hi: h.hi }; S.lastHash = hashQ; };
   function resendFrom(n) {

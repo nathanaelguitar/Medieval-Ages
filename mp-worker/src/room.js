@@ -202,6 +202,10 @@ export class Room extends DurableObject {
   }
 
   async webSocketClose(ws, code, reason, wasClean) {
+    /* the hibernation API leaves the closing handshake to us: without this the client sits in CLOSING forever and never fires onclose
+       (measured 2026-11-23 under `wrangler dev`: readyState 2 for 5+ s with no close event, so a dropped socket went unnoticed and the
+       guest stopped sending while the match kept running) */
+    try { if (ws.readyState !== 3) ws.close(code === 1005 || code === 1006 ? 1000 : code, reason); } catch (_) { }
     await this.onDrop(ws);
   }
   async webSocketError(ws, error) {
