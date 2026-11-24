@@ -1,7 +1,7 @@
 // @ts-check
 // Worker entry. Stateless validation happens HERE (format checks, HMAC verification, CORS, per-isolate
 // rate limits) so that unauthenticated traffic never wakes a Durable Object.
-import { cfg, corsHeaders, ctEqual, json, makeJoinSecret, checkJoinSecret, mintToken, newCode, normalizeCode, originAllowed, randomBytes, hex, verifyToken } from "./lib.js";
+import { cfg, corsHeaders, ctEqual, json, makeJoinSecret, checkJoinSecret, mintToken, newCode, newPin, normalizeCode, normalizePin, originAllowed, randomBytes, hex, verifyToken } from "./lib.js";
 
 export { Room } from "./room.js";
 export { Registry } from "./registry.js";
@@ -60,13 +60,14 @@ export default {
         if (!r.ok) return reply({ error: "unavailable", reason: r.reason }, r.reason === "ip_cap" ? 429 : 503);
         for (let i = 0; i < 5; i++) {
           const code = newCode();
+          const pin = newPin();
           const uid = hex(randomBytes(6));
           const room = env.ROOM.get(env.ROOM.idFromName(code));
-          const ini = await room.init({ uid, code, hostPlayId: body.playId ?? null });
+          const ini = await room.init({ uid, code, pin, hostPlayId: body.playId ?? null });
           if (!ini.ok) continue; // code collision, try another
           const joinSecret = await makeJoinSecret(env.MP_SECRET, code, uid);
           const hostToken = await mintToken(env.MP_SECRET, { r: code, s: "host", u: uid, e: ini.hardExpiresAt });
-          return reply({ room: code, joinSecret, invite: `${code}.${joinSecret}`, hostToken, expiresAt: ini.expiresAt, hardExpiresAt: ini.hardExpiresAt, turnMs: c.TURN_MS });
+          return reply({ room: code, pin, shortCode: `${code}-${pin}`, joinSecret, invite: `${code}.${joinSecret}`, hostToken, expiresAt: ini.expiresAt, hardExpiresAt: ini.hardExpiresAt, turnMs: c.TURN_MS });
         }
         return reply({ error: "unavailable", reason: "code_space" }, 503);
       }
@@ -84,6 +85,17 @@ export default {
         }
         if (!code) return reply({ error: "bad_room" }, 400);
         if (body.playId !== undefined && !PLAY_ID_RE.test(String(body.playId))) return reply({ error: "bad_play_id" }, 400);
+        const hasSecret = typeof secret === "string" && secret.length > 0;
+        if (c.MP_CODE_ONLY === "1" && !hasSecret && body.pin !== undefined) {
+          const room = env.ROOM.get(env.ROOM.idFromName(code));
+          const r = await room.joinWithPin({ pin: normalizePin(body.pin), guestPlayId: body.playId ?? null });
+          if (!r.ok) {
+            const status = r.error === "not_found" ? 404 : r.error === "room_full" ? 409 : r.error === "bad_pin" || r.error === "room_locked" ? 403 : 410;
+            return reply(r.error === "bad_pin" ? { error: r.error, attemptsLeft: r.attemptsLeft } : { error: r.error }, status);
+          }
+          const guestToken = await mintToken(env.MP_SECRET, { r: code, s: "guest", u: r.uid, e: r.hardExpiresAt });
+          return reply({ room: code, guestToken, turnMs: c.TURN_MS });
+        }
         const uid = await checkJoinSecret(env.MP_SECRET, code, secret);
         if (!uid) return reply({ error: "bad_secret" }, 403);
         const room = env.ROOM.get(env.ROOM.idFromName(code));

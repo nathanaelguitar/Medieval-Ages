@@ -4,6 +4,7 @@
 /** Defaults. Every key can be overridden by a wrangler [vars] entry (strings are parsed to numbers). */
 export const DEFAULTS = {
   MP_DISABLED: "0",
+  MP_CODE_ONLY: "0", // 1 = allow joining with {room, pin}; the long invite secret still works
   D1_PLAYERS: "0", // 1 = also upsert two anonymous player rows (3 D1 row writes/match instead of 1)
   TEST_HOOKS: "0", // 1 = enables /v1/mp/admin/evict (local tests only)
   ALLOWED_ORIGINS: "https://medieval-ages.pages.dev",
@@ -42,6 +43,7 @@ export const DEFAULTS = {
   CREATE_PER_MIN_IP: 6,
   JOIN_PER_MIN_IP: 20,
   WS_PER_MIN_IP: 40,
+  PIN_MAX_ATTEMPTS: 10, // wrong PIN guesses per room before that room's PIN path locks
   GUARD_FRACTION: 0.6,
   FREE_DO_REQ_DAY: 100000,
   FREE_GBS_DAY: 13000,
@@ -100,6 +102,24 @@ export function normalizeCode(/** @type {any} */ s) {
   if (typeof s !== "string") return null;
   const c = s.trim().toUpperCase();
   return CODE_RE.test(c) ? c : null;
+}
+
+/** 4-digit PIN, zero padded. Rejection sampling keeps all 10000 values equally likely. */
+export function newPin() {
+  for (;;) {
+    const b = randomBytes(2);
+    const n = (b[0] << 8) | b[1];
+    if (n < 60000) return String(n % 10000).padStart(4, "0"); // 60000 = 6 * 10000
+  }
+}
+/** Accept "4821" or the JSON number 4821; return a 4-digit string or null. */
+export function normalizePin(/** @type {any} */ v) {
+  if (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 9999) return String(v).padStart(4, "0");
+  if (typeof v === "string") {
+    const s = v.trim();
+    if (/^\d{4}$/.test(s)) return s;
+  }
+  return null;
 }
 
 /** @param {string} secret */

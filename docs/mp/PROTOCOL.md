@@ -1,6 +1,6 @@
 # Medieval Ages multiplayer relay protocol (v1)
 
-Status: implemented in `mp-worker/` and covered by its tests. Written 2026-11-22, updated for the start snapshot (STEP 0), bounded log + checkpoints, match cap and agreed result reports. Aligned with `docs/MULTIPLAYER_REALTIME_ARCH.md` sections 5 to 7 and `ios/WebGame/mp.js` (see section 9: seat naming, record shape, what the client must do).
+Status: implemented in `mp-worker/` and covered by its tests. Written 2026-11-22, updated for the start snapshot (STEP 0), bounded log + checkpoints, match cap, agreed result reports and short PIN join. Aligned with `docs/MULTIPLAYER_REALTIME_ARCH.md` sections 5 to 7 and `ios/WebGame/mp.js` (see section 9: seat naming, record shape, what the client must do).
 Scope: the wire format between the two game clients and the Cloudflare relay (Worker + one Durable Object per match).
 The relay is **game-agnostic and never simulates**: it relays opaque command packets per turn and compares opaque state hashes. Alignment with the ARCH agent's `docs/MULTIPLAYER_REALTIME_ARCH.md` and the C codec in `mp-core/` is pending (neither had landed when this was written): the only coupling points are listed in "What the C codec must provide" at the end.
 
@@ -18,15 +18,16 @@ HTTP (JSON), all under `/v1/mp/`:
 
 | Request | Body | Response |
 |---|---|---|
-| `POST /create` | `{playId?}` (`playId` = anonymous client-generated id, 8 to 64 chars `[A-Za-z0-9_-]`) | `{room, joinSecret, invite, hostToken, expiresAt, hardExpiresAt, turnMs}` |
-| `POST /join` | `{room, secret, playId?}` or `{invite, playId?}` | `{room, guestToken, turnMs}` |
+| `POST /create` | `{playId?}` (`playId` = anonymous client-generated id, 8 to 64 chars `[A-Za-z0-9_-]`) | `{room, pin, shortCode, joinSecret, invite, hostToken, expiresAt, hardExpiresAt, turnMs}` |
+| `POST /join` | `{room, secret, playId?}`, `{invite, playId?}`, or (with `MP_CODE_ONLY=1`) `{room, pin, playId?}` | `{room, guestToken, turnMs}` |
 | `GET /health` | | `{ok, disabled}` |
 | `GET /ws?room=CODE&token=TOKEN&ack=N` | WebSocket upgrade | see section 3 |
 
 * `room` is a 6-char code from the alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L). It is only a routing name. `joinSecret` (30 chars base64url, an HMAC-bound 128-bit tag) is what authorises joining; the host shares `invite = CODE.SECRET`.
+* Short PIN join (only when `MP_CODE_ONLY=1`): `pin` is a 4-digit string (zero padded) and `shortCode = CODE-PIN`. The guest may send `{room, pin}` instead of the long secret. A wrong PIN returns `bad_pin` with `attemptsLeft`; the 10th wrong PIN returns `bad_pin` with `attemptsLeft: 0` and locks that room's PIN path (`room_locked` on later attempts, including a correct PIN). The counter is stored in the room Durable Object and resets when the match starts or an unplayed room ends. The secret and invite paths remain valid, including after a PIN lock. The PIN path returns `not_found` (404) when the room has no state.
 * Tokens (`hostToken`, `guestToken`) are bearer tokens bound to (room, seat, room incarnation, expiry). **The same token is the resume token**: reconnect with it. Keep it out of logs.
 * `ack` = the last turn index the client has applied (`-1` = "I still hold the start state", `-2` = "I lost my state"). The relay replays logged turns after `ack` (section 5, bounded log).
-* Errors: `{error: code}` with 400 bad request, 401 bad token, 403 bad secret or origin, 404 unknown room, 409 room full, 410 ended or expired, 426 not a WebSocket, 429 rate limited, 503 `{error:"unavailable", reason: kill_switch|daily_cap|usage_guard|ip_cap}` or `mp_disabled`.
+* Errors: `{error: code}` with 400 bad request, 401 bad token, 403 bad secret, bad PIN (with `attemptsLeft`), room locked, or origin, 404 unknown room (PIN path), 409 room full, 410 ended or expired, 426 not a WebSocket, 429 rate limited, 503 `{error:"unavailable", reason: kill_switch|daily_cap|usage_guard|ip_cap}` or `mp_disabled`.
 * Room lifetime: unjoined rooms expire after 30 min, any room after 4 h (hard).
 * CORS: `Origin` absent (native), `null`/`file://` (WebView), `capacitor://localhost`, `http(s)://localhost|127.0.0.1[:port]` and the `ALLOWED_ORIGINS` list are accepted.
 

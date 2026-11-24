@@ -5,6 +5,17 @@ Status: built and tested LOCALLY only. **Nothing has been deployed, no Cloudflar
 * What it is: a game-agnostic **barrier lockstep relay**. Clients send one binary TURN frame per seat per turn; the Room Durable Object (one per match, SQLite-backed) merges both seats and broadcasts a TURNS frame. It handles join secrets, seat tokens, reconnect/resume with exactly-once replay, command-id dedupe, hash comparison with host snapshot forwarding on desync, pause and forfeit on disconnect, expiry, result reporting (ONE D1 row per match) and usage counters.
 * Protocol: `docs/mp/PROTOCOL.md`. Free-tier numbers: `docs/mp/CF_FREE_TIER_MODEL.md` (first limit: DO duration, ~69 matches of 25 min per day).
 
+## READY TO TEST: short PIN join (local only)
+
+Status: implemented and covered by `test/join.test.mjs`. This has been tested only with `npm test`, which spawns `wrangler dev --local` on `127.0.0.1`. It has not been deployed and no real client or remote Durable Object has run it. PIN join is off unless `MP_CODE_ONLY=1`: join behavior is unchanged without it, and the only response change is that `create` also carries the two new fields.
+
+* `POST /v1/mp/create` now also returns `pin` (4 digits, for example `"4821"`) and `shortCode` (`"KX7M2Q-4821"`). All existing fields are unchanged.
+* `POST /v1/mp/join` accepts `{room, pin}` when `MP_CODE_ONLY=1`. The existing `{room, secret}` and `{invite}` paths work with or without the flag. When the flag is unset, a PIN-only request still returns `bad_secret` exactly as before.
+* A correct PIN returns the same `guestToken` as the secret path. Errors: `bad_pin` (403, with `attemptsLeft`), `room_locked` (403 after 10 wrong PINs for that room), `bad_secret` (403), `room_full` (409), `not_found` (404, PIN path only) and `rate_limited` (429).
+* The 10th wrong PIN returns `bad_pin` with `attemptsLeft: 0`. The next PIN attempt returns `room_locked`. The long invite secret still works after a PIN lock, so the host can recover the invite.
+* PIN attempts are stored in the room Durable Object (`pinFails`), and the test suite checks that the count survives an eviction that loses unflushed memory. The counter resets when the match starts and when an unplayed room ends.
+* Security bar: 10 guesses per room, then a per-room lock, plus the existing per-IP join limit (`JOIN_PER_MIN_IP`, default 20 per minute). A 4-digit PIN has only 10,000 values, so the lock and rate limit are the protection. Share `shortCode` out of band, not in a public post.
+
 ## Layout
 ```
 src/index.js     Worker: routes, CORS, stateless HMAC checks, per-IP rate limits, admin endpoints
@@ -28,11 +39,11 @@ npm test                                 # spawns its own servers on random loca
 node tools/loadsim.mjs --minutes 25 --speed 25     # measured message/byte counts for a 25 minute match
 node tools/costmodel.mjs                           # capacity tables
 ```
-Tests: `basic` (create/join/auth/CORS, ordering, dedupe, size cap, reconnect+replay, desync+snapshot, end+D1 rows, eviction), `timers` (expiry, disconnect forfeit, grace reconnect, stall, stall with nobody submitting, snapshot timeout); `basic` also covers lobby/pause surviving an eviction that loses unflushed memory and desync with acking clients, `limits` (admin kill switch, daily cap, IP rate limit, usage guard, `MP_DISABLED`).
+Tests: `basic` (create/join/auth/CORS, ordering, dedupe, size cap, reconnect+replay, desync+snapshot, end+D1 rows, eviction), `join` (create PIN fields, PIN join, attempt countdown, 10-guess lock, secret path, full room, flag off, 429), `timers` (expiry, disconnect forfeit, grace reconnect, stall, stall with nobody submitting, snapshot timeout); `basic` also covers lobby/pause surviving an eviction that loses unflushed memory and desync with acking clients, `limits` (admin kill switch, daily cap, IP rate limit, usage guard, `MP_DISABLED`).
 
 ## Configuration
 Secrets (never committed): `MP_SECRET` (>= 16 chars, HMAC key for join secrets and seat tokens), `ADMIN_SECRET` (>= 16 chars, Bearer token for `/v1/mp/admin/*`).
-Vars (wrangler.toml `[vars]`, all optional, defaults in `src/lib.js`): `MP_DISABLED` ("1" = kill switch), `ALLOWED_ORIGINS`, `D1_PLAYERS` (1 = also write two anonymous player rows), `TURN_MS`, `INPUT_DELAY`, `MAX_BATCH`, `MAX_MSG_BYTES`, `MAX_SNAPSHOT_BYTES`, `GRACE_MS`, `STALL_MS`, `STALL_FORFEIT_MS`, `UNJOINED_TTL_MS`, `HARD_TTL_MS`, `MAX_ROOMS_PER_DAY` (60), `ROOMS_PER_IP_DAY`, `CREATE_PER_MIN_IP`, `JOIN_PER_MIN_IP`, `WS_PER_MIN_IP`, `GUARD_FRACTION` (0.6), `ACCOUNT_REQ_BASELINE`. `TEST_HOOKS` must stay "0" in production (it enables an eviction endpoint).
+Vars (wrangler.toml `[vars]`, all optional, defaults in `src/lib.js`): `MP_DISABLED` ("1" = kill switch), `MP_CODE_ONLY` ("1" = allow `{room, pin}` join; unset keeps the old secret-only behavior), `ALLOWED_ORIGINS`, `D1_PLAYERS` (1 = also write two anonymous player rows), `TURN_MS`, `INPUT_DELAY`, `MAX_BATCH`, `MAX_MSG_BYTES`, `MAX_SNAPSHOT_BYTES`, `GRACE_MS`, `STALL_MS`, `STALL_FORFEIT_MS`, `UNJOINED_TTL_MS`, `HARD_TTL_MS`, `MAX_ROOMS_PER_DAY` (60), `ROOMS_PER_IP_DAY`, `CREATE_PER_MIN_IP`, `JOIN_PER_MIN_IP`, `WS_PER_MIN_IP`, `PIN_MAX_ATTEMPTS` (10), `GUARD_FRACTION` (0.6), `ACCOUNT_REQ_BASELINE`. `TEST_HOOKS` must stay "0" in production (it enables an eviction endpoint).
 Admin: `GET /v1/mp/admin/stats[?room=CODE]` (counters, p50/p95 turn wait, rows written), `POST /v1/mp/admin/kill {"on":true|false}`; both need `Authorization: Bearer $ADMIN_SECRET`.
 
 ## Deploy checklist (OWNER APPROVAL REQUIRED; none of these commands has been run)

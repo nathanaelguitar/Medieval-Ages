@@ -12,7 +12,7 @@
 // row written (developers.cloudflare.com/durable-objects/platform/pricing/), whereas incoming
 // WebSocket messages are billed 20:1 and outgoing messages are free.
 import { DurableObject } from "cloudflare:workers";
-import { cfg, histAdd, histQuantile, newHist, hex } from "./lib.js";
+import { cfg, histAdd, histQuantile, newHist, hex, ctEqual } from "./lib.js";
 import { F_TURN, F_SNAPSHOT, decodeTurn, decodeSnapshot, encodeTurns, encodeSnapshot, NO_HASH, NO_RTT } from "./frames.js";
 
 const SEATS = ["host", "guest"];
@@ -49,12 +49,12 @@ export class Room extends DurableObject {
   }
 
   // ---------------------------------------------------------------- RPC (called by the Worker)
-  /** @param {{uid:string, code:string, hostPlayId?:string|null}} a */
+  /** @param {{uid:string, code:string, pin:string, hostPlayId?:string|null}} a */
   async init(a) {
     if (this.s) return { ok: false, error: "exists" };
     const t = Date.now();
     this.s = {
-      v: 1, uid: a.uid, code: a.code, status: "open", createdAt: t,
+      v: 1, uid: a.uid, code: a.code, pin: a.pin, pinFails: 0, status: "open", createdAt: t,
       expireAt: t + this.c.UNJOINED_TTL_MS, hardExpiresAt: t + this.c.HARD_TTL_MS,
       play: { host: a.hostPlayId || null, guest: null }, guestJoined: false,
       ready: { host: null, guest: null }, seed: 0, delay: this.c.INPUT_DELAY, cur: 0, logBase: 0, log: [], logBytes: 0, cp: null, cpReq: null, cpFailAt: 0, capAt: null, capWarned: false, endRep: { host: null, guest: null }, endAt: null,
@@ -82,6 +82,28 @@ export class Room extends DurableObject {
     await this.checkpoint();
     this.broadcastJson({ t: "peer", seat: "guest", joined: true, online: false });
     return { ok: true, uid: s.uid, hardExpiresAt: s.hardExpiresAt };
+  }
+
+  /**
+   * Join with the short code's PIN. The counter lives in this room's persisted state, so a hibernated
+   * or evicted Room keeps its lock. The 10th wrong guess returns bad_pin with attemptsLeft 0; the next
+   * call returns room_locked. The long invite secret is unaffected by this lock.
+   * @param {{pin:string|null, guestPlayId?:string|null}} a
+   */
+  async joinWithPin(a) {
+    const s = this.s;
+    if (!s) return { ok: false, error: "not_found" };
+    if (s.status === "ended") return { ok: false, error: "ended" };
+    if (s.guestJoined) return { ok: false, error: "room_full" };
+    if (Date.now() >= s.expireAt) return { ok: false, error: "expired" };
+    if ((s.pinFails || 0) >= this.c.PIN_MAX_ATTEMPTS) return { ok: false, error: "room_locked" };
+    if (typeof s.pin !== "string" || typeof a.pin !== "string" || !ctEqual(s.pin, a.pin)) {
+      s.pinFails = (s.pinFails || 0) + 1;
+      this.dirty = true;
+      await this.checkpoint();
+      return { ok: false, error: "bad_pin", attemptsLeft: Math.max(0, this.c.PIN_MAX_ATTEMPTS - s.pinFails) };
+    }
+    return this.join({ uid: s.uid, guestPlayId: a.guestPlayId ?? null });
   }
 
   async adminInfo() {
@@ -350,6 +372,7 @@ export class Room extends DurableObject {
     const s = this.s;
     const t = Date.now();
     s.status = "playing";
+    s.pinFails = 0; // the match starts: the PIN path is closed (room is full) and its counter resets
     s.sync0 = s.sync.snap;
     s.sync = null;
     s.startedAt = t;
@@ -568,6 +591,7 @@ export class Room extends DurableObject {
     if (!s || s.status === "ended") return;
     const t = Date.now();
     const played = s.startedAt !== null;
+    if (!played) s.pinFails = 0; // an unplayed room can never accept a PIN join again; reset per spec
     s.status = "ended";
     s.endedAt = t;
     s.result = {
