@@ -151,9 +151,9 @@
       arc: jav ? Math.min(18, 5 + d0 * 1.8) : Math.min(46, 8 + d0 * 3.6), trail: [], arrowish: true });
   }
   /* the missed projectile: the same arrays and drawing as every arrow/ball, flagged `miss` (updArrow hands it to upd) */
-  function spawnMiss(src, t, dmg, kind) {   /* a missed ball: leaves 2-8 degrees off the line and flies on to max range */
+  function spawnMiss(src, t, dmg, kind, dev) {   /* a missed ball: leaves 2-8 degrees off the line and flies on to max range */
     var c = closestPoint(t, src.x, src.y), dx = c[0] - src.x, dy = c[1] - src.y, d0 = Math.hypot(dx, dy) || 1;
-    var dev = (T.devMin + (T.devMax - T.devMin) * GUN_RNG.next()) * Math.PI / 180 * (GUN_RNG.next() < 0.5 ? -1 : 1);
+    if (dev === undefined) dev = (T.devMin + (T.devMax - T.devMin) * GUN_RNG.next()) * Math.PI / 180 * (GUN_RNG.next() < 0.5 ? -1 : 1);
     var ca = Math.cos(dev), sa = Math.sin(dev), bx = dx / d0, by = dy / d0, ux = bx * ca - by * sa, uy = bx * sa + by * ca, L = urng(src) + 0.5, o = 0.3;
     arrows.push({ kind: kind, miss: true, skip: t, x: src.x + ux * o, y: src.y + uy * o, px: src.x, py: src.y, ux: ux, uy: uy, tx: src.x + ux * L, ty: src.y + uy * L, L: L, trav: 0, rem: L, hitFrom: 0,
       target: null, src: src, sp: 19, dmg: dmg, team: src.team, life: L / 19 + 1.5, dead: false, lane: T.lane, h0: 19, h1: 6, arc: Math.min(5, 1 + d0 * 0.6), trail: [] });
@@ -162,23 +162,33 @@
     if (!u || u.type !== 'cannon') return 1; var b = T.ART_BONUS[civOf(u.team)]; return b && b[k] ? b[k] : 1;
   }
   function artAdd(u, k) { if (!u || u.type !== 'cannon') return 0; var b = T.ART_BONUS[civOf(u.team)]; return b && b[k] ? b[k] : 0; }
+  /* One fixed 3-draw roll per shot: hit/miss, deviation size, side. A hit discards the last two, so a hit
+     and a miss cost the lockstep RNG the same count. Two seats that agree on the state therefore stay on
+     the same GUN_RNG stream whatever the outcome, and a divergence cannot be amplified by the branch.
+     Lockstep: inside PE_MP.sim Math.random is mp-core's PCG32, seeded by PE_MP.init from the match seed. */
+  function shotRoll(acc) {
+    var r = GUN_RNG.next(), dev = T.devMin + (T.devMax - T.devMin) * GUN_RNG.next(), sgn = GUN_RNG.next() < 0.5 ? -1 : 1;
+    return { hit: r < acc, dev: dev * Math.PI / 180 * sgn };
+  }
   function cannon(src, ux, uy, d0, L, gx, gy) {   /* the Bombard's shot: on the aim point, or a miss that deviates 2-8 degrees and ploughs on to max range along its lane */
     var out = { ux: ux, uy: uy, L: L, tx: gx, ty: gy, miss: false };
     var acc = accuracy({ base: artBase(civOf(src.team)), dist: d0, rng: urng(src) || 1, far: T.artFar, pb: T.pbAt });
     API.stats.cshots = (API.stats.cshots || 0) + 1;
-    if (GUN_RNG.next() < acc) return out;
-    var dev = (T.devMin + (T.devMax - T.devMin) * GUN_RNG.next()) * Math.PI / 180 * (GUN_RNG.next() < 0.5 ? -1 : 1), ca = Math.cos(dev), sa = Math.sin(dev);
+    var r = shotRoll(acc);
+    if (r.hit) return out;
+    var dev = r.dev, ca = Math.cos(dev), sa = Math.sin(dev);
     out.ux = ux * ca - uy * sa; out.uy = ux * sa + uy * ca; out.L = urng(src) + 0.5; out.tx = src.x + out.ux * out.L; out.ty = src.y + out.uy * out.L; out.miss = true;
     API.stats.cmiss = (API.stats.cmiss || 0) + 1; return out;
   }
   function fire(u, t) {   /* a gunner's ball leaves: the decision, then either the old homing ball or a lane ball */
-    var S = API.stats, hit = true;
+    var S = API.stats, acc = 1;
     if (t.kind === 'unit' && !t.animal) {
       var c = closestPoint(t, u.x, u.y), d = Math.hypot(c[0] - u.x, c[1] - u.y);
-      hit = GUN_RNG.next() < gunAcc(u, t, d);
+      acc = gunAcc(u, t, d);
     }   /* a building (a big target) and a hunted animal are always hit, as before */
+    var r = shotRoll(acc);
     S.shots++;
-    if (hit) { S.hits++; spawnArrow(u, t, uatk(u), 'shot'); } else { S.miss++; spawnMiss(u, t, uatk(u), 'shot'); }
+    if (r.hit) { S.hits++; spawnArrow(u, t, uatk(u), 'shot'); } else { S.miss++; spawnMiss(u, t, uatk(u), 'shot', r.dev); }
   }
   function arrow(src, target, dmg, kind) {   /* true = shot as a physical lane arrow (the caller returns); false = the old homing arrow */
     if (!T.ARROW_MISS || kind === 'shot' || !target || target.kind !== 'unit' || target.animal || !isArcher(src) || !isRoam()) return false;
