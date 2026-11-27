@@ -139,7 +139,7 @@ The owner: "enemy villages can bring siege and you get alerted you're being sieg
   `K.sortieSec` (20 s, still trying for `K.sortieWalkSec` 40 s). The camera shifting to the party is the roaming window following them, not a lost order: they are inside archer range and shoot the ram.
 - **Nothing is saved.** The rows are read from the live units; a reload finds the engines where they are. Copy is English and every line has its Spanish key. Test: `tests/test_raid_pressure.py` sections d and e.
 
-## The difficulty geography (owner 2026-11-23; `enemyage.js geo()`, `realm.js plan`; PARTLY BUILT)
+## The difficulty geography (owner 2026-11-23; `enemyage.js geo()`, `realm.js plan`; WIRED 2026-11-27, Hard only)
 `PE_ENEMY.LEVELS.<level>.geo` is the distance table in km from home. `PE_ENEMY.geo(level)` returns the row (remote `geo_<key>` overrides above 0) and `PE_REALM.plan` reads it **once at world creation**,
 so a later level change never moves an existing world.
 
@@ -151,12 +151,12 @@ so a later level change never moves an existing world.
 | `tierFactor` | 1.0 | 0.6 | 0.4 |
 | `capitalKm` | 0 | 350 | 250 |
 | `fort3MinKm` | 120 | 100 | 60 |
-| `density` | 1.0 | 1.3 | 1.7 |
 
-**Wired today:** `fortFirstKm` is the radius of the fort guarantee (`realm.js fortify`) and `fort3MinKm` feeds `fortNoT3Km` (no fort level 3 closer). Measured with the pure plan: the first fortified town is
-34 to 100 km on Easy, 34 to 68 on Medium and 34 to 68 on Hard, and no fort 3 is closer than its level's floor for any of the four named homes. One baked-map exception: **Es-burgos on Hard has no settlement
-inside 50 km** (the nearest, Medina de Pomar, is 68.4 km), so the guarantee promotes the nearest available town at 68.4 km. **Not built:** the frontier-outpost lever for exactly this case, and the
-`hostileFirstKm` / `campFirstKm` / `tierFactor` / `capitalKm` / `density` levers (they are read by no module yet). Test: `tests/test_raid_pressure.py` sections a and b.
+**Wired today:** `fortFirstKm` (radius of the fort guarantee) and `fort3MinKm` (feeds `fortNoT3Km`) apply at every level. The other placement rows are read by `PE_ENEMY.geoPlace()` at **Hard only**
+(Easy / Medium keep the `4d4da766` plan and camp list): `hostileFirstKm` adds one frontier outpost of the nearest hostile realm, `campFirstKm` moves the gentle first camp to ~25 km, `tierFactor` makes
+camps and towns reach tier 2 / 3 / 4 sooner, and `capitalKm` promotes the nearest capital-rank town inside 250 km to fort 4. `density` was deleted (no settlement generator). One baked-map exception:
+**Es-burgos on Hard has no settlement inside 50 km** (the nearest, Medina de Pomar, is 68.4 km), so the guarantee promotes the nearest available town at 68.4 km. Tests: `tests/unit/geoplace.test.cjs`
+and `tests/test_raid_pressure.py` sections a and b (a live new Hard world: `tests/test_geo_place.py`).
 
 ## Age scaling (owner, 2026-11-22; `enemyage.js`, docs/ENEMY_REALMS.md "Age scaling")
 A raid is of the FULL enemy age (the tier of its camp is only a distance): from the 3rd raid on its tier is at least 2 in the Castle Age and at least 3 in the Imperial one (still `min(.., Age)`; the first two raids are as before), its roster is the table of that age (Castle: knights, mounted archers, more pikemen; Imperial: more of them, plate men-at-arms, arquebusiers for spa / por / hre / ita), the raiders are men of that age (`AGE[1]`: Long Swordsmen, Crossbowmen, the +10% / +20% HP of the light cavalry, the team-1 stat layer for knights and pikes, the Chevalier / Halberdier / Plate / Arbalester upgrades in the Imperial Age), and the budget is `raidMaxStrength` x 1.0 / 1.1 / 1.2 x `enemy_strength_mul` (still x max(defence, minDef), so a raid is never stronger than 1.25 / 1.375 / 1.5 x what you defend with). The away resolver multiplies the raid's power by `pm` = 1.00 / 1.11 / 1.22. A raid of a realm at war with at least 6 men brings a ram (Castle, tier >= 2) and from the Imperial Age a mangonel (tier >= 3). Vikings and Saracens keep their rosters (Viking raids are Berserkers only, with the optional archer minority off by default; the Saracens are Jinetes only and stop after the Castle Age as designed) and only meet the same team-1 age. `PE_ENEMY.K.lag` is 0 (a camp fights at your age); only a tier-1 hamlet keeps one age back (`K.hamletLag` 1). Remote config `enemy_age_scale` 0 restores the old behaviour. Hooks in `raid.js`: `plan()` (tier floor, roster, budget, siege, `pm`), the two `raidResolve` calls and the save (`pm`); `home.js raidResolve` reads `raid.pm`.

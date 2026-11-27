@@ -37,15 +37,17 @@
      strength: counts of a force and the raid budget; ageOff: the enemy's age against yours (min Feudal; hamlets / camps keep their one-age backwater lag on top); ahead: towns of tier 3+ field the NEXT age when you are Castle+;
      garMul: garrison size; stat: the per-age stat layer (0 = none, 1.5 = half again); raidFreq: raid probability; firstRaidMin: minutes added before the first raid roll; warnAdd: seconds on every raid warning
      (raids, Vikings, Saracens); siege: multiplier on the siege pieces of the big raids; regrow: garrison regrow time (< 1 = reinforced faster). Remote config enemy_age_scale / enemy_strength_mul stay global multipliers on top. */
-  /* geo: WHERE the enemies are (docs/FORTIFIED_TOWNS.md "Enemy settlement distance by difficulty"), in km from home. Read once by PE_REALM.plan at world
-     creation, so changing the level or a remote override never moves a world that already exists (the plan is static). 0 = "keep the old rule". */
+  /* geo: WHERE the enemies are (docs/FORTIFIED_TOWNS.md "Enemy settlement distance by difficulty"), in km from home. Read once at world creation, so
+     changing the level or a remote override never moves a world that already exists (the plan is static). 0 = "keep the old rule".
+     fortFirstKm / fort3MinKm are read by PE_REALM.plan at every level. The other placement keys are read only at Hard (geoPlace): the baked map IS
+     the Easy / Medium world, and the owner's rule of 2026-11-27 is that those two levels keep exactly today's towns and camps. */
   var LEVELS = {
     easy:   { strength: 0.6, ageOff: -1, ahead: 0, garMul: 0.7, stat: 0,   raidFreq: 0.6,  firstRaidMin: 6, warnAdd: 30,  siege: 0,   regrow: 1.3,
-              geo: { fortFirstKm: 120, hostileFirstKm: 70, campFirstKm: 41, tierFactor: 1,   capitalKm: 0,   fort3MinKm: 120, density: 1 } },
+              geo: { fortFirstKm: 120, hostileFirstKm: 70, campFirstKm: 41, tierFactor: 1,   capitalKm: 0,   fort3MinKm: 120 } },
     medium: { strength: 1,   ageOff: 0,  ahead: 0, garMul: 1,   stat: 1,   raidFreq: 1,    firstRaidMin: 0, warnAdd: 0,   siege: 1,   regrow: 1,
-              geo: { fortFirstKm: 80,  hostileFirstKm: 45, campFirstKm: 30, tierFactor: 0.6, capitalKm: 350, fort3MinKm: 100, density: 1.3 } },
+              geo: { fortFirstKm: 80,  hostileFirstKm: 45, campFirstKm: 30, tierFactor: 0.6, capitalKm: 350, fort3MinKm: 100 } },
     hard:   { strength: 1.5, ageOff: 0,  ahead: 1, garMul: 1.3, stat: 1.5, raidFreq: 1.35, firstRaidMin: 0, warnAdd: -20, siege: 1.5, regrow: 0.7,
-              geo: { fortFirstKm: 50,  hostileFirstKm: 30, campFirstKm: 25, tierFactor: 0.4, capitalKm: 250, fort3MinKm: 60,  density: 1.7 } }
+              geo: { fortFirstKm: 50,  hostileFirstKm: 30, campFirstKm: 25, tierFactor: 0.4, capitalKm: 250, fort3MinKm: 60 } }
   };
   X.LEVELS = LEVELS;
   var ADAPT = { floor: 0.7, cap: 1.35, step: 0.05, everySec: 300, gain: 0.35, smooth: 0.7, decay: 0.02, minWarn: 20,
@@ -65,6 +67,8 @@
     Object.keys(g).forEach(function (k) { var v = cfgNum('geo_' + k, 0); if (v > 0) g[k] = v; });
     return g;
   };
+  /* the placement keys in force: Hard only (null elsewhere). PE_REALM.plan and PE_ENC.placeAll/PE_RENC.init keep Easy and Medium on the baked map. */
+  X.geoPlace = function () { return X.levelKey() === 'hard' ? X.geo() : null; };
   X.adaptive = function () { if (!X.uiOn()) return false; var a = X.over.adaptive !== undefined ? X.over.adaptive : DF.ad; return a === null || a === undefined ? X.levelKey() !== 'hard' : !!a; };
   X.adaptMul = function () { return X.adaptive() ? (X.over.adaptMul !== undefined ? X.over.adaptMul : DF.mul) : 1; };
   X.onChange = function (f) { if (typeof f === 'function') subs.push(f); };

@@ -35,6 +35,13 @@
   var NAME = { bandits: 'Bandit camp', fort: 'Bandit fort', monastery: 'Monastery', relic: 'Relic shrine', ruin: 'Ruins', merchant: 'Merchant', hunt: 'Hunting ground', merc: 'Mercenary camp' };
   var RESN = { g: 'gold', f: 'food', w: 'wood', s: 'stone' };
   var CLEAR_R = { bandits: 6, monastery: 5, merc: 5, relic: 4, ruin: 4, merchant: 4, hunt: 5 };
+  /* the room a place needs around its centre, in WORLD cells (realm.js frontierNode puts the Hard outpost on ground the camps leave free): the window grid is
+     st.F tiles per cell and encSpot keeps a site r + 3 tiles clear, so the tile radius CLEAR_R is a third of a cell, not a cell. */
+  X.clearCells = function () {
+    var st = PW.state(), F = st && st.F > 0 ? st.F : 4, o = {};
+    for (var k in CLEAR_R) o[k] = Math.ceil((CLEAR_R[k] + 4) / F);   /* encSpot keeps a site CLEAR_R + 3 tiles away; one tile more for the rounding */
+    return o;
+  };
 
   function blank() { return { v: 1, rec: {}, seen: {}, relics: [], visited: {}, inc: 0, gr: { ca: 0, sn: 0, ts: 0 } }; }   // gr: the awareness clock of the home grace period (ca = second the Castle Age was reached, sn = second the first camp was seen, ts = its toast was shown); absent in old saves
   function clean(o) {
@@ -53,6 +60,8 @@
   /* ------------------------------------------------------------------ init */
   X.init = function (o) {
     var w = o.world, h = o.home, t = Object.assign({}, tune(), { home: { x: h.x, y: h.y }, withStations: true }), e = OWE(), seed = e ? e.tune.seed : 1, list = [];
+    var g = root.PE_ENEMY && root.PE_ENEMY.geoPlace ? root.PE_ENEMY.geoPlace() : null;   /* Hard only: the first camp closer, camps tougher sooner */
+    if (g) { if (g.campFirstKm > 0) t.firstContactKm = g.campFirstKm; if (g.tierFactor > 0) t.tierFactor = g.tierFactor; }
     ENC.placeAll(w, seed, t).forEach(function (q) { list.push({ id: q.id, kind: q.kind, tier: q.tier, data: q.data, cx: q.x + 0.5, cy: q.y + 0.5 }); });
     if (e) e.places('merc').forEach(function (p) { list.push({ id: p.id, kind: 'merc', tier: 0, data: { name: NAME.merc }, cx: p.x, cy: p.y }); });
     list.forEach(function (p) { p.d = Math.hypot(p.cx - (h.x + 0.5), p.cy - (h.y + 0.5)); });

@@ -53,9 +53,10 @@
     var cx0 = o.cx, cy0 = o.cy;
     if (cx0 === undefined) { cx0 = world.W / 2; cy0 = world.H / 2; }
     st.c0x = cx0 - G / (2 * F); st.c0y = cy0 - G / (2 * F);
-    /* settlements -> sites */
-    for (i = 0; i < world.nodes.length; i++) {
-      var n = world.nodes[i], gx = Math.floor((n.x + 0.5 - st.c0x) * F), gy = Math.floor((n.y + 0.5 - st.c0y) * F);
+    /* settlements -> sites (o.nodes: the difficulty's frontier outposts, realm.js; the baked world itself is never modified) */
+    var allNodes = o.nodes && o.nodes.length ? world.nodes.concat(o.nodes) : world.nodes;
+    for (i = 0; i < allNodes.length; i++) {
+      var n = allNodes[i], gx = Math.floor((n.x + 0.5 - st.c0x) * F), gy = Math.floor((n.y + 0.5 - st.c0y) * F);
       if (gx < 4 || gy < 4 || gx >= G - 4 || gy >= G - 4) continue;
       st.sites.push({ id: n.id, name: n.n, t: n.t, k: n.k, port: n.port || 0, gx: gx, gy: gy, idx: st.sites.length });
     }

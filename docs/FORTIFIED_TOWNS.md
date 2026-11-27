@@ -108,10 +108,10 @@ higher power; no siege). The design text below is the original note.
 0.25 adds the archer minority (18 berserkers + 6 archers in a band of 24). `tests/test_raid_pressure.py` asserts both the default and the 0.25 mix, that the roster is only `berserker` or `jn` (plus the
 optional archers), that no themed raid brings a ram, mangonel, springald or bombard at any age, and that the warning names the raiders.
 
-## Enemy settlement distance by difficulty (owner rule 2026-11-23: "enemy villages should not be so far away, depending on difficulty"; PARTLY BUILT)
+## Enemy settlement distance by difficulty (owner rule 2026-11-23; WIRED 2026-11-27, Hard only)
 **Built (2026-11-24):** `PE_ENEMY.LEVELS.<level>.geo` holds the table below and `PE_ENEMY.geo(level)` returns it with the remote `geo_<key>` overrides on top (a value above 0; 0 keeps the table).
-`PE_REALM.plan` reads the row **once at world creation**, so a later level change or a remote override never moves an existing world. Two levers are wired: `fortFirstKm` is the radius of the fort
-guarantee (`realm.js fortify`; `0` falls back to `fortGuaranteeKm` 150) and `fort3MinKm` feeds `fortNoT3Km` (no fort level 3 closer). Measured with the pure plan on the baked map:
+`PE_REALM.plan` reads the row **once at world creation**, so a later level change or a remote override never moves an existing world. `fortFirstKm` (radius of the fort guarantee; `0` falls back to
+`fortGuaranteeKm` 150) and `fort3MinKm` (feeds `fortNoT3Km`) are read at **every** level. Measured with the pure plan on the baked map:
 
 | home | Easy (120 km) | Medium (80 km) | Hard (50 km) |
 |---|---|---|---|
@@ -121,18 +121,30 @@ guarantee (`realm.js fortify`; `0` falls back to `fortGuaranteeKm` 150) and `for
 | es-burgos | Vitoria 100.2 | Medina de Pomar 68.4 (promoted) | Medina de Pomar 68.4 (promoted) |
 
 No fort level 3 is closer than `fort3MinKm` for any of the four homes at any level. **Es-burgos on Hard is the one baked-map exception:** the nearest settlement of any rank is Medina de Pomar at 68.4 km,
-so the guarantee promotes it there instead of inside 50 km. The frontier-outpost lever that would add a synthetic settlement is **NOT BUILT**, and neither are the `hostileFirstKm`, `campFirstKm`,
-`tierFactor`, `capitalKm` and `density` behaviours: `PE_ENEMY.geo()` returns them, but no module reads them yet.
-**The world is a BAKED real map; settlements cannot be moved,** so the remaining distance rules need the three levers from the original design: (a) the tier thresholds (pure arithmetic, `PE_REALM.tierFor` / the camp tier table in `encounters.js`), (b) the fort promotion in `PE_REALM.fortify`, and (c) frontier outposts: when no baked hostile settlement lies within the table distance, `PE_REALM.plan` would add a deterministic "outpost" (a rival-realm hamlet of the nearest realm, seeded position on free land at the table distance on the side of the nearest foreign realm; same record shape as a town, no baked site: drawn by `PE_CITY` hamlet layout; id `op-<realm>-<n>`). Everything would stay a pure function of (world, home, difficulty level, seed): no `Math.random`.
+so the guarantee promotes it there instead of inside 50 km.
+**Hard only (owner 2026-11-27).** The baked map IS the Easy / Medium world: those two levels keep exactly the plan and the camp list of commit `4d4da766` (`tests/unit/geoplace.test.cjs` pins the
+hashes). The other placement rows are read through `PE_ENEMY.geoPlace()`, which returns the row at Hard and `null` at Easy / Medium. At Hard:
+(a) `tierFactor` scales `realmTierKm` (towns) and the camp tier distances in `encounters.js` (tier 2 at ~133 km instead of ~285);
+(b) `hostileFirstKm` gives one deterministic **frontier outpost** (`PE_REALM.frontierNode`, id `op-<realm>-1`): a hamlet of the nearest hostile realm on free walkable land ~30 km from home,
+held beside the baked world (`PE_REALM.extraNodes()`) and passed to `PE_WINDOW.create` by `roam.js`, so it renders and spawns like any town (the baked `world.nodes` is not mutated; the strategic
+overview does not show it). It keeps a square of `PE_RENC.clearCells()` from every encounter already placed (a camp keeps its ground: that check is what the window's `encSpot` makes, in
+window tiles, converted to world cells), and it widens its band or angles rather than dropping that clearance; measured on the seven homes it lands at 29 to 31 km;
+(c) `campFirstKm` moves the gentle first-contact camp to ~25 km;
+(d) `capitalKm` promotes the nearest capital-rank town inside 250 km (else the largest city) to fort 4, never under `fortNoT3Km` 60; this one promotion is the only fort 4 allowed inside
+`fortNoT4Km` 250.
+The row is read by `PE_RENC.init` and `PE_REALM.init`, which run before `PE_ENEMY.fresh()` applies the picker's level to a new world; `roam.js` therefore puts a **Hard** world's level in place
+before those calls (Easy and Medium are left on the level the init saw before this change, so their towns and camps are untouched).
+`density` is **deleted**: it described outposts per 100 x 100 km ring, a settlement generator that does not exist; wiring it would have added a dozen settlements, not a distance move.
 **Table** (`PE_ENEMY.LEVELS.<level>.geo`, defaults in km from home; remote-config keys `geo_*` override, same mechanism as `enemy_strength_mul`):
 | key | Easy | Medium | Hard | meaning |
 |---|---|---|---|---|
 | `fortFirstKm` | 120 | 80 | 50 | first fortified (fort >= 2) rival town guaranteed within this (`fortGuaranteeKm` now 150) |
-| `hostileFirstKm` | 70 | 45 | 30 | nearest enemy village or town of a hostile realm (outpost if none baked; `realmMinKm` 18 stays the floor) |
-| `campFirstKm` | 41 | 30 | 25 | the first-contact camp (gentle, may move closer) |
-| `tierFactor` | 1.0 | 0.6 | 0.4 | multiplies the distances at which camps and towns become tier 2 / 3 / 4 (today 292 / 500 / 800 for camps, `realmTierKm` 150 for towns): Medium tier-2 camps from about 175 km, Hard about 117 |
-| `capitalKm` | (as now) | 350 | 250 | a tier-4 capital / fortress is reachable by this distance (fort promotion of the nearest capital-rank town, else of the largest city) |
+| `hostileFirstKm` | 70 | 45 | 30 | nearest enemy village or town of a hostile realm (Hard: one frontier outpost; `realmMinKm` 18 stays the floor) |
+| `campFirstKm` | 41 | 30 | 25 | the first-contact camp (Hard: moved to ~25 km; Easy / Medium keep 40-48) |
+| `tierFactor` | 1.0 | 0.6 | 0.4 | multiplies the distances at which camps and towns become tier 2 / 3 / 4 (camp tier 2 at ~285 km today; Hard ~133, read only at Hard) |
+| `capitalKm` | (as now) | 350 | 250 | a tier-4 capital / fortress is reachable by this distance (fort promotion of the nearest capital-rank town, else of the largest city; Hard only) |
 | `fort3MinKm` | 120 | 100 | 60 | no fort level 3 closer (wired: feeds `fortNoT3Km`) |
-| `density` | 1.0 | 1.3 | 1.7 | settlements (outposts + promoted villages) per 100 x 100 km ring near home, seeded |
-**Rules as built:** (1) `PE_REALM.plan` reads `PE_ENEMY.geo()` when it builds the towns (`PE_REALM.init`); the plan is static for the session, so changing the level or a remote override never moves a world that is already loaded; (2) the adaptive multiplier never changes geography (garrisons, rosters and raids only); (3) the `geo` row is NOT stored in the sidecar: a save reloaded at a different level re-plans with the level in effect at load (its captured / cleared / hostile records are kept by id). Storing the row in the sidecar, the per-chunk "new chunks use the new row" rule and the frontier outposts are design notes, not code; (4) deterministic: no `Math.random` in the plan (the baked nodes fix every position today).
-**Tests (`tests/test_raid_pressure.py` sections a and b):** the three `geo` rows and the remote-override shape; the first fortified town <= `fortFirstKm` for sc-stirling, en-winchester, fr-tours and es-burgos at Easy / Medium / Hard (with the es-burgos Hard exception above); the same world gives the same plan twice; no fort 3 closer than `fort3MinKm`; `K.lag` 0 / `K.hamletLag` 1; `campMul`; the thematic rosters and the siege alert. No page errors.
+**Rules as built:** (1) `PE_REALM.plan` reads `PE_ENEMY.geo()` when it builds the towns (`PE_REALM.init`); the plan is static for the session, so changing the level or a remote override never moves a world that is already loaded; (2) the adaptive multiplier never changes geography (garrisons, rosters and raids only); (3) the `geo` row is NOT stored in the sidecar: a save reloaded at a different level re-plans with the level in effect at load (its captured / cleared / hostile records are kept by id); (4) deterministic: no `Math.random` in the plan or the outpost (the same world and home give the same cell); (5) no new fight rule: only spawn positions, fort levels, tiers and garrisons frozen at world creation.
+**Tests:** `tests/unit/geoplace.test.cjs` (Easy / Medium plan and camp hashes from `4d4da766`; Hard outpost, tiers, first camp, capital; `density` gone), `tests/test_geo_place.py` (a live new world at Hard:
+the outpost planned and rendered at 30.5 km, first camp 24.3 km, tier 2 at 145 km, fort 4 Belfast; Easy and Medium identical and unchanged) and `tests/test_raid_pressure.py` sections a and b (the `geo`
+rows and their remote-override shape; the first fortified town, the same plan twice, no fort 3 under `fort3MinKm`; the es-burgos exception). No page errors.

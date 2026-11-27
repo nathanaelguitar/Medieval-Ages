@@ -34,6 +34,7 @@ window.ES=Object.assign(window.ES||{},{
 "Your soldiers fell":"Tus soldados cayeron",
 "Stone":"Piedra",
 "Bandits":"Bandidos",
+"Outpost":"Avanzada",
 "Raiders":"Asaltantes",
 "your village":"tu aldea",
 "your {0}":"tu {0}",

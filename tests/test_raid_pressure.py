@@ -108,15 +108,15 @@ def main():
         # ---------------------------------------------------------------- a. the tables
         g = ev("() => ({easy: PE_ENEMY.geo('easy'), medium: PE_ENEMY.geo('medium'), hard: PE_ENEMY.geo('hard'), K: PE_ENEMY.K})")
         want = {
-            "easy":   {"fortFirstKm": 120, "hostileFirstKm": 70, "campFirstKm": 41, "tierFactor": 1.0, "capitalKm": 0, "fort3MinKm": 120, "density": 1.0},
-            "medium": {"fortFirstKm": 80,  "hostileFirstKm": 45, "campFirstKm": 30, "tierFactor": 0.6, "capitalKm": 350, "fort3MinKm": 100, "density": 1.3},
-            "hard":   {"fortFirstKm": 50,  "hostileFirstKm": 30, "campFirstKm": 25, "tierFactor": 0.4, "capitalKm": 250, "fort3MinKm": 60, "density": 1.7},
+            "easy":   {"fortFirstKm": 120, "hostileFirstKm": 70, "campFirstKm": 41, "tierFactor": 1.0, "capitalKm": 0, "fort3MinKm": 120},
+            "medium": {"fortFirstKm": 80,  "hostileFirstKm": 45, "campFirstKm": 30, "tierFactor": 0.6, "capitalKm": 350, "fort3MinKm": 100},
+            "hard":   {"fortFirstKm": 50,  "hostileFirstKm": 30, "campFirstKm": 25, "tierFactor": 0.4, "capitalKm": 250, "fort3MinKm": 60},
         }
         for lv, row in want.items():
             got = g[lv]
             ok = all(abs(got[k] - v) < 1e-6 for k, v in row.items())
-            check(ok, "%s geography: first fort %d km, first hostile %d km, first camp %d km, tier x%.1f, capital %d, fort3 from %d, density x%.1f %s"
-                  % (lv, row["fortFirstKm"], row["hostileFirstKm"], row["campFirstKm"], row["tierFactor"], row["capitalKm"], row["fort3MinKm"], row["density"], "OK" if ok else json.dumps(got)))
+            check(ok and "density" not in got, "%s geography: first fort %d km, first hostile %d km, first camp %d km, tier x%.1f, capital %d, fort3 from %d %s"
+                  % (lv, row["fortFirstKm"], row["hostileFirstKm"], row["campFirstKm"], row["tierFactor"], row["capitalKm"], row["fort3MinKm"], "OK" if ok else json.dumps(got)))
         check(g["easy"]["fortFirstKm"] > g["medium"]["fortFirstKm"] > g["hard"]["fortFirstKm"], "the first fortified town comes closer as the level rises (120 > 80 > 50)")
         check(g["K"]["lag"] == 0 and g["K"]["hamletLag"] == 1 and g["K"]["lagTier"] == 1,
               "K.lag 0 (a camp fights at your age), hamletLag 1 (a hamlet keeps one age back), lagTier 1 (%s)" % json.dumps({k: g["K"][k] for k in ("lag", "hamletLag", "lagTier")}))

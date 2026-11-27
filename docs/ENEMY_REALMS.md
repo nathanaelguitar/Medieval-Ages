@@ -104,10 +104,11 @@ clamped again to 0.8 .. 2.2. `power` is `PE_ENEMY.playerPower()` = `PE_RAID.defe
 `tests/test_raid_pressure.py` section c.
 
 **Geography by difficulty** (owner 2026-11-23; `PE_ENEMY.geo(level)`). `PE_ENEMY.LEVELS.<level>.geo` holds the distance table in km from home (Easy / Medium / Hard): the first fortified town at
-120 / 80 / 50 km, the first hostile town at 70 / 45 / 30, the first camp at 41 / 30 / 25, tier factors 1 / 0.6 / 0.4, a capital by 0 / 350 / 250, no fort 3 closer than 120 / 100 / 60, density
-1 / 1.3 / 1.7. Remote `geo_<key>` values above 0 override. `PE_REALM.plan` reads the row once when it builds the towns; `fortFirstKm` and `fort3MinKm` (which feeds `fortNoT3Km`) are wired, the
-other rows are not read by a module yet, and the frontier outpost is not built. Details and the one baked-map exception (Es-burgos on Hard, 68 km) in `docs/FORTIFIED_TOWNS.md`
-"Enemy settlement distance by difficulty"; test in `tests/test_raid_pressure.py` sections a and b.
+120 / 80 / 50 km, the first hostile town at 70 / 45 / 30, the first camp at 41 / 30 / 25, tier factors 1 / 0.6 / 0.4, a capital by 0 / 350 / 250, no fort 3 closer than 120 / 100 / 60. Remote
+`geo_<key>` values above 0 override. `fortFirstKm` and `fort3MinKm` (which feeds `fortNoT3Km`) apply at every level; the other placement rows are read through `PE_ENEMY.geoPlace()` at **Hard only**
+(the baked map is the Easy / Medium world, owner 2026-11-27): a frontier outpost at `hostileFirstKm`, the first camp at `campFirstKm`, scaled tiers, a capital-grade fort inside `capitalKm`. `density`
+was deleted (its only consumer would be a settlement generator that does not exist). Details and the one baked-map exception (Es-burgos on Hard, 68 km) in `docs/FORTIFIED_TOWNS.md`
+"Enemy settlement distance by difficulty"; tests in `tests/unit/geoplace.test.cjs`, `tests/test_geo_place.py` (a live new Hard world) and `tests/test_raid_pressure.py` sections a and b.
 
 **Stat layer (team 1)** (`imperial.js` `dHp` / `dAtk` hooks read `PE_ENEMY.hp / atk`; the same numbers as the Berserker, `PE_IMP.T.berserker`): for the lines WITHOUT an age row (the knight, pikeman, Conquistador, Viking axemen, siege engines; not villagers, monks or Berserkers) Castle **+10% HP +1 attack**, Imperial **+20% HP +2 attack**. The men-at-arms, archers and light cavalry get theirs from the age rows above (no double count). In the Imperial Age team 1 also owns the REAL upgrades (`PE_IMP.grant(1, [cavalier, halberdier, plate, arbalester])`: the Chevalier, Halberdier, Plate Man-at-Arms and Arbalester names and baked sets, the Halberdier's shock rules); the knight and pike lines then take the upgrade's stats instead of the generic layer. A loaded game re-owns the upgrades (they are not saved: no HP bump, the saved men have it).
 

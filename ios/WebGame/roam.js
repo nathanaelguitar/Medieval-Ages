@@ -94,6 +94,9 @@
       var side = !DEMO && !o.fresh ? readSide() : null, snap = null;
       if (side && !(side.mode === 'world' && side.civ === civ && side.G === G && side.F === F && root.PE_SAVE && PE_SAVE.has(SLOT) && (snap = PE_SAVE.load(SLOT)))) { side = null; snap = null; }
       if (side && side.hid && !o.start && !DEMO) { var sn = world.nodes.filter(function (n) { return n.id === side.hid; })[0]; if (sn) node = sn; }   // a saved world keeps its own start settlement (an old save has none: the civ's classic home)
+      /* the difficulty's geography is read ONCE, by the two init calls below, so a Hard world needs its level in place before them: the picker's remembered level is otherwise
+         applied after the world is built (PE_ENEMY.fresh(), further down). Only Hard is touched here: Easy and Medium worlds keep the level the init saw before this change. */
+      if (!DEMO && root.PE_ENEMY) { try { var dl = side ? (side.df && side.df.level) : PE_ENEMY.remembered().level; if (dl === 'hard') PE_ENEMY.DF.level = 'hard'; } catch (_) {} }
       /* the encounters of the world: the economy's places (mercenary camps) need the overview data prepared for this civ, then PE_RENC places every
          camp, monastery, shrine, ruin, merchant and herd from the seed (state = what was looted, cleared and used, from the sidecar) */
       if (!DEMO && root.PE_RENC && root.PE_OW && root.PE_OW.econ) {
@@ -103,7 +106,8 @@
       }
       function openAt(ox, oy) {
         var cx = DEMO ? node.x + 0.5 : world.W / 2, cy = DEMO ? node.y + 0.5 : world.H / 2;
-        PW.open(world, { G: G, F: F, win: MAP, cx: cx, cy: cy, ox: ox, oy: oy, margin: margin });
+        var ex = root.PE_REALM && PE_REALM.extraNodes ? PE_REALM.extraNodes() : null;   // the difficulty's frontier outposts (realm.js): rendered as sites, never added to the baked world
+        PW.open(world, { G: G, F: F, win: MAP, cx: cx, cy: cy, ox: ox, oy: oy, margin: margin, nodes: ex && ex.length ? ex : null });
       }
       function originFor() {   // a window origin (a multiple of the chunk) with the start site near the middle (the same projection as PE_WINDOW.create)
         var gx = Math.floor((node.x + 0.5 - (world.W / 2 - G / (2 * F))) * F), gy = Math.floor((node.y + 0.5 - (world.H / 2 - G / (2 * F))) * F), lim = Math.floor((G - MAP) / CH) * CH;

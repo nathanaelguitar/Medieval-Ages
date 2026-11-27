@@ -22,7 +22,8 @@
     realmAwayScale: 0.2, realmAwayCapPeriods: 12, realmRegrowMin: 120,
     /* FORTIFIED TOWNS (docs/FORTIFIED_TOWNS.md): fort level of a town = by rank (town 2, city 3, capital 4), +1 from distance tier 3, capped by the distance from home; a town that holds a fort has the garrison / reward tier of its level */
     fortEnabled: true, fortMinKm: 30, fortNoT3Km: 120, fortNoT4Km: 250, fortGuaranteeKm: 150, fortPromoteMaxKm: 320,
-    fortFirstKm: 0   /* 0 = fortGuaranteeKm (150). PE_ENEMY.geo(): the difficulty's first fortified town, Easy 120 / Medium 80 / Hard 50 km (docs/FORTIFIED_TOWNS.md) */
+    fortFirstKm: 0,  /* 0 = fortGuaranteeKm (150). PE_ENEMY.geo(): the difficulty's first fortified town, Easy 120 / Medium 80 / Hard 50 km (docs/FORTIFIED_TOWNS.md) */
+    capitalKm: 0     /* 0 = off. PE_ENEMY.geoPlace().capitalKm (Hard 250): promote the nearest capital-rank town inside this distance to a fort 4 (fortify) */
   };
   var BASE = [0, 5, 10, 16, 26];                                   /* the size of a tier's garrison before the rank multiplier */
   var RANKS = ['hamlet', 'village', 'town', 'city', 'capital'];
@@ -52,6 +53,57 @@
     var t = Math.max(1, Math.min(4, 1 + Math.floor((km - k.realmMinKm) / k.realmTierKm)));
     return rank === 'capital' ? Math.max(t, k.realmCapitalMinTier) : t;
   };
+  /* PURE. The frontier outpost of the nearest hostile realm at `geo.hostileFirstKm` from home (Hard only; null at Easy / Medium or when there is
+     no land on the way). It is a deterministic hamlet on free walkable ground toward that realm: the baked map cannot move a settlement, so the
+     outpost is the one new node (docs/FORTIFIED_TOWNS.md "Enemy settlement distance by difficulty"). No Math.random: the same world gives the same cell.
+     `avoid` = {x, y, r} of the encounters already placed: r is the room that place needs in CELLS (PE_RENC.clearCells), tested like window.js encSpot tests a
+     settlement site (a square of r cells each side), so the outpost never takes the ground an already placed camp needs. The clearance is never relaxed: when
+     the road to the realm is crowded, the outpost walks along it (wider angles, then further out) instead. */
+  X.frontierNode = function (world, nodes, home, homeRegion, k, cellKm, avoid) {
+    k = k || K; cellKm = cellKm || 4;
+    var geo = root.PE_ENEMY && root.PE_ENEMY.geoPlace ? root.PE_ENEMY.geoPlace() : null;
+    if (!geo || !(geo.hostileFirstKm > 0) || !world || !nodes) return null;
+    avoid = avoid || [];
+    var near = null, nd = Infinity, i;
+    for (i = 0; i < nodes.length; i++) {
+      var n = nodes[i]; if (!(n.k > 0)) continue; var rk = realmOf(n.k);
+      if (rk === 18 || rk === homeRegion || !REALM_CIV[rk]) continue;
+      var d = Math.hypot(n.x - home.x, n.y - home.y); if (d < nd) { nd = d; near = n; }
+    }
+    if (!near) return null;
+    var realm = realmOf(near.k), W = world.W, H = world.H, want = Math.max(k.realmMinKm, geo.hostileFirstKm) / cellKm;
+    var base = Math.atan2(near.y - home.y, near.x - home.x), best = null, bestScore = Infinity;
+    function land(x, y) {
+      if (!(x >= 1 && y >= 1 && x < W - 1 && y < H - 1)) return false;
+      if (world.isWalk && !world.isWalk(x, y)) return false;
+      for (var j = 0; j < nodes.length; j++) { var m = nodes[j]; if (Math.max(Math.abs(m.x - x), Math.abs(m.y - y)) < 2) return false; }
+      for (j = 0; j < avoid.length; j++) { var a2 = avoid[j]; if (Math.max(Math.abs(a2.x - x), Math.abs(a2.y - y)) <= (a2.r || 3)) return false; }
+      var dx = x - home.x, dy = y - home.y, D = Math.hypot(dx, dy), steps = Math.ceil(D * 2);   /* a land route from 2 cells out of home */
+      for (var s = 1; s <= steps; s++) {
+        var r = (s / steps) * D; if (r < 2) continue;
+        var px = Math.round(home.x + dx * s / steps), py = Math.round(home.y + dy * s / steps);
+        if (world.isWalk && !world.isWalk(px, py)) return false;
+      }
+      return true;
+    }
+    for (var pass = 0; pass < 3 && !best; pass++) {            /* the band around hostileFirstKm: +-4 cells, then +-8, then +-14 (a crowded road is walked, not broken) */
+      var band = pass === 0 ? 4 : pass === 1 ? 8 : 14, spread = pass === 0 ? 24 : 48;
+      for (var a = -spread; a <= spread; a++) {
+        var ang = base + a * Math.PI / (spread * 3);           /* first up to 60 degrees either side of the hostile realm */
+        for (var dr = -band; dr <= band + 0.001; dr += 0.5) {
+          var rr = want + dr; if (rr < k.realmMinKm / cellKm) continue;
+          var x = Math.round(home.x + Math.cos(ang) * rr), y = Math.round(home.y + Math.sin(ang) * rr);
+          if (!land(x, y)) continue;
+          var score = Math.abs(Math.hypot(x - home.x, y - home.y) * cellKm - geo.hostileFirstKm) * 10 + Math.abs(a) * 0.1;
+          if (score < bestScore) { bestScore = score; best = { x: x, y: y }; }
+        }
+      }
+    }
+    if (!best) return null;
+    var km = Math.hypot(best.x - home.x, best.y - home.y) * cellKm;
+    return { id: 'op-' + realm + '-1', n: 'Outpost', k: realm, t: 4, pop: 3000, x: best.x, y: best.y, port: 0, km: km, op: 1 };
+  };
+  X.extraNodes = function () { return S && S.extra ? S.extra : []; };   /* the frontier outposts of this world (window.js renders them; world.nodes is never touched) */
   X.garrisonSize = function (rank, tier, k) {
     k = k || K; tier = Math.max(1, Math.min(4, tier | 0 || 1));
     var n = Math.round(BASE[tier] * (k['realmMul' + cap(rank)] || 1));
@@ -149,6 +201,13 @@
       if (geo.fort3MinKm > 0) g2.fortNoT3Km = geo.fort3MinKm;
       if (Object.keys(g2).length) k = Object.assign({}, k, g2);
     }
+    var gp = root.PE_ENEMY && root.PE_ENEMY.geoPlace ? root.PE_ENEMY.geoPlace() : null;   /* Hard only: Easy / Medium keep the baked world */
+    if (gp) {
+      var g3 = {};
+      if (gp.tierFactor > 0) g3.realmTierKm = k.realmTierKm * gp.tierFactor;   /* towns become tier 2 / 3 / 4 sooner */
+      if (gp.capitalKm > 0) g3.capitalKm = gp.capitalKm;
+      if (Object.keys(g3).length) k = Object.assign({}, k, g3);
+    }
     nodes.forEach(function (n) { if (n.k > 0) { var rk = realmOf(n.k), c = capOf[rk]; if (!c || n.t < c.t || (n.t === c.t && (n.pop || 0) > (c.pop || 0))) capOf[rk] = n; } });
     nodes.forEach(function (n) {
       var nk = realmOf(n.k); if (!(n.k > 0) || nk === 18 || !REALM_CIV[nk]) return;   /* own-country towns are neutral city-states: attackable too (the home site itself is closer than realmMinKm) */
@@ -177,6 +236,16 @@
       for (i = 0; i < towns.length && !pick; i++) { t = towns[i]; if (!t.ft && t.km >= k.fortMinKm && t.km <= g) pick = t; }
       for (i = 0; i < towns.length && !pick; i++) { t = towns[i]; if (!t.ft && t.km >= k.fortMinKm && t.km <= k.fortPromoteMaxKm) pick = t; }
       if (pick) { pick.ft = 2; pick.promoted = 1; }
+    }
+    if (k.fortEnabled && k.capitalKm > 0) {                        /* a capital-grade fortress is reachable inside capitalKm (Hard 250) ... */
+      var capPick = null, city = null;
+      towns.forEach(function (t) {
+        if (t.km < k.fortNoT3Km || t.km > k.capitalKm) return;     /* ... never under the level-3 floor (Hard 60) */
+        if (t.rank === 'capital') { if (!capPick || t.km < capPick.km) capPick = t; }
+        else if (t.rank === 'city' && (!city || (t.t | 0) < (city.t | 0) || ((t.t | 0) === (city.t | 0) && t.km < city.km))) city = t;
+      });
+      capPick = capPick || city;                                   /* nearest capital, else the largest city (lower t = bigger) */
+      if (capPick) capPick.ft = 4;
     }
     towns.forEach(function (t) { t.gt = t.ft >= 2 ? Math.max(t.tier, t.ft) : t.tier; t.men = X.garrisonSize(t.rank, t.gt, k); });
     return towns;
@@ -213,8 +282,20 @@
     }
     ((w.manifest && w.manifest.regions) || []).forEach(function (r) { regs[r.id] = r.name; });
     var hn = w.nodes.filter(function (n) { return Math.abs(n.x - o.home.x) < 0.5 && Math.abs(n.y - o.home.y) < 0.5; })[0], homeRegion = hn ? realmOf(hn.k) : 0; regs[12] = 'Spain'; regs[17] = 'Italy';
-    var towns = k.realmEnabled ? X.plan(w.nodes, o.home, homeRegion, k) : [];
+    var extra = [];
+    try {                                                          /* Hard: one frontier outpost of the nearest hostile realm, before the plan and the window; the shared world is never modified */
+      var avoid = []; try {
+        var cc = root.PE_RENC && root.PE_RENC.clearCells ? root.PE_RENC.clearCells() : null;   /* the room each place needs, in world cells (roamenc.js) */
+        ((root.PE_RENC && root.PE_RENC.list) ? root.PE_RENC.list() : []).forEach(function (p) {
+          avoid.push({ x: p.cx, y: p.cy, r: cc && cc[p.kind] ? cc[p.kind] : 3 });
+        });
+      } catch (_) {}
+      var op = X.frontierNode(w, w.nodes, o.home, homeRegion, k, null, avoid);
+      if (op) { op.n = T('Outpost'); extra.push(op); }
+    } catch (_) {}
+    var towns = k.realmEnabled ? X.plan(w.nodes.concat(extra), o.home, homeRegion, k) : [];
     S = Object.assign(s, { towns: towns, byId: {}, regions: regs, civ: o.civ, home: o.home, homeRegion: homeRegion, st$: null, site: null, bk: null, lastT: 0, tkT: 0, stT: 0, sig: '' });
+    S.extra = extra;
     towns.forEach(function (t) { S.byId[t.id] = t; });
     X.on = true; return towns.length;
   };

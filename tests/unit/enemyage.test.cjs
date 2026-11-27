@@ -143,7 +143,7 @@ test('the difficulty geography: first fortified town 120 / 80 / 50 km (Easy / Me
   t.eq(e.capitalKm, 0, 'Easy has no capital reference point (0 = the old rule)');
   t.ok(m.capitalKm > 0 && h.capitalKm > 0, 'Medium and Hard name a capital distance');
   t.ok(e.tierFactor >= m.tierFactor && m.tierFactor >= h.tierFactor, 'tierFactor: Easy >= Medium >= Hard');
-  t.ok(e.density <= m.density && m.density <= h.density, 'density: Easy <= Medium <= Hard');
+  t.eq('density' in e, false, 'density is gone: no settlement generator could honour it (owner 2026-11-27)');
   t.ok(e.fortFirstKm > e.hostileFirstKm && e.hostileFirstKm > e.campFirstKm, 'the first fort is further than the first hostile village, which is further than the first camp');
   t.eq(g('easy').fortFirstKm, 120, 'a copy: reading it twice does not drift');
   H.ev(c, 'window.PE_CFG = { get: function (k) { return k === "geo_fortFirstKm" ? 95 : undefined; } }');

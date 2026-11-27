@@ -14,7 +14,7 @@
     review_min_sessions: 0, review_min_days: 0, review_min_gap_days: 0, review_crash_days: 0, review_max_per_year: 3,
     telemetry_v2: true, telemetry_sample: 100, telemetry_legacy_pct: 100, telemetry_legacy_ms: false, telemetry_raw_days: 365,   /* telemetry V2 cost control (analytics.js reads the first two) */
     enemy_age_scale: 1, enemy_strength_mul: 1, difficulty_ui: true, rating_local: true,   /* enemyage.js: roam enemies scale with the player's age (1 = on, 0 = the old Feudal armies); strength multiplier on forces, garrisons and the raid budget */
-    geo_fortFirstKm: 0, geo_hostileFirstKm: 0, geo_campFirstKm: 0, geo_tierFactor: 0, geo_capitalKm: 0, geo_fort3MinKm: 0, geo_density: 0,   /* enemyage.js geo overrides: 0 = the difficulty row's distance (docs/FORTIFIED_TOWNS.md "Enemy settlement distance") */
+    geo_fortFirstKm: 0, geo_hostileFirstKm: 0, geo_campFirstKm: 0, geo_tierFactor: 0, geo_capitalKm: 0, geo_fort3MinKm: 0,   /* enemyage.js geo overrides: 0 = the difficulty row's distance (docs/FORTIFIED_TOWNS.md "Enemy settlement distance") */
     mp_realtime: false,   /* private real-time multiplayer (mp.js, docs/MULTIPLAYER_REALTIME_ARCH.md): OFF until the owner turns it on */
     cloud_save: false,   /* native cloud saves (cloudsave.js, docs/CLOUD_SAVE.md): iCloud key-value store on iPhone / iPad / Mac, Android Auto Backup file; OFF until the owner turns it on */
     king_system: false, king_recovery_s: 60,   /* the persistent customizable king (king.js, docs/KING_SYSTEM.md): OFF until the owner turns it on; seconds a fallen king needs to return to his castle */

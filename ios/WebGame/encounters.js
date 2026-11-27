@@ -306,16 +306,17 @@
     return score;
   }
 
-  function tierForDistance(dist, graceStart, effMax, distScale, tierThresholds) {
+  function tierForDistance(dist, graceStart, effMax, distScale, tierThresholds, tierFactor) {
     if (Array.isArray(tierThresholds) && tierThresholds.length >= 3) {
       if (dist >= tierThresholds[2]) return 4;
       if (dist >= tierThresholds[1]) return 3;
       if (dist >= tierThresholds[0]) return 2;
       return 1;
     }
+    var tf = (typeof tierFactor === 'number' && tierFactor > 0) ? tierFactor : 1;   /* difficulty geography (Hard 0.4): tier 2 / 3 / 4 at 40% of the distance */
     var span = Math.max(1, effMax - graceStart);
     var u = Math.max(0, (dist - graceStart) / span);
-    var scaled = Math.min(0.9999, u * (distScale > 0 ? distScale : 1));
+    var scaled = Math.min(0.9999, u * (distScale > 0 ? distScale : 1) / tf);
     var tier = 1 + Math.floor(scaled * 4);
     return Math.max(1, Math.min(4, tier));
   }
@@ -400,6 +401,8 @@
   function placeFirstContact(world, cfg, seed, home, clearMask, graceR) {
     var W = world.W, H = world.H, rng = mulberry32((hashSeed(seed) ^ 0x1F3D5B79) >>> 0);
     var lo = Math.max(1, cfg.firstContactMin || 10, graceR), hi = Math.max(lo + 1, cfg.firstContactMax || 12, graceR + 3);   // never inside the grace radius
+    var km = cfg.firstContactKm > 0 ? cfg.firstContactKm : 0;   // difficulty geography (Hard 25, in km; 1 cell = 4 km): the gentle first camp may move closer than the grace radius
+    if (km) { lo = Math.max(1, km / 4 - 1.5); hi = Math.max(lo + 1, km / 4 + 1.5); }
     function lineOpen(x, y) {                       // every cell from 2 cells out of home to the site is walkable land
       var dx = x - home.x, dy = y - home.y, L = Math.hypot(dx, dy), n = Math.ceil(L * 2);
       for (var i = 1; i <= n; i++) {
@@ -416,7 +419,7 @@
           var x = Math.round(home.x + Math.cos(ang) * r), y = Math.round(home.y + Math.sin(ang) * r);
           if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
           var d = Math.hypot(x - home.x, y - home.y);
-          if (d < lo || d <= graceR || d > hi + widen || !isWalkableLand(world, x, y) || clearMask[y * W + x]) continue;
+          if (d < lo || (!km && d <= graceR) || d > hi + widen || !isWalkableLand(world, x, y) || clearMask[y * W + x]) continue;
           if (!lineOpen(x, y)) continue;
           var t = world.terrain[y * W + x], score = rng() * 0.6 - Math.abs(d - (lo + hi) / 2) * 0.1 + (t === 3 ? 0.8 : t === 4 ? 0.2 : t === 5 ? 0.1 : -0.6);   // open ground, middle of the band
           if (score > bestScore) { bestScore = score; best = { x: x, y: y }; }
@@ -627,7 +630,8 @@
           kind === 'bandits' ? graceR : 0,
           effMax,
           kind === 'bandits' ? 1.0 : distScale,
-          cfg.tierThresholds
+          cfg.tierThresholds,
+          kind === 'bandits' ? cfg.tierFactor : 1
         );
 
         placedKind++;
