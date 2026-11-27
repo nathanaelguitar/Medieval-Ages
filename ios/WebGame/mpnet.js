@@ -36,7 +36,7 @@
     var b = N.base(); if (!b) return Promise.reject({ code: 'no_base' });
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl && setTimeout(function () { try { ctl.abort(); } catch (_) { } }, 10000);
     return fetch(b + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { clearTimeout(tm); return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { code: j.error || ('http_' + r.status), status: r.status, reason: j.reason }; return j; }); },
+      .then(function (r) { clearTimeout(tm); return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { code: j.error || ('http_' + r.status), status: r.status, reason: j.reason, left: typeof j.attemptsLeft === 'number' ? j.attemptsLeft : (typeof j.triesLeft === 'number' ? j.triesLeft : undefined) }; return j; }); },
         function (e) { clearTimeout(tm); throw { code: 'network', err: String(e && e.message || e) }; });
   }
 
