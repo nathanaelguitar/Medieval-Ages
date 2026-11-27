@@ -119,32 +119,30 @@ test("reconnect with resume: missed turns replayed exactly once, pause then resu
   h2.close(); m.g.close();
 });
 
-test("hash match is silent; hash mismatch -> desync broadcast, host snapshot forwarded, guest replay", async () => {
+test("hash match is silent; one mismatch may heal; a second at a later turn ends the room for BOTH seats with no winner", async () => {
   const m = await startMatch(srv);
   const H = (b) => new Uint8Array(8).fill(b);
   m.h.sendTurn(2, undefined, { hashTurn: 1, hash: H(7) }); m.g.sendTurn(2, undefined, { hashTurn: 1, hash: H(7) });
   await playTurns(m, 3, 6);
   assert.equal(m.h.msgs.some((x) => x.t === "desync"), false);
+  m.g.sendSnapshot(6, bytes(1, 2, 3)); // no resync is pending: refused (the recovery path is not used any more)
+  await m.g.waitMsg("error", 3000, (x) => x.code === "unexpected_snapshot");
   m.h.sendTurn(6, undefined, { hashTurn: 5, hash: H(1) }); m.g.sendTurn(6, undefined, { hashTurn: 5, hash: H(2) });
   const d = await m.g.waitMsg("desync"); await m.h.waitMsg("desync");
   assert.equal(d.turn, 5);
-  const rq = await m.h.waitMsg("snapshot_req", 5000, (x) => x.reason === "desync");
-  assert.equal(rq.to, "guest");
-  await m.g.waitMsg("snapshot_pending", 5000, (x) => x.reason === "desync");
-  await m.h.waitTurn(6);
-  const snap = new Uint8Array(100000).map((_, i) => i % 251);
-  m.h.sendSnapshot(6, snap);
-  await m.g.waitFor(() => m.g.snapshots[1], 5000, "snapshot");
-  assert.equal(m.g.snapshots[1].turn, 6);
-  assert.ok(eq(m.g.snapshots[1].data, snap));
-  const st = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room.stats;
-  assert.equal(st.desyncs, 1); assert.equal(st.snapshots, 1);
-  // after the resync the match keeps going
-  m.h.sendTurn(7, undefined); m.g.sendTurn(7, undefined);
-  await m.g.waitTurn(7);
-  // unexpected snapshot (no request pending) is refused
-  m.g.sendSnapshot(7, bytes(1, 2, 3));
-  await m.g.waitMsg("error", 3000, (x) => x.code === "unexpected_snapshot");
+  // a resend around a reconnect often carries one stale hash: a single mismatch must not end the match
+  await sleep(80);
+  assert.equal(m.h.msgs.some((x) => x.t === "ended"), false, "the first mismatch is not fatal");
+  // the sims are really apart only if a LATER turn also disagrees: then the room ends, for both, with no winner
+  await playTurns(m, 6, 7);
+  m.h.sendTurn(7, undefined, { hashTurn: 6, hash: H(3) }); m.g.sendTurn(7, undefined, { hashTurn: 6, hash: H(4) });
+  const eh = await m.h.waitMsg("ended", 5000), eg = await m.g.waitMsg("ended", 5000);
+  assert.equal(eh.reason, "desync"); assert.equal(eh.winner, null);
+  assert.equal(eg.reason, "desync"); assert.equal(eg.winner, null);
+  assert.equal(m.h.msgs.some((x) => x.t === "snapshot_req" && x.reason === "desync"), false, "no desync snapshot is requested");
+  const room = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room;
+  assert.equal(room.status, "ended"); assert.equal(room.result.winner, null); assert.equal(room.result.reason, "desync");
+  assert.equal(room.stats.desyncs, 2); assert.equal(room.stats.snapshots, 0);
   m.h.close(); m.g.close();
 });
 
@@ -227,24 +225,33 @@ test("pause survives eviction: turns submitted by the remaining seat are not los
   h2.close(); m.g.close();
 });
 
-test("desync with acking clients and repeated bad hashes: ONE desync, snapshot still accepted after the log would have trimmed", async () => {
+test("repeated bad hashes: one broadcast per differing turn, then the room is over and stays over", async () => {
   const m = await startMatch(srv);
   const H = (b) => new Uint8Array(8).fill(b);
-  for (let n = 2; n < 12; n++) {
+  for (let n = 2; n <= 6; n++) {
     m.h.applied = m.g.applied = n - 1;
-    const bad = n >= 6;
+    const bad = n === 6;
     m.h.sendTurn(n, undefined, bad ? { hashTurn: n - 1, hash: H(1) } : {});
     m.g.sendTurn(n, undefined, bad ? { hashTurn: n - 1, hash: H(2) } : {});
     await sleep(30);
   }
-  await m.h.waitTurn(11); await m.g.waitTurn(11);
-  await m.h.waitMsg("snapshot_req", 5000, (x) => x.reason === "desync");
+  await m.h.waitMsg("desync", 5000);
+  await sleep(80);
+  assert.equal(m.h.msgs.some((x) => x.t === "ended"), false, "the first mismatch alone is not fatal");
+  for (let n = 7; n <= 8; n++) {
+    m.h.applied = m.g.applied = n - 1;
+    m.h.sendTurn(n, undefined, { hashTurn: n - 1, hash: H(1) });
+    m.g.sendTurn(n, undefined, { hashTurn: n - 1, hash: H(2) });
+    await sleep(30);
+  }
+  const e = await m.h.waitMsg("ended", 5000);
+  assert.equal(e.reason, "desync"); assert.equal(e.winner, null);
+  // a client that keeps sending cannot restart anything: the room is finished
+  m.h.sendTurn(9, undefined, { hashTurn: 8, hash: H(3) }); m.g.sendTurn(9, undefined, { hashTurn: 8, hash: H(4) });
+  await sleep(300);
+  assert.equal(m.h.msgs.filter((x) => x.t === "desync").length, 2, "one broadcast per differing turn");
   const st = (await srv.admin(`/v1/mp/admin/stats?room=${m.room}`)).body.room.stats;
-  assert.equal(st.desyncs, 1, "later mismatches are the same divergence");
-  m.h.sendSnapshot(6, bytes(1, 2, 3));
-  await m.g.waitFor(() => m.g.snapshots[1], 4000, "snapshot");
-  assert.equal(m.g.snapshots[1].turn, 6);
-  assert.equal(m.g.msgs.some((x) => x.t === "ended"), false);
+  assert.equal(st.desyncs, 2);
   m.h.close(); m.g.close();
 });
 

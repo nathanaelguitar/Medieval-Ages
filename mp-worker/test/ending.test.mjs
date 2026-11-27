@@ -47,21 +47,23 @@ test("bad end reports are refused; a repeated report from the same seat is ignor
   assert.equal(e.reason, "reported"); assert.equal(e.winner, "host");
 });
 
-test("only one seat reports and the other stays silent: counts after END_WAIT, flagged unconfirmed", async () => {
+test("only one seat reports and the other stays silent: NO winner after END_WAIT, flagged unconfirmed", async () => {
   const m = await startMatch(srv);
   m.h.sendJson({ ...END, winner: "host" });
   await m.g.waitMsg("end_pending");
   const e = await m.g.waitMsg("ended", 6000);
-  assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.unconfirmed, true); assert.equal(e.winner, "host");
+  assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.unconfirmed, true);
+  assert.equal(e.winner, null, "one seat's word cannot name a winner");
+  assert.equal(e.claims.host.winner, "host", "the claim is kept for review");
 });
 
-test("one seat reports then the other is gone: the present report counts after the wait (flagged), not a disconnect forfeit", async () => {
+test("one seat reports then the other is gone: no winner after the wait, not a disconnect forfeit", async () => {
   const m = await startMatch(srv);
   m.g.hard();
   await m.h.waitMsg("peer", 3000, (x) => x.online === false);
   m.h.sendJson({ ...END, winner: "guest" }); // host reports that the (absent) guest won
   const e = await m.h.waitMsg("ended", 6000);
-  assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.winner, "guest");
+  assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.winner, null);
 });
 
 test("match time cap: warning before, clean 'time_cap' result at the cap, one D1 row", async () => {

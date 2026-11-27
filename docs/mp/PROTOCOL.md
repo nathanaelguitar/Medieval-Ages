@@ -42,13 +42,13 @@ Relay to client:
 | `lobby` | `ready:{host,guest}, info?:{host,guest}` | readiness changed |
 | `sync` | `deadline` | both ready: STEP 0 begins (section 6). The relay then sends `snapshot_req` to the host and `snapshot_pending` to the guest. |
 | `start` | `seed (uint32), delay, firstTurn, turnMs, startedAt, capAt, info:{host,guest}` | both ready: begin. `seed` comes from the relay, use it for the deterministic RNG. `info` = the opaque `info` each seat sent in `ready` (civ, name, map choice...). |
-| `desync` | `turn, host, guest` | the hashes for `turn` differ (hex) |
-| `snapshot_req` | `reason:"start"\|"desync"\|"log_gap"\|"checkpoint", turn:int\|null, to:"guest"\|"host"\|"relay"` | send a SNAPSHOT frame (binary). `start`: turn 0, forwarded to the guest. `desync`/`log_gap`: forwarded to `to`. `checkpoint`: **`turn` is a turn about 20 turns ahead**: hold at that turn boundary, `snapshotPack()`, send SNAPSHOT(turn) addressed to the relay (`to:"relay"`), release the hold. |
+| `desync` | `turn, host, guest` | the hashes for `turn` differ (hex). Broadcast, not fatal: only a later mismatching turn ends the match |
+| `snapshot_req` | `reason:"start"\|"log_gap"\|"checkpoint", turn:int\|null, to:"guest"\|"host"\|"relay"` | send a SNAPSHOT frame (binary). `start`: turn 0, forwarded to the guest. `log_gap`: the seat is behind the bounded log, forwarded to `to`. `checkpoint`: **`turn` is a turn about 20 turns ahead**: hold at that turn boundary, `snapshotPack()`, send SNAPSHOT(turn) addressed to the relay (`to:"relay"`), release the hold. A hash mismatch never uses this path (see the Desync block). |
 | `time_cap_warning` | `endsAt, inMs` | the match hits its hard cap in `inMs` (15 min before; cap default 3 h from `start`) |
 | `end_pending` | `by` | the other seat reported the result: send your own `end` now |
 | `snapshot_pending` | `reason` | you will receive a SNAPSHOT frame, load it, then continue with the TURNS that follow |
 | `stall` | `seat, forfeitAt` | `seat` is connected but not submitting turns |
-| `ended` | `winner:"host"\|"guest"\|"draw"\|null, reason, turns, durationS, desyncs, by?` | match over; the relay closes the socket (1000). `disputed`/`unconfirmed`/`claims` appear when relevant. `reason`: `reported, reported_unconfirmed, disputed, time_cap, sync_timeout, sync_abandoned, forfeit_disconnect, forfeit_stall, stall_both, abandoned, desync, snapshot_timeout, expired, hard_expiry, relay_state_lost, log_gap` |
+| `ended` | `winner:"host"\|"guest"\|"draw"\|null, reason, turns, durationS, desyncs, by?` | match over; the relay closes the socket (1000). `winner` is null whenever the two seats did not report the same result, including `reported_unconfirmed` (only one seat reported: that claim is kept in `claims` but names no winner). `disputed`/`unconfirmed`/`claims` appear when relevant. `reason`: `reported, reported_unconfirmed, disputed, time_cap, sync_timeout, sync_abandoned, forfeit_disconnect, forfeit_stall, stall_both, abandoned, desync, snapshot_timeout, expired, hard_expiry, relay_state_lost, log_gap` |
 | `error` | `code, ...` | `gap` (+`expect`), `too_far_ahead`, `not_playing`, `not_lobby`, `bad_turn`, `bad_json`, `bad_frame`, `unknown_type`, `unexpected_snapshot`, `bad_snapshot_turn`, `bad_winner` |
 
 Client to relay:
@@ -127,10 +127,19 @@ B resumes TURN(n>=expect). If B is gone longer than 60 s: relay -> A ended(winne
 Desync:
 ```
 both TURN(n, hash)  -> relay compares: equal = silent
-mismatch:  relay -> both desync{turn} ; relay -> host snapshot_req ; relay -> guest snapshot_pending
-host  SNAPSHOT(turn=S)  -> relay forwards to guest, then replays TURNS from S
-guest loads state(S), applies TURNS >= S.   No snapshot within 15 s, or > 3 desyncs: ended(winner null).
+mismatch:  relay -> both desync{turn}
+the next turn that also mismatches:  relay -> both ended(winner null, reason "desync")
 ```
+ONE mismatch is broadcast but not fatal: a frame resent around a reconnect can carry a hash computed before the
+drop, and the next turn often agrees again. A second mismatch at a LATER turn means the simulations are really
+apart; then the match ends for both seats on one shared card, and a stop with no progress ends it the same way
+after `STALL_MS`. A turn that agrees again clears the record.
+
+The two simulations no longer agree, so neither may name a winner: the match ends at once for both seats,
+on one shared card. Snapshot recovery is not attempted for a desync (it could not converge: the relay replayed
+the log to the snapshot recipient only, and the resume clears the turn slots, so both seats froze and the stall
+forfeit then awarded a win nobody agreed on). Snapshot resync stays for `log_gap` and `checkpoint` only, and a
+client shows this relay verdict, never its own local `end()` result.
 End:
 ```
 either client {"t":"end","winner":"host"}  -> relay ended to both, closes, ONE D1 row written (idempotent per room)

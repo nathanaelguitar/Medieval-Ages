@@ -174,7 +174,8 @@
   function fmt(ms) { return Math.max(0, Math.ceil(ms / 1000)); }
   function poll() {
     var S = N.S, now = Date.now(), msg = '';
-    if (S.state === 'ended') { msg = ''; }
+    if (endPending) msg = T('Waiting for the match server to confirm the result...');
+    else if (S.state === 'ended') { msg = ''; }
     else if (S.bg) msg = '';
     else if (S.myDropAt) msg = T('Reconnecting... you will forfeit in {0} s', fmt(S.myDropAt + S.graceMs - now));
     else if (S.peer && !S.peer.online && S.forfeitAt) msg = T('Your opponent is away: {0} s before the match is forfeited', fmt(S.forfeitAt - now));
@@ -188,16 +189,41 @@
 
   /* ---------------- end of match ---------------- */
   U.onResult = function (r) {
-    if (resultShown) return; U.lastResult = r;
+    if (resultShown || U.lastResult) return; U.lastResult = r;
     var h = null; try { var x = PE_MP.hash(); h = N.hex(x.lo, x.hi); } catch (_) { }
     N.report(r.winner, h, r.turn); if (root.PE_MPSTAT) PE_MPSTAT.end(r);
-    showResult(r);
+    /* This seat's simulation is not the referee. The relay compares both seats' reports (turn, hash and winner)
+       and answers with `ended`; showing the local result first is how two seats end up on opposite cards when the
+       sims disagreed. Wait for the verdict instead. */
+    waitEnd();
   };
+  var endWaitT = 0, endPending = false;
+  /* Bounded: if the relay cannot be reached at all, show a neutral card, never a winner. The wait is longer than
+     the relay's own END_WAIT_MS (60 s, mp-worker/src/lib.js) so a reachable relay always answers first. */
+  function waitEnd() {
+    endPending = true;   /* the in-match banner says why the board stopped, until the verdict arrives */
+    clearTimeout(endWaitT);
+    endWaitT = setTimeout(function () {
+      endWaitT = 0; if (resultShown) return;
+      showResult({ winner: -1, why: 'unconfirmed' });
+    }, 75000);
+  }
   function showResult(r, why) {
-    if (resultShown) return; resultShown = true; clearInterval(pollT); if (bar) bar.style.display = 'none';
+    if (resultShown) return; resultShown = true; endPending = false; clearTimeout(endWaitT); clearInterval(pollT); if (bar) bar.style.display = 'none';
     var me = N.S.seat, won = r.winner === me, draw = r.winner !== 0 && r.winner !== 1;
     try { sfx(won ? 'victory' : 'defeat'); } catch (_) { }
-    var reason = r.why === 'time_cap' ? 'The time limit was reached.' : r.why === 'resign' ? (won ? 'Your opponent resigned.' : 'You resigned.') : r.why === 'forfeit' ? (won ? 'Your opponent left the match.' : 'You were disconnected for too long.') : (won ? 'You destroyed the enemy Town Center.' : 'Your Town Center was destroyed.');
+    var reason = r.why === 'time_cap' ? 'The time limit was reached.' :
+      r.why === 'desync' ? 'The two games stopped agreeing, so the match was abandoned with no winner.' :
+      r.why === 'disputed' ? 'The two players reported different results, so the match was abandoned with no winner.' :
+      r.why === 'stall' ? 'Neither player could continue the match, so it was abandoned with no winner.' :
+      r.why === 'abandoned' ? 'Both players left the match, so it was abandoned with no winner.' :
+      r.why === 'aborted' ? 'The match ended without a result.' :
+      r.why === 'unconfirmed' ? 'The match server could not confirm a result, so this match has no winner.' :
+      r.why === 'unconfirmed_result' ? 'Only one player reported a result, so this match has no winner.' :
+      r.why === 'resign' ? (won ? 'Your opponent resigned.' : 'You resigned.') :
+      r.why === 'forfeit' ? (won ? 'Your opponent left the match.' : 'You were disconnected for too long.') :
+      r.why === 'stalled' ? (won ? 'Your opponent stopped sending turns, so they forfeited.' : 'You stopped sending turns, so you forfeited.') :
+      draw ? 'The match ended level.' : (won ? 'You destroyed the enemy Town Center.' : 'Your Town Center was destroyed.');
     box('<h2 id="mpResult">' + esc(T(draw ? 'Draw' : won ? 'Victory' : 'Defeat')) + '</h2><p>' + esc(T(reason)) + '</p><button class="bigbtn" id="mpBackMenu">' + esc(T('Back to menu')) + '</button>');
     $('mpBackMenu').onclick = function () { N.leave(); root.location.hash = 'menu'; root.location.reload(); };
     U.st = 'result';
@@ -218,8 +244,11 @@
     N.on('start', function (m) { if (!U.active && !applying) { applying = true; beginPlay(m); } });
     N.on('desync', function () { });
     N.on('ended', function (m) {
-      if (resultShown) return; var seat = N.S.seat, w = m.winner === 'host' ? 0 : m.winner === 'guest' ? 1 : -1; if (m.reason === 'time_cap') { showResult({ winner: -1, why: 'time_cap' }); return; }
-      showResult({ winner: w, why: /forfeit|abandon|stall/.test(m.reason || '') ? 'forfeit' : (m.reason === 'reported' ? 'town_center' : m.reason) });
+      /* the relay's verdict is the only result shown: null winner -> Draw (desync, disputed, stall, expiry) */
+      if (resultShown) return; var w = m.winner === 'host' ? 0 : m.winner === 'guest' ? 1 : -1, z = m.reason || '';
+      showResult({ winner: w, why: z === 'reported' ? 'town_center' : z === 'reported_unconfirmed' ? 'unconfirmed_result' :
+        z === 'forfeit_disconnect' ? 'forfeit' : z === 'forfeit_stall' ? 'stalled' : z === 'stall_both' ? 'stall' :
+        z === 'abandoned' ? 'abandoned' : z === 'time_cap' ? 'time_cap' : z === 'desync' ? 'desync' : z === 'disputed' ? 'disputed' : 'aborted' });
     });
     N.on('net', function (n) { if (n.back && N.S.state === 'playing' && n.awayMs > 15000) U.catchUp = true; });
     N.on('turn', function () { if (U.catchUp && PE_MP.stallMs() < 500) { /* cleared by poll when caught up */ } });

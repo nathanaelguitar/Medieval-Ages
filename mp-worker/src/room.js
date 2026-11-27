@@ -60,7 +60,7 @@ export class Room extends DurableObject {
       ready: { host: null, guest: null }, seed: 0, delay: this.c.INPUT_DELAY, cur: 0, logBase: 0, log: [], logBytes: 0, cp: null, cpReq: null, cpFailAt: 0, capAt: null, capWarned: false, endRep: { host: null, guest: null }, endAt: null,
       sub: { host: { next: 0, pend: {} }, guest: { next: 0, pend: {} } },
       lastSeq: { host: 0, guest: 0 }, ack: { host: -1, guest: -1 }, hashes: { host: {}, guest: {} },
-      drop: { host: null, guest: null }, snap: null, sync: null, hashFloor: 0, stallNotified: false,
+      drop: { host: null, guest: null }, snap: null, sync: null, hashFloor: 0, stallNotified: false, bad: null,
       startedAt: null, endedAt: null, lastProgressAt: 0, result: null, d1: null,
       rep: { at: t, reqs: 0, gbs: 0 }, st: newStats(),
     };
@@ -498,16 +498,22 @@ export class Room extends DurableObject {
       return;
     }
     delete s.hashes[other(seat)][n];
-    if (o === hash) return;
-    if (s.snap) return; // already resyncing: further mismatches are the same divergence
+    if (o === hash) { if (s.bad && n > s.bad.turn) { s.bad = null; this.dirty = true; } return; } // agreed again: a stale hash healed
     const st = s.st;
+    if (s.bad && n <= s.bad.turn) return; // the same divergence, already counted
     st.desyncs++;
     this.broadcastJson({ t: "desync", turn: n, host: seat === "host" ? hash : o, guest: seat === "guest" ? hash : o });
-    if (st.desyncs > this.c.MAX_DESYNC) {
-      this.finishLater(null, "desync");
+    /* ONE mismatch is not proof: a hash sent around a reconnect resend is often stale and the next one agrees
+       again (measured: a single differing turn at the drop boundary, then 45 turns in agreement). A second
+       mismatch at a LATER turn means the sims are really apart. Do not resync (the shipped recovery replays
+       the log to the recipient only and the resume clears the slot table, so both seats freeze and the stall
+       forfeit hands one seat a win neither simulation produced). End the room for BOTH seats with no winner. */
+    if (!s.bad) {
+      s.bad = { turn: n, at: Date.now() };
+      this.dirty = true;
       return;
     }
-    if (!s.snap) this.startSnapshot("host", "guest", "desync", false, n);
+    this.finishLater(null, "desync");
   }
 
   /** Ask `from` for a snapshot to forward to `to`. */
@@ -547,6 +553,7 @@ export class Room extends DurableObject {
     s.snap = null;
     s.hashFloor = f.turn;
     s.hashes = { host: {}, guest: {} };
+    s.bad = null; // the state was re-based from a snapshot: earlier mismatch evidence no longer describes these sims
     s.st.snapshots++;
     s.st.snapBytes += f.data.length;
     const frame = encodeSnapshot(f.turn, f.data);
@@ -744,9 +751,11 @@ export class Room extends DurableObject {
       if (t >= s.hardExpiresAt) await this.finish(null, "hard_expiry");
       else if (s.capAt && t >= s.capAt) await this.finish(null, "time_cap", { timeCap: true });
       else if (s.endAt && t >= s.endAt) {
-        const rep = s.endRep.host || s.endRep.guest; // exactly one report (two would have been resolved)
+        /* exactly one report (two would have been resolved). It is ONE seat's word, so it cannot name a winner:
+           the other sim never agreed, and awarding it is how a seat that disagreed with the state still gets a
+           Victory card. End with no winner and keep both claims for review. */
         const claims = { host: s.endRep.host, guest: s.endRep.guest };
-        await this.finish(rep.winner, "reported_unconfirmed", { unconfirmed: true, claims });
+        await this.finish(null, "reported_unconfirmed", { unconfirmed: true, claims });
       } else {
         if (s.capAt && !s.capWarned && t >= s.capAt - c.CAP_WARN_MS) {
           s.capWarned = true;
@@ -767,8 +776,10 @@ export class Room extends DurableObject {
           const idle = t - s.lastProgressAt;
           const missing = SEATS.filter((x) => s.sub[x].pend[s.cur] === undefined);
           if (idle >= c.STALL_FORFEIT_MS && s.stallNotified) {
+            /* a mismatch is on record: the stop may be its doing, so nobody forfeited and nobody gets a win */
+            if (s.bad) await this.finish(null, "desync");
             // nobody submitted the current turn: cannot blame either seat, end without a winner
-            if (missing.length === 2) await this.finish(null, "stall_both");
+            else if (missing.length === 2) await this.finish(null, "stall_both");
             else await this.finish(other(missing[0]), "forfeit_stall");
           } else if (idle >= c.STALL_MS && !s.stallNotified) {
             s.stallNotified = true;

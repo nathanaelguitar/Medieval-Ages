@@ -52,19 +52,34 @@ test("stall: connected seat that stops submitting is flagged then forfeits", asy
   assert.equal(e.reason, "forfeit_stall"); assert.equal(e.winner, "guest");
 });
 
-test("snapshot timeout aborts the match with no winner", async () => {
+test("one hash mismatch can heal; a second mismatch at a later turn ends the match with no winner (no snapshot recovery)", async () => {
   const m = await startMatch(srv);
   const H = (b) => new Uint8Array(8).fill(b);
   m.h.sendTurn(2, undefined, { hashTurn: 1, hash: H(1) }); m.g.sendTurn(2, undefined, { hashTurn: 1, hash: H(2) });
-  await m.h.waitMsg("snapshot_req");
+  await m.h.waitMsg("desync");
+  await sleep(80);
+  assert.equal(m.h.msgs.some((x) => x.t === "ended"), false, "a single mismatch does not end the match");
+  assert.equal(m.h.msgs.some((x) => x.t === "snapshot_req" && x.reason === "desync"), false);
+  m.h.sendTurn(3, undefined, { hashTurn: 2, hash: H(3) }); m.g.sendTurn(3, undefined, { hashTurn: 2, hash: H(4) });
   const e = await m.g.waitMsg("ended", 6000);
-  assert.equal(e.reason, "snapshot_timeout"); assert.equal(e.winner, null);
+  assert.equal(e.reason, "desync"); assert.equal(e.winner, null);
 });
 
 test("stall with nobody submitting ends without a winner (no innocent forfeit)", async () => {
   const m = await startMatch(srv);
   const e = await m.g.waitMsg("ended", 8000);
   assert.equal(e.reason, "stall_both"); assert.equal(e.winner, null);
+});
+
+test("a recorded mismatch turns the stall forfeit into a no-winner abort (nobody 'forfeited')", async () => {
+  const m = await startMatch(srv);
+  const H = (b) => new Uint8Array(8).fill(b);
+  m.h.sendTurn(2, undefined, { hashTurn: 1, hash: H(1) }); m.g.sendTurn(2, undefined, { hashTurn: 1, hash: H(2) });
+  await m.h.waitMsg("desync");
+  // the host stops submitting: the relay would normally forfeit the turn to the guest
+  const e = await m.g.waitMsg("ended", 9000);
+  assert.equal(e.winner, null, "a seat that may have caused the stop cannot win by forfeit");
+  assert.equal(e.reason, "desync");
 });
 
 test("sync: host drops before sending the snapshot -> abandoned after the grace window, no D1 row", async () => {

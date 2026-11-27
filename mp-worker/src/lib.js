@@ -33,7 +33,6 @@ export const DEFAULTS = {
   STALL_MS: 20 * 1000, // connected seat not submitting: notify
   STALL_FORFEIT_MS: 90 * 1000, // ...and forfeit
   SNAPSHOT_TIMEOUT_MS: 15 * 1000,
-  MAX_DESYNC: 3,
   CHECKPOINT_MS: 8000, // < the 10 s hibernation idle threshold, see docs/mp/CF_FREE_TIER_MODEL.md
   REPORT_MS: 30000, // room -> registry usage report cadence
   ENDED_RETENTION_MS: 10 * 60 * 1000,
