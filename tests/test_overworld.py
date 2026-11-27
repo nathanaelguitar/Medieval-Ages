@@ -178,9 +178,14 @@ def main():
         # ---------------------------------------------------------------- e. tap a settlement
         ev(P, "PE_OW.reveal('all')")
         ev(P, "(() => { const w = PE_OW.world(), n = w.nodes.find(n => n.n === 'London'); PE_OW.setView(n.x + 0.5, n.y + 0.5, 5); })()")
-        P.wait_for_timeout(300)
+        # a frame is drawn on request, one per animation frame: wait for the frame that shows the new view (a loaded box
+        # can miss a fixed 300 ms and the drawn list, which is the previous frame's, is empty until then)
+        try:
+            P.wait_for_function("PE_OW.drawnIds().indexOf('en-london') >= 0", timeout=30000)
+        except Exception:
+            pass                                                       # the check below reports it
         x, y = ev(P, "PE_OW.screenOf(PE_OW.world().nodes.find(n => n.n === 'London').id)")
-        check("en-london" in ev(P, "PE_OW.drawnIds()") or ev(P, "PE_OW.drawnIds().length") > 0, "settlements are drawn at zoom 5")
+        check("en-london" in ev(P, "PE_OW.drawnIds()"), "settlements are drawn at zoom 5")
         P.mouse.click(x, y)
         P.wait_for_timeout(200)
         st = ev(P, "PE_OW.state()")

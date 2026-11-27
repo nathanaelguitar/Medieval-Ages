@@ -77,7 +77,10 @@ def main():
         if info and info["desk"] and info["hk"]:
             ev("paused = false; 0"); p.keyboard.press("Shift+" + info["hk"]); ev("paused = true; 0")
             check(ev(TC + ".rep && " + TC + ".rep.vill") == 1, "Shift + %s toggles it ON from the keyboard" % info["hk"])
-            q0 = ev(TC + ".queue.length"); ev("paused = false; 0"); p.keyboard.press(info["hk"]); ev("paused = true; 0")
+            # Repeat is ON and keys need the game unpaused: freeze the world for the press, or a frame that lands between
+            # these calls makes Repeat queue a villager of its own and the plain key adds a second (q0 + 2)
+            ev("window.__upd = update; update = function () {}; 0")
+            q0 = ev(TC + ".queue.length"); ev("paused = false; 0"); p.keyboard.press(info["hk"]); ev("paused = true; update = window.__upd; 0")
             check(ev(TC + ".queue.length") == q0 + 1, "the plain key still queues one villager")
             ev("paused = false; 0"); p.keyboard.press("Shift+" + info["hk"]); ev("paused = true; 0"); check(ev(TC + ".rep") is None, "Shift + the key again turns it OFF")
         else:
