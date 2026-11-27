@@ -43,7 +43,8 @@ BOT = r"""(()=>{
 SAMPLE = """(()=>{const m=performance.memory||{};const s=PE_MPSTAT.snapshot();
   return {turn:PE_MP.turn(),simMin:Math.round(PE_MP.turn()*0.1/60),heap:m.usedJSHeapSize?Math.round(m.usedJSHeapSize/1048576):0,wasm:PE_MP.X?PE_MP.X.memory.buffer.byteLength:0,dom:document.getElementsByTagName('*').length,canvases:document.getElementsByTagName('canvas').length,
    units:units.length,blds:buildings.length,res:resources.length,arrows:arrows.length,parts:typeof parts!=='undefined'?parts.length:0,texts:typeof texts!=='undefined'?texts.length:0,corpses:typeof corpses!=='undefined'?corpses.length:0,
-   toasts:document.getElementById('toasts')?document.getElementById('toasts').children.length:0,tick95:s.tick_p95,tickMax:s.tick_max,desync:!!PE_MP.desync,botErr:window.__botErr||null,pop:[popOf(0),popOf(1)],age:[AGE[0],AGE[1]],ticks:PE_MP.stats.ticks}})()"""
+   toasts:document.getElementById('toasts')?document.getElementById('toasts').children.length:0,tick95:s.tick_p95,tickMax:s.tick_max,desync:!!PE_MP.desync,botErr:window.__botErr||null,pop:[popOf(0),popOf(1)],age:[AGE[0],AGE[1]],ticks:PE_MP.stats.ticks,
+   net:(typeof PE_MPNET!=='undefined'&&PE_MPNET.S)?{state:PE_MPNET.S.state,why:PE_MPNET.S.why}:null}})()"""
 
 def slope(vals):
     n = len(vals); xs = range(n); mx = sum(xs) / n; my = sum(vals) / n
@@ -60,7 +61,7 @@ def run(a):
         for p in (H, G): p.wait_for_function("PE_MPUI.st==='play'", timeout=180000)
         for p in (H, G):
             p.evaluate("[PE_MP.turbo=true, PE_MP.budget=%d]" % a.turbo_ms); p.evaluate("window.muted=true"); p.evaluate(BOT)
-        t0 = time.time(); want = a.sim_minutes; nxt = 0
+        t0 = time.time(); want = a.sim_minutes; nxt = 0; last_turn = -1; last_prog = time.time()
         while True:
             hs, gs = H.evaluate(SAMPLE), G.evaluate(SAMPLE); sm = min(hs["simMin"], gs["simMin"])
             if sm >= nxt:
@@ -68,6 +69,17 @@ def run(a):
                 print(f"[sim {sm:4d} min wall {time.time()-t0:5.0f}s] host heap {hs['heap']} MB dom {hs['dom']} units {hs['units']} parts {hs['parts']} tick95 {hs['tick95']} | guest heap {gs['heap']} units {gs['units']} | hashes {n} bad {len(bad)} pop {hs['pop']} age {hs['age']}", flush=True)
                 nxt += a.every
                 if bad or hs["desync"] or gs["desync"]: print("DESYNC", bad[:3]); break
+            net = [hs.get("net") or {}, gs.get("net") or {}]
+            if any(x.get("state") == "ended" for x in net):
+                out["ended"] = net
+                print(f"RELAY ENDED at sim {sm} min: host {net[0]} guest {net[1]}", flush=True)
+                break
+            turn = max(hs["turn"], gs["turn"])
+            if turn != last_turn: last_turn, last_prog = turn, time.time()
+            elif time.time() - last_prog > a.no_progress:
+                out["stalled"] = {"turn": turn, "secs": a.no_progress, "host": net[0], "guest": net[1]}
+                print(f"NO SIM PROGRESS for {a.no_progress}s at turn {turn}: host {net[0]} guest {net[1]}", flush=True)
+                break
             if sm >= want or H.evaluate("over") or G.evaluate("over"): break
             if time.time() - t0 > a.wall_limit * 60: print("wall limit"); break
             time.sleep(2)
@@ -82,12 +94,17 @@ def run(a):
                     verdict[f"{who}.{key}"] = {"mid": round(mm, 1), "last": round(ml, 1), "growth": round(grow, 3)}
         out["verdict"] = verdict
     bad = [k for k, v in out["verdict"].items() if isinstance(v, dict) and v["growth"] > 0.5 and k.split(".")[1] in ("heap", "dom", "parts", "texts", "corpses", "toasts", "canvases", "wasm") and v["last"] > 20]
-    ok = not bad and not out["verdict"]["pages_errors"] and all(s["bad"] == 0 for s in out["samples"]) and len(out["samples"]) >= 2
+    # A relay end is a fault only when the match died: a reported result (a Town Centre fell) or the time cap is a legitimate
+    # finish, and the samples above already decide whether it proved what the soak claims. Every other reason the relay sends is a
+    # death -- desync, log_gap, disputed, expired, hard_expiry, sync_timeout, sync_abandoned, abandoned, forfeit_disconnect,
+    # forfeit_stall, snapshot_timeout, stall_both, relay_state_lost, reported_unconfirmed -- and an end with no reason counts too.
+    fault = [w for w in [(x.get("why") or "(none)") for x in (out.get("ended") or [])] if w not in ("reported", "time_cap")]
+    ok = not bad and not out["verdict"]["pages_errors"] and not fault and not out.get("stalled") and all(s["bad"] == 0 for s in out["samples"]) and len(out["samples"]) >= 2
     print("GROWTH FLAGS", bad); print(json.dumps(out["verdict"], indent=0)[:1500])
     if a.out: Path(a.out).write_text(json.dumps(out))
     print("SOAK PASS" if ok else "SOAK FAIL"); return 0 if ok else 1
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--sim-minutes", type=float, default=30); ap.add_argument("--every", type=float, default=5); ap.add_argument("--browser", default="chromium")
-    ap.add_argument("--turbo-ms", type=int, default=60); ap.add_argument("--wall-limit", type=float, default=90); ap.add_argument("--out", default="")
+    ap.add_argument("--turbo-ms", type=int, default=60); ap.add_argument("--wall-limit", type=float, default=90); ap.add_argument("--no-progress", type=float, default=180); ap.add_argument("--out", default="")
     sys.exit(run(ap.parse_args()))

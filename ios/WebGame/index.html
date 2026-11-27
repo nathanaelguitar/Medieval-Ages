@@ -2921,8 +2921,10 @@ function spawnFrom(b,type){
   for(const rr of resources){if(rr.dead||rr.amt<=0)continue;const d=dist2(rr.gx,rr.gy,b.cx,b.cy);if(d<bd){bd=d;best=rr}}
   if(best)setGather(u,best)}
  /* With no rally flag, fresh soldiers march to the army's standard -- the biggest company's
-    banner -- rather than loitering at the Barracks. */
- else if(b.team===LT){const g=mainCompany(LT,u);
+    banner -- rather than loitering at the Barracks. In multiplayer LT is the LOCAL seat, so this
+    must run for both teams, with the spawned unit's own team: gating it on b.team===LT moved the
+    owner's fresh soldier while the peer left it idle, which desynced the match (turn 302). */
+ else if(MPON()||b.team===LT){const g=mainCompany(b.team,u);
   if(g){const m=g[0];u.order={type:'move'};setPath(u,m.x+rnd(-0.8,0.8),m.y+rnd(-0.8,0.8))}}}
 /* The army's main body: the largest company on a side (see companies), ignoring `skip`. */
 function mainCompany(team,skip,pool){
