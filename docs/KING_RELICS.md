@@ -28,6 +28,28 @@ Data: `king-worker/catalog/relics.json` (source of truth; this page is generated
 | Richard's Crown | crown | notable | 2,500 | unlimited | abandoned_castle | temperate Angevin lands, Norman keep |
 | William's Mace | weapon | notable | 2,000 | unlimited | landmark | Norman coast, hill above a battlefield |
 
+## Catalog slot map (client vocabulary)
+
+The client wears one item per slot, `PE_KING.SLOTS` in `ios/WebGame/king.js`: `body, head, armor, cloak, weapon, shield, mount, banner, squires, guards`. The server catalogs (`items.json`, `relics.json`) use their own slot names. `PE_KING.CATALOG_SLOT_MAP` is the only table between them; `PE_KING.CATALOG_SLOT_NONE_WHY` and the last column here give the reason for every `none`.
+
+`tests/unit/king_slots.test.cjs` loads both real catalogs and the real table and fails if a catalog slot has no row, a map row has no catalog item, a destination is not in `SLOTS`, or an item lands in a `none` slot without a written reason. A `none` item is not dropped: it stays in the catalog and the treasury, but it is not wearable until the missing piece exists. This table maps slot vocabulary only, not item ids: a catalog item still needs its own client registry entry (or an id alias) before `equip()` can wear it; that id mapping is the open question in `docs/KING_SYSTEM.md`.
+
+| Catalog slot | Client slot | items.json | relics.json | Items and reason / what would have to exist |
+|---|---|---|---|---|
+| `armor` | `armor` | 2 | 0 | Gilded Plate, Tourney Harness. Drawn as a wash over the foot set or as the gendarme harness. |
+| `garment` | `cloak` | 1 | 1 | Crimson Cloak, Alexander's Robe. The cloak slot draws capes, robes and mantles; the robe's `king_cloak` base is this slot. |
+| `helm` | `head` | 1 | 0 | Plumed Helm. The head anchor draws crowns and helm glyphs. |
+| `crown` | `head` | 0 | 3 | Charlemagne's Crown, Constantine's Diadem, Richard's Crown. The head anchor draws crowns. |
+| `weapon` | `weapon` | 0 | 7 | Caesar's Sword, Martel's Hammer, Saint George's Spear, Attila's Sword, The Sword of the Lake, Saladin's Scimitar, William's Mace. Drawn as a glyph at the hand. |
+| `appearance` | `none` | 1 | 0 | Legendary Gendarme: a full look across body, armour and mount, not one slot. It needs an `IDENTITIES` preset (one loadout applied by `applyIdentity`) or to be split into body/armor/mount items. |
+| `crest` | `none` | 0 | 1 | Hannibal's Elephant Crest: a helmet ornament, but `head` holds one item (a crown or helm) and draws no crest overlay. It needs a separate crest layer on the head anchor, or a combined helm+crest head item. |
+| `identity` | `none` | 1 | 0 | Historical identity: El Cid. Identity is a profile key into `IDENTITIES`, not a loadout slot, and `IDENTITIES` has no El Cid entry. It needs an `el_cid` preset (a whole loadout) and `applyIdentity` ownership gating for the identity item. |
+| `ship` | `none` | 1 | 0 | Great Carrack (flagship). The client models the flagship as `mount_flagship` (slot `mount`, `v.pending`), but no hull is baked and `draw()` never uses `compose().ship`. It needs the hull bake and a king-aboard draw path; after that this slot maps to `mount`. |
+| `ship_skin` | `none` | 2 | 0 | Flagship sail: Golden Lions; Flagship hull: Black and Gilt. No per-flagship sail or hull variant slot: `mount_flagship` would have to carry a skin choice and `PE_SAILS.sailFor` plus the hull tint would have to read it. |
+| `trinket` | `none` | 0 | 1 | Roland's Horn (Olifant). No accessory slot: the client draws only a weapon glyph at the hand. A trinket needs its own worn layer (belt or neck) or a combined hand prop, plus the art (`king_horn`). |
+
+Totals: `items.json` has 9 items (4 mapped, 5 `none`); `relics.json` has 13 items (11 mapped, 2 `none`); 22 items in all (15 mapped to a drawable client slot, 7 documented `none`). The mapping is by slot value, so `garment` follows today's two cloak/robe items; a future garment that is not a cloak needs a more specific catalog slot, or the mapping has to be revisited.
+
 ## Entries
 
 ### Alexander's Robe

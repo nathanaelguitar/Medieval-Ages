@@ -32,6 +32,31 @@
 
   /* ---------------------------------------------------------------------------------------------- the registry */
   var SLOTS = ['body', 'head', 'armor', 'cloak', 'weapon', 'shield', 'mount', 'banner', 'squires', 'guards'];
+  /* Catalog slot vocabulary (king-worker/catalog/items.json + relics.json) -> the client slot that wears it.
+     'none' = the renderer has no home yet; the reason and the missing piece are in CATALOG_SLOT_NONE_WHY and
+     docs/KING_RELICS.md ("Catalog slot map"). tests/unit/king_slots.test.cjs fails on a catalog slot with no row,
+     a row with no catalog item, or a destination outside SLOTS. Item ids are a separate mapping (docs/KING_SYSTEM.md). */
+  var CATALOG_SLOT_MAP = {
+    armor: 'armor',          /* plate/mail wash on the foot set, or the gendarme set */
+    garment: 'cloak',        /* capes, robes and mantles (cloak_* items; Alexander's Robe reuses king_cloak) */
+    helm: 'head',            /* the head anchor draws crowns and helm glyphs */
+    crown: 'head',
+    weapon: 'weapon',        /* hand glyph at the attack anchor */
+    appearance: 'none',      /* a whole look (body + armour + mount), not one slot */
+    crest: 'none',           /* a helmet ornament; head holds one crown/helm and draws no crest */
+    identity: 'none',        /* a profile preset key, not a loadout slot */
+    ship: 'none',            /* the flagship is a pending mount placeholder, with no hull draw */
+    ship_skin: 'none',       /* no sail/hull variant under the flagship */
+    trinket: 'none'          /* no accessory layer */
+  };
+  var CATALOG_SLOT_NONE_WHY = {
+    appearance: 'A full look across body, armour and mount, not one slot. It needs an IDENTITIES preset (one loadout applied by applyIdentity) or to be split into body/armor/mount items.',
+    crest: 'A crest sits on a helmet, but the head slot holds one item (a crown or helm) and draws no crest overlay. It needs a separate crest layer on the head anchor, or a combined helm+crest head item.',
+    identity: 'Identity is a profile key into IDENTITIES, not a loadout slot, and IDENTITIES has no El Cid entry. It needs an el_cid preset (a whole loadout) and applyIdentity ownership gating for the identity item.',
+    ship: 'The client models the flagship as mount_flagship (slot mount, v.pending), but no hull is baked and draw() never uses compose().ship. It needs the hull bake and a king-aboard draw path; after that this slot maps to mount.',
+    ship_skin: 'No per-flagship sail or hull variant slot. mount_flagship would have to carry a skin choice and PE_SAILS.sailFor plus the hull tint would have to read it.',
+    trinket: 'No accessory slot: the client draws only a weapon glyph at the hand. A trinket needs its own worn layer (belt or neck) or a combined hand prop, plus the art (Roland\'s Horn = king_horn).'
+  };
   /* silver: price in silver, DISPLAY ONLY (0 = free). fx: capped effects. v: how it is drawn (a reused set, a recolour, an overlay). tier: wardrobe look tier. */
   var I = {};
   function item(id, slot, name, desc, silver, fx, v, extra) { var o = { id: id, slot: slot, name: name, desc: desc, silver: silver, fx: fx || {}, v: v || {} }; if (extra) for (var k in extra) o[k] = extra[k]; I[id] = o; return o; }
@@ -708,7 +733,7 @@
   }
 
   root.PE_KING = {
-    K: K, SLOTS: SLOTS, ITEMS: I, IDENTITIES: IDS, FREE_LOADOUT: FREE_LOADOUT, VER: VER, KEY: KEY,
+    K: K, SLOTS: SLOTS, CATALOG_SLOT_MAP: CATALOG_SLOT_MAP, CATALOG_SLOT_NONE_WHY: CATALOG_SLOT_NONE_WHY, ITEMS: I, IDENTITIES: IDS, FREE_LOADOUT: FREE_LOADOUT, VER: VER, KEY: KEY,
     on: on, load: load, save: save, profile: P, migrate: migrate, blankProfile: blankProfile, exportEnvelope: exportEnvelope, importEnvelope: importEnvelope,
     sanitizeName: sanitizeName, styleOf: styleOf, CIVS: CIVS, LATER_IDS: LATER_IDS, effLoadout: effLoadout, STYLE_COL: STYLE_COL, setName: setName, setFilter: setFilter, fullLoadout: fullLoadout, sumFx: sumFx, stats: stats, tierOf: tierOf, compose: compose, remaining: remaining, fleeSpot: fleeSpot,
     auraFor: auraFor, benefits: benefits, owned: owned, trusted: trusted, applyEntitlements: applyEntitlements, canEquip: canEquip, equip: equip, unequip: unequip, applyIdentity: applyIdentity, note: note,
