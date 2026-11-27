@@ -205,7 +205,10 @@ def main():
 
     es = (Path(__file__).resolve().parents[1] / "ios" / "WebGame" / "lang_es.js").read_text(encoding="utf-8")
     for key in ("The sea lies between us and that ground.", "Build a boat, or march round the coast.",
-                "A river lies between us and that ground.", "Find a ford or a bridge."):
+                "A river lies between us and that ground.", "Find a ford or a bridge.",
+                "A lake lies between us and that ground.", "March round the lake.",
+                "No harbour on the far shore to sail to.", "No harbour on this shore to sail from.",
+                "No way through to that ground from here."):
         check('"%s":"' % key in es, "Spanish string present: " + key)
 
     with sync_playwright() as pw:
@@ -376,11 +379,38 @@ def main():
                   "the line names the FAR shore, the one without a harbour (%s)" % json.dumps(wc))
             check(len(wc) == 1 and "this shore" not in wc[0],
                   "and never blames the shore the army stands on (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and "Build a boat" in wc[0],
+                  "the line tells the player a boat is what crosses the sea (%s)" % json.dumps(wc))
             d0 = math.hypot(r["b"]["x"] - far["far"][0] - 0.5, r["b"]["y"] - far["far"][1] - 0.5)
             ow.evaluate("PE_OW.advance(5.0)")
             a1 = ow.evaluate("PE_OW.state().army")
             d1 = math.hypot(a1["x"] - far["far"][0] - 0.5, a1["y"] - far["far"][1] - 0.5)
             check(d1 < d0 - 1.0, "the men still walk toward the nearest reachable ground (%.1f -> %.1f cells in 5 s)" % (d0, d1))
+
+        # i: the no-route words for every kind of water. A lake takes no ship and a river is crossed
+        # dry, so only the open sea may answer "build a boat"; and a pair of harbours with no lane
+        # between them is not a boat problem either.
+        nl = lambda kind, near, far: ow.evaluate("([k,n,f]) => PE_OW.noportLine(k,n,f)", [kind, near, far])
+        sea_line = nl("sea", 1, 0)
+        check("The sea lies between us and that ground." in sea_line and "Build a boat" in sea_line,
+              "open sea: the line names the sea and the boat (%s)" % json.dumps(sea_line))
+        lake_line = nl("lake", 1, 0)
+        check("A lake lies between us and that ground." in lake_line and "boat" not in lake_line.lower(),
+              "a lake never says build a boat (%s)" % json.dumps(lake_line))
+        check("March round the lake." in lake_line, "a lake says to march round it (%s)" % json.dumps(lake_line))
+        check("harbour" not in lake_line.lower(), "a lake mentions no harbour, since no ship sails it (%s)" % json.dumps(lake_line))
+        river_line = nl("river", 1, 0)
+        check("A river lies between us and that ground." in river_line and "boat" not in river_line.lower(),
+              "a river never says build a boat (%s)" % json.dumps(river_line))
+        check("ford" in river_line or "bridge" in river_line,
+              "a river names the ford or the bridge (%s)" % json.dumps(river_line))
+        check("harbour" not in river_line.lower(), "a river mentions no harbour (%s)" % json.dumps(river_line))
+        nofrom_line = nl("sea", 0, 1)
+        check("No harbour on this shore to sail from." in nofrom_line and "Build a boat" in nofrom_line,
+              "no harbour on the near shore: it says so and names the boat (%s)" % json.dumps(nofrom_line))
+        both_line = nl("sea", 1, 1)
+        check("No way through to that ground from here." in both_line and "boat" not in both_line.lower(),
+              "both shores have a harbour: no boat advice, just the plain answer (%s)" % json.dumps(both_line))
 
         check(not errors, "no page errors (%s)" % "; ".join(errors[:3]))
         br.close()

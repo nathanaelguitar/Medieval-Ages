@@ -377,6 +377,22 @@
     return kind === 'sea' ? T('The sea lies between us and that ground.') : kind === 'lake' ? T('A lake lies between us and that ground.') :
            kind === 'river' ? T('A river lies between us and that ground.') : T('Water lies between us and that ground.');
   }
+  /* How to get across it. Only the open sea answers "build a boat": a lake takes no ship, and a
+     river is crossed at a ford or a bridge. Same words the roam world uses before its own march. */
+  function waterWay(kind) {
+    return !kind || kind === 'sea' ? T('Build a boat, or march round the coast.') :
+      kind === 'lake' ? T('March round the lake.') : T('Find a ford or a bridge.');
+  }
+  /* The words for an order that has no sailing route: name the water, name the one shore missing
+     its harbour, then say what would get the army over. Only the open sea involves a harbour at
+     all; a lake takes no ship and a river is crossed dry, so those two get the water and the way
+     over it and nothing about ports. When both shores have a harbour there is nothing to build,
+     so that case keeps the plain answer. */
+  function noportLine(gw, nearP, farP) {
+    if (gw !== 'sea') return waterLine(gw) + ' ' + waterWay(gw);
+    var miss = nearP ? (farP ? '' : T('No harbour on the far shore to sail to.')) : T('No harbour on this shore to sail from.');
+    return waterLine(gw) + ' ' + (miss ? miss + ' ' + waterWay(gw) : T('No way through to that ground from here.'));
+  }
   function routeWater(sr) {           // the water the chosen crossing actually sails over
     var w = S.w, W = w.W, sea = 0, lake = 0, river = 0;
     /* Every sailing point of the route, wherever it sits in the list: the route is a walk to the near
@@ -448,11 +464,11 @@
              so a far tap never leaves them standing where they were. The comment comes first. */
           var near = nearestComp(ac, cx + 0.5, cy + 0.5);
           if (near) { pts = walkPath(a.x, a.y, near[0], near[1]); partial = true; wait = TUNE.crossHold; }
-          /* Name the water, then the one shore that is missing its harbour: this one when the army
-             has nowhere to sail from, the far one when the tapped ground has nowhere to sail to. */
+          /* Name the water, the shore that is missing its harbour, and what would carry the men
+             over it: a boat for the open sea, a march round a lake, a ford or bridge for a river. */
           var nearP = 0, farP = 0, ps = portList();
           for (var pi = 0; pi < ps.length; pi++) { var pp = ps[pi], pc = S.comp[pp.y * W + pp.x]; if (pc === ac) nearP++; else if (pc === S.comp[ti]) farP++; }
-          toast(waterLine(gw) + ' ' + T(nearP ? (farP ? 'No way through to that ground from here.' : 'No harbour on the far shore to sail to.') : 'No harbour on this shore to sail from.'));
+          toast(noportLine(gw, nearP, farP));
         } else toast(T('Impassable country lies between us and that ground, and no way round it from here.'));
         if (!pts || !pts.length) return { ok: false, reason: 'noport' };
       }
@@ -1329,7 +1345,8 @@
     registerKind: function (name, def) { KINDS[name] = def; }, labelRoom: function (x, y, w) { var b = S.lbl; if (!b) return true; var bx = x - w / 2, by = y - 7; for (var q = 0; q < b.length; q++) { var o = b[q]; if (bx < o[2] && bx + w > o[0] && by < o[3] && by + 14 > o[1]) return false; } b.push([bx, by, bx + w, by + 14]); return true; }, registerPlaces: function (fn) { GENS.push(fn); }, addPlace: addPlace, hash: h32, strHash: strHash
   };
   root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
-                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, fogCv: function () { return S.fog; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); }, armyGoal: armyGoal };
+                 enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, world: function () { return S.w; }, fogCv: function () { return S.fog; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); }, armyGoal: armyGoal,
+                 noportLine: noportLine,      /* the no-route comment, so a test can read all three water kinds */ };
 
   /* ---- the menu card (only when enabled) ---- */
   /* a hidden switch for testing on a phone (no URL hash there): press and hold the game title for 2 seconds on the main menu to turn the World card on or off */
