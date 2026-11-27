@@ -153,7 +153,70 @@ CPU (measured): the loadsim reads the workerd process's user+system CPU from /pr
 
 Why the relay is JS and not the C wasm module: the relay never decodes the payload (it copies opaque bytes, compares 8-byte hashes, counts), so there is no codec or hash work to reuse; a wasm module would add start-up cost (1 s startup limit, larger bundle) and a second build artefact for zero gain. The C code belongs in the clients. If the owner later wants server-side validation or a headless referee, the Worker supports pre-compiled wasm and the module can be bound then.
 
-## 6. Reading the result
+## 6. Measured 2026-11-27: the short PIN join through the real client page (`tests/test_mp_pin_join.py`)
+
+What ran: the guest VM (aarch64 Linux, 6 vCPU, shared with other agents), `wrangler dev --local` 4.168.0 under a private Node 22.14.0 (`~/node22`, because the guest's system Node 18.19.1 is below what wrangler 4 requires), `MP_CODE_ONLY=1`, Playwright Chromium for both pages, and the real WebGame UI: the host clicks Create, the guest types the room code and a PIN and clicks Join. Nothing was deployed and no Cloudflare API was called. Four runs on 2026-11-27, all `ALL PASSED`; the last two use a separate browser instance per page. Reproduce: `cd ~/work && PATH=~/node22/bin:$PATH ~/venv/bin/python tests/test_mp_pin_join.py`.
+
+### 6.1 The existing relay suite, unchanged code
+
+`npm test` in `mp-worker/` (Node 22.14.0, `wrangler dev --local` per test file): `# tests 45`, `# pass 45`, `# fail 0`, 565 s.
+
+### 6.2 What the browser sent and received
+
+Request bodies and response bodies copied from the runs (the `room` and `pin` values are one run's; `...` stands for a repeated `playId` or a long token).
+
+| attempt (real guest page) | request body | status | response body |
+|---|---|---|---|
+| wrong PIN 1 | `{"playId":"8oanbbc7cfb9a18w7v9n9adu","room":"WXH6H4","pin":"0000"}` | 403 | `{"error":"bad_pin","attemptsLeft":9}` |
+| wrong PIN 2 | same | 403 | `{"error":"bad_pin","attemptsLeft":8}` |
+| wrong PIN 3 | same | 403 | `{"error":"bad_pin","attemptsLeft":7}` |
+| right PIN | `{"playId":"...","room":"WXH6H4","pin":"5544"}` | 200 | `{"room":"WXH6H4","guestToken":"eyJyIjoiV1hINkg0Ii...","turnMs":100}` |
+| wrong PIN 10 | `{"playId":"...","room":"ERGGZK","pin":"0000"}` | 403 | `{"error":"bad_pin","attemptsLeft":0}` |
+| right PIN after the lock, after an eviction that lost memory | `{"playId":"...","room":"ERGGZK","pin":"3382"}` | 403 | `{"error":"room_locked"}` |
+| long secret after the lock | `{"playId":"...","room":"ERGGZK","secret":"..."}` | 200 | `{"room":"ERGGZK","guestToken":"eyJyIjoiRVJHR1pLIi...","turnMs":100}` |
+
+After the right PIN the guest page reached `PE_MPNET.S.state === 'lobby'` as seat 1 and the host screen showed "Opponent connected". The PIN `guestToken` was checked byte for byte against an independent Python reimplementation of `mintToken` from `src/lib.js` with the test secret (payload `{"r":"WXH6H4","s":"guest","u":"abfdd3723fa1","e":...}`); the long secret path produces the same token for its own room. The lock survived `/v1/mp/admin/evict?lose=1` (the test hook that drops unflushed memory), and the secret still joined the locked room.
+
+### 6.3 Requests and rows per join (code, confirmed by the room counters)
+
+| call | Worker HTTP requests | DO requests (RPC) | DO SQLite rows written | alarm invocations |
+|---|---|---|---|---|
+| `POST /create` | 1 | 2 (`registry.reserve`, `room.init`) | 3 (`day`, `s` checkpoint, `setAlarm`) | 0 |
+| `POST /join` with a wrong PIN | 1 | 1 (`room.joinWithPin`) | 1 (checkpoint of `pinFails`) | 0 |
+| `POST /join` with the right PIN | 1 | 1 (the same, which then runs `join`) | 1 (the join checkpoint; the room total is 2 with init) | 0 |
+| `POST /join` on a locked room | 1 | 1 | 0 | 0 |
+
+The room counters agree: a room after init and ten wrong PINs reports `checkpoints 11`, `alarms 0`, `connects 0`; a room after init and one right PIN reports `checkpoints 2`. A PIN attempt never arms a new alarm, so the lock costs no extra alarm requests. Outgoing WebSocket messages are free, and these join calls open no socket.
+
+Body sizes measured on the wire: create request 29 bytes, create response 341 bytes, PIN join request 58 bytes, `bad_pin` response 36 bytes.
+
+### 6.4 CPU around HTTP batches (whole `workerd` process, `/proc/<pid>/schedstat`)
+
+Method: sum the CPU of every `workerd` process in the wrangler group before and after a batch of calls, the same `/proc` approach as `tools/loadsim.mjs` but read from `schedstat` (nanoseconds) instead of `utime+stime` (10 ms ticks). It counts the whole process, including runtime background threads and any other work that process did in the window, on a shared machine with other agents running at `nice -n 19`. `GET /v1/mp/health` is the control: it does no storage or DO work, so its figure is the floor the other rows include.
+
+| batch | CPU per call, run 1 | run 2 | run 3 | wall per call, runs 1 / 2 / 3 |
+|---|---|---|---|---|
+| `GET /health` (100 calls) | 2.172 ms | 2.027 ms | 2.270 ms | 6.6 / 6.6 / 7.6 ms |
+| `POST /create` (20 calls) | 6.615 ms | 7.242 ms | 7.427 ms | 59.5 / 56.8 / 90.7 ms |
+| `POST /join`, wrong PIN (100 calls) | 3.667 ms | 3.976 ms | 3.927 ms | 16.9 / 20.4 / 20.7 ms |
+| `POST /join`, right PIN (20 calls) | 3.185 ms | 4.333 ms | 3.350 ms | 15.3 / 17.0 / 14.0 ms |
+| `POST /join`, locked room (10 calls) | 3.737 ms | 2.597 ms | 2.798 ms | 12.0 / 9.0 / 11.0 ms |
+| above the health floor: create | 4.443 ms | 5.215 ms | 5.157 ms | |
+| above the health floor: join, wrong PIN | 1.495 ms | 1.949 ms | 1.657 ms | |
+| above the health floor: join, right PIN | 1.013 ms | 2.305 ms | 1.080 ms | |
+| above the health floor: join, locked | 1.565 ms | 0.570 ms | 0.528 ms | |
+
+Reading: on this machine every measured call stayed under the 10 ms Workers Free CPU limit per invocation, with the create call the closest at 6.6 to 7.4 ms raw. The join calls used 2.6 to 4.3 ms raw and 0.5 to 2.3 ms above the health floor. A fourth run (separate browser per page) reproduced the pass and stayed inside these ranges: create 7.051 ms, joins 3.232 to 4.127 ms. This is not Cloudflare's per-invocation CPU meter: it is a local `workerd` on a shared ARM VM, measured per HTTP batch. The request and row counts in 6.3 do not depend on the machine; the CPU figure does.
+
+### 6.5 Free-tier answer
+
+A PIN join is 2 billed requests (1 Worker, 1 DO) and 1 SQLite row write. 100,000 requests/day would allow about 50,000 such joins/day if joins were all that ran, and 100,000 row writes/day allow the same order; neither is close to binding next to the 13,000 GB-s/day duration limit, which stays first at about 69 matches of 25 minutes per day (section 4). Hosting this for 0 dollars on the Free plan is supported by these measurements for friend tests and a TestFlight cohort: no card, requests and CPU far inside the free allowances, and the binding constraint remains match duration, not the join path. Public load is not supported by the free plan, as section 4 already says.
+
+### 6.6 One gap, in the client display, not changed here
+
+The relay half is proven: the browser receives `bad_pin` with `attemptsLeft`. The join screen does not show it. `ios/WebGame/mpui.js` `errText()` has no `bad_pin` or `room_locked` entry, and `ios/WebGame/mpnet.js` `http()` drops `attemptsLeft`, so the screen reads "Could not connect. Try again." after a wrong PIN and after a lock (observed in both runs). That file is owned by another agent, so this change was not made. Smallest fix: carry `attemptsLeft` in the object `http()` throws, map `bad_pin` to "Wrong PIN, N tries left" and `room_locked` to "Too many wrong PINs. Ask your friend for the invitation link."
+
+## 7. Reading the result
 
 * **First limit hit: Durable Object duration (13,000 GB-s/day), at about 69 matches of 25 minutes per day (~138 players).** Second: requests (~98 matches/day, pooled). DO SQLite rows (~159 matches) and D1 rows (100,000 matches) are not binding. Bandwidth is free in both directions on Workers/DOs (outgoing WS is free).
 * One match at a time can run for 28.9 h/day on the duration limit, i.e. around the clock; 5 simultaneous matches (10 players) for 5.8 h/day; 50 simultaneous matches (100 players) for ~35 minutes/day. The free plan is fine for friend tests and a TestFlight cohort, not for public 100-player load.
