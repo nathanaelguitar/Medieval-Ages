@@ -29,10 +29,11 @@ export const CONFIG_DEFAULTS = {
   enemy_age_scale: 1,          // enemyage.js (roam world): enemy armies scale with the player's age. 1 = on (owner 2026-11-22), 0 = the old Feudal armies; a kill switch, no app update needed
   enemy_strength_mul: 1,       // enemyage.js: strength multiplier on enemy forces, garrison size and the raid budget (1 = as designed; lower it if the owner finds it too hard)
   // WHERE the enemies are, in km from home (enemyage.js PE_ENEMY.geo, docs/FORTIFIED_TOWNS.md "Enemy settlement distance by difficulty"). Each level has
-  // its own row (fortFirstKm 120/80/50, hostileFirstKm 70/45/30, campFirstKm 41/30/25, tierFactor 1/0.6/0.4, capitalKm 0/350/250, fort3MinKm 120/100/60,
-  // density 1/1.3/1.7). A value above 0 overrides the row for EVERY level, so these are rescue levers, not per-level tuning. 0 = keep the level's row.
+  // its own row (fortFirstKm 120/80/50, hostileFirstKm 70/45/30, campFirstKm 41/30/25, tierFactor 1/0.6/0.4, capitalKm 0/350/250, fort3MinKm 120/100/60).
+  // A value above 0 overrides the row for EVERY level, so these are rescue levers, not per-level tuning. 0 = keep the level's row. There is no density
+  // lever: the table's density row described outposts per ring and no settlement generator reads it, so it was removed here and in the client together.
   // Without these keys here the Worker dropped them and the difficulty distances could only be changed with a release, which is what the flags exist to avoid.
-  geo_fortFirstKm: 0, geo_hostileFirstKm: 0, geo_campFirstKm: 0, geo_tierFactor: 0, geo_capitalKm: 0, geo_fort3MinKm: 0, geo_density: 0,
+  geo_fortFirstKm: 0, geo_hostileFirstKm: 0, geo_campFirstKm: 0, geo_tierFactor: 0, geo_capitalKm: 0, geo_fort3MinKm: 0,
   difficulty_ui: true,         // the Easy / Medium / Hard chips + Adaptive toggle (ios/WebGame/difficulty.js); false = hidden, Medium, no adaptive (kill switch)
   rating_local: true,          // ratinglocal.js (docs/RATING_SYSTEM.md Phase 0): the hidden LOCAL rating, offline only; ON by default (owner 2026-11-22, no network); false = no rating updates, no rank line, no difficulty suggestion, no adaptive seed (kill switch)
   mp_realtime: false,          // private real-time multiplayer (ios/WebGame/mp.js): OFF until the owner turns it on
