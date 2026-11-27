@@ -159,7 +159,7 @@ What ran: the guest VM (aarch64 Linux, 6 vCPU, shared with other agents), `wrang
 
 ### 6.1 The existing relay suite, unchanged code
 
-`npm test` in `mp-worker/` (Node 22.14.0, `wrangler dev --local` per test file): `# tests 45`, `# pass 45`, `# fail 0`, 565 s.
+`npm test` in `mp-worker/` (Node 22.14.0, `wrangler dev --local` per test file): no committed log. The `7181c3f4` commit message reports 25 of 29 with four failures recorded separately; `195fc0e8` later reports 46 of 46 in 568 s. Neither run has a log in the tree.
 
 ### 6.2 What the browser sent and received
 

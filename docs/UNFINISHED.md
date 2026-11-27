@@ -18,7 +18,9 @@ redo anything in their area.
    Green in WebKit: `test_roam_realms.py` ALL PASSED, `test_roam_army_home.py` 0
    failures, `test_map_far_march.py` ALL PASS, `test_roam_fog_leaks.py` 0 failed.  
    Still open: his phone, Chromium, and six suites that had not run against the commit.
-   Details in `HANDOFF_2026-11-24.md` section 3.19.
+   Details in `HANDOFF_2026-11-24.md` section 3.19. The first full CI on a quiet tree
+   later failed `test_roam_realms` on seven raze checks; `69a4776a` fixes them. No
+   full-suite run includes that commit yet.
 
 0c. **The king economy speaks a different slot vocabulary than the client.**  
    What: `king.js` `SLOTS` is `body, head, armor, cloak, weapon, shield, mount, banner,
@@ -36,11 +38,13 @@ redo anything in their area.
    Done when: one table maps catalog slot to client slot, with a test that every item in
    both catalogs maps.
 
-0b. **`tests/run_ci.sh`, never run on this branch.**  
-   What: the full functional phase, every Playwright suite, one at a time on the Spark.  
-   Why: there is no single green number for the branch, only individually quoted suites.  
-   Done when: the script completes on `76df640a` or later and every failure is either
-   fixed or named with its cause.
+0b. **`tests/run_ci.sh`, not yet green on this branch.**\
+   What: the full functional phase, every Playwright suite, one at a time on the Spark.
+   One quiet-tree run exists (`HANDOFF_2026-11-24.md` 9.5: 176 PASS, 4 FLAKY, 1 FAIL).\
+   Why: there is still no single green number for the branch, only one recorded run and
+   individually quoted suites.\
+   Done when: a run that includes `69a4776a` and `926de65a` completes, and every failure
+   is either fixed or named with its cause.
 
 ## A. Prove the multiplayer path
 
@@ -82,6 +86,10 @@ redo anything in their area.
    Why: the PIN is committed on the relay but a player cannot use what the client does not
    send; he wants hosting at 0 dollars.  
    Where: `mp-worker/`, `tests/`, `docs/mp/CF_FREE_TIER_MODEL.md`.  
+   Status 2026-11-27: `7181c3f4` proves the browser join and reports the relay suite at
+   25 of 29 with four failures recorded separately; `195fc0e8` later reports 46 of 46 in
+   568 s. No log is committed for either run. The CPU figure is from local workerd, not
+   Cloudflare, so the last Done-when clause is still open.\
    Done when: a browser join with a wrong PIN shows `bad_pin` with attempts left, a right
    PIN enters the room, and the model has measured Cloudflare CPU per invocation. No
    deploy without his approval.
@@ -163,9 +171,16 @@ redo anything in their area.
 13b. **The Map order on his phone.**  
     What: tap a far point on the Map, close it at once, and watch the army go. Then do the
     same across water and read the comment.  
-    Why: `d074797b` is tested only by synthetic pointer events in WebKit.  
-    Where: `ios/WebGame/overworld.js`, `roam.js`.  
-    Done when: he confirms the army reaches the point he tapped.
+    Why: `d074797b` is tested only by synthetic pointer events in WebKit, and his build
+    `7b52f00e` predates `f48a4eeb`, so the far tap is still unconfirmed on his phone.
+    `028f19b8` now snaps a tap to the nearest walkable cell within 2 cells, which fixes a
+    far coastal tap that resolved onto water and was refused; `c0a2c58d` covers both maps'
+    water note, including a far shore with no harbour.\
+    Where: `ios/WebGame/overworld.js`, `roam.js`, `tests/test_far_tap.py`,
+    `tests/test_water_separated_march.py`.\
+    Done when: on a build that includes `f48a4eeb`, `028f19b8` and `c0a2c58d`, he taps a
+    far point and the army reaches it; a water-separated tap gives one note, and a far
+    shore without a harbour gives a partial march to reachable ground, not a refusal.
 
 14. **Hard-mode feel at Castle.**  
     What: playtest the Hard curve and tune if it is brutal.  
@@ -175,7 +190,7 @@ redo anything in their area.
 
 ## C. Fix the first session
 
-15. **Onboarding parity.**  
+15. **DONE in `b2eeb94f` and `653f61a4`. Onboarding parity.**\
     What: check whether the intro removal and the three.js loading screen (`b2eeb94f`,
     `bf3a82f3`) are on `feature/far-tap-and-point-blank` or only on
     `feature/telemetry-retention`, and port them if missing.  
@@ -185,8 +200,11 @@ redo anything in their area.
     Done when: a fresh install shows the loading screen, no intro film, and a test covers
     first launch and second launch.
 
-    **Settled 2026-11-27 on this branch, judged from the files: the Spark copy has no
-    `.git` (rsync excludes it), so no commit can be named.** No intro film ships: no
+    **Settled 2026-11-27 on this branch.** `b2eeb94f` added the loading screen
+    (`loading3d.js`, wired from `index.html`); `653f61a4` added
+    `tests/test_intro_missing.py`. The test is not in `b2eeb94f`; it came in `653f61a4`.
+    Both commits are in HEAD. The earlier note that no commit could be named came from
+    the Spark copy, which has no `.git` because rsync excludes it. No intro film ships: no
     `intro*.mp4/.mov` under `ios/WebGame`, no `#introOv` / `#introVid` element in
     `index.html` (only dead CSS and `if (v)` references), `ios/main.m` keeps `playIntro`
     unused, and `macos/main.m` opens on the game. The loading screen is here: `#loadOv`
@@ -222,11 +240,16 @@ redo anything in their area.
     never ran while the match redrew every frame (measured: none in 4 s), so a Blink host
     lost the periodic save; `index.html` now passes `{timeout:5000}`. Both engines green.
 
-18. **Feedback button and rating prompt.**  
+18. **DONE in `707b2c77`. Feedback button and rating prompt.**\
     What: an in-app feedback button, plus an App Store rating prompt after a good moment.  
     Why: "even if my ratings take a hit i'd like to know what is harming retention", and he
     wanted 5-star players nudged to review.  
     Where: UI, telemetry events.  
+    Evidence 2026-11-27: `#pmFb` is in `ios/WebGame/index.html` (from `b2085060`),
+    `reviewAsk` is in `ios/WebGame/retention.js` (from `380b352d`), the StoreKit bridge
+    `requestReview` is in `ios/OEWebGame.m` (`ios/WebGame/OEWebGame.m` does not exist),
+    and `tests/test_feedback_card.py` (from `707b2c77`) and `tests/test_review_prompt.py`
+    cover both. The card's Spanish strings are checked in `test_feedback_card.py`.\
     Done when: both exist, both are Spanish, and a test covers when each appears.
 
 19. **First-launch menu.**  
@@ -364,39 +387,55 @@ redo anything in their area.
     Where: travel code.  
     Done when: a cross-Channel trip takes minutes of play, not a real-time passage.
 
-36. **Repair everything.**  
+36. **DONE in `f6a7148a`. Repair everything.**\
     What: villagers repair every building, siege engine and ship for its cost in wood, gold
     or stone; hammer then tap on phone, right click in browser.  
     Why: "why can't my villagers repair my treb? it should cost gold but i should be able
     to do it."  
     Where: repair code, UI, Spanish strings.  
+    Evidence 2026-11-27: `ios/WebGame/repair.js` and `tests/test_repair.py` are in HEAD;
+    the test covers the desktop right-click and the phone hammer, the resource costs and
+    the next-target follow-up.\
     Done when: each class repairs for the right cost and the tool works on both inputs.
 
-37. **Ram garrison.**  
+37. **DONE in `294bc2c5`. Ram garrison.**\
     What: infantry can enter a ram to add speed and attack.  
     Why: "why can i not garrison my rams? i should be able to with infantry units".  
     Where: ram code, garrison UI.  
+    Evidence 2026-11-27: the ram garrison code is in `ios/WebGame/index.html` (`gcap`,
+    `enterGarrison`, `ramCrew`, the Crew button and `boardRam`) and
+    `tests/test_ram_garrison.py` covers capacity, bonuses, unload, save and the window
+    shift.\
     Done when: garrisoned infantry change ram speed and damage by the intended amounts.
 
-38. **Trebuchet rules.**  
+38. **DONE in `7bc2ff9e`. Trebuchet rules.**\
     What: friendly damage on, inaccurate with splash, outranges the bombard by 2 tiles.  
     Why: he called out all three.  
     Where: siege code, `tests/`.  
+    Evidence 2026-11-27: `ios/WebGame/trebacc.js` and `tests/test_trebuchet_accuracy.py`
+    cover the scatter, the splash and friendly fire; the 2-tile outrange is `1a6a4035`
+    (`TREB_OUTRANGE` in `index.html`).\
     Done when: a test proves friendly damage, a miss that still splashes, and the range gap.
 
-39. **Ballistics and dodging.**  
+39. **DONE in `5a6f84c2`. Ballistics and dodging.**\
     What: buy ballistics at the barracks in Castle for archers; arrows can be dodged, less
     easily with ballistics.  
     Why: he wants the AoE distinction, and gunpowder must stay civ-fixed.  
     Where: barracks tech, projectile code.  
+    Evidence 2026-11-27: `ios/WebGame/gunacc.js` makes arrows real projectiles with
+    Ballistics leading (`imperial.js` `TECH.ballistics`), and `tests/test_gun_accuracy.py`
+    covers the dodging Hobelar with and without the tech.\
     Done when: a dodging hobelar test passes with and without ballistics.
 
-40. **Imperial upgrades.**  
+40. **DONE in `0229a7ff`. Imperial upgrades.**\
     What: Cavalier at 300 food and 200 gold, Gendarme at 1300 food and 700 gold, halberdier,
     onager with six rocks and steel wheels, elite springald, armoured ram, and the Imperial
     gunpowder matrix by civ.  
     Why: he scoped Imperial and named the prices and the upgrade chain.  
     Where: unit defs, tech tree, art bakes.  
+    Evidence 2026-11-27: `ios/WebGame/imperial.js` carries the upgrades and
+    `tests/test_imperial.py` checks the prices and the chain (engine in `f2958dff`); the
+    siege art is `51dcd76e`.\
     Done when: each upgrade exists, costs what he said, and its art is distinct.
 
 ## G. Store and compliance
@@ -490,8 +529,10 @@ redo anything in their area.
     Done when: 20 consecutive runs pass or the flake is explained and bounded.
 
 53. **`tests/run_ci.sh` functional phase.**  
-    What: run phases 2 and 3 on the Spark.  
-    Why: the static phase is green but no Playwright test has run from the script.  
+    What: get the full script green on the Spark. One quiet-tree run exists
+    (`HANDOFF_2026-11-24.md` 9.5: 176 PASS, 4 FLAKY, 1 FAIL), and it does not include
+    `69a4776a` or `926de65a`.\
+    Why: the recorded run is not green, and two flaky suites are still untriaged.\
     Where: `tests/run_ci.sh`.  
     Done when: the full script exits 0 on this branch.
 
@@ -521,3 +562,38 @@ redo anything in their area.
     Where: this directory.  
     Done when: every item here has a state, a commit or a date, and section 8 of the
     handoff is refreshed.
+
+58. **Two untriaged flaky suites.**\
+    What: root-cause `test_imperial_siege_sprites` and `test_ships_dock`, the two suites
+    left FLAKY by the first quiet-tree CI.\
+    Why: the branch has no green full-suite result while either can fail without a known
+    cause.\
+    Where: `tests/test_imperial_siege_sprites.py`, `tests/test_ships_dock.py`.\
+    Done when: each passes 20 consecutive runs on a quiet tree or its flake is explained
+    and bounded.
+
+59. **The 3-hour multiplayer soak has never run to the end.**\
+    What: run `tests/mp_soak.py --sim-minutes 180` through the real relay and record the
+    memory, the hashes and both end reports.\
+    Why: item 4 lists this as part of the acceptance test and no completed run exists; no
+    `docs/mp/soak.json` is committed.\
+    Where: `tests/mp_soak.py`, `docs/mp/`.\
+    Done when: the run reaches 180 simulated minutes with memory flat, matching hashes and
+    both end reports, and the result is written down.
+
+60. **Most of this session's commits are unreviewed.**\
+    What: have a different model review the 2026-11-27 commits other than `028f19b8`,
+    then record what it found and what was fixed.\
+    Why: section 9.6 records one scoped review of `028f19b8`; every other commit from this
+    session is unreviewed, and one commit is not a session sign-off.\
+    Where: this repo, `docs/HANDOFF_2026-11-24.md` sections 9.4 and 9.6.\
+    Done when: a review covers the rest of the range or a written decision says the one
+    scoped review is enough.
+
+61. **The branch has no remote.**\
+    What: push `feature/far-tap-and-point-blank` to `origin`, or write down where the
+    only copy is backed up.\
+    Why: `git branch -r` does not list the branch and it has no upstream, so this Mac
+    clone is its only known copy.\
+    Where: `mac:~/ma-work`, `origin`.\
+    Done when: `origin` has the branch or a written decision names the backup.
