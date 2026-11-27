@@ -27,6 +27,8 @@
   function town(id) { var r = R(); return r && r.town ? r.town(id) : null; }
   function recOf(id) { var r = R(); return r && r.recRef ? r.recRef(id) : null; }
   function holdOn(id) { var r = recOf(id); return !!(r && r.hold && typeof time === 'number' && time < r.hold); }
+  /* a town given to the torch has no garrison left to work its towers: the burn cannot be undone by its own arrows (realm.js razing) */
+  function razingOn(id) { var r = recOf(id); return !!(r && r.razing); }
   function war(id) { var r = R(); try { return !!(r && r.hostile(id)); } catch (_) { return false; } }
   function eAge() { var e = E(); try { return e && e.active() ? e.age() : 2; } catch (_) { return 2; } }
   function lvl() { var e = E(); try { return e && e.active() ? e.levelKey() : 'medium'; } catch (_) { return 'medium'; } }
@@ -49,7 +51,7 @@
     var mul = (K.hp[Math.min(4, lv)] || K.hp[2])[p.role] || 1, key = p.x + ',' + p.y, d = F[id] && F[id].d[key];
     b.fort = lv; b.gar = id; b.fkey = key; b.frole = p.role; b.maxhp = Math.round(DEFS[p.type].hp * mul);
     b.hp = d > 0 ? Math.min(d, b.maxhp) : b.maxhp;
-    var w = war(id); b.neu = !w; b.peace = !w || holdOn(id); b.fclosed = p.role === 'gate' && w;
+    var w = war(id); b.neu = !w; b.peace = !w || holdOn(id) || razingOn(id); b.fclosed = p.role === 'gate' && w;
     if (p.role === 'tower') b.xarr = xarr(lv);
   };
   /* realm.js keepPart wrapper: a broken part stays broken across window shifts */
@@ -78,7 +80,7 @@
     if (typeof time !== 'number' || typeof buildings === 'undefined') return; if (X._t && time - X._t < 0.5 && time >= X._t) return; X._t = time;
     buildings.forEach(function (b) {
       if (!b.fort || b.dead) return; var id = b.gar, w = war(id);
-      b.neu = !w; b.peace = !w || holdOn(id);
+      b.neu = !w; b.peace = !w || holdOn(id) || razingOn(id);
       if (b.frole === 'gate') { var cl = w; if (cl !== !!b.fclosed) { b.fclosed = cl; try { gateBlock(b, cl); } catch (_) {} } }
       if (b.frole === 'tower') b.xarr = xarr(b.fort);
       remember(b);
