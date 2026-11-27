@@ -240,33 +240,60 @@ def main():
               "zoom 0.5: the cheap 4 texels per tile ground is kept away from your own sleepers (%s)" % sorted(set(lo)))
         check(set((c["cx"], c["cy"]) for c in half if c["px"] == 8) <= own,
               "zoom 0.5: every 8 texel chunk holds one of your own sleepers (%d of %d)" % (len([c for c in half if c["px"] == 8]), len(half)))
-        # the same ground, painted soft then sharp: the sharp one must carry visibly more detail. The crop is the
-        # largest chunk on screen that holds none of your own, shrunk a little so no neighbour's edge leaks in.
-        def pick_box():
-            best = None
-            for c in qe(CHUNKS):
-                if (c["cx"], c["cy"]) in own: continue
-                b = c["box"]
-                if b[2] - b[0] < 0.10 or b[3] - b[1] < 0.10: continue
-                if best is None or (b[2] - b[0]) * (b[3] - b[1]) > (best[2] - best[0]) * (best[3] - best[1]): best = b
-            if not best: return None
-            return [best[0] + 0.01, best[1] + 0.01, best[2] - 0.01, best[3] - 0.01]
+        # The same ground, painted soft then sharp: the sharp one must carry visibly more detail. A chunk is
+        # 28 tiles, wider than the screen, so at zoom 1 the party's own chunk fills the view. That chunk stays
+        # sharp at every zoom by design (endless.js keeps a chunk holding one of your own sleepers sharp, gh),
+        # so a crop of it can never show the difference. Sample ground near home that holds none of your own,
+        # outside the live window (inside it the engine draws the real tiles) and discovered (undiscovered
+        # ground sits under mist at alpha 0.94, which hides most of either texture), on a crop that is mostly
+        # land (open water is a smooth gradient at both sizes, so a water crop says nothing about the pattern).
         def detail(box):
             im = np.asarray(Image.open(io.BytesIO(q.screenshot())).convert("L"), dtype=float); h, w = im.shape
             reg = im[int(h * box[1]):int(h * box[3]), int(w * box[0]):int(w * box[2])]
             if reg.size == 0: return 0.0
             return float(np.abs(np.diff(reg, axis=1)).mean() + np.abs(np.diff(reg, axis=0)).mean())
+        # the overview stands in under every chunk while one of them is still being painted (endless.js, `missing`),
+        # and that underlay adds detail to both screenshots; wait for every chunk on screen to carry its own texture
+        SETTLE = """(ok) => { for (let i = 0; i < 120; i++) { render(); const s = PE_ENDLESS.stats,
+            px = PE_ENDLESS._list.filter(e => e.tex).map(e => e.tex.px);
+            if (s.missing === 0 && px.length && px.every(x => ok.includes(x))) return { frames: i + 1, px: [...new Set(px)], missing: 0 }; }
+            return { frames: 120, px: [...new Set(PE_ENDLESS._list.filter(e => e.tex).map(e => e.tex.px))], missing: PE_ENDLESS.stats.missing }; }"""
+        # The window is 56 tiles, wider than the viewport at zoom 1, so looking straight at home shows no ghost
+        # chunk at all. Search the rings around home for a point outside the window whose crop is discovered
+        # and mostly land, then look there; the chunk under the crop is checked to be soft below.
+        PICK = """() => { const st = PE_WINDOW.state(), h = PE_ROAM.info().home, F = PE_ENDLESS.fogAt, SM = PE_ENDLESS.sample;
+            let best = null;
+            for (let r = 20; r <= 42; r += 2) for (let a = 0; a < 24; a++) {
+              const gx = h.x + Math.cos(a / 24 * 6.283) * r, gy = h.y + Math.sin(a / 24 * 6.283) * r;
+              if (gx > st.ox - 6 && gx < st.ox + st.WIN + 6 && gy > st.oy - 6 && gy < st.oy + st.WIN + 6) continue;
+              let land = 0, ok = true;
+              for (let dy = -5; dy <= 5 && ok; dy += 2.5) for (let dx = -5; dx <= 5 && ok; dx += 2.5) {
+                if (F(gx + dx, gy + dy).a > 0.4) { ok = false; break; }
+                if (SM(Math.floor(gx + dx), Math.floor(gy + dy)).t !== 2) land++; }
+              if (ok && land >= 21 && (!best || land > best.land)) best = { gx: +gx.toFixed(2), gy: +gy.toFixed(2), land: land, r: r }; }
+            return best; }"""
         qe("() => { PE_ENDLESS.K.sharpZoom = 9; render(); render(); render(); return 0; }")
-        box = pick_box()
-        check(box is not None, "found a patch of ghost ground with none of your own sleeping in it (%s)" % (box and [round(v, 3) for v in box]))
-        box = box or [0.35, 0.40, 0.62, 0.62]
+        spot = qe(PICK)
+        check(spot is not None, "found discovered ghost ground outside the window, on a crop that is mostly land (%s)" % (spot,))
+        spot = spot or {"gx": 896.5, "gy": 682.0}
+        qe("(g) => { PE_ENDLESS.lookAt(g.gx, g.gy); zoom = 1; PE_ENDLESS.K.sharpZoom = 9; return 0; }", spot)
+        print("INFO  soft ground near %s settled: %s" % (spot, qe(SETTLE, [4, 8])))
+        CH = qe("() => PE_WINDOW.state().CH")
+        under = sorted(set((math.floor((spot["gx"] + dx) / CH), math.floor((spot["gy"] + dy) / CH))
+                           for dx in (-5, 0, 5) for dy in (-5, 0, 5)))
+        px = {(c["cx"], c["cy"]): c["px"] for c in qe(CHUNKS)}
+        check(all(px.get(k) == 4 for k in under) and not any(k in own for k in under),
+              "the sampled crop is soft ghost ground with none of your own (%s of %s)" % ([(k, px.get(k)) for k in under], sorted(own)))
+        # the crop is a third of the screen, so the chooser keeps the whole crop clear of the window and the mist
+        box = [0.35, 0.35, 0.65, 0.65]
         softD = detail(box)
-        qe("() => { PE_ENDLESS.K.sharpZoom = 0.4; render(); render(); render(); return 0; }")
+        qe("() => { PE_ENDLESS.K.sharpZoom = 0.4; return 0; }")
+        print("INFO  sharp ground near %s settled: %s" % (spot, qe(SETTLE, [8])))
         check(all(c["px"] == 8 for c in qe(CHUNKS)), "the same patch is painted at 8 texels per tile at sharpZoom 0.4")
         shD = detail(box)
-        print("INFO  ground detail over %s (mean luminance step between neighbouring pixels): soft %.2f vs sharp %.2f" % ([round(v, 3) for v in box], softD, shD))
+        print("INFO  ground detail near %s (mean luminance step between neighbouring pixels): soft %.2f vs sharp %.2f" % (spot, softD, shD))
         check(shD > softD * 1.5, "the ground is sharper and has detail once zoomed in (%.2f vs %.2f soft)" % (shD, softD))
-        qe("() => { zoom = 1; render(); render(); return 0; }")
+        qe("(g) => { PE_ENDLESS.lookAt(g[0], g[1]); zoom = 1; render(); render(); return 0; }", k0["pos"])
         # frame cost: steady state at zoom 1 with the sharp ground vs the soft one, and the cost of painting a sharp chunk
         P2 = """() => { const N = 20, t0 = performance.now(); for (let i = 0; i < N; i++) { PE_ENDLESS.update(); render(); } return (performance.now() - t0) / N; }"""
         qe("PE_ENDLESS.K.sharpZoom = 9; 0"); qe(P2); softMs = min(qe(P2) for _ in range(4))
