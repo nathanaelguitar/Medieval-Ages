@@ -7825,7 +7825,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){acTries=0
  if(document.hidden){PET.ev('bg',{st:!started?'title':over?'over':T.on?'tut'+T.i:'play',lv:level,t:Math.round(time),camp:CAMP?CAMP.m:-1});PET.flush()}});
 /* Autosave a skirmish: every 20 s while it is being played, and whenever the page is hidden or closed (a phone call, the app switcher). */
 function autosaveNow(){try{if(!started||over||CAMP||(typeof T!=='undefined'&&T.on)||!window.PE_SAVE)return;if(window.PE_ROAM&&PE_ROAM.active){PE_ROAM.save();return}   /* the open world has its own slot, not Continue */if(window.PE_VILLAGE&&PE_VILLAGE.noSave&&PE_VILLAGE.noSave())return;   /* a battle never saves: not the Continue slot, not a village slot */PE_SAVE.autosave(window.PE_VILLAGE?PE_VILLAGE.slot():undefined)}catch(_){}}
-setInterval(()=>{if(!paused&&!document.hidden)(window.requestIdleCallback||setTimeout)(autosaveNow)},20000);
+setInterval(()=>{if(!paused&&!document.hidden){if(window.requestIdleCallback)requestIdleCallback(autosaveNow,{timeout:5000});else setTimeout(autosaveNow)}},20000);   /* Blink starves a plain idle callback while the match redraws every frame (measured in Chromium: none in 4 s), so the idle write gets a deadline */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosaveNow()});
 window.addEventListener('pagehide',autosaveNow);
 PET.ev('open',{tut:tutDue(),lv:level});   /* after the tutorial block: TUT_KEY is a later const */

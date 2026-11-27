@@ -49,6 +49,9 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="ma_intro_")) / "open-empire-mobile"
     shutil.copytree(WEB, tmp, ignore=shutil.ignore_patterns("intro*.mp4", "intro*.mov"))
     url = (tmp / "index.html").as_uri()
+    base = tmp.as_uri() + "/"
+    # match the web root, not the temp directory's name (prefix "ma_intro_" used to trip this regex itself)
+    signed = lambda u: bool(re.search(r"intro|\.mp4|\.mov", u.replace(base, ""), re.I))
 
     with sync_playwright() as pw:
         br = getattr(pw, a.browser).launch()
@@ -59,8 +62,8 @@ def main():
                 page = ctx.new_page()
                 errs, bad = [], []
                 page.on("pageerror", lambda e: None if any(b in str(e) for b in BENIGN) else errs.append(str(e)))
-                page.on("requestfailed", lambda r: bad.append(r.url) if re.search(r"intro|\.mp4|\.mov", r.url, re.I) else None)
-                page.on("response", lambda r: bad.append(r.url) if r.status >= 400 and re.search(r"intro|\.mp4|\.mov", r.url, re.I) else None)
+                page.on("requestfailed", lambda r: bad.append(r.url) if signed(r.url) else None)
+                page.on("response", lambda r: bad.append(r.url) if r.status >= 400 and signed(r.url) else None)
                 seed = "" if first_run else "try{localStorage.setItem('pe_civ','spa');localStorage.setItem('pe_foe','fra');localStorage.setItem('pe_tutorial_done','1')}catch(_){};"
                 page.add_init_script(seed + flags)
                 page.goto(url + ("" if first_run else "#menu"), wait_until="load")

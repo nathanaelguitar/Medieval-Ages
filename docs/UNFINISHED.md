@@ -185,6 +185,18 @@ redo anything in their area.
     Done when: a fresh install shows the loading screen, no intro film, and a test covers
     first launch and second launch.
 
+    **Settled 2026-11-27 on this branch, judged from the files: the Spark copy has no
+    `.git` (rsync excludes it), so no commit can be named.** No intro film ships: no
+    `intro*.mp4/.mov` under `ios/WebGame`, no `#introOv` / `#introVid` element in
+    `index.html` (only dead CSS and `if (v)` references), `ios/main.m` keeps `playIntro`
+    unused, and `macos/main.m` opens on the game. The loading screen is here: `#loadOv`
+    plus `PELoad` in `index.html`, `loading3d.js` and `vendor/three.min.js`, gating every
+    match start. `tests/test_intro_missing.py`: ALL PASS, first run and second run across
+    five shell flag sets. `tests/test_errors.py` (loading-scene section) is green too.
+    Not covered: a check that the card is visible on a cold launch (the gate
+    calls straight through once the sprites are warm, by design); first/second launch is
+    what `test_intro_missing.py` covers.
+
 16. **Short optional tutorial.**  
     What: cut the tutorial to a short optional path with combat early.  
     Why: "should be a short optional tutorial but game is intuitive".  
@@ -198,6 +210,17 @@ redo anything in their area.
     Where: save code, first-launch UI.  
     Done when: kill the app mid-match, reopen it, and Continue restores the same state,
     including age and the town center cap.
+
+    **Settled 2026-11-27, WebKit and Chromium.** `tests/test_continue.py` a-d already proved the
+    card, the leave-to-menu save, resume, the finished match and the corrupt save. New
+    section e proves the kill: a Castle match is played with a second Town Center and a
+    stable, the real 20 s autosave (`index.html`) writes while the match runs unpaused, and
+    a fresh browser holding only those bytes, reopened with no hash as the iOS shell does,
+    shows Continue (`Spain against France · Castle Age`) and restores age 3, two Town
+    Centers (cap Infinity at Castle), the stable, the men and the clock. ALL PASS. The
+    Chromium run found a real defect first: the interval's plain `requestIdleCallback`
+    never ran while the match redrew every frame (measured: none in 4 s), so a Blink host
+    lost the periodic save; `index.html` now passes `{timeout:5000}`. Both engines green.
 
 18. **Feedback button and rating prompt.**  
     What: an in-app feedback button, plus an App Store rating prompt after a good moment.  
