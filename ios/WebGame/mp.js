@@ -137,7 +137,7 @@
   MP.init = function (o) {
     if (!X) throw new Error('PE_MP.load() first');
     MP.seat = o.seat | 0; MP.tpt = o.tpt || 2; MP.STEP = o.step || 0.05; MP.hashEvery = o.hashEvery || 10;
-    MP.relay = !!o.relay; MP.onPayload = o.onPayload || null; MP.onHash = o.onHash || null; MP.hold = false; MP.applied = []; MP.hashes = {}; MP.send = o.send || null; MP.onDesync = o.onDesync || null; MP.onResult = o.onResult || null; MP.resigned = -1; MP.desync = null; MP.acc = 0;
+    MP.relay = !!o.relay; MP.onPayload = o.onPayload || null; MP.onHash = o.onHash || null; MP.hold = false; MP.applied = []; MP.hashes = {}; MP.send = o.send || null; MP.onDesync = o.onDesync || null; MP.onResult = o.onResult || null; MP.resigned = -1; MP.desync = null; MP.acc = 0; MP.pend = [];
     X.mp_run_init(o.seats || 2, MP.seat, o.delay || 2, MP.tpt);
     var s = o.seed >>> 0; X.mp_rng_seed(s, (o.seedHi || 0) >>> 0);
     LV = Object.assign({}, LV, { gather: 1, econ: 0 });   /* both seats are people: no AI bonuses, no AI income */
@@ -193,26 +193,48 @@
   MP.frame = function (dt) {
     var n = 0; MP.acc += Math.min(dt, 0.25);
     while (MP.acc >= MP.STEP && n < 8) {
+      MP.drainTurns();
       if (!stepOnce()) { X.mp_run_stall(MP.acc * 1000 | 0); MP.acc = Math.min(MP.acc, MP.STEP); MP.stats.stalls++; break; }
       MP.acc -= MP.STEP; n++;
     }
     /* behind real time (a slow device, or the page was in the background and the relay replayed turns): run buffered turns without waiting for the clock, within a 12 ms budget per frame */
-    if (MP.fast || MP.turbo || n >= 8) { var t0 = root.performance.now(), more = 0, bud = MP.budget || 12; while (root.performance.now() - t0 < bud && stepOnce()) { more++; MP.stats.fast++; } if (!more) MP.fast = false; MP.acc = Math.min(MP.acc, MP.STEP); }
+    if (MP.fast || MP.turbo || n >= 8) { var t0 = root.performance.now(), more = 0, bud = MP.budget || 12; while (root.performance.now() - t0 < bud && (MP.drainTurns(), stepOnce())) { more++; MP.stats.fast++; } if (!more) MP.fast = false; MP.acc = Math.min(MP.acc, MP.STEP); }
   };
   MP.recv = function (bytes) {
     io8.set(bytes.subarray ? bytes : new Uint8Array(bytes)); MP.stats.packetsIn++;
     var r = X.mp_pkt_in(bytes.length); if (r === 2) checkDesync(); return r;
   };
-  /* relay mode (docs/mp/PROTOCOL.md): feed the relay's TURNS records ({n, host:Uint8Array, guest:Uint8Array}); returns the number accepted */
+  /* relay mode (docs/mp/PROTOCOL.md): feed the relay's TURNS records ({n, host:Uint8Array, guest:Uint8Array}); returns the number accepted.
+     A log_gap resume replays many turns at once, but mp-core keeps only 64 of them: a record further ahead than that would be rejected (MP_FAR)
+     and lost, and the seat would stall for good. Keep the overflow in a JS queue and feed it as the runner advances. A snapshot keeps the queued
+     turns at or after its turn (the relay replays from there), so nothing needed is dropped. */
+  MP.pend = [];
+  MP.drainTurns = function () {
+    var lim = X.mp_run_turn() + 48, ok = 0, r, s, pay;   /* 48 of 64: room for the runner to advance inside the same frame */
+    while (MP.pend.length && MP.pend[0].n < lim) {
+      r = MP.pend.shift();
+      for (s = 0; s < 2; s++) { pay = s ? r.guest : r.host; io8.set(pay); if (X.mp_payload_in(s, r.n, pay.length) <= 1) ok++; }
+    }
+    return ok;
+  };
   MP.turns = function (records) {
-    var i, s, ok = 0, pay;
-    for (i = 0; i < records.length; i++) for (s = 0; s < 2; s++) { pay = s ? records[i].guest : records[i].host; io8.set(pay); if (X.mp_payload_in(s, records[i].n, pay.length) <= 1) ok++; }
+    var i, s, ok = 0, pay, r;
+    if (!records.length) return 0;
+    if (MP.pend.length || records[records.length - 1].n >= X.mp_run_turn() + 48) {
+      for (i = 0; i < records.length; i++) MP.pend.push(records[i]);
+      if (MP.pend.length > 8192) MP.pend.splice(0, MP.pend.length - 8192);   /* the relay's log is bounded; a real gap stalls anyway */
+      return MP.drainTurns();
+    }
+    for (i = 0; i < records.length; i++) {
+      r = records[i];
+      for (s = 0; s < 2; s++) { pay = s ? r.guest : r.host; io8.set(pay); if (X.mp_payload_in(s, r.n, pay.length) <= 1) ok++; }
+    }
     return ok;
   };
   MP.turn = function () { return X.mp_run_turn(); };
   function MP_DELAY0() { return X.mp_run_delay(); }
   MP.atBoundary = function () { return X.mp_run_at_boundary() === 1; };
-  MP.seek = function (turn, epoch) { X.mp_run_seek(turn, epoch); MP.desync = null; MP.hashes = {}; };
+  MP.seek = function (turn, epoch) { X.mp_run_seek(turn, epoch); MP.desync = null; MP.hashes = {}; MP.pend = MP.pend.filter(function (r) { return r.n >= turn; }); };
   MP.stallMs = function () { return X.mp_stall_ms(); };
   MP.delay = function () { return X.mp_run_delay(); };
   MP.setDelay = function (turns) { return X.mp_cmd.length >= 0 && (io32[0] = turns, X.mp_cmd(255, 1)); };
@@ -250,7 +272,7 @@
            next unsent turn, and those turns carry the peer's real commands, which the replay must still apply. */
         if (turn === 0) for (t = turn; t < exp && t < d; t++) { X.mp_payload_in(0, t, 0); X.mp_payload_in(1, t, 0); }
       } else X.mp_run_seek(turn, epoch);
-      MP.desync = null; MP.hashes = {}; return r;
+      MP.desync = null; MP.hashes = {}; MP.pend = MP.pend.filter(function (q) { return q.n >= turn; }); return r;
     });
   };
 })(window);
