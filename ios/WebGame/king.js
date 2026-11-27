@@ -40,7 +40,7 @@
     armor: 'armor',          /* plate/mail wash on the foot set, or the gendarme set */
     garment: 'cloak',        /* capes, robes and mantles (cloak_* items; Alexander's Robe reuses king_cloak) */
     helm: 'head',            /* the head anchor draws crowns and helm glyphs */
-    crown: 'head',
+    crown: 'head',           /* a crown is a head item, drawn by the same head anchor as a helm */
     weapon: 'weapon',        /* hand glyph at the attack anchor */
     appearance: 'none',      /* a whole look (body + armour + mount), not one slot */
     crest: 'none',           /* a helmet ornament; head holds one crown/helm and draws no crest */

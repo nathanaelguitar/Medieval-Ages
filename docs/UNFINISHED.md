@@ -22,7 +22,7 @@ redo anything in their area.
    later failed `test_roam_realms` on seven raze checks; `69a4776a` fixes them. No
    full-suite run includes that commit yet.
 
-0c. **The king economy speaks a different slot vocabulary than the client.**  
+0c. **DONE in `1b4216f7`. The king economy speaks a different slot vocabulary than the client.**  
    What: `king.js` `SLOTS` is `body, head, armor, cloak, weapon, shield, mount, banner,
    squires, guards`. The server catalogs use a different set. `catalog/items.json` has
    `armor` 2, `ship_skin` 2, `garment` 1, `helm` 1, `appearance` 1, `identity` 1, `ship`
@@ -37,6 +37,12 @@ redo anything in their area.
    Where: `king-worker/catalog/*.json`, `docs/KING_RELICS.md`, `ios/WebGame/king.js`.  
    Done when: one table maps catalog slot to client slot, with a test that every item in
    both catalogs maps.
+   Landed: `PE_KING.CATALOG_SLOT_MAP` and `PE_KING.CATALOG_SLOT_NONE_WHY` in
+   `ios/WebGame/king.js`, mirrored in `docs/KING_RELICS.md`. Of the 11 catalog slots, 5
+   map to a wearable client slot (`armor`, `garment` to `cloak`, `helm` and `crown` to
+   `head`, `weapon`) and 6 are an explicit documented `none` (`appearance`, `crest`,
+   `identity`, `ship`, `ship_skin`, `trinket`). `tests/unit/king_slots.test.cjs` reads
+   both catalogs and the real table, so a new catalog slot with no row fails by name.
 
 0b. **`tests/run_ci.sh`, not yet green on this branch.**\
    What: the full functional phase, every Playwright suite, one at a time on the Spark.

@@ -34,6 +34,8 @@ The client wears one item per slot, `PE_KING.SLOTS` in `ios/WebGame/king.js`: `b
 
 `tests/unit/king_slots.test.cjs` loads both real catalogs and the real table and fails if a catalog slot has no row, a map row has no catalog item, a destination is not in `SLOTS`, or an item lands in a `none` slot without a written reason. A `none` item is not dropped: it stays in the catalog and the treasury, but it is not wearable until the missing piece exists. This table maps slot vocabulary only, not item ids: a catalog item still needs its own client registry entry (or an id alias) before `equip()` can wear it; that id mapping is the open question in `docs/KING_SYSTEM.md`.
 
+Rule: a new catalog slot is added in one place, `PE_KING.CATALOG_SLOT_MAP` in `ios/WebGame/king.js`, with its one-line reason, and the same row is mirrored here. Do not add a second translation table in the worker, the store or the client UI. A `none` row is an explicit decision, not a missing entry: the item stays purchasable and owned, but it has no drawable home until the named piece exists. We do not stretch a ship, crest or trinket onto a slot that would draw the wrong thing, and we do not add an empty wardrobe slot the player cannot fill.
+
 | Catalog slot | Client slot | items.json | relics.json | Items and reason / what would have to exist |
 |---|---|---|---|---|
 | `armor` | `armor` | 2 | 0 | Gilded Plate, Tourney Harness. Drawn as a wash over the foot set or as the gendarme harness. |
