@@ -42,6 +42,7 @@
     graceFloorMin: 6,     // ... but never before this many minutes of play, unless a bandit camp has been seen
     graceOnSeen: 1,       // 1 = the grace ends the moment the player has SEEN a bandit camp (e.g. the Hobelar's explore); 0 = clock and age only
     saveMs: 1500,         // while marching, save the world state at most this often
+    tapSnap: 2,           // cells a tap may miss the land by and still march to its shore (the whole map is about half a pixel per cell on a phone)
     enterR: 2.5           // the army can enter a discovered settlement this close (the 'Enter <name>' prompt appears inside it)
   };
   /* ---- world economy (slice 4, docs/OVERWORLD_DESIGN.md "gold first"): ONE tuning table. Placement is a pure function of ECON.seed, the map and the
@@ -1146,10 +1147,27 @@
     }
     e.preventDefault();
   }
+  function nearestLand(cx, cy) {       // the tap's own cell, or the nearest walkable cell within TUNE.tapSnap of it
+    if (S.w.isWalk(cx, cy)) return [cx, cy];
+    for (var d = 1; d <= TUNE.tapSnap; d++) {
+      var best = null, bd = Infinity, x, y, i, j;
+      for (j = -d; j <= d; j++) for (i = -d; i <= d; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue;
+        x = cx + i; y = cy + j; if (!S.w.isWalk(x, y)) continue;
+        var dd = i * i + j * j; if (dd < bd) { bd = dd; best = [x, y]; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
   function landTap(px, py) {           // an empty-ground tap: close an open card, else march there
     if (!S.ready || !S.open) return;
     if (!el.card.hidden) { showCard(null); return; }
     var cx = Math.floor(S.cx + (px - S.vw / 2) / S.sc), cy = Math.floor(S.cy + (py - S.vh / 2) / S.sc);
+    /* With the whole map on a phone one screen pixel is about two cells, so a tap aimed at a far
+       shore can resolve to the water cell beside it. Take the nearest land within TUNE.tapSnap;
+       open water farther out is still refused by orderTo, with the same words as before. */
+    var land = nearestLand(cx, cy); if (land) { cx = land[0]; cy = land[1]; }
     /* The old rule asked a second time for any march past 20 km ("March here? tap again"), and the
        owner's report was that a far tap simply did nothing. The army now leaves on the first tap at
        any distance; the only thing that still says anything before it goes is water, in orderTo. */
