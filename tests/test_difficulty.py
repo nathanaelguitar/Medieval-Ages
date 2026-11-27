@@ -168,20 +168,20 @@ def main():
         ev2("PE_ROAM.begin({ fresh: false })"); p2.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); p2.wait_for_timeout(1200)
         st = ev2("({ restored: PE_ROAM.restored, level: PE_ENEMY.levelKey(), ad: PE_ENEMY.adaptive(), mul: PE_ENEMY.DF.mul, score: PE_ENEMY.DF.score })")
         check(st["restored"] and st["level"] == "hard" and st["ad"] is True and abs(st["mul"] - 1.17) < 1e-6 and abs(st["score"] - 0.4) < 1e-6, "reload restores the level, the flag and adaptMul (%s)" % json.dumps(st))
-        # an old save: no `df` (removed by a fresh page before any world runs, so nothing re-saves it)
-        p2.close()
+        # an old save: no `df`. The page that holds the sidecar reloads ITSELF with the field removed at document start: a page that is CLOSED
+        # instead can write the field back after the next page's init script already ran (WebKit applies a closing page's autosave late).
         EDIT = "try{var s=JSON.parse(localStorage.getItem('pe_roam_v1'));if(s&&s.df){delete s.df;localStorage.setItem('pe_roam_v1',JSON.stringify(s));window.__dfCut=1}}catch(_){};"   # before any script: the saved world resumes by itself on load
-        p4 = new_page(SKIP_INIT + EDIT)
-        ev4 = lambda js, arg=None: p4.evaluate(js, arg) if arg is not None else p4.evaluate(js)
-        p4.goto(URL + "#world"); p4.wait_for_function("window.PE_ROAM && PE_ROAM.begin", timeout=60000)
-        p4.wait_for_timeout(1500)
-        if not ev4("PE_ROAM.ready"):
-            ev4("PE_ROAM.begin({ fresh: false })")
-        p4.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); p4.wait_for_timeout(1000)
-        print("df cut before load: %s" % ev4("window.__dfCut || 0"))
-        st = ev4("({ restored: PE_ROAM.restored, level: PE_ENEMY.levelKey(), ad: PE_ENEMY.adaptive(), mul: PE_ENEMY.DF.mul })")
+        p2.evaluate("window.PE_SAVE = null; 0")   # this page must not autosave the fixture on the way out (pagehide -> autosaveNow)
+        p2.add_init_script(EDIT)
+        p2.reload(); p2.wait_for_function("window.PE_ROAM && PE_ROAM.begin", timeout=60000)
+        p2.wait_for_timeout(1500)
+        if not ev2("PE_ROAM.ready"):
+            ev2("PE_ROAM.begin({ fresh: false })")
+        p2.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); p2.wait_for_timeout(1000)
+        print("df cut before load: %s" % ev2("window.__dfCut || 0"))
+        st = ev2("({ restored: PE_ROAM.restored, level: PE_ENEMY.levelKey(), ad: PE_ENEMY.adaptive(), mul: PE_ENEMY.DF.mul })")
         check(st["restored"] and st["level"] == "medium" and st["ad"] is True and st["mul"] == 1, "an old save without `df` is Medium + adaptive (%s)" % json.dumps(st))
-        p4.close()
+        p2.close()
 
         # ------------------------------------------------------------------ f. the kill switch
         p3 = new_page(SKIP_INIT + "try{localStorage.setItem('pe_cfg',JSON.stringify({t:Date.now(),c:{difficulty_ui:false}}))}catch(_){};")
