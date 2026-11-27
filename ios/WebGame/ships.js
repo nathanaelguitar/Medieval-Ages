@@ -312,7 +312,12 @@
     if (u.order && ot !== 'move' && !gunO) u.order = { type: 'idle' };   /* a ship takes no other order but a gun order (a foe's blow sets 'attack' on it: that is dropped) */
     if (gunO) gunOrder(u, dt);
     var wp = u.path && u.path[u.pi];
-    if (wp && !isW(Math.floor(wp[0]), Math.floor(wp[1])) && u.path.length) { u.path = null; wp = null; }   /* a LAND path put there by a generic move order (setPath): a ship never follows it */
+    if (wp && !isW(Math.floor(wp[0]), Math.floor(wp[1])) && u.path.length) {   /* a LAND path put there by a generic move order (setPath): a ship never follows it */
+      u.path = null; wp = null;
+      /* ...and it never stands still holding the order either: re-plan the sea route to its own goal, or stop (before, the order stayed 'move' with no path and the ship froze
+         for good: roam.js's regroup / walk hops could hand a ship among your men a land path). */
+      if (!gunO) { if (S.gx === undefined || !setRoute(u, Math.floor(S.gx), Math.floor(S.gy))) u.order = { type: 'idle' }; }
+    }
     if (wp) {
       var dx = wp[0] - u.x, dy = wp[1] - u.y, d = Math.hypot(dx, dy);
       if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; if (!gunO) u.order = { type: 'idle' }; } }

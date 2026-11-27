@@ -211,6 +211,27 @@ def main():
             if r[0] != 2: bad += 1
             if r[1] == "idle": break
         check(bad == 0 and ev("__tl(__cog.x, __cog.y)") == 2, "ordered to a LAND point it sails to the nearest water and stops at the shore (never on land)")
+        # a ship handed a LAND path by the army's walk (roam.js regroup / hopFor did this to a ship among your men): it must re-plan on the water or stop,
+        # never stay in 'move' with no path (that froze it for good: the far-shore check below failed on it under load)
+        stall = ev("""(() => { const u = __cog, out = { land: null, water: null, first: null, frozen: 0 };
+            for (let y = 2; y < MAP - 2 && !out.land; y++) for (let x = 2; x < MAP - 2; x++) if (__tl(x, y) !== 2 && passable(x, y, 0)) { out.land = [x, y]; break }   /* a land tile the generic findPath would give it */
+            for (let r = 2; r < 10 && !out.water; r++) for (let j = -r; j <= r && !out.water; j++) for (let i = -r; i <= r; i++) { const x = Math.floor(u.x) + i, y = Math.floor(u.y) + j; if (PE_SHIPS.isWater(x + 0.5, y + 0.5)) { out.water = [x, y]; break } }
+            u.order = { type: 'move' }; u.sh.gx = out.water[0] + 0.5; u.sh.gy = out.water[1] + 0.5; u.path = [[out.land[0] + 0.5, out.land[1] + 0.5]]; u.pi = 0; u.sh.blk = 0;
+            __step(1, 0.05); out.first = { order: u.order.type, path: u.path ? u.path.length : 0, wet: u.path ? u.path.every(p => __tl(p[0], p[1]) === 2) : null };
+            for (let i = 0; i < 200; i++) { __step(1, 0.05); if (u.order.type === 'move' && !u.path) out.frozen++ }
+            out.end = { order: u.order.type, wet: __tl(u.x, u.y) === 2 };
+            return out; })()""")
+        check(stall["water"] is not None and stall["first"]["order"] == "move" and stall["first"]["path"] > 0 and stall["first"]["wet"] and stall["frozen"] == 0 and stall["end"]["wet"], "a land path handed to the ship is re-planned on the water, never a frozen 'move' (%s)" % json.dumps(stall))
+        # the army walk ignores ships: the selection binds, but a ship in it is not a walker (roam.js sendSet / walkGroup / regroup)
+        walk = ev("""(() => { const st = PE_WINDOW.state(), before = __cog.order.type; selection = [__cog];
+            PE_ROAM.go(Math.floor(__cog.x + st.ox) + 6, Math.floor(__cog.y + st.oy) + 6, true);
+            const walkers = PE_ROAM.walkers ? PE_ROAM.walkers.length : 0, landPath = __cog.path ? __cog.path.some(p => __tl(p[0], p[1]) !== 2) : false;
+            selection = []; return { walkers, landPath, ship: walkers && PE_ROAM.walkers.some(u => u.ship), before, after: __cog.order.type }; })()""")
+        check(walk["walkers"] == 0 and not walk["landPath"] and not walk["ship"], "a march ordered with the ship selected puts no ship on a land walk (%s)" % json.dumps(walk))
+        # a far order (a target past the window) reaches the roam walk engine first (index.html setPath -> PE_ROAM.far): a ship must sail there, never walk
+        farorder = ev("""(() => { __cog.order = { type: 'idle' }; __cog.path = null; const went = PE_ROAM.far(__cog, MAP + 40, MAP + 40);
+            return { went, order: __cog.order.type, path: __cog.path ? __cog.path.length : 0, wet: __cog.path ? __cog.path.every(p => __tl(p[0], p[1]) === 2) : null }; })()""")
+        check(farorder["went"] and farorder["order"] == "move" and farorder["path"] > 0 and farorder["wet"], "a far order sends the ship along a water route, not a land walk (%s)" % json.dumps(farorder))
         # no route toast: a lake the ship is not in
         ev("window.__toasts = []; const t0 = toast; window.__toast0 = t0; toast = function (m) { __toasts.push(String(m)); return t0.apply(this, arguments); }; 0")
         # ================================================================== d. embark

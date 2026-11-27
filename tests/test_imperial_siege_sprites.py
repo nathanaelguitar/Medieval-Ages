@@ -43,6 +43,7 @@ def main():
         p.evaluate("try { if (window.PE_OW && PE_OW.isOpen && PE_OW.isOpen()) PE_OW.close(); } catch (_) {}")
         p.evaluate("(f) => PE_ROAM.begin({ fresh: f })", True)
         p.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); p.wait_for_timeout(1200)
+        p.evaluate("paused = true; 0")   # only the test's own update() steps advance the world: the frame loop would move time under the checks (test_ships_dock does the same)
         check(not p.evaluate("PE_ROAM.err"), "roam world started")
         has = p.evaluate("() => { const S = POCKET_EMPIRES_SPRITES || {}; return { onager: !!S.onager, ram_armoured: !!S.ram_armoured, springald_elite: !!S.springald_elite } }")
         check(all(has.values()), "the three manifests are loaded %s" % has)
@@ -61,8 +62,11 @@ def main():
         p.evaluate("""() => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery); window.__ids = [];
           let i = 0; for (const ty of ['mangonel', 'ram', 'springald']) for (const t of [0, 1]) { const u = mkUnit(t, ty, tc.cx + 4 + i * 1.6, tc.cy + 4 + (t ? 1.4 : 0)); u.hold = true; window.__ids.push(u.id); i++ }
           const q = w2s(tc.cx + 8, tc.cy + 5); camX = q[0]; camY = q[1]; zoom = 2; if (typeof clampCam === 'function') clampCam(); return 0 }""")
-        for _ in range(16):
-            p.evaluate("(() => { for (const ty of ['mangonel', 'ram', 'springald']) for (const t of [0, 1]) PELoad.typeReady(ty, t); render(); return 0 })()"); p.wait_for_timeout(350)
+        # the frames leave the loader asynchronously: wait for the units to DRAW (dirSprite non-null), never a fixed number of sleeps
+        try:
+            p.wait_for_function("""() => window.__ids.every(id => { const u = units.find(x => x.id === id); return !!u && !!dirSprite(u) })""", timeout=60000)
+        except Exception as e:
+            print("WARN the siege sets did not all draw within 60 s: %s" % (str(e).splitlines() or [""])[0])
         drawn = p.evaluate("(() => { render(); return window.__ids.map(id => { const u = units.find(x => x.id === id); return [u.type, u.team, dirSet(u), !!(u && dirSprite(u)), PE_IMP.engineScale(u)] }) })()")
         for ty, t, s, ok, sc in drawn:
             check(ok and s != ty or (s == ty and ok), "%s team %d draws %s from the baked art (dirSprite non-null)" % (ty, t, s))
@@ -74,13 +78,16 @@ def main():
           const tc = buildings.find(b => b.team === 0 && b.type === 'tc' && !b.scenery), out = {};
           for (const ty of ['mangonel', 'springald']) {
             const u = mkUnit(0, ty, tc.cx + 6, tc.cy + 10), f = mkUnit(1, 'swords', tc.cx + 6 + 5, tc.cy + 10); f.hold = true; f.hp = f.maxhp = 99999;
-            u.order = { type: 'attack', target: f }; u.cd = 0; const n0 = arrows.length; let tSpawn = -1, nSt = 0, fire = -1, dtSpawn = -1;
+            u.order = { type: 'attack', target: f }; u.cd = 0; const a0 = arrows.slice(); let tSpawn = -1, nSt = 0, fire = -1, dtSpawn = -1;
             for (let i = 0; i < 30 * 12 && tSpawn < 0; i++) { time += 1 / 30; update(1 / 30);
               const mine = arrows.filter(a => a.src === u); if (mine.length) { tSpawn = time; nSt = mine.length; fire = u.fire } }
             const key = (ty === 'mangonel' ? 'onager' : 'springald_elite') + '_blue_attack_d0', A = ANIM[key];
             const set = dirSet(u), cd = ucdr(u), fr = A ? Math.floor(A.impact + (tSpawn - fire) / cd * A.keys.length) : -1;
             out[ty] = { set, tSpawn, fire, stones: nSt, frame: fr, impact: A ? A.impact : -1, keys: A ? A.keys.length : 0, cd };
-            const i = units.indexOf(u); if (i >= 0) units.splice(i, 1); const j = units.indexOf(f); if (j >= 0) units.splice(j, 1); arrows.length = n0 }
+            const i = units.indexOf(u); if (i >= 0) units.splice(i, 1); const j = units.indexOf(f); if (j >= 0) units.splice(j, 1);
+            /* put the arrows back as they were: update() retired some during the steps, so arrows.length = n0 would GROW the live array and leave holes
+               that the game's own for (const a of arrows) then reads as undefined (TypeError under load) */
+            arrows.length = 0; for (const a of a0) arrows.push(a) }
           const A = ANIM['ram_armoured_blue_attack_d0']; out.ram = { impact: A ? A.impact : -1, keys: A ? A.keys.length : 0 };
           return out }""")
         m, s_, rm = r["mangonel"], r["springald"], r["ram"]

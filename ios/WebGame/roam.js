@@ -214,8 +214,9 @@
   function busyWorker(u) { var o = u.order; return !!(o && (o.type === 'gather' || o.type === 'build')); }
   /* who a long order applies to: the selected units; with nothing selected, the units that are free (not building / gathering, not a scout out on his own mission) */
   function sendSet() {
-    var sel = selection.filter(function (e) { return e.kind === 'unit' && liveOwn(e); }); if (sel.length) return sel;
-    var all = units.filter(liveOwn), free = all.filter(function (u) { return !busyWorker(u) && !(u.sc && u.sc.m); });
+    var sel = selection.filter(function (e) { return e.kind === 'unit' && liveOwn(e); });
+    if (sel.length) return sel.filter(function (u) { return !u.ship; });   /* the selection binds; a ship among it is no walker (it sails on its own route, PE_SHIPS.move), and an all-ship selection walks nobody on foot */
+    var all = units.filter(liveOwn).filter(function (u) { return !u.ship; }), free = all.filter(function (u) { return !busyWorker(u) && !(u.sc && u.sc.m); });
     return free.length ? free : all.filter(function (u) { return !(u.sc && u.sc.m); }).length ? all.filter(function (u) { return !(u.sc && u.sc.m); }) : all;
   }
   function startWalk(goal, walkers, opts) {
@@ -289,6 +290,7 @@
     if (tx >= 1 && ty >= 1 && tx < MAP - 1 && ty < MAP - 1) return false;
     var st = PW.state(), pt = orderPoint(clampTo(tx + st.ox, 6, st.G - 6), clampTo(ty + st.oy, 6, st.G - 6)), gx = pt.x, gy = pt.y, am = !!(u.order && u.order.type === 'amove');
     if (u.sc && root.PE_SCOUT) { PE_SCOUT.walk(u, gx, gy); return true; }                       // the Hobelar scout: his own walk (scout.js)
+    if (u.ship) { if (root.PE_SHIPS && root.PE_SHIPS.move) root.PE_SHIPS.move([u], clampTo(tx, 2, MAP - 3), clampTo(ty, 2, MAP - 3), true); return true; }   // a ship never joins a land walk: it sails to the nearest water inside the window (PE_SHIPS.move)
     if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) {   // the first unit of an order sets the goal of the units that were sent; the others share it
       var set = sendSet().filter(function (e) { return !e.sc; }); if (set.indexOf(u) < 0) set.push(u);
       startWalk({ x: gx, y: gy, am: am, water: pt.water, wk: pt.wk }, set); R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;
@@ -298,7 +300,7 @@
     hopFor(u, idx, g.length, st, mainW); return true;
   };
   /* the units of the long walk (the group that was ordered; a party that woke up goes on walking with its own units) */
-  function walkGroup(w0) { var wl = w0 ? w0.walkers : R.walkers; if (wl) { var w = wl.filter(function (u) { return !u.dead && units.indexOf(u) >= 0; }); if (w.length) return w; } return w0 ? [] : PW.group().filter(function (u) { return !u.sc; }); }
+  function walkGroup(w0) { var wl = w0 ? w0.walkers : R.walkers; if (wl) { var w = wl.filter(function (u) { return !u.dead && !u.ship && units.indexOf(u) >= 0; }); if (w.length) return w; } return w0 ? [] : PW.group().filter(function (u) { return !u.sc && !u.ship; }); }
   R.resumeWalk = function (goal, list) { var sc = list.filter(function (u) { return u.sc; }), rest = list.filter(function (u) { return !u.sc; }); sendScouts(sc, goal.x, goal.y); if (!rest.length && sc.length) return; startWalk({ x: goal.x, y: goal.y }, rest, { quiet: true }); steer(); };
   function clampTo(v, a, b) { return v < a ? a : v > b ? b : v; }
   function passTile(x, y) { for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) if (passable(x + i, y + j, 0)) return [x + i, y + j]; return null; }
@@ -508,7 +510,7 @@
   function regroup() {
     var g = PW.group(); if (g.length < 2) return; var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
     g.forEach(function (u) {
-      if ((u.sc && u.sc.m) || Math.hypot(u.x - cx, u.y - cy) < 12 || (u.order && u.order.type !== 'idle' && u.order.type !== 'move') || (u.path && u.path.length && R.goal)) return;
+      if (u.ship || (u.sc && u.sc.m) || Math.hypot(u.x - cx, u.y - cy) < 12 || (u.order && u.order.type !== 'idle' && u.order.type !== 'move') || (u.path && u.path.length && R.goal)) return;   /* a ship is no straggler either: findPath would hand it a land path */
       var t = passTile(Math.floor(cx), Math.floor(cy)); if (!t) return; var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
       if (p && p.length) { u.order = { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; }
     });
