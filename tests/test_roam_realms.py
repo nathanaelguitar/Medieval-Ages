@@ -226,7 +226,10 @@ def main():
         shot("realm_fight.png")
         dead = ff_until("PE_REALM.garrison('%s') === 0" % town["id"], 20, 0.25, 3000)
         check(dead, "the garrison is destroyed")
-        check(any("Garrison of Glasgow destroyed" in t for t in ev("window.__toasts")), "toast: Garrison of Glasgow destroyed")
+        # the toast is emitted by the same tick that empties the garrison, which can be the step after the one this
+        # check lands on (garrison() already reads 0 while the frame that toasts has not run yet), so wait for it
+        check(ff_until("window.__toasts.some(t => t.includes('Garrison of Glasgow destroyed'))", 8, 0.25, 600),
+              "toast: Garrison of Glasgow destroyed")
 
         # ---- a walled town: at war its gate is shut, so the army breaks it before it can hold the centre
         if ev("PE_FORT.level('%s')" % town["id"]) >= 2:
@@ -315,21 +318,55 @@ def main():
         # ---- RAZE the third town: the timer needs 8 soldiers, falls away with fewer, ruins, small gold + stockpile, no tribute, fields yours, rebuilt after the delay
         t3 = ev("(() => { const t = PE_REALM.towns()[2]; PE_REALM.posOf(t.id); return { id: t.id, name: t.name, gx: t.gx, gy: t.gy, men: t.men, rank: t.rank } })()")
         ev("PE_ENDLESS.discoverDisc(%d, %d, 12); PE_ROAM.teleport(%d - 16, %d); 0" % (t3["gx"], t3["gy"], t3["gx"], t3["gy"])); ff(40, 0.25)
-        ev("selection = units.filter(u => u.team === 0 && !u.dead && u.type === 'knight'); PE_ATTACK.go('%s'); 0" % t3["id"])
-        check(ff_until("PE_REALM.garrison('%s') === 0 && PE_REALM.recOf('%s') && PE_REALM.recOf('%s').sp" % (t3["id"], t3["id"], t3["id"]), 20, 0.25, 5000), "[%s] garrison destroyed" % t3["name"])
-        # a hostile fortified town shuts its gate: open a breach so the knights can walk to the centre (the siege itself is test_world_challenge.py)
-        ev("(id) => { const w = buildings.find(b => b.fort && b.gar === id && b.frole === 'wall' && !b.dead); if (w) damage(w, 1e9, 0, null); }", t3["id"])
-        hold = """(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); const ks = units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead);
-            ks.forEach(u => { u.order = { type: 'move' }; u.path = null; setPath(u, t.gx - st.ox + 0.5 + (u.id %% 3) * 0.5, t.gy - st.oy + 0.5 + (u.id %% 2) * 0.5); }); return ks.length })()""" % t3["id"]
-        ev(hold)
-        check(ff_until("PE_REALM.pending() === '%s'" % t3["id"], 20, 0.25, 4000), "the card is up for %s" % t3["name"])
-        # the assault costs men: a walled tier-2 city with towers killed one of the ten, and the raze rule needs
-        # realmRazeMen (8) alive within realmRazeR (8) tiles of the centre. A player brings a bigger party; the
-        # test tops the survivors up so the block tests the rule and not the fight's attrition.
+        # A fortified town shuts its gate and the garrison only comes out when you break in or shoot it from
+        # range (docs/FORTIFIED_TOWNS.md), so the assault gets a breach first, and the breach is made where the
+        # party stands. That matters: a man whose goal is the town centre paths round the wall to the gate on the
+        # far side, findPath gives up after 4000 nodes, and he is left standing at the wall under the two towers.
+        # Measured with only the gate's tile gone: at 25 s of game time, fifteen of eighteen knights were still
+        # outside the wall, 5 to 9 tiles from the centre, none within 4, while the defenders held the square at 1
+        # to 3; twelve knights lost that assault in one run of five. With a gap in the wall the party faces, they
+        # are inside and the garrison is gone by 20 s. The siege itself is proved above for Glasgow (three rams
+        # break its gate) and in test_world_challenge.py.
+        ev("""(id) => { const st = PE_WINDOW.state(), t = PE_REALM.town(id), cx = t.gx - st.ox, cy = t.gy - st.oy, px = cx - 14, py = cy;
+          const ring = buildings.filter(b => b.gar === id && !b.dead && (b.frole === 'wall' || b.frole === 'gate'));
+          const near = ring.map(b => ({ b: b, d: Math.hypot(b.tx + (b.size || 1) / 2 - px, b.ty + (b.size || 1) / 2 - py) })).sort((a, b) => a.d - b.d)[0];
+          if (!near) return 0; const gx = near.b.tx + (near.b.size || 1) / 2, gy = near.b.ty + (near.b.size || 1) / 2;
+          const parts = ring.filter(b => Math.hypot(b.tx + (b.size || 1) / 2 - gx, b.ty + (b.size || 1) / 2 - gy) <= 2.6);
+          parts.forEach(b => damage(b, 1e9, 0, null)); return parts.length; }""", t3["id"])
+        # The party is a fresh, full-strength one, like the party a player would bring to a walled town. The knights
+        # that fought Glasgow and Perth are down to their last men, and Edinburgh fields eighteen defenders behind
+        # its walls and two towers, so reusing them made this block depend on how much of the earlier fight they had
+        # left. Spawned at the window offset, west of the town, as every other party in this test is.
+        PARTY = 12
+        party_js = ("(() => { const st = PE_WINDOW.state(), bx = %d - st.ox, by = %d - st.oy; "
+                    "units.filter(u => u.team === 0 && u.type === 'knight').forEach(u => { u.dead = true; }); "
+                    "for (let i = 0; i < %d; i++) { const u = mkUnit(0, 'knight', bx + (i %% 4) * 0.6, by + Math.floor(i / 4) * 0.6); u.hp = u.maxhp; } "
+                    "selection = units.filter(u => u.team === 0 && !u.dead && u.type === 'knight'); return selection.length; })()") % (t3["gx"] - 14, t3["gy"], PARTY)
+        party = ev(party_js)
+        check(party == PARTY, "a fresh party of %d knights stands outside %s" % (party, t3["name"]))
+        ev("PE_ATTACK.go('%s'); 0" % t3["id"])
+        ok3 = ff_until("PE_REALM.garrison('%s') === 0 && PE_REALM.recOf('%s') && PE_REALM.recOf('%s').sp" % (t3["id"], t3["id"], t3["id"]), 20, 0.25, 5000)
+        if not ok3:
+            diag_js = ("(() => ({ sp: PE_REALM.recOf('%s').sp, gar: PE_REALM.garrison('%s'), fort: PE_FORT.level('%s'), "
+                       "gate: buildings.filter(b => b.gar === '%s' && b.frole === 'gate').map(b => [Math.round(b.hp), !!b.fclosed]), "
+                       "mine: units.filter(u => u.team === 0 && !u.dead).map(u => u.type + '@' + Math.round(Math.hypot(u.x - %d, u.y - %d))).slice(0, 8), "
+                       "theirs: units.filter(u => u.team === 1 && !u.dead && u.gar === '%s').length }))()") % (t3["id"], t3["id"], t3["id"], t3["id"], t3["gx"], t3["gy"], t3["id"])
+            print("  DIAG t3:", json.dumps(ev(diag_js)), flush=True)
+        check(ok3, "[%s] garrison destroyed" % t3["name"])
+        # The assault costs men: a walled tier-2 city with towers can kill most of the party, and holding the centre
+        # needs ten. The raze rule needs realmRazeMen (8) alive within realmRazeR (8) tiles of the centre, and
+        # a player brings a bigger party than the test's. The test tops the survivors back up and walks them in,
+        # so this block tests the raze rule and not the fight's attrition (the fight is proved above, for Glasgow,
+        # and in test_world_challenge.py). Doing this before the card, not after, removes the flake: whether enough
+        # knights survived the towers used to decide whether the card could ever come up.
         live_n = ev("""(id) => { const st = PE_WINDOW.state(), t = PE_REALM.town(id);
             const ks = units.filter(u => u.team === 0 && !u.dead && u.type === 'knight');
             for (let i = ks.length; i < 10; i++) { const u = mkUnit(0, 'knight', t.gx - st.ox + 0.5 + (i % 3) * 0.5, t.gy - st.oy + 0.5 + (i % 2) * 0.5); u.hp = u.maxhp; }
             return { before: ks.length, after: units.filter(u => u.team === 0 && !u.dead && u.type === 'knight').length }; }""", t3["id"])
+        hold = """(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); const ks = units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead);
+            ks.forEach(u => { u.order = { type: 'move' }; u.path = null; setPath(u, t.gx - st.ox + 0.5 + (u.id %% 3) * 0.5, t.gy - st.oy + 0.5 + (u.id %% 2) * 0.5); }); return ks.length })()""" % t3["id"]
+        ev(hold)
+        check(ff_until("PE_REALM.pending() === '%s'" % t3["id"], 20, 0.25, 4000), "the card is up for %s" % t3["name"])
         rz_gold = ev("PE_REALM.razeValue('%s')" % t3["id"]); stock = ev("PE_REALM.plunderOf('%s')" % t3["id"])
         check(0 < rz_gold <= 120, "the raze gold of a whole %s is small and capped: %d" % (t3["rank"], rz_gold))
         g0 = ev("({ g: res[0].g, f: res[0].f })"); idx = ev("PE_WINDOW.state().sites.find(s => s.id === '%s').idx" % t3["id"])
@@ -339,8 +376,16 @@ def main():
         ff(40, 0.25); a1 = ev("PE_REALM.recOf('%s').rzp" % t3["id"])
         check(a1 > 5, "the raze progress runs with 8+ soldiers at its heart (%.1f s of 45, %d alive after the assault)" % (a1, live_n["after"]))
         p.wait_for_timeout(200); shot("realm_raze.png")
-        # walk five of them out of the ring outright: the rule under test is "fewer than 8 men at the heart", not the path out of a walled town
-        ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'); units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead).slice(0, 5).forEach(u => { u.x = t.gx - st.ox + 25; u.y = t.gy - st.oy; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; }); return 1 })()""" % t3["id"])
+        # walk all but seven of them out of the ring outright: the rule under test is "fewer than 8 men at the heart",
+        # not the path out of a walled town.
+        # They leave the group too: roam.js regroup() calls back an idle man more than 12 tiles from the centre of the
+        # selected group every 2 s, and with the party holding the square that centre sits at the town, so men put out
+        # at 25 tiles walked back in and the timer kept running. A player who sends men away has them selected.
+        ev("""(() => { const st = PE_WINDOW.state(), t = PE_REALM.town('%s'), rr = PE_REALM.razeR(t);
+            const ks = units.filter(u => u.team === 0 && u.type === 'knight' && !u.dead), out = Math.max(0, ks.length - 7);
+            ks.slice(0, out).forEach(u => { u.x = t.gx - st.ox + 25; u.y = t.gy - st.oy; u.lx = u.x; u.ly = u.y; u.path = null; u.order = { type: 'idle' }; u.nT = 0; });
+            selection = ks.slice(out);
+            return { out: out, left: units.filter(u => u.team === 0 && !u.dead && u.type !== 'vill' && u.type !== 'monk' && Math.hypot(u.x - (t.gx - st.ox + 0.5), u.y - (t.gy - st.oy + 0.5)) <= rr).length }; })()""" % t3["id"])
         ff(120, 0.25); a2 = ev("PE_REALM.recOf('%s').rzp" % t3["id"])
         check(a2 < a1 and not ev("PE_REALM.razed('%s')" % t3["id"]), "with fewer than 8 soldiers the raze is interrupted and falls away (%.1f -> %.1f)" % (a1, a2))
         # OWNER DECISION 2026-11-24: a walled town may be burned from OUTSIDE the wall, so the radius grows with
