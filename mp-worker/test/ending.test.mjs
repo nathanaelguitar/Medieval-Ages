@@ -52,9 +52,12 @@ test("only one seat reports and the other stays silent: NO winner after END_WAIT
   m.h.sendJson({ ...END, winner: "host" });
   await m.g.waitMsg("end_pending");
   const e = await m.g.waitMsg("ended", 6000);
+  const eh = await m.h.waitMsg("ended", 6000);
+  assert.deepEqual(e, eh, "both seats get the same end record");
   assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.unconfirmed, true);
   assert.equal(e.winner, null, "one seat's word cannot name a winner");
   assert.equal(e.claims.host.winner, "host", "the claim is kept for review");
+  assert.equal(e.claims.guest, null, "the silent seat made no claim");
 });
 
 test("one seat reports then the other is gone: no winner after the wait, not a disconnect forfeit", async () => {
@@ -63,7 +66,11 @@ test("one seat reports then the other is gone: no winner after the wait, not a d
   await m.h.waitMsg("peer", 3000, (x) => x.online === false);
   m.h.sendJson({ ...END, winner: "guest" }); // host reports that the (absent) guest won
   const e = await m.h.waitMsg("ended", 6000);
-  assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.winner, null);
+  assert.equal(e.reason, "reported_unconfirmed"); assert.equal(e.unconfirmed, true); assert.equal(e.winner, null);
+  assert.equal(e.claims.host.winner, "guest", "the present seat's claim is kept for review");
+  assert.equal(e.claims.guest, null, "the absent seat made no claim");
+  const r = await room(m);
+  assert.equal(r.result.reason, "reported_unconfirmed"); assert.equal(r.result.winner, null, "not a disconnect forfeit");
 });
 
 test("match time cap: warning before, clean 'time_cap' result at the cap, one D1 row", async () => {
