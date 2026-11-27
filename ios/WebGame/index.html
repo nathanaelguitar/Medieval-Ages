@@ -2509,7 +2509,18 @@ function deplete(r){mapRev++;r.amt=0;
     either: clearing the tile they happen to stand on would unblock real terrain. */
  else if(r.animal){r.dead=true}
  else{r.dead=true;resMap.delete(r.ty*MAP+r.tx);grid[r.ty*MAP+r.tx]=1}}
-function setGather(u,r){u.wallQ=null;u.lastTask={type:'gather',res:r};u.order={type:'gather',res:r,kind:r.kind==='bld'?'farm':r.kind,ctype:KCT[r.kind]||'f',phase:'go'};u.path=null;u.nT=0;setPath(u,r.gx,r.gy)}
+/* Nearest node of this kind the villager can actually stand beside. findResByKind already refuses a
+   node with no passable neighbour, so widening the radius is the whole search: 12 tiles first because
+   that is the useful working radius, then further out, then anywhere. A node nobody can reach is
+   skipped for the next one, which is why the steps exist instead of one whole-map scan. */
+function reachableKind(kind,x,y,skip){return findResByKind(kind,x,y,12,skip)||findResByKind(kind,x,y,60,skip)||findResByKind(kind,x,y,MAP,skip)}
+/* An order onto ground you cannot work (gold inside a wall, ore under a building) walks the villager
+   to the nearest spot of the same kind he can work. Before this he stood beside it with his tool out
+   and never mined and never counted as idle (owner report 2026-11-24: a villager on gold that never
+   delivered). Farms and animals are exempt: a farm is worked from the field itself and a boar is shot. */
+function setGather(u,r){u.wallQ=null;
+ if(r&&!r.animal&&r.kind!=='bld'&&!openBeside(r)){const alt=reachableKind(r.kind,r.gx,r.gy,[r]);if(alt)r=alt}
+ u.lastTask={type:'gather',res:r};u.order={type:'gather',res:r,kind:r.kind==='bld'?'farm':r.kind,ctype:KCT[r.kind]||'f',phase:'go'};u.path=null;u.nT=0;setPath(u,r.gx,r.gy)}
 function afterBuild(u){
  /* a wall crew works its way along the line, nearest unfinished section next */
  if(u.wallQ){const n=u.wallQ.filter(w=>!w.dead&&!w.done).sort((p,q)=>dist2(u.x,u.y,p.cx,p.cy)-dist2(u.x,u.y,q.cx,q.cy))[0];
@@ -2628,9 +2639,13 @@ function gatherStep(u,dt){
       in the crowd without ever counting as stuck or idle. After a couple of seconds of that it
       moves on to the next tree, as villagers do in AoE. */
    if(!hunt&&o.kind!=='farm'&&dist2(u.x,u.y,r.gx,r.gy)<9){o.nearT=(o.nearT||0)+dt;
-    if(o.nearT>2.5){o.nearT=0;const nr=findResByKind(o.kind,u.x,u.y,14,(o.skip||[]).concat(r));
-     if(nr){o.skip=(o.skip||[]).concat(r);o.res=nr;u.path=null;u.nT=0;return}}}
-   else o.nearT=0;
+    if(o.nearT>2.5){o.nearT=0;const sk=(o.skip||[]).concat(r),nr=findResByKind(o.kind,u.x,u.y,14,sk)||reachableKind(o.kind,u.x,u.y,sk);
+     if(nr){o.skip=sk;o.crowdT=0;o.res=nr;u.path=null;u.nT=0;return}
+     /* Nothing left to move on to. Give the crowd a few more tries, then stand down so the Idle
+        button finds him instead of a villager who jostles for the rest of the match. */
+     o.crowdT=(o.crowdT||0)+2.5;
+     if(o.crowdT>7.5){o.crowdT=0;u.order={type:'idle'};u.path=null;return}}}
+   else{o.nearT=0;o.crowdT=0}
    if(hunt&&u.path&&time>u.nT)u.path=null;navTo(u,r.gx,r.gy);followPath(u,dt);
    /* No route at all (the pathfinder gave up) leaves the villager standing with its tool out and
       never "stuck", since it is not trying to move. After a second of that, try the next nearest

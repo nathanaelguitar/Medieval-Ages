@@ -183,7 +183,7 @@ def main():
 
         # ---- an ARMY of 12 knights, ~24 km (tiles) from home, drawn as the marching party / ghosts (owner 2026-11-21: 'I still see fog of war over my knights'): a fresh world ----
         ctx2 = br.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=1); q = ctx2.new_page(); q.on("pageerror", lambda e: None if "EncodingError" in str(e) else errors.append(str(e)))
-        q.add_init_script("try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng')}catch(_){};window.PE_SKIP_INTRO=true;")
+        q.add_init_script("try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng')}catch(_){};window.PE_SKIP_INTRO=true;window.__PE_TEST__=1;")   # __PE_TEST__ exposes PE_ENDLESS._test, the read-only handle tests/unit/harness.cjs also uses, so the ground LOD can be asked for directly
         qe = lambda js, arg=None: q.evaluate(js, arg) if arg is not None else q.evaluate(js)
         q.goto(URL + "#world"); q.wait_for_timeout(1800); qe("PE_ROAM.begin()"); q.wait_for_function("PE_ROAM.ready", timeout=60000); q.wait_for_timeout(1500)
         home = qe("() => { const h = PE_ROAM.info().home; const c = PE_WINDOW.group()[0]; for (let i = 0; i < 12; i++) mkUnit(0, 'knight', c.x + (i % 4) * 0.8, c.y + Math.floor(i / 4) * 0.8); selection = units.filter(u => u.team === 0 && u.type === 'knight'); return { x: h.x, y: h.y }; }")
@@ -207,16 +207,65 @@ def main():
         import io
         from PIL import Image
         import numpy as np
-        def sharp():
+        # Two things changed since this was written. A chunk that holds one of your own sleeping units or buildings is
+        # painted sharp at any zoom (owner report 2026-11-23: your own people stood on blurry ground until they were
+        # tapped), so the old crop over the party reads the same at both zooms and could never show a difference. And
+        # the texture canvases cannot be read back here: the ground patterns come from images loaded over file://,
+        # which taints a canvas in WebKit, so getImageData throws. The checks below therefore ask the renderer which
+        # chunks are sharp and why, and compare two screenshots of the SAME ground that holds none of your own.
+        CHUNKS = r"""() => { const st = PE_WINDOW.state(), CH = st.CH, g = document.getElementById('game'), W = g.clientWidth, H = g.clientHeight;
+            return PE_ENDLESS._list.filter(e => e.tex).map(e => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+              [[0,0],[CH,0],[0,CH],[CH,CH]].forEach(pt => { const sp = w2s(e.cx * CH + pt[0], e.cy * CH + pt[1]);
+                const px = (sp[0] - camX) * zoom + W / 2, py = (sp[1] - camY) * zoom + H / 2;
+                x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); });
+              return { cx: e.cx, cy: e.cy, px: e.tex.px, box: [Math.max(0, x0 / W), Math.max(0, y0 / H), Math.min(1, x1 / W), Math.min(1, y1 / H)] }; }); }"""
+        OWN = r"""() => { const st = PE_WINDOW.state(), CH = st.CH, own = {};
+            st.dormant.forEach(rec => { rec.units.forEach(u => { if (u.team === 0 && !u.dead) own[Math.floor(u.x / CH) + ',' + Math.floor(u.y / CH)] = 1; });
+              rec.buildings.forEach(b => { if (b.team === 0 && !b.dead && !b.scenery) own[Math.floor((b.tx + b.size / 2) / CH) + ',' + Math.floor((b.ty + b.size / 2) / CH)] = 1; }); });
+            return Object.keys(own); }"""
+        own = set(tuple(int(v) for v in k.split(",")) for k in qe(OWN))
+        qe("() => { PE_ENDLESS.K.sharpZoom = 9; render(); render(); render(); return 0; }")
+        far = qe(CHUNKS)
+        sharp = [(c["cx"], c["cy"]) for c in far if c["px"] == 8]
+        soft = [(c["cx"], c["cy"]) for c in far if c["px"] == 4]
+        check(len(sharp) > 0 and len(soft) > 0, "zoomed out, only the chunks with your own sleepers are sharp (%d sharp, %d soft)" % (len(sharp), len(soft)))
+        check(set(sharp) <= own, "every chunk painted sharp at zoom 1 with sharpZoom at 9 holds one of your own sleepers (%s of %s)" % (sharp, sorted(own)))
+        check(len(own) > 0 and any(k in own for k in sharp), "the party's own chunk is the one that stays sharp (%d own chunks)" % len(own))
+        qe("() => { PE_ENDLESS.K.sharpZoom = 0.7; render(); render(); render(); return 0; }")
+        near = qe(CHUNKS)
+        check(len(near) > 0 and all(c["px"] == 8 for c in near), "zoomed in, the whole ghost ground is painted at 8 texels per tile (%s)" % sorted(set(c["px"] for c in near)))
+        qe("() => { zoom = 0.5; render(); render(); return 0; }"); half = qe(CHUNKS)
+        lo = [c["px"] for c in half]
+        check(len(lo) > 0 and all(x in (4, 8) for x in lo) and any(x == 4 for x in lo),
+              "zoom 0.5: the cheap 4 texels per tile ground is kept away from your own sleepers (%s)" % sorted(set(lo)))
+        check(set((c["cx"], c["cy"]) for c in half if c["px"] == 8) <= own,
+              "zoom 0.5: every 8 texel chunk holds one of your own sleepers (%d of %d)" % (len([c for c in half if c["px"] == 8]), len(half)))
+        # the same ground, painted soft then sharp: the sharp one must carry visibly more detail. The crop is the
+        # largest chunk on screen that holds none of your own, shrunk a little so no neighbour's edge leaks in.
+        def pick_box():
+            best = None
+            for c in qe(CHUNKS):
+                if (c["cx"], c["cy"]) in own: continue
+                b = c["box"]
+                if b[2] - b[0] < 0.10 or b[3] - b[1] < 0.10: continue
+                if best is None or (b[2] - b[0]) * (b[3] - b[1]) > (best[2] - best[0]) * (best[3] - best[1]): best = b
+            if not best: return None
+            return [best[0] + 0.01, best[1] + 0.01, best[2] - 0.01, best[3] - 0.01]
+        def detail(box):
             im = np.asarray(Image.open(io.BytesIO(q.screenshot())).convert("L"), dtype=float); h, w = im.shape
-            reg = im[int(h * 0.45):int(h * 0.75), int(w * 0.03):int(w * 0.30)]      # the ghost ground left of the army (no sprites, no HUD)
+            reg = im[int(h * box[1]):int(h * box[3]), int(w * box[0]):int(w * box[2])]
+            if reg.size == 0: return 0.0
             return float(np.abs(np.diff(reg, axis=1)).mean() + np.abs(np.diff(reg, axis=0)).mean())
-        qe("() => { PE_ENDLESS.K.sharpZoom = 9; render(); render(); render(); return 0; }"); soft = sharp()
-        qe("() => { PE_ENDLESS.K.sharpZoom = 0.7; render(); render(); render(); return 0; }"); sh = sharp()
-        print("INFO  ghost ground detail (mean luminance step between neighbouring pixels): soft %.2f vs sharp %.2f" % (soft, sh))
-        check(sh > soft * 1.5, "the ghost ground is sharper and has detail next to the party (%.2f vs %.2f soft)" % (sh, soft))
-        qe("() => { zoom = 0.5; render(); render(); return 0; }"); lo = qe("() => PE_ENDLESS._list.filter(e => e.tex).map(e => e.tex.px)")
-        check(len(lo) > 0 and all(x == 4 for x in lo), "zoom 0.5: the cheap 4 texels per tile ground is kept (%s)" % sorted(set(lo)))
+        qe("() => { PE_ENDLESS.K.sharpZoom = 9; render(); render(); render(); return 0; }")
+        box = pick_box()
+        check(box is not None, "found a patch of ghost ground with none of your own sleeping in it (%s)" % (box and [round(v, 3) for v in box]))
+        box = box or [0.35, 0.40, 0.62, 0.62]
+        softD = detail(box)
+        qe("() => { PE_ENDLESS.K.sharpZoom = 0.4; render(); render(); render(); return 0; }")
+        check(all(c["px"] == 8 for c in qe(CHUNKS)), "the same patch is painted at 8 texels per tile at sharpZoom 0.4")
+        shD = detail(box)
+        print("INFO  ground detail over %s (mean luminance step between neighbouring pixels): soft %.2f vs sharp %.2f" % ([round(v, 3) for v in box], softD, shD))
+        check(shD > softD * 1.5, "the ground is sharper and has detail once zoomed in (%.2f vs %.2f soft)" % (shD, softD))
         qe("() => { zoom = 1; render(); render(); return 0; }")
         # frame cost: steady state at zoom 1 with the sharp ground vs the soft one, and the cost of painting a sharp chunk
         P2 = """() => { const N = 20, t0 = performance.now(); for (let i = 0; i < N; i++) { PE_ENDLESS.update(); render(); } return (performance.now() - t0) / N; }"""
