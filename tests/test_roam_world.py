@@ -46,6 +46,17 @@ def main():
         p.add_init_script(INIT)
         p.add_init_script("window.addEventListener('load',function(){try{var e=PE_OW.econ.tune.enc;e.graceRadius=18;e.firstContact=0;PE_OW.econ.tune.raidEnabled=false}catch(_){}});")   # legacy layout (no first-contact camp near home, which can kill a walker during a fast-forward) and no raids: both are covered by test_roam_pacing.py / test_roam_raids.py
         p.add_init_script("setInterval(() => { try { units.forEach(u => { if (u.team === 1 && !u.dead && !u.scenery) { u.hp = 0; u.dead = true } }) } catch (_) {} }, 200)")   # bandit camps are not under test here (test_roam_encounters covers them): they must not kill the walkers
+        # The timer above only runs between evaluates, and PE_ROAM.ff() advances minutes of game time inside ONE evaluate, so a camp that woke mid-walk
+        # got a free hand at the villagers (measured standing 10 tiles from bandits-219: 2 of 5 villagers lost inside a single ff(400)). The wrapper adds
+        # the same sweep on the WORLD clock, once per second of game time inside a fast-forward, so a camp is never more dangerous there than in real time.
+        p.add_init_script("""window.addEventListener('load', function () { setTimeout(function () {
+          if (!window.PE_ROAM || typeof PE_ROAM.ff !== 'function') return;
+          var sweep = function () { try { for (var i = 0; i < units.length; i++) { var u = units[i]; if (u.team === 1 && !u.dead && !u.scenery) { u.hp = 0; u.dead = true; } } } catch (_) {} };
+          var f0 = PE_ROAM.ff;
+          PE_ROAM.ff = function (steps, dt) { steps = steps || 0;
+            for (var n = 0; n < steps; n += 20) { sweep(); f0.call(this, Math.min(20, steps - n), dt); }
+            sweep(); return PE_WINDOW.state().shifts; };
+        }, 0); });""")
         ev = lambda js, arg=None: p.evaluate(js, arg) if arg is not None else p.evaluate(js)
 
         def enter_world():
@@ -201,7 +212,10 @@ def main():
             ev("PE_ROAM.go(PE_ROAM.info().home.x, PE_ROAM.info().home.y, true)")
             for i in range(60):
                 ev("PE_ROAM.ff(150)")
-                if ev("PE_ROAM.info().goal") is None: break
+                # the walk is done only when there is no goal AND the group is home: with a party away, PE_ROAM.go() hands the order to
+                # PE_HOME and leaves R.goal null, so a null goal alone read as "arrived" after one 7.5 s fast-forward of a 128 km walk
+                st = ev("(() => { const i = PE_ROAM.info(); return { goal: i.goal, d: Math.hypot(i.group.gx - i.home.x, i.group.gy - i.home.y) }; })()")
+                if st["goal"] is None and st["d"] < 15: break
             if ev("(() => { const i = PE_ROAM.info(); return Math.hypot(i.group.gx - i.home.x, i.group.gy - i.home.y); })()") < 15: break
         built = ev("""() => { const S = PE_WINDOW.state(); const tc = buildings.find(b => b.type === 'tc' && !b.scenery); if (!tc) return null;
             let spot = null; for (let r = 5; r < 14 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) { const x = tc.tx + dx, y = tc.ty + dy; if (canPlace(x, y, 2)) spot = [x, y]; }
@@ -222,7 +236,10 @@ def main():
         back = ev("""() => { const S = PE_WINDOW.state(); return { restored: PE_ROAM.restored, ox: S.ox, oy: S.oy, dorm: PE_WINDOW.dormantCounts(), res: res[0], scen: buildings.filter(b => b.scenery).length, scenExp: PE_WINDOW.sceneryParts(S).length,
             vill: units.filter(u => u.team === 0 && u.type === 'vill').length + [...S.dormant.values()].reduce((n, r) => n + r.units.filter(u => u.team === 0 && u.type === 'vill').length, 0), over: over, open: PE_OW.isOpen(), cont: localStorage.getItem('pe_save_v1') }; }""")
         check(back["restored"] and back["ox"] == away["ox"] and back["oy"] == away["oy"], "the roam was restored at the same place (origin %s,%s)" % (back["ox"], back["oy"]))
-        check(back["dorm"]["buildings"] == away["dorm"]["buildings"] and back["res"] == away["res"] and back["vill"] == away["vill"] == 5, "dormant home, the stock and the villagers came back (%s, %s, vill %s -> %s)" % (back["res"], back["dorm"], away["vill"], back["vill"]))
+        vchk = back["dorm"]["buildings"] == away["dorm"]["buildings"] and back["res"] == away["res"] and back["vill"] == away["vill"] == 5
+        if not vchk:   # the villagers went missing before this point: print the dead ones and what is live, so the next failure is triaged from the log alone
+            print("   diag villagers:", json.dumps(ev("""() => ({ live: units.filter(u => u.team === 0).map(u => ({ type: u.type, dead: !!u.dead, hp: Math.round(u.hp), ord: u.order && u.order.type })), dorm: [...PE_WINDOW.state().dormant.values()].reduce((n, r) => n + r.units.filter(u => u.team === 0 && u.type === 'vill').length, 0) })""")))
+        check(vchk, "dormant home, the stock and the villagers came back (%s, %s, vill %s -> %s)" % (back["res"], back["dorm"], away["vill"], back["vill"]))
         check(back["scen"] == back["scenExp"] and back["scen"] == away["scen"] and not back["over"] and not back["open"] and back["cont"] is None, "scenery re-created, still no Continue slot, not the map")
         ev("PE_ROAM.teleport(PE_ROAM.info().home.x + 2, PE_ROAM.info().home.y + 8)"); ev("PE_ROAM.ff(20)")
         print("INFO home walk:", json.dumps(ev("(() => { const i = PE_ROAM.info(); return { g: i.group, home: i.home, goal: i.goal, ox: i.ox, oy: i.oy, tcs: buildings.filter(b => b.type === 'tc' && !b.scenery).length, dorm: i.dormant }; })()")))

@@ -364,7 +364,7 @@ def main():
         snap = ev("""(() => { const s = PE_SAVE.serialize(); if (!s) return { err: PE_SAVE.lastReason }; const j = JSON.stringify(s);
             return { ok: true, bytes: j.length, ships: s.units.filter(u => u.type === 'cog').length, cargo: s.units.filter(u => u.type === 'cog').map(u => (u.garrison || []).length) }; })()""")
         check(snap.get("ok") and snap["ships"] >= 1 and 5 in snap["cargo"], "PE_SAVE.serialize holds the ship and its 5 men aboard (%s)" % json.dumps(snap))
-        hy = ev("""(() => { const s = PE_SAVE.serialize(), before = { id: __cog.id, hp: __cog.hp, n: __cog.garrison.length, used: PE_SHIPS.used(__cog) }; const r = PE_SAVE.hydrate(JSON.parse(JSON.stringify(s)), { paused: false, gate: false, audio: false });
+        hy = ev("""(() => { const s = PE_SAVE.serialize(), before = { id: __cog.id, hp: __cog.hp, n: __cog.garrison.length, used: PE_SHIPS.used(__cog) }; const r = PE_SAVE.hydrate(JSON.parse(JSON.stringify(s)), { paused: false, gate: false, audio: false }); paused = true;
             const sh = units.filter(u => u.ship && !u.dead && u.team === 0); window.__cog = sh[0];
             return { ok: r.ok, reason: r.reason, before, ships: sh.length, n: sh[0] ? sh[0].garrison.length : -1, linked: sh[0] ? sh[0].garrison.every(m => m.garrisoned === sh[0]) : false, hasSh: !!(sh[0] && sh[0].sh), wet: sh[0] ? __tl(sh[0].x, sh[0].y) === 2 : false, ship: sh[0] ? sh[0].ship : false }; })()""")
         check(hy["ok"] and hy["ships"] >= 1 and hy["n"] == 5 and hy["linked"] and hy["ship"] and hy["hasSh"], "hydrate restores the ship, its state and the 5 men aboard linked to it (%s)" % json.dumps(hy))
