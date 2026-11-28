@@ -95,6 +95,8 @@
     for (var i = 0; i < wantTypes.length; i++) { var c = core.slotCost(wantTypes[i], defs); if (c <= free) { take.push(i); free -= c; } else refused.push(i); }
     return { take: take, refused: refused, free: free };
   };
+  /* a hull that can ferry men: your ship, alive, with deck slots (the fishing boat's cap is 0, so it never counts) */
+  core.carriesMen = function (u, ships) { var d = u && ships && ships[u.type]; return !!(u && u.ship && !u.dead && u.team === 0 && d && d.cap > 0); };
   core.reach = function (hullTiles) { return 2 + (hullTiles || 6) * 0.5 * BOARD_REACH_K - 0.8; };   /* how far from the ship's middle a man may stand to step aboard */
 
   /* water(x, y) -> true on a tile a ship may be on (false off the map). A* over the 8 neighbours, no corner cutting, tiles next to land cost extra so the route keeps off the shore,
@@ -201,6 +203,15 @@
   function hullTiles(type) { try { var m = POCKET_EMPIRES_SPRITES[type]; if (m && m.hull_tiles) return m.hull_tiles; } catch (_) {} var d = SHIPS[type]; if (d && d.hull) return d.hull; return { cog: 6.6, caravel: 6.0, carrack: 8.5, fish: 3.4 }[type] || 6; }
   X.canBoard = function (u) { return !!u && u.kind === 'unit' && !u.ship && !u.dead && !u.garrisoned && u.team === 0 && !u.animal; };
   X.repairable = function (u) { return !!(u && u.ship && !u.dead && u.hp < u.maxhp); };   /* the generic hook for the Repair feature */
+  /* does the player own a hull that could carry a march, awake or asleep? The water line asks this before it
+     tells him to build a boat. A page without the game's unit lists (a node test) simply owns none. */
+  X.hasCarrier = function () {
+    function scan(list) { if (!list) return false; for (var i = 0; i < list.length; i++) if (core.carriesMen(list[i], SHIPS)) return true; return false; }
+    var found = false;
+    try { if (typeof units !== 'undefined' && scan(units)) found = true; } catch (_) {}
+    if (!found) try { var st = root.PE_WINDOW && root.PE_WINDOW.state ? root.PE_WINDOW.state() : null; if (st && st.dormant && st.dormant.forEach) st.dormant.forEach(function (r) { if (!found && scan(r.units)) found = true; }); } catch (_) {}
+    return found;
+  };
 
   function install() {
     if (!E() || install.done) return; install.done = true;

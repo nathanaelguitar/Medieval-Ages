@@ -86,6 +86,11 @@ FIND = """() => {
   const hx = Math.floor(st.c0x + (hm.x + 0.5) / st.F), hy = Math.floor(st.c0y + (hm.y + 0.5) / st.F);
   const hc = comp[hy * W + hx];
   const out = { home: [hx, hy], homeComp: hc, components: id };
+  /* harbours are the map's own port nodes: the same list overworld.js counts for a crossing */
+  const ports = w.nodes.filter(n => n.port > 0 && n.dock >= 0), portCount = new Map();
+  ports.forEach(p => { const c = comp[p.y * W + p.x]; if (c > 0) portCount.set(c, (portCount.get(c) || 0) + 1); });
+  const pc = c => portCount.get(c) || 0;
+  out.homePorts = pc(hc);
 
   let sea = null;
   for (let r = 14; r <= 160 && !sea; r += 2) for (let k = 0; k < 720; k += 4) {
@@ -94,9 +99,23 @@ FIND = """() => {
     const bi = by * W + bx; if (!walk[bi] || comp[bi] === hc) continue;
     const pr = profile(hx + 0.5, hy + 0.5, bx + 0.5, by + 0.5);
     if (!(pr.kind === 'sea' && pr.cells >= 2)) continue;
-    sea = { b: [bx, by], comp: comp[bi], pr: pr, dist: Math.hypot(bx-hx, by-hy) }; break;
+    sea = { b: [bx, by], comp: comp[bi], ports: [pc(hc), pc(comp[bi])], pr: pr, dist: Math.hypot(bx-hx, by-hy) }; break;
   }
   out.sea = sea;
+
+  /* two whole landmasses with no harbour at all: the shore where boats are owned but cannot sail from */
+  const size = new Map(), rep = new Map();
+  for (let i = 0; i < N; i++) { const c = comp[i]; if (c <= 0) continue; size.set(c, (size.get(c) || 0) + 1); if (!rep.has(c)) rep.set(c, i); }
+  const bare = [...size.keys()].filter(c => size.get(c) >= 25 && !pc(c)).map(c => { const i = rep.get(c), x = i % W; return [c, x, (i - x) / W]; });
+  let seaNoPort = null;
+  for (let a = 0; a < bare.length && !seaNoPort; a++) for (let b = a + 1; b < bare.length; b++) {
+    const ca = bare[a][0], ax = bare[a][1], ay = bare[a][2], cb = bare[b][0], bx = bare[b][1], by = bare[b][2], d = Math.hypot(ax-bx, ay-by);
+    if (d < 14 || d > 80) continue;
+    const pr = profile(ax + 0.5, ay + 0.5, bx + 0.5, by + 0.5);
+    if (!(pr.kind === 'sea' && pr.cells >= 2)) continue;
+    seaNoPort = { a: [ax, ay], ac: ca, b: [bx, by], bc: cb, ports: [0, 0], pr: pr, dist: d }; break;
+  }
+  out.seaNoPort = seaNoPort;
 
   let dry = null;
   for (let r = 18; r <= 60 && !dry; r += 2) for (let k = 0; k < 360; k += 5) {
@@ -208,6 +227,8 @@ def main():
                 "A river lies between us and that ground.", "Find a ford or a bridge.",
                 "A lake lies between us and that ground.", "March round the lake.",
                 "No harbour on the far shore to sail to.", "No harbour on this shore to sail from.",
+                "The boats cannot take us from this shore: there is no harbour here.",
+                "The boats cannot land us on the far shore: there is no harbour there.",
                 "No way through to that ground from here."):
         check('"%s":"' % key in es, "Spanish string present: " + key)
 
@@ -240,10 +261,10 @@ def main():
         def water_calls():
             return [w for w in ev("() => window.__wt") if "lies between" in w["m"]]
 
-        def order(pair):
+        def order(pair, start=None):
             """stand on the home cell, give the order for the destination, and report the instant after it"""
             ev("PE_ROAM.cancelGoal()")
-            hg = ev(CELL_TO_GLOBAL, pairs["home"])
+            hg = ev(CELL_TO_GLOBAL, start or pairs["home"])
             ev("([x, y]) => PE_ROAM.teleport(x, y)", hg)
             p.wait_for_timeout(250)
             bg = ev(CELL_TO_GLOBAL, pair["b"])
@@ -281,8 +302,8 @@ def main():
             check(len(wc) == 1, "exactly one water comment before the men move (%s)" % json.dumps(r["calls"]))
             check(len(wc) == 1 and wc[0]["m"].startswith("The sea lies between us and that ground."),
                   "the comment names the sea (%s)" % json.dumps(wc))
-            check(len(wc) == 1 and ("Build a boat" in wc[0]["m"] or "coast" in wc[0]["m"]),
-                  "and says to build a boat or march round the coast (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and wc[0]["m"] == "The sea lies between us and that ground. Build a boat, or march round the coast.",
+                  "no ship owned: the old sea line is unchanged (%s)" % json.dumps(wc))
             check(len(wc) == 1 and wc[0]["g"] == [r["g0"]["gx"], r["g0"]["gy"]],
                   "the comment is made while the group still stands on its old ground (%s)" % json.dumps(wc))
             check(r["g0"] == r["g1"], "the group has not moved in the turn the comment is made")
@@ -295,6 +316,66 @@ def main():
             check(d0 is not None and (d1 is None or d1 < d0 - 1),
                   "the march still starts and closes the distance (%.1f -> %s tiles)" % (d0 or 0, "arrived" if d1 is None else "%.1f" % d1))
             check(len(water_calls()) == 1, "the comment is not repeated after the men have left (%s)" % json.dumps(water_calls()))
+
+        # ------------------------- 1/2/4: the same sea line once the player owns a carrying hull
+        np = pairs["seaNoPort"]
+        check(bool(np), "two landmasses with no harbour at all exist (%s)" % json.dumps(np))
+        if np:
+            check(np["pr"]["kind"] == "sea" and np["pr"]["cells"] >= 2,
+                  "the no-harbour shores are separated by %.2f cells of sea" % np["pr"]["cells"])
+            pc = ev("([a, b]) => PE_OW.portCounts(a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5)", [np["a"], np["b"]])
+            check(pc["near"] == 0 and pc["far"] == 0 and pc["nearComp"] != pc["farComp"],
+                  "the game counts no harbour on either shore (%s)" % json.dumps(pc))
+            check(ev("PE_SHIPS.hasCarrier()") is False, "the fresh roam world owns no ship that can carry a march")
+            r, bg = order(np, np["a"])
+            wc = water_calls()
+            check(len(wc) == 1 and wc[0]["m"] == "The sea lies between us and that ground. Build a boat, or march round the coast.",
+                  "no ship owned on a harbourless shore: the old line (%s)" % json.dumps(wc))
+            check(r["g0"] == r["g1"], "no ship: the group has not moved in the turn the comment is made")
+            d0 = dist_to_goal()
+            ev("PE_ROAM.ff(60)")
+            p.wait_for_timeout(100)
+            d1 = dist_to_goal()
+            check(d0 is not None and (d1 is None or d1 < d0 - 1),
+                  "no ship: the march still starts (%.1f -> %s tiles)" % (d0 or 0, "arrived" if d1 is None else "%.1f" % d1))
+
+            # own a carrack: the boats are real, so the missing thing is the harbour, never another boat
+            ev("""() => { const st = PE_WINDOW.state(), g = PE_ROAM.info().group;
+              const u = mkUnit(0, 'carrack', g.gx - st.ox + 0.5, g.gy - st.oy + 0.5);
+              u.order = { type: 'idle' }; u.path = null; return u.id; }""")
+            p.wait_for_timeout(150)
+            check(ev("PE_SHIPS.hasCarrier()") is True, "the player now owns a carrack that can carry men")
+            r, bg = order(np, np["a"])
+            wc = water_calls()
+            near = ("The sea lies between us and that ground. "
+                    "The boats cannot take us from this shore: there is no harbour here.")
+            check(len(wc) == 1 and wc[0]["m"] == near,
+                  "ships owned, no harbour on this shore: the line names this shore (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and "Build a boat" not in wc[0]["m"],
+                  "and never tells him to build a boat he already owns (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and wc[0]["g"] == [r["g0"]["gx"], r["g0"]["gy"]] and r["g0"] == r["g1"],
+                  "the comment is made while the men still stand on their old ground (%s)" % json.dumps(wc))
+            d0 = dist_to_goal()
+            ev("PE_ROAM.ff(60)")
+            p.wait_for_timeout(100)
+            d1 = dist_to_goal()
+            check(d0 is not None and (d1 is None or d1 < d0 - 1),
+                  "the water order still marches after the comment (%.1f -> %s tiles)" % (d0 or 0, "arrived" if d1 is None else "%.1f" % d1))
+
+            # a finished Harbor of the player's own on this shore: the far shore is the one now missing
+            ev("""() => { const st = PE_WINDOW.state(), g = PE_ROAM.info().group, gx = Math.round(g.gx), gy = Math.round(g.gy);
+              const key = 'zz-test-dock'; let rec = st.dormant.get(key);
+              if (!rec) { rec = { units: [], buildings: [], res: null, resGen: false }; st.dormant.set(key, rec); }
+              rec.buildings.push({ kind: 'bld', type: 'dock', team: 0, done: true, dead: false, tx: gx - 1, ty: gy - 1, size: 3, cx: gx, cy: gy, hp: 700, maxhp: 700 });
+              return [gx, gy]; }""")
+            r, bg = order(np, np["a"])
+            wc = water_calls()
+            farline = ("The sea lies between us and that ground. "
+                       "The boats cannot land us on the far shore: there is no harbour there.")
+            check(len(wc) == 1 and wc[0]["m"] == farline,
+                  "a finished Harbor on this shore: the line names the FAR shore (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and "Build a boat" not in wc[0]["m"] and "this shore" not in wc[0]["m"],
+                  "and neither asks for another boat nor blames this shore (%s)" % json.dumps(wc))
 
         # --------------------------------------------------- d: a river names the ford, never a boat
         if pairs["river"]:
@@ -359,6 +440,9 @@ def main():
             check(0 < r["hold"] <= 0.7 and r["moving"],
                   "the crossing holds the army for a readable beat, then marches (%s s, moving %s)" % (r["hold"], r["moving"]))
             a0 = r["b"]
+            ow.evaluate("PE_OW.advance(0.2)")
+            check(ow.evaluate("PE_OW.state().army") == a0, "the crossing waits out the comment before the army moves")
+            ow.evaluate("PE_OW.advance(0.6)")
             ow.evaluate("PE_OW.advance(2.0)")
             a1 = ow.evaluate("PE_OW.state().army")
             check(a0 != a1, "the army moves on after the hold (%s -> %s)" % (json.dumps(a0), json.dumps(a1)))
@@ -411,6 +495,59 @@ def main():
         both_line = nl("sea", 1, 1)
         check("No way through to that ground from here." in both_line and "boat" not in both_line.lower(),
               "both shores have a harbour: no boat advice, just the plain answer (%s)" % json.dumps(both_line))
+
+        # 2/3/4: the same map once the player owns a carrying hull. The sail line must not change; the
+        # no-route lines must name the missing shore and stop telling him to build a boat.
+        ow.evaluate("() => { const u = mkUnit(0, 'carrack', 1.5, 1.5); u.order = { type: 'idle' }; u.path = null; return u.id; }")
+        ow.wait_for_timeout(100)
+        check(ow.evaluate("PE_SHIPS.hasCarrier()") is True, "the map page sees the player's carrack")
+        near_line = ("The sea lies between us and that ground. "
+                     "The boats cannot take us from this shore: there is no harbour here.")
+        far_line = ("The sea lies between us and that ground. "
+                    "The boats cannot land us on the far shore: there is no harbour there.")
+        if both:
+            r = ow_order(both["a"], both["b"])
+            wc = ow_water_calls()
+            check(r["r"]["ok"] and r["r"]["route"] == "sail" and r["route"] == "sail",
+                  "ships owned, both shores have a harbour: the crossing still sails (%s)" % json.dumps(r["r"]))
+            check(len(wc) == 1 and "sails from there to" in wc[0] and "Build a boat" not in wc[0],
+                  "the crossing line is unchanged (%s)" % json.dumps(wc))
+            a0 = r["b"]
+            ow.evaluate("PE_OW.advance(0.2)")
+            check(ow.evaluate("PE_OW.state().army") == a0, "the crossing still waits out the comment first")
+            ow.evaluate("PE_OW.advance(0.6)")
+            ow.evaluate("PE_OW.advance(1.0)")
+            check(ow.evaluate("PE_OW.state().army") != a0, "then the army moves")
+        if far:
+            r = ow_order(far["port"], far["far"])
+            wc = ow_water_calls()
+            check(len(wc) == 1 and wc[0] == far_line,
+                  "ships owned, no harbour on the far shore: the line names that shore (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and "Build a boat" not in wc[0],
+                  "and never tells him to build a boat he already owns (%s)" % json.dumps(wc))
+            check(r["r"]["reason"] == "noport" and r["r"].get("partial") and r["moving"] and 0 < r["hold"] <= 0.7,
+                  "the far shore still gets a held partial march (%s)" % json.dumps(r["r"]))
+            a0 = r["b"]
+            ow.evaluate("PE_OW.advance(0.2)")
+            check(ow.evaluate("PE_OW.state().army") == a0, "the far-shore comment is read before the men move")
+            ow.evaluate("PE_OW.advance(0.6)")
+            ow.evaluate("PE_OW.advance(2.0)")
+            check(ow.evaluate("PE_OW.state().army") != a0, "then the men walk")
+        if np:
+            r = ow_order(np["a"], np["b"])
+            wc = ow_water_calls()
+            check(len(wc) == 1 and wc[0] == near_line,
+                  "ships owned, no harbour on this shore: the line names this shore (%s)" % json.dumps(wc))
+            check(len(wc) == 1 and "Build a boat" not in wc[0],
+                  "and never tells him to build a boat he already owns (%s)" % json.dumps(wc))
+            check(r["r"]["reason"] == "noport" and r["r"].get("partial") and r["moving"] and 0 < r["hold"] <= 0.7,
+                  "the near shore still gets a held partial march (%s)" % json.dumps(r["r"]))
+            a0 = r["b"]
+            ow.evaluate("PE_OW.advance(0.2)")
+            check(ow.evaluate("PE_OW.state().army") == a0, "the near-shore comment is read before the men move")
+            ow.evaluate("PE_OW.advance(0.6)")
+            ow.evaluate("PE_OW.advance(2.0)")
+            check(ow.evaluate("PE_OW.state().army") != a0, "then the men walk")
 
         check(not errors, "no page errors (%s)" % "; ".join(errors[:3]))
         br.close()

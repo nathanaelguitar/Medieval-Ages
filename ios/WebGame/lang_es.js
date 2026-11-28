@@ -1343,6 +1343,8 @@ window.ES=Object.assign(window.ES||{},{
 "Impassable country lies between us and that ground, and no way round it from here.":"Hay terreno intransitable entre nosotros y esa tierra, y no hay forma de rodearlo desde aquí.",
 "No harbour on this shore to sail from.":"No hay puerto en esta orilla para zarpar.",
 "No harbour on the far shore to sail to.":"No hay puerto en la otra orilla para desembarcar.",
+"The boats cannot take us from this shore: there is no harbour here.":"Los barcos no pueden llevarnos desde esta orilla: aquí no hay puerto.",
+"The boats cannot land us on the far shore: there is no harbour there.":"Los barcos no pueden desembarcarnos en la otra orilla: allí no hay puerto.",
 "No way through to that ground from here.":"No hay paso a esa tierra desde aquí.",
 "Water between us and that ground. The men march to the shore; a boat will have to carry them across.":"Hay agua entre nosotros y esa tierra. Los hombres marchan a la orilla; un barco tendrá que llevarlos al otro lado.",
 "Part of that ground is out of reach. The men go as close as they can.":"Parte de esa tierra está fuera de alcance. Los hombres se acercan todo lo que pueden.",

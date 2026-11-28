@@ -396,6 +396,27 @@
     return !kind || kind === 'sea' ? T('Build a boat, or march round the coast.') :
       kind === 'lake' ? T('March round the lake.') : T('Find a ford or a bridge.');
   }
+  /* The sea line when the player already owns hulls that can carry a march: name the shore missing its
+     harbour rather than telling him to build a boat. The harbour counts come from the map's own list
+     (PE_OW.portCounts), so this world and overworld.js say the same thing. */
+  function seaWay(nearP, farP) {
+    return !nearP ? T('The boats cannot take us from this shore: there is no harbour here.') :
+      !farP ? T('The boats cannot land us on the far shore: there is no harbour there.') :
+      T('No way through to that ground from here.');
+  }
+  function hasCarrier() { var S = root.PE_SHIPS; return !!(S && S.hasCarrier && S.hasCarrier()); }   /* ships.js: a live or sleeping hull with deck slots */
+  function shorePorts(goal, set) {
+    var st = PW.state(), P = root.PE_OW, n = set.length;
+    if (!st || !P || !P.portCounts || !n) return null;
+    var cx = 0, cy = 0; set.forEach(function (u) { cx += u.x + st.ox; cy += u.y + st.oy; });
+    var a = worldCell(st, cx / n, cy / n), b = worldCell(st, goal.x, goal.y);
+    if (!a || !b) return null;
+    var docks = [], add = function (gx, gy) { var c = worldCell(st, gx, gy); if (c) docks.push([c.x + 0.5, c.y + 0.5]); };
+    buildings.forEach(function (b) { if (b.team === 0 && b.type === 'dock' && b.done && !b.dead) add(b.cx + st.ox, b.cy + st.oy); });
+    st.dormant.forEach(function (r) { r.buildings.forEach(function (b) { if (b.team === 0 && b.type === 'dock' && b.done && !b.dead) add(b.cx, b.cy); }); });
+    var pc = P.portCounts(a.x + 0.5, a.y + 0.5, b.x + 0.5, b.y + 0.5, docks);
+    return pc && pc.nearComp && pc.farComp && pc.nearComp !== pc.farComp ? pc : null;   /* one shore, not a bay on the same land */
+  }
   /* The widest run of water the straight line crosses, in tiles. A river that a ford or a bridge
      crosses is one or two tiles of water (window.js stamps the fords and bridges dry); a lake, a sea
      crossing or an estuary is wider. That width, not "did the line touch water", decides whether the
@@ -422,7 +443,9 @@
     }
     if (!kind) return false;
     goal.wk = kind;
-    try { if (typeof toast === 'function') toast(waterLine(kind) + ' ' + waterWay(kind)); } catch (_) {}
+    var way = waterWay(kind);
+    if (kind === 'sea' && hasCarrier()) { var pc = shorePorts(goal, set); if (pc) way = seaWay(pc.near, pc.far); }
+    try { if (typeof toast === 'function') toast(waterLine(kind) + ' ' + way); } catch (_) {}
     return true;
   }
   /* A hop may not be a straight line: rivers, lakes, coasts and rock cut it. When the fixed-length fan

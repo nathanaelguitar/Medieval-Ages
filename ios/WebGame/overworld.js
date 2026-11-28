@@ -383,15 +383,44 @@
     return !kind || kind === 'sea' ? T('Build a boat, or march round the coast.') :
       kind === 'lake' ? T('March round the lake.') : T('Find a ford or a bridge.');
   }
+  function hasCarrier() { var S = root.PE_SHIPS; return !!(S && S.hasCarrier && S.hasCarrier()); }   /* ships.js: a live or sleeping hull with deck slots */
   /* The words for an order that has no sailing route: name the water, name the one shore missing
      its harbour, then say what would get the army over. Only the open sea involves a harbour at
      all; a lake takes no ship and a river is crossed dry, so those two get the water and the way
-     over it and nothing about ports. When both shores have a harbour there is nothing to build,
-     so that case keeps the plain answer. */
-  function noportLine(gw, nearP, farP) {
+     over it and nothing about ports. With no ship of his own the player is told to build a boat;
+     with one, the line names the shore that lacks the harbour the boats would sail from or to.
+     When both shores have a harbour there is nothing to build, so that case keeps the plain answer. */
+  function noportLine(gw, nearP, farP, ships) {
     if (gw !== 'sea') return waterLine(gw) + ' ' + waterWay(gw);
+    if (ships) return waterLine(gw) + ' ' + (!nearP ? T('The boats cannot take us from this shore: there is no harbour here.') :
+      !farP ? T('The boats cannot land us on the far shore: there is no harbour there.') : T('No way through to that ground from here.'));
     var miss = nearP ? (farP ? '' : T('No harbour on the far shore to sail to.')) : T('No harbour on this shore to sail from.');
     return waterLine(gw) + ' ' + (miss ? miss + ' ' + waterWay(gw) : T('No way through to that ground from here.'));
+  }
+  /* the land component a point on or beside a shore belongs to: a dock's middle may be on the water */
+  function shoreComp(x, y) {
+    if (!S.w || !S.comp) return 0;
+    var W = S.w.W, H = S.w.H, xi = Math.floor(x), yi = Math.floor(y);
+    for (var r = 0; r <= 3; r++) for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      var px = xi + i, py = yi + j;
+      if (px < 0 || py < 0 || px >= W || py >= H || !S.w.isWalk(px, py)) continue;
+      var c = S.comp[py * W + px]; if (c) return c;
+    }
+    return 0;
+  }
+  /* The harbours on the two shores, by the map's own list (portList), plus the player's own finished
+     Harbors (docks: world-cell points) so the roam world says the same thing this map does before a
+     march and still knows about the harbour the player built. fx, fy and tx, ty are world cells. */
+  function portCounts(fx, fy, tx, ty, docks) {
+    var none = { near: 0, far: 0, nearComp: 0, farComp: 0 };
+    if (!S.w || !S.comp) return none;
+    var W = S.w.W, H = S.w.H, ax = Math.floor(fx), ay = Math.floor(fy), bx = Math.floor(tx), by = Math.floor(ty);
+    if (ax < 0 || ay < 0 || ax >= W || ay >= H || bx < 0 || by < 0 || bx >= W || by >= H) return none;
+    var ca = S.comp[ay * W + ax], ct = S.comp[by * W + bx], near = 0, far = 0, ps = portList();
+    for (var i = 0; i < ps.length; i++) { var p = ps[i], c = S.comp[p.y * W + p.x]; if (c === ca && ca) near++; else if (c === ct && ct) far++; }
+    if (docks) for (var d = 0; d < docks.length; d++) { var dc = shoreComp(docks[d][0], docks[d][1]); if (dc === ca && ca) near++; else if (dc === ct && ct) far++; }
+    return { near: near, far: far, nearComp: ca, farComp: ct };
   }
   function routeWater(sr) {           // the water the chosen crossing actually sails over
     var w = S.w, W = w.W, sea = 0, lake = 0, river = 0;
@@ -468,7 +497,7 @@
              over it: a boat for the open sea, a march round a lake, a ford or bridge for a river. */
           var nearP = 0, farP = 0, ps = portList();
           for (var pi = 0; pi < ps.length; pi++) { var pp = ps[pi], pc = S.comp[pp.y * W + pp.x]; if (pc === ac) nearP++; else if (pc === S.comp[ti]) farP++; }
-          toast(noportLine(gw, nearP, farP));
+          toast(noportLine(gw, nearP, farP, hasCarrier()));
         } else toast(T('Impassable country lies between us and that ground, and no way round it from here.'));
         if (!pts || !pts.length) return { ok: false, reason: 'noport' };
       }
@@ -1368,7 +1397,7 @@
   };
   root.PE_OW = { econ: ECO_API, open: open, close: close, isOpen: function () { return S.open; }, whenReady: prepare, state: state, setView: setView, screenOf: screenOf,
                  enabled: enabled, enter: enter, nearby: function () { var n = nearestSettlement(); return n ? n.id : null; }, spec: function (id) { return S.ids && S.ids[id] ? specOf(S.ids[id]) : null; }, orderTo: orderTo, sendArmy: sendArmy, goTo: goTo, setFollow: setFollow, advance: advance, reveal: reveal, tune: TUNE, unzlib: unzlibSync, walkPath: walkPath, world: function () { return S.w; }, fogCv: function () { return S.fog; }, drawnIds: function () { return S.drawn.map(function (d) { return d.id; }); }, armyGoal: armyGoal,
-                 noportLine: noportLine,      /* the no-route comment, so a test can read all three water kinds */ };
+                 noportLine: noportLine, portCounts: portCounts,   /* the no-route comment and its harbour counts, for both worlds */ };
 
   /* ---- the menu card (only when enabled) ---- */
   /* a hidden switch for testing on a phone (no URL hash there): press and hold the game title for 2 seconds on the main menu to turn the World card on or off */
