@@ -81,18 +81,20 @@ CANNON_GAME = """(([d, seed, ground]) => {
   u.dead = t.dead = true; arrows = []; return out;
 })"""
 
-# the owner's case in the real update loop: a gunner ordered onto a target 1-2 tiles away. The target is pinned
-# (peace: it never takes a sighting of its own), so the distance under test is the distance that stays.
+# the owner's case in the real update loop: a gunner ordered onto a target 1-2 tiles away. The target holds its
+# ground (peace: no sighting of its own; stand: the game's Stand Ground rule refuses a return-fire chase), so the
+# distance under test is the distance that stays; `tmv` proves it did not walk.
 BAND_GAME = """(([type, d, secs, civ]) => {
   const [x0, y0] = ARENA_XY; GUN_RNG.seed(4); TEAM_CIV[0] = civ;
-  const u = __pb(0, type, x0, y0), t = __pb(1, 'swords', x0 + d, y0); t.peace = true; u.cd = 0;
+  const u = __pb(0, type, x0, y0), t = __pb(1, 'swords', x0 + d, y0); t.peace = true; t.stance = 'stand'; u.cd = 0;
   u.order = { type: 'attack', target: t };
-  const S = GUNACC.stats, s0 = S.shots, h0 = S.hits, c0 = S.cshots || 0, hp0 = t.hp, p0 = [u.x, u.y];
+  const S = GUNACC.stats, s0 = S.shots, h0 = S.hits, c0 = S.cshots || 0, hp0 = t.hp, p0 = [u.x, u.y], t0 = [t.x, t.y];
   for (let i = 0; i < secs * 30; i++) {
     for (const o of units) if (o !== u && o !== t) o.dead = true;   /* a clean duel: no stray AI man takes over the order */
     time += 1 / 30; update(1 / 30); }
   const out = { type, d, shots: type === 'cannon' ? (S.cshots || 0) - c0 : S.shots - s0, hits: S.hits - h0,
-    dmg: hp0 - t.hp, moved: Math.hypot(u.x - p0[0], u.y - p0[1]) };
+    dmg: hp0 - t.hp, moved: Math.hypot(u.x - p0[0], u.y - p0[1]), tmv: Math.hypot(t.x - t0[0], t.y - t0[1]),
+    dist: Math.hypot(t.x - u.x, t.y - u.y) };
   u.dead = t.dead = true; arrows = []; return out;
 })"""
 
@@ -145,6 +147,7 @@ def main():
                 print(f"{typ} ordered at a unit {d} tiles away:", b)
                 check(b["shots"] >= 2, f"{typ} fires at {d} tiles ({b['shots']} shots)")
                 check(b["dmg"] > 0, f"{typ} at {d} tiles deals damage ({b['dmg']:.1f})")
+                check(b["tmv"] < 0.05 and b["dist"] <= d + 1e-6, f"{typ}: the target held the distance ({b['tmv']:.2f} tiles moved, ends {b['dist']:.3f} away)")
                 if typ != "cannon":
                     check(b["hits"] == b["shots"], f"{typ} lands every shot at {d} tiles ({b['hits']}/{b['shots']})")
         gg = run(page, GUN_GAME, [0.6, 6, 7])
