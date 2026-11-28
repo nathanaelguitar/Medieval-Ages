@@ -254,7 +254,7 @@
       ['startOv', 'introOv', 'endOv'].forEach(function (id) { var e = doc.getElementById(id); if (e) e.style.display = 'none'; });
       try { $('pmLevel').textContent = V.name; } catch (e) {}
       try { nativeGameActivity(true); } catch (e) {}
-      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
+      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); loadBank('voice_teutonic'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
       var home = buildings.find(function (b) { return b.team === 0 && b.type === 'tc' && !b.dead; });
       if (home && !V.restored) { var c = w2s(home.cx + 2, home.cy + 2); camX = c[0]; camY = c[1]; clampCam(); }
       setPaused(false);
@@ -361,7 +361,7 @@
       ['startOv', 'introOv', 'endOv'].forEach(function (id) { var e = doc.getElementById(id); if (e) e.style.display = 'none'; });
       try { $('pmLevel').textContent = V.name; } catch (e) {}
       try { nativeGameActivity(true); } catch (e) {}
-      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
+      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); loadBank('voice_teutonic'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
       var c = w2s(g.start[0] + 4, g.start[1] - 4); camX = c[0]; camY = c[1]; clampCam();
       setPaused(false);
       try { refreshPanel(true); } catch (e) {}

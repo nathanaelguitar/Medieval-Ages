@@ -493,7 +493,7 @@
       try { if (typeof PELoad !== 'undefined' && PELoad.warm) PELoad.warm(); } catch (e) {}
       /* opts.audio: what the Begin handler does (needs a user gesture; the engine only starts audio there) */
       if (opts.audio) {
-        try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
+        try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); loadBank('voice_teutonic'); var vk = civ(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (e) {}
       }
       if (opts.gate) { try { PELoad.gate(tr('Skirmish'), function () {}); } catch (e) {} }
       hooks.forEach(function (fn) { try { fn(snap); } catch (e) {} });
