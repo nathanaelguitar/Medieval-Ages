@@ -86,7 +86,7 @@ SEQ = """(([n, dist, kind]) => {
 })"""
 
 MATCH_SEED = 20261126
-DIST = 3.0   # outside T.pbAt (1.5), so both hits and misses occur
+DIST = 3.0   # outside T.pbAt (2), so both hits and misses occur
 
 
 def main():

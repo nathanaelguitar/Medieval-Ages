@@ -93,8 +93,9 @@ def main():
         check(all(arq[c] > rates[c] for c in arq), f"arquebus beats hand cannon in each civ {arq}")
         run(page, "(() => { TEAM_CIV[0] = 'spa'; })")
         # -- a missed ball continues and hurts the unit behind (within the lane); the shooter's side is never hit
+        # the mark stands just outside T.pbAt, where misses still exist (inside it the shot is a sure hit)
         beh = run(page, """((seed) => { const [x0, y0] = ARENA_XY; GUN_RNG.seed(seed);
-          const u = __mk(0, 'mhc', x0, y0), t = __mk(1, 'swords', x0 + 2, y0), b = __mk(1, 'swords', x0 + 2.6, y0 + 0.1), f1 = __mk(0, 'swords', x0 + 2.4, y0 + 0.3), f2 = __mk(0, 'swords', x0 + 3.0, y0 - 0.2);
+          const u = __mk(0, 'mhc', x0, y0), t = __mk(1, 'swords', x0 + 2.1, y0), b = __mk(1, 'swords', x0 + 2.7, y0 + 0.1), f1 = __mk(0, 'swords', x0 + 2.5, y0 + 0.3), f2 = __mk(0, 'swords', x0 + 3.1, y0 - 0.2);
           [u, t, b, f1, f2].forEach(x => x._tt = 1);
           let miss = 0, behind = 0; const S = GUNACC.stats, m0 = S.miss;
           for (let i = 0; i < 300; i++) { const hb = b.hp, ht = t.hp; time += 1; GUNACC.fire(u, t); __fl([], 200); if (t.hp === ht) { miss++; if (b.hp < hb) behind++; } }

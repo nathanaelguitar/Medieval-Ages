@@ -6,8 +6,9 @@ Two rules, both checked here:
   1. A gun FIRES at point blank. The hand guns never had a minimum range, so they always fired on a target standing on the gunner.
      The Bombard did not: siegeCombat() and the attack-ground case backed it away from anything inside DEFS.cannon.minRng
      (2.5 tiles) and it never fired; trebTarget() also refused to acquire a target closer than 2.9 tiles.
-  2. A gun HITS at point blank, 100 percent, inside T.pbAt (1.5 tiles), whatever the target is doing. Outside that radius the old
-     model applies (base at zero distance falling to 60 percent of base at max range), so misses still happen there.
+  2. A gun HITS at close range, 100 percent, inside T.pbAt (2 tiles, the owner's "one or two tiles away"), whatever the
+     target is doing. Outside that radius the old model applies (base at zero distance falling to 60 percent of base at
+     max range), so misses still happen there and the far-range numbers do not move.
 Also checks that the Bombard does not retreat, and that the lobbed trebuchet keeps its minimum range. No page errors.
 """
 import argparse, sys
@@ -80,6 +81,21 @@ CANNON_GAME = """(([d, seed, ground]) => {
   u.dead = t.dead = true; arrows = []; return out;
 })"""
 
+# the owner's case in the real update loop: a gunner ordered onto a target 1-2 tiles away. The target is pinned
+# (peace: it never takes a sighting of its own), so the distance under test is the distance that stays.
+BAND_GAME = """(([type, d, secs, civ]) => {
+  const [x0, y0] = ARENA_XY; GUN_RNG.seed(4); TEAM_CIV[0] = civ;
+  const u = __pb(0, type, x0, y0), t = __pb(1, 'swords', x0 + d, y0); t.peace = true; u.cd = 0;
+  u.order = { type: 'attack', target: t };
+  const S = GUNACC.stats, s0 = S.shots, h0 = S.hits, c0 = S.cshots || 0, hp0 = t.hp, p0 = [u.x, u.y];
+  for (let i = 0; i < secs * 30; i++) {
+    for (const o of units) if (o !== u && o !== t) o.dead = true;   /* a clean duel: no stray AI man takes over the order */
+    time += 1 / 30; update(1 / 30); }
+  const out = { type, d, shots: type === 'cannon' ? (S.cshots || 0) - c0 : S.shots - s0, hits: S.hits - h0,
+    dmg: hp0 - t.hp, moved: Math.hypot(u.x - p0[0], u.y - p0[1]) };
+  u.dead = t.dead = true; arrows = []; return out;
+})"""
+
 # the lobbed trebuchet keeps its minimum range: it still backs away inside 4 tiles and never fires
 TREB_BACKOFF = """(([d, seed]) => {
   const [x0, y0] = ARENA_XY; GUN_RNG.seed(seed);
@@ -111,31 +127,40 @@ def main():
         N = a.n
 
         # -- the hand gun (Spain's Conquistador): a sure hit everywhere inside the arm's-length radius
-        for d in (0.1, 0.6, 1.0, 1.4):
+        for d in (0.1, 0.6, 1.0, 1.4, 1.7, 2.0):
             g = run(page, GUN_POINT, ["mhc", d, N, 11, "spa"])
             print(f"hand cannon at {d} tiles: {g['hits']}/{g['n']} = {g['rate']:.3f}, base {g['base']:.3f}, model {g['model']:.3f}")
             check(g["hits"] == g["n"], f"hand gun HITS every shot at point blank ({g['hits']}/{g['n']} at {d} tiles)")
             check(g["model"] == 1, f"the model itself says 1.0 inside the radius ({g['model']} at {d} tiles)")
         # -- and the guarantee ends at the radius: a step outside it, misses come back at the old rate
-        for d in (1.7, 3.0):
+        for d in (2.1, 3.0):
             g = run(page, GUN_POINT, ["mhc", d, N, 11, "spa"])
             print(f"hand cannon just outside point blank at {d} tiles: {g['hits']}/{g['n']} = {g['rate']:.3f}, model {g['model']:.3f}")
             check(g["hits"] < g["n"], f"the guarantee stops at the radius ({g['hits']}/{g['n']} at {d} tiles)")
             check(abs(g["rate"] - g["model"]) <= 0.06, f"outside the radius the old model holds at {d} ({g['rate']:.2f} vs {g['model']:.2f})")
+        # -- the owner's case: ordered onto a target 1-2 tiles away, in the real update loop, every family lands
+        for typ, civ, secs in (("hcn", "hre", 16), ("mhc", "spa", 16), ("arquebusier", "spa", 16), ("cannon", "spa", 26)):
+            for d in (1.0, 1.5, 2.0):
+                b = run(page, BAND_GAME, [typ, d, secs, civ])
+                print(f"{typ} ordered at a unit {d} tiles away:", b)
+                check(b["shots"] >= 2, f"{typ} fires at {d} tiles ({b['shots']} shots)")
+                check(b["dmg"] > 0, f"{typ} at {d} tiles deals damage ({b['dmg']:.1f})")
+                if typ != "cannon":
+                    check(b["hits"] == b["shots"], f"{typ} lands every shot at {d} tiles ({b['hits']}/{b['shots']})")
         gg = run(page, GUN_GAME, [0.6, 6, 7])
         print("hand guns in the update loop at 0.6 tiles:", gg)
         check(gg["shots"] >= 10 and gg["dmg"] > 0, f"the game fires and connects at point-blank ({gg['shots']} shots, {gg['dmg']:.0f} damage)")
         check(gg["mv"] < 0.5, f"the gunners do not back away ({gg['mv']:.2f} tiles)")
 
         # -- the Bombard: its accuracy decision inside the radius
-        for d in (0.3, 0.5, 1.0, 1.4):
+        for d in (0.3, 0.5, 1.0, 1.4, 1.7, 2.0):
             b = run(page, ART_MODEL, [d, N, 9, "spa"])
             rate = 1 - b["miss"] / b["shots"]
             print(f"Bombard at {d} tiles: {rate:.3f} hits of the shot decision (base {b['base']:.3f}, model {b['model']:.3f})")
             check(b["miss"] == 0, f"the Bombard never misses at point blank ({b['miss']} misses of {b['shots']} at {d} tiles)")
             check(b["model"] == 1, f"the Bombard's model says 1.0 inside the radius ({b['model']} at {d} tiles)")
         # -- and it misses again just outside it
-        for d in (2.0, 3.0):
+        for d in (2.2, 3.0):
             b = run(page, ART_MODEL, [d, N, 9, "spa"])
             rate = 1 - b["miss"] / b["shots"]
             print(f"Bombard just outside point blank at {d} tiles: {rate:.3f} (model {b['model']:.3f})")

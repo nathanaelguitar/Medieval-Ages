@@ -37,10 +37,11 @@
       eng: { base: 0.60, moving: 0.75 }, hre: { base: 0.58, moving: 0.75 }, sco: { base: 0.55, moving: 0.75 } },
     GUN_ACC_DEFAULT: { hc: 0.55, arq: 0.80 },
     far: 0.6,               /* accuracy at max range as a share of the point-blank value (linear in between) */
-    /* At arm's length a gun cannot miss (owner: "point blank should just hit"). Inside this radius the shot is a sure
-       hit whatever the target is doing, because there is no line for it to leave: a man on the muzzle is not a 58 percent
-       shot. It does not change the model's own point-blank value (base at distance 0), it overrides the roll. */
-    pbAt: 1.5,
+    /* At close range a gun cannot miss (owner: "point blank should just hit"; then "one or two tiles away").
+       Inside this radius the shot is a sure hit whatever the target is doing, because there is no line for it to
+       leave: a man a stride from the muzzle is not a 58 percent shot. It does not change the model's own
+       point-blank value (base at distance 0) and it stops at 2 tiles, so the falloff curve beyond is untouched. */
+    pbAt: 2,
     movingTarget: 0.85,     /* x vs a moving target (guns) */
     cover: 0.80,            /* x vs a target in a garrison or tucked against one of its own walls / towers */
     shooterMoving: 0.75,    /* x when the shooter is moving as he fires (gunners stop to shoot, so this is a safety hook) */
