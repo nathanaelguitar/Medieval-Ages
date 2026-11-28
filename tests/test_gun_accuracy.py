@@ -85,6 +85,21 @@ def main():
         near = shots("mhc", 0.3, seed=3)["hits"] / N; far = shots("mhc", rng - 0.05, seed=4)["hits"] / N
         print(f"range: near {near:.3f} mid {r:.3f} far {far:.3f}")
         check(near > r > far and near - far > 0.12, "accuracy falls with range")
+        # -- point blank (owner, 2026-11-21: "point blank should just hit", then "one or two tiles away"): inside T.pbAt a gun
+        #    cannot miss; the guarantee stops at the radius and the old falloff resumes just outside it. This pins the HAND GUN
+        #    boundary the way test_gun_pointblank.py pins the Bombard's, so a later tuning change cannot move either in silence.
+        pb = run(page, "GUNACC.T.pbAt")
+        inside = {d: shots("mhc", d, seed=60 + i) for i, d in enumerate([0.05, 1.0, pb])}
+        outside = {d: shots("mhc", d, seed=70 + i) for i, d in enumerate([pb + 0.1, pb + 1.0])}
+        print("point blank: pbAt %s, inside %s, outside %s" % (pb, {d: round(v["hits"] / N, 3) for d, v in inside.items()},
+              {d: (round(v["hits"] / N, 3), round(v["acc"], 3)) for d, v in outside.items()}))
+        check(all(v["hits"] == N for v in inside.values()),
+              "a hand cannon never misses inside %s tiles (0.05, 1, %s: %s of %d)" % (pb, pb, [v["hits"] for v in inside.values()], N))
+        check(outside[pb + 0.1]["hits"] < N, "just outside %s tiles a miss comes back (%d of %d hit)" % (pb, outside[pb + 0.1]["hits"], N))
+        check(abs(outside[pb + 0.1]["hits"] / N - outside[pb + 0.1]["acc"]) <= 0.10,
+              "and at the model rate just outside the radius (%.3f vs %.3f)" % (outside[pb + 0.1]["hits"] / N, outside[pb + 0.1]["acc"]))
+        check(outside[pb + 1.0]["acc"] < outside[pb + 0.1]["acc"], "the model resumes its falloff past the radius (%.3f at %s, %.3f at %s)"
+              % (outside[pb + 1.0]["acc"], pb + 1.0, outside[pb + 0.1]["acc"], pb + 0.1))
         # -- civ tiers: por (S) > hre (A) > spa/fra (B)
         rates = {c: shots("mhc", mid, civ=c, seed=21)["hits"] / N for c in ["por", "hre", "spa", "fra"]}
         print("civ hand cannon rates:", rates)
