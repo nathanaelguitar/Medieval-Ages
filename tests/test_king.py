@@ -29,6 +29,57 @@ BLD = """((t) => { const tc = buildings.find(b => b.team === 0 && b.type === 'tc
   for (let ty = 3; ty < MAP - 6; ty++) for (let tx = 3; tx < MAP - 6; tx++) c.push([tx, ty, (tx + sz / 2 - tc.cx) ** 2 + (ty + sz / 2 - tc.cy) ** 2]);
   c.sort((a, b) => a[2] - b[2]); for (const [tx, ty, d] of c) if (d > 49 && canPlace(tx - 1, ty - 1, sz + 2)) { const b = mkBuilding(0, t, tx, ty, true); return b.id } return -1 })"""
 
+# The mounted steel, in real pixels. Both draws go through the game's own path (PE_KING.draw -> PE_KNIGHTS.unit) on the same baked frame and facing; the
+# only change is armor_gilded, whose "fra|gilt" grade is applied through the gendarme metal strips. So every pixel that changes must sit inside a metal
+# box for that frame, and the steel must move toward gold (red kept, blue cut). Cloth and everything else outside the boxes must not move at all.
+MOUNTED_GILT = """(() => {
+  const k = units.find(u => u.king && u.team === 0);
+  PE_KING.equip('mount_gendarme');
+  const ds = dirSprite(k);
+  if (!ds || !ds.img || !ds.img.naturalWidth) return { err: 'no mounted frame yet' };
+  const m = /^(.+)_(blue|red)_([a-z0-9]+)_d(\\d)_(\\d+)$/.exec(ds.key), clip = m[3] + '_d' + m[4], fi = +m[5];
+  const metal = TMASK.gendarme && TMASK.gendarme.metal && TMASK.gendarme.metal.clips[clip];
+  if (!metal || !metal.bb[fi] || !metal.bb[fi][2]) return { err: 'no metal strip for ' + clip + ' frame ' + fi };
+  const W = 420, H = 440;
+  function one(armor, wantGraded) {
+    PE_KING.equip('mount_gendarme'); PE_KING.equip(armor);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), main = ctx, t0 = time;
+    k.moving = false; k.big = 1;
+    ctx = g; time = t0;
+    try {
+      const g0 = PE_KNIGHTS.stat.graded;
+      for (let n = 0; n < 12; n++) {
+        PE_KING.draw(k, ds, W / 2, H * 0.8, { frame: drawDirFrame, knights: (f, x, y) => !!(window.PE_KNIGHTS && PE_KNIGHTS.unit(KV_G, ctx, f, x, y, k, dirSet(k), 1)) });
+        if (!wantGraded || PE_KNIGHTS.stat.graded > g0) break;
+        const t1 = performance.now(); while (performance.now() - t1 < 15) {}   /* the frame-grading budget resets after 12 ms: let it */
+      }
+    } finally { ctx = main; time = t0; }
+    return g.getImageData(0, 0, W, H).data;
+  }
+  const a = one('armor_plate_fra', false), b = one('armor_gilded', true);
+  /* where the metal box lands: king.draw translates to (sx, sy - bob) and scales by (L.sx, L.sy); the frame is drawn at (-cx, -cy) * DIR_K in that space */
+  const L = PE_KING.look(k), sm = SPRM[ds.key], K0 = DIR_K, cx = sm ? sm[2] : ds.img.width / 2, cy = sm ? sm[3] : ds.img.height;
+  const ox = W / 2 - cx * K0 * L.sx, oy = H * 0.8 - cy * K0 * L.sy, bb = metal.bb[fi];
+  const inMetal = (x, y) => x >= ox + bb[0] * K0 * L.sx - 2 && x <= ox + (bb[0] + bb[2]) * K0 * L.sx + 2 && y >= oy + bb[1] * K0 * L.sy - 2 && y <= oy + (bb[1] + bb[3]) * K0 * L.sy + 2;
+  let changed = 0, outside = 0, dR = 0, dG = 0, dB = 0, before = [0, 0, 0], best = null, bestD = 0;
+  const outsideAt = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (a[i + 3] !== b[i + 3]) { changed++; outside++; if (outsideAt.length < 6) outsideAt.push([x, y, 'alpha', a[i + 3], b[i + 3]]); continue; }
+    if (a[i + 3] === 0) continue;
+    const dr = b[i] - a[i], dg = b[i + 1] - a[i + 1], db = b[i + 2] - a[i + 2];
+    if (Math.abs(dr) + Math.abs(dg) + Math.abs(db) < 12) continue;
+    changed++; if (!inMetal(x, y)) { outside++; if (outsideAt.length < 6) outsideAt.push([x, y, [a[i], a[i + 1], a[i + 2]]]); }
+    dR += dr; dG += dg; dB += db; before[0] += a[i]; before[1] += a[i + 1]; before[2] += a[i + 2];
+    const d = Math.abs(dr) + Math.abs(dg) + Math.abs(db);
+    if (d > bestD) { bestD = d; best = { at: [x, y], from: [a[i], a[i + 1], a[i + 2]], to: [b[i], b[i + 1], b[i + 2]] }; }
+  }
+  const n = changed || 1;
+  return { clip, frame: fi, metalArea: bb[2] * bb[3], changed, outside, outsideAt,
+    meanFrom: before.map(v => Math.round(v / n)), meanDelta: [Math.round(dR / n), Math.round(dG / n), Math.round(dB / n)], best };
+})()"""
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--browser', default='webkit'); ap.add_argument('--out', default='/tmp/king_test'); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -178,11 +229,32 @@ def main():
             giltArmors: Object.keys(PE_KING.ITEMS).filter(id => PE_KING.ITEMS[id].slot === 'armor' && PE_KING.ITEMS[id].v && PE_KING.ITEMS[id].v.gilt)
           };
         })()""")
-        check(r['gilt']['set'] == 'gendarme' and r['gilt']['mounted'] and r['gilt']['variantCiv'] == 'gilt' and r['gilt']['gilt'], f"j. a gendarme-mounted king in armor_gilded renders gilt: {r['gilt']}")
+        # 5e93d65d keeps the realm variant and appends the grade at draw time ("fra|gilt"), so the caparison and plume survive; this assertion used to wait for the bare "gilt"
+        check(r['gilt']['set'] == 'gendarme' and r['gilt']['mounted'] and r['gilt']['variantCiv'] == 'fra' and r['gilt']['gilt'], f"j. a gendarme-mounted king in armor_gilded keeps the realm look and adds the gilt grade: {r['gilt']}")
         check(r['plain']['set'] == 'gendarme' and r['plain']['variantCiv'] == r['basePlain'] and r['plain']['variantCiv'] != 'gilt', f"j. the same king without the item is unchanged (variantCiv {r['plain']['variantCiv']} = pre-fix {r['basePlain']}): {r['plain']}")
         check(r['foot']['set'] != 'gendarme' and r['foot']['variantCiv'] == r['baseFoot'] and r['foot']['variantCiv'] != 'gilt' and r['foot']['gilt'], f"j. an unmounted king in armor_gilded is unchanged (the foot wash path and its variant stay): {r['foot']}")
         check(r['cost'] == 560 and r['name'] == 'Gilded Plate', f"j. balance: Gilded Plate still costs 560 silver and keeps its name: {r['cost']} {r['name']}")
         check(r['giltArmors'] == ['armor_gilded'], f"j. only armor_gilded carries gilt, so every other item's look() is unchanged: {r['giltArmors']}")
+        # ---- j2. the composed variant the mounted draw asks for. king.js sets TEAM_CIV[team] to
+        # variantCiv + '|gilt' at draw time, so the grade has to be resolved from that composite string
+        # rather than from a bare civ id: the realm's own caparison, plume and pattern must survive and only
+        # the steel grade may change. This is the same function the mounted draw calls (variantFor), so a
+        # pass here is the draw path's own answer, without depending on which sprite set happens to be loaded.
+        comp = run(jp, """(() => {
+          const f = (c) => PE_KNIGHTS.variantFor(c, 'gendarme');
+          const gilt = f('fra|gilt'), up = f('fra'), bare = f('gilt'), it = f('ita|gilt');
+          return { gilt: gilt, up: up, bare: bare, it: it };
+        })()""")
+        print('VARIANT', json.dumps(comp))
+        check(comp['gilt']['metal'] == 'gilt', f"j. the composite 'fra|gilt' grades the steel to gold: {comp['gilt']}")
+        check(comp['gilt']['plume'] == comp['up']['plume'] and comp['gilt']['plume'] is not None,
+              f"j. the realm's plume survives the gilding: gilt {comp['gilt']['plume']} vs plain {comp['up']['plume']}")
+        check(comp['gilt']['cloth'] == comp['up']['cloth'] and comp['gilt']['pattern'] == comp['up']['pattern'],
+              f"j. cloth and pattern are untouched: gilt {comp['gilt']['cloth']}/{comp['gilt']['pattern']} vs plain {comp['up']['cloth']}/{comp['up']['pattern']}")
+        check(comp['up']['metal'] == 'bright', f"j. the same civ without the grade keeps its own steel: {comp['up']['metal']}")
+        check(comp['it']['metal'] == 'gilt' and comp['it']['cloth'] == '#8e1f27',
+              f"j. the composite works for any realm, not only France: ita|gilt keeps Italy's cloth {comp['it']['cloth']} and grades the steel {comp['it']['metal']}")
+        check(comp['bare']['plume'] is None, f"j. a bare 'gilt' still means the plain gold grade with no plume: {comp['bare']}")
         jctx.close()
 
         # ---- i. perf

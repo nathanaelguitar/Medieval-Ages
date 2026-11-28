@@ -4644,7 +4644,7 @@ const PELoad=(()=>{
  /* ---- what a unit type draws with ---- */
  const setsOf=(type,team)=>{const o=[];
   if(DIR_UNIT[type]==='villager')o.push('villager_m','villager_f');
-  else{const s=dirSet({type,team});if(s)o.push(s)}
+  else{const s=dirSet(type==='king'?{type,team,king:1}:{type,team});if(s)o.push(s)}   /* a king wears his loadout's set (dirSet -> PE_KING.set), never the bare man-at-arms fallback */
   if(type==='mlong'||type==='mhc'){const f=dirSet({type:type==='mhc'&&DIR_UNIT.mhcf?'mhcf':'archer',team});if(f)o.push(f);o.push('pony')}   /* dismounted: his civ's foot archer beside the pony */
   return o};
  const clips=(set,team,c)=>{const o=[];for(let d=0;d<8;d++){const t=teamAnim(set,team,c,d)||(c==='attack'&&teamAnim(set,team,'chop',d));if(t)o.push(t)}return o};
@@ -4660,7 +4660,7 @@ const PELoad=(()=>{
   const sa=new Map(),sb=new Map(),put=(m,type,team)=>{for(const s of setsOf(type,team))m.set(s+'|'+team,[s,team])};
   for(const u of units)if(!u.dead)put(sa,u.type,u.team);
   if(CAMP){for(const[type,team]of waves())put(sb,type,team)}
-  else{put(sa,'vill',0);put(sa,'vill',1)}   /* a skirmish trains villagers of either sex from the first second */
+  else{put(sa,'vill',0);put(sa,'vill',1);if(window.PE_KING&&PE_KING.on()&&!(window.PE_MP&&PE_MP.on))put(sa,'king',0)}   /* the king spawns on the first tick, after this gate: wait for his loadout's set now, or he can draw grey for HOLD ms */
   for(const k of sa.keys())sb.delete(k);
   const A=[],B=[];
   for(const c of['idle','walk','attack'])for(const[s,team]of sa.values())A.push(...clips(s,team,c));
