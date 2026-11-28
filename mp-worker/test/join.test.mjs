@@ -91,8 +91,8 @@ test("the secret and invite paths still work with MP_CODE_ONLY=1", async () => {
   assert.equal(typeof byInvite.body.guestToken, "string");
 });
 
-test("MP_CODE_ONLY unset: a PIN-only join is rejected and the secret path is unchanged", async () => {
-  const s = await startServer({});
+test("MP_CODE_ONLY=0: a PIN-only join is rejected and the secret path is unchanged", async () => {
+  const s = await startServer({ MP_CODE_ONLY: "0" });
   try {
     const c = await createRoom(s);
     assert.match(c.pin, /^\d{4}$/);
@@ -102,6 +102,25 @@ test("MP_CODE_ONLY unset: a PIN-only join is rejected and the secret path is unc
     r = await s.post("/v1/mp/join", { room: c.room, secret: c.joinSecret });
     assert.equal(r.status, 200);
     assert.equal(typeof r.body.guestToken, "string");
+  } finally {
+    await s.stop();
+  }
+});
+
+test("a malformed PIN is refused without spending one of the ten tries", async () => {
+  const s = await startServer({ MP_CODE_ONLY: "1" });
+  try {
+    const c = await createRoom(s);
+    for (const bad of ["123", "12345", "", "abcd", "12a4"]) {
+      const r = await s.post("/v1/mp/join", { room: c.room, pin: bad });
+      assert.equal(r.status, 400, `${JSON.stringify(bad)}: ${JSON.stringify(r.body)}`);
+      assert.equal(r.body.error, "bad_pin");
+      assert.equal(r.body.attemptsLeft, undefined);
+    }
+    /* still nine tries left of ten: the right PIN joins */
+    const ok = await s.post("/v1/mp/join", { room: c.room, pin: c.pin });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.equal(typeof ok.body.guestToken, "string");
   } finally {
     await s.stop();
   }

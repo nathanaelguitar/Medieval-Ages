@@ -53,7 +53,7 @@ Admin: `GET /v1/mp/admin/stats[?room=CODE]` (counters, p50/p95 turn wait, rows w
 4. `npx wrangler d1 create medieval-mp`; copy the printed `database_id` into `wrangler.toml`. Then `npx wrangler d1 migrations apply DB --remote`.
 5. `npx wrangler secret put MP_SECRET` and `npx wrangler secret put ADMIN_SECRET` (random, >= 32 chars; store them in the owner's password manager).
 6. Set `ALLOWED_ORIGINS` for the real game origins and `ACCOUNT_REQ_BASELINE` to the daily requests the other Workers on the account use (telemetry etc.).
-7. `wrangler.toml` is committed with `MP_DISABLED = "1"` (inert): `npx wrangler deploy`, verify `/v1/mp/health`, then set it to "0" and redeploy only when the client flag is ready.
+7. `wrangler.toml` is committed with `MP_DISABLED = "1"` (inert) and `MP_CODE_ONLY = "1"` (a code plus a four-digit PIN joins, as the client already sends it): `npx wrangler deploy`, verify `/v1/mp/health`, then set `MP_DISABLED` to "0" and redeploy only when the client flag is ready. Set `MP_CODE_ONLY` to "0" to require the long invitation secret instead.
 8. First live test: one TestFlight pair, watch `GET /v1/mp/admin/stats` and the Cloudflare dashboard (requests, DO duration GB-s) for one match and compare with the model; re-run `tools/costmodel.mjs` with the measured numbers.
 9. Rollback / kill: `POST /v1/mp/admin/kill {"on":true}` (stops new rooms), or set `MP_DISABLED=1` and redeploy (refuses everything), or delete the Worker.
 

@@ -87,8 +87,11 @@ export default {
         if (body.playId !== undefined && !PLAY_ID_RE.test(String(body.playId))) return reply({ error: "bad_play_id" }, 400);
         const hasSecret = typeof secret === "string" && secret.length > 0;
         if (c.MP_CODE_ONLY === "1" && !hasSecret && body.pin !== undefined) {
+          /* a PIN that is not four digits cannot be right, and asking the room would spend one of its ten tries on a typo: refuse it here */
+          const pin = normalizePin(body.pin);
+          if (pin === null) return reply({ error: "bad_pin" }, 400);
           const room = env.ROOM.get(env.ROOM.idFromName(code));
-          const r = await room.joinWithPin({ pin: normalizePin(body.pin), guestPlayId: body.playId ?? null });
+          const r = await room.joinWithPin({ pin, guestPlayId: body.playId ?? null });
           if (!r.ok) {
             const status = r.error === "not_found" ? 404 : r.error === "room_full" ? 409 : r.error === "bad_pin" || r.error === "room_locked" ? 403 : 410;
             return reply(r.error === "bad_pin" ? { error: r.error, attemptsLeft: r.attemptsLeft } : { error: r.error }, status);
