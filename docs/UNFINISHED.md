@@ -85,14 +85,33 @@ Where: `ios/WebGame/gunacc.js`, its test suite.
 Done when: a headless test fires a gun at 0, 1, 2 and 3 tiles and reports hit rate and
 damage at each, with the measured numbers in the handoff.
 
-### B2. The Castle Age multiplayer battle, and the command-bus gaps
+### B2. The Castle Age multiplayer battle and the command bus: done, one gap left
 
-What: item 1's second half. A full Castle Age battle over the command bus has never been
-run headless, and there are known gaps in which orders the bus carries.
-Why: it is the last unproven piece of the multiplayer path that does not need a phone.
-Where: `mp-core/`, `tests/test_mp_*.py`.
-Done when: a headless Castle Age battle plays to a result through the bus, deterministically
-from a seed, and every gap that stopped it is either closed or written down.
+`04e8e921`, `eee84502` and the soak work close the item. A Castle Age battle now plays to a
+result through the command bus on two lockstep clients, and both hash equal at every
+checkpoint: `tests/test_mp_castle_battle.py` builds, ages, queues a knight and a ram, and
+takes the enemy Town Center down, deterministically on seed 7 and seed 11.
+
+What was actually broken, in the order it was found:
+
+- `MP.apply` did not set `MP.inSim`, so `age`, `queue`, `cancelq` and `repeat` re-batched
+  themselves to the network and the sim dropped them. Every one of those was dead in a match.
+- market prices were hashed but not in the snapshot, and the hash packed them into one double
+  that collides outside the clamp;
+- imperial research was saved for team 0 only, not hashed, and wiped on resync;
+- the building hash omitted the queue entry's type;
+- `trade` indexed a resource table containing gold.
+
+The remaining gap is research. There is no `research` command, so no seat can research in a
+match at all, and it is not only the command: `PE_IMP.on()` is false in a skirmish, so the
+Imperial Age, the research rows and the age-4 units are unreachable for both seats in
+multiplayer. Opening that is a product decision, not a bug fix, because it turns on the
+Imperial layer for a match.
+Where: `ios/WebGame/mp.js` (command 20 is free in the `C` table), `ios/WebGame/imperial.js`
+(`research` hardcodes team 0; `acts` builds every button from `AGE[0]`).
+Done when: the owner decides whether multiplayer gets the Imperial layer. If yes, the command,
+the team-aware `acts` and the `on()` flag follow together, with a test that team 1's research
+lands on team 1 only.
 
 ### B3. King art (item 29) and the open art jobs (item 46)
 
