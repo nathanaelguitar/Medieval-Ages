@@ -65,6 +65,7 @@
   item('body_athletic', 'body', 'Athletic', 'A warrior-king in his prime.', 120, { spd: 3 }, { set: 'man_at_arms', sx: 1, sy: 1, waddle: 0 });
   item('body_muscular', 'body', 'Muscular', 'Broad shoulders, a heavier blow.', 120, { hp: 5 }, { set: 'man_at_arms', sx: 1.12, sy: 1.04, waddle: 0 });
   item('body_slim', 'body', 'Slim', 'Light and quick.', 120, { spd: 5 }, { set: 'villager_m', sx: 0.94, sy: 1.04, waddle: 0 });
+  item('body_regal', 'body', 'Regal', 'A crowned king in his own robes, cloak and collar.', 160, { hp: 5 }, { set: 'king', sx: 1, sy: 1, waddle: 0 });
   /* head */
   item('head_crown', 'head', 'Simple Crown', 'A plain gold circlet.', 0, {}, { crown: 'simple' });
   item('head_royal_crown', 'head', 'Royal Crown', 'Gold, with points and jewels.', 150, { aura: 1 }, { crown: 'royal' });
@@ -302,7 +303,7 @@
       set = fighter ? body.set : armor.foot; sx = fighter ? body.sx : (body.sx > 1 ? 1.06 : 1); sy = fighter ? body.sy : 1; strut = body.strut || 0;
     } else { set = body.set; if (!have(set) && body.alt) set = body.alt; sx = body.sx; sy = body.sy; waddle = body.waddle; strut = body.strut || 0; }
     if (!have(set)) set = 'man_at_arms';
-    return { set: set, sx: sx, sy: sy, waddle: waddle, strut: strut, mounted: mounted, tier: tierOf(l), variantCiv: (armor.gilt && set === 'gendarme') ? 'gilt' : (mount.variant || armor.variant || null), steel: armor.steel || null, gilt: !!armor.gilt,   /* a gilded harness on a mounted king is graded through the metal mask (knight_variants 'gilt'), not washed over the whole frame: before this the wash never ran for a mounted king, so 560 silver bought nothing */ tint: armor.tint || null, tintA: armor.tintA || 0.3, robe: !!armor.robe,
+    return { set: set, sx: sx, sy: sy, waddle: waddle, strut: strut, mounted: mounted, tier: tierOf(l), variantCiv: (mount.variant || armor.variant || null), steel: armor.steel || null, gilt: !!armor.gilt,   /* a gilded harness on a mounted king is graded through the metal mask (knight_variants 'gilt'), not washed over the whole frame: before this the wash never ran for a mounted king, so 560 silver bought nothing */ tint: armor.tint || null, tintA: armor.tintA || 0.3, robe: !!armor.robe,
       pauldrons: !!body.pauldrons, crown: I[l.head].v.crown, cape: I[l.cloak].v, banner: I[l.banner].v.banner || null, weapon: I[l.weapon].v.glyph || null, shield: I[l.shield].v.shield || null,
       squires: I[l.squires].v.n | 0, guards: I[l.guards].v.n | 0, birds: I[l.squires].v.birds || null, ship: mount.kind === 'ship', styleSet: styleOf(l) };
   }
@@ -487,7 +488,7 @@
   }
 
   /* ---------------------------------------------------------------------------------------------- drawing (render only, never touches the sim) */
-  var HEAD_Y = { monk: 23, villager_m: 22, man_at_arms: 23, two_hander: 25, berserker: 25, highlander: 24, knight: 27, gendarme: 29, hobelar: 25, jn: 25, mxbow: 25 };   /* px above the feet at DIR_K scale: where the head top sits (tuned by eye, docs/KING_SYSTEM.md) */
+  var HEAD_Y = { monk: 23, villager_m: 22, man_at_arms: 23, two_hander: 25, berserker: 25, highlander: 24, knight: 27, gendarme: 29, hobelar: 25, jn: 25, mxbow: 25, king: 25 };   /* px above the feet at DIR_K scale: where the head top sits (tuned by eye, docs/KING_SYSTEM.md) */
   var OFF = null;
   function ink(c, w) { var a = 1; try { a = c.getTransform().a || 1; } catch (_) { } c.strokeStyle = '#1b140d'; c.lineWidth = Math.min(w || 0.9, 2 / a); c.lineJoin = 'round'; }   /* about 2 device px at any magnification: a game-pixel outline is a fat black rope on the wardrobe stage */
   /* headgear / hair: small canvas glyphs at the head top (x, y = the crown of the head, s = scale) */
@@ -591,7 +592,8 @@
     var done = false;
     if (G && G.knights && L.set === 'gendarme') {   /* the Gendarme variant (steel grade, cloth, plume) follows the worn pieces, not the team's own civ */
       var tcv = typeof TEAM_CIV !== 'undefined' ? TEAM_CIV : null, old = tcv ? tcv[u.team] : null;
-      if (tcv && L.variantCiv) tcv[u.team] = L.variantCiv; try { done = G.knights(ds, 0, 0); } finally { if (tcv) tcv[u.team] = old; }
+      if (tcv && L.variantCiv) tcv[u.team] = L.gilt ? L.variantCiv + '|gilt' : L.variantCiv;   /* gilded plate: the realm's own variant with the steel graded to gold (knight_variants.js), so the caparison and plume survive */
+      try { done = G.knights(ds, 0, 0); } finally { if (tcv) tcv[u.team] = old; }
     }
     if (!done) { if ((L.gilt || L.tint) && ds.img && ds.img.width > 0) tinted(ds, L.gilt ? '#e0b43c' : L.tint, L.gilt ? 0.34 : L.tintA, u.big || 1); else G.frame(ds, 0, 0, u.big || 1); }
     c.restore();
@@ -669,12 +671,12 @@
     var car = ov.querySelector('.kwCar'); car.innerHTML = '';
     if (wd.tab === 'looks') {
       Object.keys(IDS).forEach(function (id) { var d = IDS[id]; if (d.later || id === 'custom' || (wd.civ !== 'all' && d.civ && d.civ !== wd.civ)) return; var l = fullLoadout(d.loadout), all = SLOTS.every(function (s) { return owned(l[s]); });
-        car.appendChild(card(d.name, d.civ ? CIVS[d.civ].name : '', all ? (d.free ? 'Free' : 'Owned') : 'Silver', JSON.stringify(L) === JSON.stringify(l), !all, function () { wd.prev = l; wd.msg = d.desc; wdRender(); })); });
+        car.appendChild(card(tr(d.name), d.civ ? CIVS[d.civ].name : '', all ? (d.free ? 'Free' : 'Owned') : 'Silver', JSON.stringify(L) === JSON.stringify(l), !all, function () { wd.prev = l; wd.msg = tr(d.desc); wdRender(); })); });
     } else {
       Object.keys(I).forEach(function (id) {
         var it = I[id]; if (it.later || (wd.tab === 'relics' ? !it.relic : it.slot !== wd.tab) || (wd.civ !== 'all' && it.civ !== wd.civ && it.civ !== 'any')) return;
         var own = owned(id), worn = L[it.slot] === id;
-        car.appendChild(card(it.name, it.civ !== 'any' ? CIVS[it.civ].name : '', own ? (it.silver ? 'Owned' : 'Free') : it.silver + ' silver', worn, !own, function () { wd.prev = Object.assign({}, wdLoadout()); wd.prev[it.slot] = id; wd.msg = it.desc + (own ? '' : ' Not available yet: silver purchases are not open.') + (it.provenance ? ' [' + it.provenance + ']' : ''); wdRender(); }));
+        car.appendChild(card(tr(it.name), it.civ !== 'any' ? CIVS[it.civ].name : '', own ? (it.silver ? 'Owned' : 'Free') : it.silver + ' silver', worn, !own, function () { wd.prev = Object.assign({}, wdLoadout()); wd.prev[it.slot] = id; wd.msg = tr(it.desc) + (own ? '' : ' ' + tr('Not available yet: silver purchases are not open.')) + (it.provenance ? ' [' + it.provenance + ']' : ''); wdRender(); }));
       });
     }
   }

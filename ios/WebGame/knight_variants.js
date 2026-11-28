@@ -40,7 +40,11 @@
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   K.variantFor = function (civ, type) {
     if (type !== 'gendarme') return copy(DEFAULT);
-    return copy(CIV[civ] || CIV.fra);       /* any other civ that gets a Gendarme (the plume is the same: blue and white feathers in its team colour) wears the French look */
+    /* "fra|gilt": the realm's own look with its steel grade swapped, so the king's Gilded Plate keeps his caparison,
+       plume and pattern and gains the gold only where the metal mask says steel. A bare civ id behaves as before. */
+    var parts = String(civ == null ? '' : civ).split('|'), b = parts[0];
+    if (parts.length > 1 && GRADE[parts[1]]) { var v = copy(CIV[b] || CIV.fra); v.metal = parts[1]; return v; }
+    return copy(CIV[b] || CIV.fra);       /* any other civ that gets a Gendarme (the plume is the same: blue and white feathers in its team colour) wears the French look */
   };
 
   K.headAnchor = function (entry, scale) {

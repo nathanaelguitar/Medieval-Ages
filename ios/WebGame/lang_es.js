@@ -1350,7 +1350,9 @@ window.ES=Object.assign(window.ES||{},{
 "Part of that ground is out of reach. The men go as close as they can.":"Parte de esa tierra está fuera de alcance. Los hombres se acercan todo lo que pueden.",
 "That ground is closed off. We go as close as we can.":"Esa tierra está cerrada. Nos acercamos todo lo que podemos.",
 "No way through to that ground.":"No hay paso a esa tierra.",
-"Your King":"Tu rey"
+"Your King":"Tu rey",
+"Regal":"Regio",
+"A crowned king in his own robes, cloak and collar.":"Un rey coronado con sus propias ropas, capa y gola."
 });
 
 /* Cloud save (cloudsave.js, docs/CLOUD_SAVE.md): restored after a re-merge dropped the block */
