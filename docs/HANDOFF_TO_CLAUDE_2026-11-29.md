@@ -14,6 +14,7 @@ The older `docs/HANDOFF_2026-11-28.md` section 32 is still accurate for the four
 | The branch you work on | `mac:~/ma-work`, branch `feature/flame`, cut from `feature/far-tap-and-point-blank` |
 | Object store | outside the worktree, in `Documents/.../Python/Medieval-Ages/.git`. `~/ma-work` is a git worktree, not a clone |
 | Off-Mac copy | `~/ma-backup.git` on the Spark, refreshed with `~/bin/ma-backup-refresh.sh` |
+| GitHub | `nathanaelguitar/Medieval-Ages` and `Medieval-Ages-src`, branch `feature/flame` |
 | Phone-served mirror | `~/ma-serve/ios/WebGame` on the Spark, served at `http://100.80.87.25:8080` |
 | Test machine | `ssh ma-vm`, the QEMU Ubuntu 24.04 guest on the Spark, 6 vCPU, 23 GB disk |
 | GPU | Colab L4, session name `ma-gpu`, `~/bin/colab-gpu` on the Spark, `ssh ma-gpu` |
@@ -123,7 +124,7 @@ layer goes into multiplayer at all. Do not decide these for him.
 
 ## 8. Machine state at handoff
 
-- Branch `feature/flame` clean at `1b878d5b` plus this handoff commit.
+- Branch `feature/flame` clean at `67c57999`, pushed to both GitHub remotes on 2026-11-29.
 - `~/ma-backup.git` holds `feature/far-tap-and-point-blank` at `28ede8da`. Refresh it after this
   branch moves.
 - Colab: no session, 0.00/hr, about 730 CU left.
