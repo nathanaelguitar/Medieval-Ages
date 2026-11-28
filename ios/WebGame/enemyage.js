@@ -74,7 +74,7 @@
   X.onChange = function (f) { if (typeof f === 'function') subs.push(f); };
   function fire() { subs.slice().forEach(function (f) { try { f(); } catch (_) {} }); }
   function remember() { ls(function (L) { L.setItem('pe_diff', JSON.stringify({ level: DF.level, ad: DF.ad })); }); }
-  X.setLevel = function (l) { if (!LEVELS[l]) return false; DF.level = l; remember(); fire(); return true; };
+  X.setLevel = function (l) { if (!LEVELS[l]) return false; DF.level = l; remember(); fire(); try { if (root.PE_FORT && PE_FORT.restamp) PE_FORT.restamp(); } catch (_) {} return true; };   /* fortify.js: the men on the map keep their roster across the new level (its age must not read as an old one) */
   X.setAdaptive = function (b) { DF.ad = b === null || b === undefined ? null : !!b; remember(); fire(); return true; };
   X.remembered = function () { var o = ls(function (L) { return JSON.parse(L.getItem('pe_diff') || 'null'); }); return o && LEVELS[o.level] ? { level: o.level, ad: o.ad === true || o.ad === false ? o.ad : null } : { level: 'medium', ad: null }; };
   X.mmrSignal = function (lv) { var L = root.PE_RATING_LOCAL; try { return L && L.signal ? L.signal(lv || X.levelKey()) : null; } catch (_) { return null; } };   /* the hidden local rating as a skill signal in [-1, 1] (null: no rating yet / kill switch rating_local off) */
@@ -249,6 +249,7 @@
     if (first) { last = a; lastLv = lv; driven = true; try { AGE[1] = a; } catch (_) {} menRefresh(); if (a >= 4) { grant(false); try { imp().loadArq && imp().loadArq(); } catch (_) {} } return; }
     if (lv !== lastLv) {   /* the level changed in the Settings: the next spawns follow it; nothing on the map is touched (no HP bump) */
       lastLv = lv; last = a; try { AGE[1] = a; } catch (_) {}
+      try { if (root.PE_FORT && PE_FORT.restamp) PE_FORT.restamp(); } catch (_) {}   /* fortify.js: the new level's age must not read as an old roster (the men already on the map keep theirs) */
       try { if (a >= 4) grant(false); else imp().ungrant(1, K.ups); } catch (_) {}
       menRefresh(); return;
     }

@@ -159,6 +159,21 @@
     var ta = targetAge(kind, id); units.forEach(function (u) { if (tagOf(u) === id && !u.dead && u.ea === undefined && ta) u.ea = ta; });
     return true;
   };
+  /* A difficulty change is NOT an age-up (docs/DIFFICULTY.md: the next spawn follows the new level; the men on the map keep their roster). Every man standing now takes the
+     age the new level gives his place, live or asleep, so the lazy re-roster (pre / lazyTick) cannot read the level change as an old roster and replace him. Loading an old
+     save still leaves its men unstamped (this runs only when the level changes), so they re-roster once, at first contact, as before. */
+  X.restamp = function () {
+    var e = E(); if (!e || !e.active || !e.active()) return 0;
+    var n = 0, st = root.PE_WINDOW && root.PE_WINDOW.state ? root.PE_WINDOW.state() : null;
+    function one(u) {
+      if (!u || u.dead) return; var id = tagOf(u); if (!id) return;
+      var ta = targetAge(u.gar ? 'gar' : 'enc', id); if (!ta || u.ea === ta) return;
+      u.ea = ta; n++;
+    }
+    try { units.forEach(one); } catch (_) {}
+    try { if (st && st.dormant) st.dormant.forEach(function (r) { r.units.forEach(one); }); } catch (_) {}
+    return n;
+  };
   X.lazyOn = function (on) { lazy = !!on; };
   root.PE_FORT = X;
   if (typeof module !== 'undefined' && module.exports) module.exports = X;

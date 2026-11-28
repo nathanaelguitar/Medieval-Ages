@@ -103,6 +103,18 @@ def main():
         n_hard = spawn()
         check(n_hard > n_easy, "the next spawn of the same camp (tier %d, Castle Age) is bigger on Hard: %d vs %d men" % (camp["tier"], n_hard, n_easy))
         check(ev("'Normal' === ES['Medium'] && 'Adaptativa' === ES['Adaptive'] && 'Fácil' === ES['Easy'] && 'Difícil' === ES['Hard']"), "Spanish strings: Fácil / Normal / Difícil / Adaptativa")
+        # the same camp left behind: a level change must not re-roster the men asleep in its chunk (only the next spawn follows the level)
+        set_level("easy"); n_sleep = spawn()
+        ev("() => { const h = PE_ROAM.info().home; PE_ROAM.teleport(h.x, h.y); PE_ROAM.ff(40, 0.1); }")
+        parked = ev("(c) => { const a = []; PE_WINDOW.state().dormant.forEach(r => r.units.forEach(u => { if (u.enc === c.id) a.push(u.id); })); return a; }", camp)
+        check(len(parked) == n_sleep, "left behind, the camp sleeps with all its men (%d of %d)" % (len(parked), n_sleep))
+        set_level("hard")
+        woke = ev("""(c) => { const st = PE_WINDOW.state(); let ch = null;   /* its chunk entering the window is the wake that re-rostered it */
+            st.dormant.forEach((r, k) => { if (ch || !r.units.some(u => u.enc === c.id)) return; const p = String(k).split(','); ch = [+p[0], +p[1]]; });
+            if (!ch) return 'no chunk'; PE_RENC.wake(st, [ch]); return 'woke'; }""", camp)
+        asleep = ev("(c) => { const a = []; PE_WINDOW.state().dormant.forEach(r => r.units.forEach(u => { if (u.enc === c.id) a.push(u.id); })); return a; }", camp)
+        fresh = ev("(c) => units.filter(u => u.enc === c.id && !u.dead).map(u => u.id)", camp)
+        check(woke == "woke" and asleep == parked and not fresh, "the men asleep in that chunk survive the level change (%d men in its chunk, %d kept, %d respawned)" % (len(asleep), len(set(asleep) & set(parked)), len(fresh)))
 
         # ------------------------------------------------------------------ c. the levels side by side
         rows = {}
