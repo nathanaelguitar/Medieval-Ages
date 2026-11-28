@@ -903,6 +903,7 @@ const PET=(()=>{
 <script src="raid.js"></script>
 <script src="viking.js"></script>
 <script src="saracen.js"></script>
+<script src="teutonic.js"></script><!-- the Teutonic Knight hired at a monastery (queue item 48); livingroad.js and roamenc.js guard for a missing module, so without this tag the hire silently never appears -->
 <script src="longboat_sail.js"></script><!-- LONGBOAT-SAIL: the Viking longboat's baked hull with the sail drawn at runtime -->
 <script src="ship_sail_render.js"></script><!-- SHIP-SAILS-RENDER: PE_SAILS draws the cloth-less ship sets (caravel, cog, carrack) with runtime sails; it loads each set's manifest on first use -->
 <script src="monk.js"></script>
@@ -1558,6 +1559,9 @@ function playAt(k,wx,wy,vol=1){
 let voiceT=0;
 function voice(set,u){
  if(!u||u.team!==LT)return;const now=performance.now();if(now<voiceT)return;
+ /* the Teutonic Knight has his own recorded war cry: the owner's Sassa take, packed in the voice_teutonic bank (teutonic.js). German is not
+    English speech, so it plays in Spanish too, like the French set below. If the clip is missing, fall through to the civ line. */
+ if(u.type==='teutonic'&&set==='attack'&&playS('soldier_de_sassa',1,0.5)){voiceT=now+1300;return}
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */

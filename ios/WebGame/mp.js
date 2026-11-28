@@ -187,11 +187,17 @@
     MP.on = true;
   };
   MP.stop = function () { MP.on = false; if (MP._orig) { root.autosaveNow = MP._orig.autosaveNow; if (root.PE_SAVE) PE_SAVE.autosave = MP._orig.autosave; root.end = MP._orig.end; MP._orig = null; } };
+  /* Which fields PE_MP.hash() covers, and in what order. BUMP THIS whenever the hash layout changes: the lobby handshake
+     compares the fingerprint, so two builds that hash differently must refuse to start rather than play and desync at the
+     first checkpoint. History: 1 the original layout; 2 the building queue entry's type; 3 both seats' resolved research
+     and the three market prices hashed separately. A change that only adds a field must still bump it, because an old
+     client cannot know the field exists. */
+  MP.HASH_LAYOUT = 3;
   /* content fingerprint for the lobby handshake: both clients must report the same value or the match must not start (different build, or DEFS registered differently) */
   /* Modules whose DEFS rows can still be pending register a finisher in root.PE_CONTENT (viking.js); run them all before hashing so
      the same build always hashes the same table whatever order the engine ran its timers in. */
   function settleContent() { var q = root.PE_CONTENT, i; if (!q) return; for (i = 0; i < q.length; i++) { try { q[i](); } catch (_) { } } }
-  MP.fingerprint = function () { settleContent(); var k = Object.keys(DEFS).sort().join(','), h = 2166136261, i; k += '|' + (root.OE_VERSION !== undefined ? root.OE_VERSION : '') + '|' + MP.info.version; for (i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
+  MP.fingerprint = function () { settleContent(); var k = Object.keys(DEFS).sort().join(','), h = 2166136261, i; k += '|' + (root.OE_VERSION !== undefined ? root.OE_VERSION : '') + '|' + MP.info.version + '|h' + MP.HASH_LAYOUT; for (i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
   function turnStart() {
     var n, a, i, args;
     while ((n = X.mp_turn_next()) >= 0) {

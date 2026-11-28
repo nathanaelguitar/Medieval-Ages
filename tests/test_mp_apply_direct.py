@@ -143,6 +143,15 @@ def main():
         print("research round trip:", json.dumps(rt))
         check(rt["ok"] is True and rt["has1"] is True, "team 1 keeps its research through a snapshot round trip (%s)" % json.dumps(rt))
 
+        # ---- 8. the lobby fingerprint moves with the hash layout, so a mixed old/new build refuses to start
+        fp = ev("""(() => { const lay = PE_MP.HASH_LAYOUT, a = PE_MP.fingerprint();
+          PE_MP.HASH_LAYOUT = lay + 1; const b = PE_MP.fingerprint(); PE_MP.HASH_LAYOUT = lay;
+          return { lay: lay, a: a, b: b, back: PE_MP.fingerprint() === a }; })()""")
+        print("fingerprint:", json.dumps(fp))
+        check(isinstance(fp["lay"], int) and fp["lay"] >= 1, "the hash layout carries a version (%s)" % json.dumps(fp["lay"]))
+        check(fp["a"] != fp["b"], "a different hash layout changes the lobby fingerprint (%s -> %s)" % (fp["a"], fp["b"]))
+        check(fp["back"] is True, "and putting the layout back restores the same fingerprint")
+
         check(not errors, "no page errors (%s)" % errors[:3])
         br.close()
     print("FAILED: %d" % len(fails) if fails else "ALL PASS")
