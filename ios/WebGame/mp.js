@@ -132,7 +132,14 @@
   MP.encode = function (name, payload) { var c = C[name]; if (!c) throw new Error('unknown mp command ' + name); return { type: c[0], args: c[1](payload || {}) }; };
   MP.apply = function (cmd) {
     var name = BYID[cmd.type]; if (!name) return false;
-    C[name][2](cmd.seat, cmd.args);   /* seat n plays team n */
+    /* The age, queue, cancelq and repeat handlers call the UI helpers (tryAge, tryQueue, cancelQueued, setRepeat), and those hand the
+       command to PE_MPUI.cmd whenever inSim is false: they expect to be re-entering a turn that is already applying commands. A direct
+       caller (a replay, tools/mp/hash_cross_engine.py, a test) is not inside a turn, so without this the command was re-batched to the
+       network and the sim silently ignored it: a replay's own queue and age commands never ran. Restore the flag rather than clear it,
+       because turnStart calls this with inSim already true and it must stay true for the rest of that turn. */
+    var was = MP.inSim; MP.enter(); MP.inSim = true;
+    try { C[name][2](cmd.seat, cmd.args); }   /* seat n plays team n */
+    finally { MP.inSim = was; MP.leave(); }
     return true;
   };
 
