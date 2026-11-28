@@ -555,15 +555,21 @@
   function tick() {
     var st = S; if (!st || st.busy || !started) return null;
     var g = group(); if (!g.length) return null;
-    /* A ship under a long voyage (ships.js X.far) is a marching party: the window follows her too, or a hop planned in a window she is leaving
-       finds no water nearer her goal and she stops in open sea. She is one more member of the centre, so a villager the player picked stays in view. */
+    /* A ship under a long voyage (ships.js X.far) is a marching party: the window follows her, or a hop planned in a window she is leaving
+       finds no water nearer her goal and she stalls in open sea. She joins the centre only when the player has not picked someone else,
+       because a unit 200 tiles out would drag the average away from the ground the player is looking at on the first frame. With a pick in
+       hand she waits for the edge and pulls instead (below), so the shift happens when she reaches it and not before. */
     var fg = units.filter(function (u) { return u.ship && u.team === 0 && !u.dead && u.sh && u.sh.fx !== undefined && u.sh.fy !== undefined; });
-    for (var fi = 0; fi < fg.length; fi++) if (g.indexOf(fg[fi]) < 0) g = g.concat([fg[fi]]);
+    var picked = selection.some(function (e) { return e && !e.dead && !e.ship && e.kind === 'unit'; });
+    if (!picked) for (var fi = 0; fi < fg.length; fi++) if (g.indexOf(fg[fi]) < 0) g = g.concat([fg[fi]]);
     var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
     var m = st.margin, sx = cx < m ? -1 : cx > MAP - m ? 1 : 0, sy = cy < m ? -1 : cy > MAP - m ? 1 : 0;
-    /* a ship under a long voyage pulls the window herself when the average does not reach the line (she is one unit among a party that is standing still, so
-       the average never gets there and she would hover at the window edge). One chunk per tick, as any shift, and the rest of the party stays in view. */
-    if (!sx && !sy) for (var vi = 0; vi < fg.length; vi++) { var vu = fg[vi]; if (vu.x < m) sx = -1; else if (vu.x > MAP - m) sx = 1; if (vu.y < m) sy = -1; else if (vu.y > MAP - m) sy = 1; if (sx || sy) break; }
+    /* A ship under a long voyage pulls the window herself when the average does not reach the line. She has to: the voyage is the thing that must
+       reach its goal (the owner's complaint was a tap the army never walked to), and one unit among a standing party never moves the average.
+       One chunk per tick, as any shift. A unit the player picked that the shift leaves behind sleeps in her chunk by the ordinary straggler rule:
+       the roam toast says the party stayed behind, Back to group brings it back, and the voyage is never stopped for her. */
+
+    if (!sx && !sy) for (var vi = 0; vi < fg.length; vi++) { var vu = fg[vi]; if (vu.x < m) { sx = -1; } else if (vu.x > MAP - m) { sx = 1; } if (vu.y < m) { sy = -1; } else if (vu.y > MAP - m) { sy = 1; } if (sx || sy) break; }
     if (sx || sy) return shiftTo(st.ox + sx * st.CH, st.oy + sy * st.CH);
     /* idle time: warm the chunks the group is heading for, one per tick, so the shift itself is cheap */
     var px = st.ox / st.CH, py = st.oy / st.CH, n = st.WIN / st.CH;

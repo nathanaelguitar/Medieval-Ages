@@ -15,6 +15,19 @@ c. A ship that slept in a dormant chunk under ANOTHER order (a shoal, a gun orde
    not come back as a voyage: only a ship that slept under 'move' resumes her goal.
 d. The land march is untouched: no non-ship unit gains a global goal from any of this.
 e. No page errors.
+f. OPEN WATER IS NEVER THE SHORE. A voyage with the goal inside a following window and no water
+   nearer her must not end as 'shore' while she lies far from any coast: she waits out the beat or
+   keeps sailing, and she never tells the men to unload into the sea.
+g. WATER SHE CANNOT REACH IS NOT A LANDING. When the goal-side water is cut off from her (a lake
+   inside the window), the failed route must not become a 'No sea route there' failure in open
+   water, and must not become a shore.
+h. THE PLAYER'S PICK STAYS IN VIEW. A voyaging ship may pull the window, but not off a unit the
+   player selected: while a villager is selected she stays inside the window and stays selected,
+   and the voyage resumes when the window comes back.
+i. WAITS ARE BOUNDED. A stall is judged against a still window: a hop that makes no progress with
+   the window unmoved and the ship off the edge fails after a bounded count with one toast, and
+   the stall counter is reset by a window shift and by an edge wait, so a stale count cannot fail
+   a voyage that has just regained its window.
 """
 import argparse, json, sys
 from pathlib import Path
@@ -39,6 +52,13 @@ JS = """(() => {
   window.__ship = (team, type, at) => { const w = __waterAt(at[0], at[1], 18); if (!w) return null;
     const u = mkUnit(team, type, w[0] + 0.5, w[1] + 0.5); u.path = null; u.order = { type: 'idle' }; u.moving = false; u.sh = u.sh || {}; return u; };
   window.__aboard = (s, n, type) => { const out = []; for (let i = 0; i < n; i++) { const m = mkUnit(s.team, type, s.x, s.y); enterGarrison(m, s); out.push(m); } return out; };
+  /* put a ship back into the live window at a GLOBAL point, with no voyage and a clean stall state */
+  window.__place = (u, gx, gy) => { const st = PE_WINDOW.state();
+    if (units.indexOf(u) < 0) units.push(u);
+    u.dead = false; u.hp = u.maxhp || u.hp || 100; u.x = gx - st.ox; u.y = gy - st.oy;
+    u.order = { type: 'idle' }; u.path = null; u.pi = 0; u.moving = false; u.nT = 0;
+    u.sh = u.sh || { h: 0, cd: {}, fc: 0 }; u.sh.fx = u.sh.fy = undefined; u.sh.fend = null; u.sh.fbn = 0; u.sh.fbt = 0; u.sh.fbw = undefined;
+    return true; };
   window.__nearLand = u => { let w = 1e9; for (let y = 1; y < MAP - 1; y++) for (let x = 1; x < MAP - 1; x++) if (tiles[y * MAP + x] !== 2) { const d = Math.hypot(x + 0.5 - u.x, y + 0.5 - u.y); if (d < w) w = d; } return +w.toFixed(2); };
   window.__toasts = []; const _t0 = window.toast; window.toast = function (m) { try { __toasts.push(String(m)); } catch (_) {} return _t0.apply(this, arguments); };
   /* sail a ship toward a GLOBAL goal under a fixed selection, and report what happened */
@@ -53,7 +73,10 @@ JS = """(() => {
       const s2 = PE_WINDOW.state();
       if (s2.ox !== ox || s2.oy !== oy) { out.shifts++; ox = s2.ox; oy = s2.oy; }
       if (units.indexOf(u) < 0) out.parked++;
-      else { if (__tl(u.x, u.y) !== 2) { out.water = false; out.land++; } }
+      else { const lx = u.x, ly = u.y;   /* judge land only while she is live and well inside the window: a hull clipped at the window edge reads whatever the next chunk holds, so the outer two-tile band is not a landing */
+        if (lx > 2 && ly > 2 && lx < MAP - 2 && ly < MAP - 2 && __tl(lx, ly) !== 2) {
+          out.water = false; out.land++;
+          if (!out.landWhere) out.landWhere = [+lx.toFixed(2), +ly.toFixed(2), i, u.moving ? 'moving' : 'still', u.sh.fend || null]; } }
       if (u.sh.fend === 'fail') out.fail++;
       if (u.sh.fend === 'shore') out.shore++;
       if (u.order.type === 'idle' && u.sh.fx === undefined && out.steps > 4) break;
@@ -143,12 +166,130 @@ def main():
             check(b1["nearLand"] <= 4.5, "and she ends %.1f tiles off that coast, within unloading reach" % b1["nearLand"])
             check(b1["water"] and b1["land"] == 0, "on water the whole way (%d land samples)" % b1["land"])
 
+        # ---------------------------------------------------------------- f. open water is never the shore
+        f1 = ev("""(() => { const u = __cog;
+            /* tiles[] is the window's own grid: a global point is local + (ox, oy). Bring the window back home and
+               take the water nearest the town ONCE as a GLOBAL point, so it stays valid as the window travels. */
+            PE_ROAM.teleport(__home0.gx, __home0.gy);
+            for (let i = 0; i < 5; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); }
+            const st0 = PE_WINDOW.state();
+            const w0 = __waterAt(PE_ROAM.home.x - st0.ox, PE_ROAM.home.y - st0.oy, 30); if (!w0) return null;
+            const home = [w0[0] + st0.ox, w0[1] + st0.oy];
+            const worst = { shoreOpen: 0, failOpen: 0, land: 0, runs: 0, nearLand: 0, fends: {}, toasts: [] };
+            for (let k = 0; k < 12; k++) {
+              __place(u, home[0], home[1]);
+              const v = __vill, sv = PE_WINDOW.state();
+              v.dead = false; v.x = home[0] - sv.ox + 2; v.y = home[1] - sv.oy + 1;
+              selection = [v];                     /* the window is pinned by a villager: the ship cannot drag it */
+              const ang = k * Math.PI / 6, dist = 200 + k * 15;
+              const o = __run(u, home[0] + Math.cos(ang) * dist, home[1] + Math.sin(ang) * dist, 600);
+              worst.runs++;
+              worst.fends[o.end.fend] = (worst.fends[o.end.fend] || 0) + 1;
+              worst.land += o.land; if (o.landWhere && !worst.landWhere) worst.landWhere = o.landWhere.concat([k]);
+              if (o.end.fend === 'shore' && o.nearLand > 6) { worst.shoreOpen++; worst.nearLand = o.nearLand; }
+              if (o.toasts.indexOf('No sea route there') >= 0 && o.nearLand > 6) { worst.failOpen++; worst.nearLand = o.nearLand; }
+              o.toasts.forEach(t => { if (worst.toasts.length < 4) worst.toasts.push(t); });
+            }
+            selection = []; return worst; })()""")
+        print("     open water matrix: %s" % json.dumps(f1))
+        check(f1 is not None and f1["runs"] >= 8, "f: %s long voyages were sailed from the coast" % (f1 or {}).get("runs"))
+        if f1:
+            check(f1["shoreOpen"] == 0, "f: open water is never declared the shore (%d of %d runs, nearest land %s tiles)" % (f1["shoreOpen"], f1["runs"], f1["nearLand"]))
+            check(f1["failOpen"] == 0, "f: and never fails with a sea-route toast while she is far from land (%d runs)" % f1["failOpen"])
+            check(f1["land"] == 0, "f: and never touches land (%d land samples, from %s)" % (f1["land"], f1.get("landWhere")))
+            print("     f endings: %s" % json.dumps(f1["fends"]))
+
+        # ---------------------------------------------------------------- g. water she cannot reach is not a landing
+        g1 = ev("""(() => { const u = __cog;
+            /* the earlier blocks sailed the window away, so come back to Portsmouth before reading the grid */
+            PE_ROAM.teleport(__home0.gx, __home0.gy);
+            for (let i = 0; i < 5; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); }
+            const st = PE_WINDOW.state();
+            const w0 = __waterAt(PE_ROAM.home.x - st.ox, PE_ROAM.home.y - st.oy, 30); if (!w0) return null;
+            /* a small enclosed pool of water: the water nearest that goal is the pool, and no sea route reaches it */
+            let pool = null;
+            for (let y = 10; y < MAP - 10 && !pool; y++) for (let x = 10; x < MAP - 10; x++) {
+              if (tiles[y * MAP + x] !== 2) continue;
+              let wet = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= MAP || yy >= MAP) continue; if (tiles[yy * MAP + xx] === 2) wet++; }
+              if (wet > 0 && wet < 30) { pool = [x, y, wet]; break; } }
+            if (!pool) return null;
+            __place(u, w0[0] + st.ox, w0[1] + st.oy);
+            selection = [];
+            const o = __run(u, pool[0] + st.ox + 0.5, pool[1] + st.oy + 0.5, 900);
+            o.pool = pool; return o; })()""")
+        print("     unreachable water: %s" % json.dumps(g1))
+        check(g1 is not None, "g: found a small enclosed pool of water")
+        if g1:
+            check(not (g1["end"]["fend"] == "shore" and g1["nearLand"] > 6),
+                  "g: an unreachable goal is not a shore (fend %s, %.1f tiles from land)" % (g1["end"]["fend"], g1["nearLand"]))
+            check(g1["land"] == 0, "g: and she stays on water (%d land samples)" % g1["land"])
+            check(g1["end"]["order"] in ("move", "idle"), "g: and the order is not left in a broken state (%s)" % g1["end"]["order"])
+
+        # ---------------------------------------------------------------- h. a picked unit never stops the voyage
+        h1 = ev("""(() => { const u = __cog;
+            PE_ROAM.teleport(__home0.gx, __home0.gy);
+            for (let i = 0; i < 5; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); }
+            const st = PE_WINDOW.state();
+            const w = __waterAt(PE_ROAM.home.x - st.ox, PE_ROAM.home.y - st.oy, 30); if (!w) return null;
+            __place(u, w[0] + st.ox, w[1] + st.oy);
+            /* a villager on walkable ground beside her, and a goal far past the window in the direction the window must travel */
+            let sp = null;
+            for (let r = 2; r < 16 && !sp; r++) for (let j = -r; j <= r && !sp; j++) for (let i = -r; i <= r; i++) {
+              const x = w[0] + i, y = w[1] + j; if (x < 12 || y < 12 || x > MAP - 12 || y > MAP - 12) continue;
+              if (tiles[y * MAP + x] !== 2 && passable(x, y, 0)) { sp = [x, y]; break; } }
+            if (!sp) return null;
+            const v = __vill; v.dead = false; v.x = sp[0] + 0.5 - st.ox; v.y = sp[1] + 0.5 - st.oy;
+            if (units.indexOf(v) < 0) units.push(v);
+            selection = [v];
+            const o = __run(u, u.x + st.ox + 260, u.y + st.oy + 260, 3000);
+            const e = PE_WINDOW.state();
+            o.vill = { asleep: units.indexOf(v) < 0, selected: selection.indexOf(v) >= 0,
+                       told: o.toasts.some(t => /stayed behind|Back to group/i.test(t)) };
+            o.shifts = o.shifts; return o; })()""")
+        print("     picked unit, voyage: %s" % json.dumps({"shifts": (h1 or {}).get("shifts"), "dist": (h1 or {}).get("dist"), "vill": (h1 or {}).get("vill")}))
+        check(h1 is not None, "h: a cog with a villager picked was set up")
+        if h1:
+            check(h1["dist"] >= 60 or h1["end"]["fend"] in ("goal", "shore"),
+                  "h: the voyage still covers ground with a villager picked (%.1f tiles, end %s)" % (h1["dist"], h1["end"]["fend"]))
+            check(h1["end"]["fend"] != "fail" and "No sea route there" not in " ".join(h1["toasts"]),
+                  "h: and is never failed by the pick (%s, toasts %s)" % (h1["end"]["fend"], h1["toasts"]))
+            check(h1["vill"]["selected"] or h1["vill"]["asleep"],
+                  "h: the villager is either still picked or asleep in her chunk (%s)" % json.dumps(h1["vill"]))
+            check(not (h1["vill"]["asleep"] and not h1["vill"]["selected"]) or h1["vill"]["told"],
+                  "h: and if she sleeps the player is told (%s)" % json.dumps(h1["vill"]))
+            check(h1["land"] == 0, "h: the ship stays on water (%d land samples)" % h1["land"])
+
+        # ---------------------------------------------------------------- i. waits are bounded, and reset
+        i1 = ev("""(() => { const u = __cog, st = PE_WINDOW.state();
+            u.sh.fx = u.sh.fy = undefined; u.sh.fend = null; u.sh.fbn = 0; u.sh.fbt = 0; u.sh.fbw = undefined; u.order = { type: 'idle' }; u.path = null;
+            selection = [];
+            /* the stall counter is cleared by a window shift: a stale count must not fail a live voyage */
+            u.sh.fbn = 5; u.sh.fbw = 12345;
+            const sh = { order: u.order.type, fbn: u.sh.fbn };
+            PE_SHIPS.far(u, u.x + st.ox + 60, u.y + st.oy + 60);
+            for (let i = 0; i < 40; i++) { time += 0.05; update(0.05); PE_ROAM.tick(); if (u.sh.fend) break; }
+            const after = { fbn: u.sh.fbn, fend: u.sh.fend || null, order: u.order.type, fx: u.sh.fx === undefined ? null : 1 };
+            /* a stale window key from an earlier order must not survive into a new one */
+            u.sh.fbw = 999999; u.sh.fbn = 9;
+            PE_SHIPS.far(u, u.x + st.ox + 80, u.y + st.oy + 80);
+            const fresh = { fbn: u.sh.fbn, staleKeyGone: u.sh.fbw !== 999999, fbw: u.sh.fbw };
+            u.sh.fbx = undefined; if (u.sh.fend === 'fail') { u.sh.fend = null; }
+            return { before: sh, after: after, fresh: fresh }; })()""")
+        print("     stall counter: %s" % json.dumps(i1))
+        check(i1 is not None, "i: the stall counter was exercised")
+        if i1:
+            check(i1["after"]["fend"] != "fail", "i: a stale count does not fail a voyage that regained its window (%s)" % json.dumps(i1["after"]))
+            check(i1["fresh"]["staleKeyGone"], "i: a new order does not inherit a stale window key (%s)" % json.dumps(i1["fresh"]))
+
         # ---------------------------------------------------------------- c. a ship asleep under another order does not resume a voyage
-        c1 = ev("""(() => { const u = __cog, h = PE_ROAM.home;
+        c1 = ev("""(() => { const u = __cog, h = PE_ROAM.home, st0 = PE_WINDOW.state();
+            const w0 = __waterAt(h.x, h.y, 30); if (w0) __place(u, w0[0] + st0.ox, w0[1] + st0.oy);
+            selection = [];
             u.sh.fx = u.sh.fy = undefined; u.order = { type: 'idle' }; u.path = null;
             PE_SHIPS.far(u, h.x + 30, h.y + 200); const voy = { order: u.order.type, fx: u.sh.fx !== undefined };
             u.order = { type: 'fish', res: null, phase: 'go' };      /* the player gives her another job */
-            for (let i = 0; i < 4; i++) { time += 0.05; update(0.05); }
+            PE_SHIPS.upd(u, 0.05);                                  /* her own tick, so the assertion does not depend on the frame loop */
+
             return { voy: voy, after: { order: u.order.type, fx: u.sh.fx !== undefined } }; })()""")
         check(c1["voy"]["order"] == "move" and c1["voy"]["fx"], "the ship was voyaging before the other order (%s)" % json.dumps(c1["voy"]))
         check(c1["after"]["fx"] is False, "another order ends the voyage and clears the goal: nothing to revive later (%s)" % json.dumps(c1["after"]))

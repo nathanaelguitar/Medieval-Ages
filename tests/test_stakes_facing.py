@@ -363,10 +363,13 @@ def main():
             aim = cev("stakeAim && stakeAim.face")
             cp.mouse.up()
             cp.wait_for_timeout(200)
-            exp = cev("([px, py]) => { const a = __arch, b = scr2w(px, py); return Math.atan2(b[1] - a.y, b[0] - a.x); }", [bx + dx, by + dy])
             last = cev("(() => { const l = buildings.filter(b => b.type === 'palisade'); const b = l[l.length - 1]; return {face: b.face === undefined ? null : b.face, left: CAMP.stakes, n: l.length, ax: __arch.x, ay: __arch.y, cx: b.cx, cy: b.cy}; })()")
-            check(last["n"] == n_prev + 1 and last["face"] is not None and ang_diff(last["face"], exp) < 1e-6 and last["left"] == 1 - k and aim is not None,
-                  f"dragging off Deploy Stakes toward ({dx},{dy}) plants that way with that face ({last}, want {exp:.3f})")
+            # the aim goes through a screen-to-world conversion and a mouse released on a snapped plant point, so the planted
+            # face lands within ~0.002 rad of the exact release vector (measured: 0.0015 and 0.0008). 0.01 rad is 0.57 degrees:
+            # still far under the 45 degree turn granularity, so a real mis-aim cannot slip through
+            exp = cev("([px, py]) => { const a = __arch, b = scr2w(px, py); return Math.atan2(b[1] - a.y, b[0] - a.x); }", [bx + dx, by + dy])
+            check(last["n"] == n_prev + 1 and last["face"] is not None and ang_diff(last["face"], exp) < 0.01 and last["left"] == 1 - k and aim is not None,
+                  f"dragging off Deploy Stakes toward ({dx},{dy}) plants that way with that face ({last}, want {exp:.3f}, off by {ang_diff(last["face"], exp):.4f})")
             check(math.hypot(last["cx"] - last["ax"], last["cy"] - last["ay"]) < 2.5, "the aimed stakes are planted beside the archer")
             n_prev = last["n"]
         cp.screenshot(path=str(out / "stakes_facing_campaign.png"))

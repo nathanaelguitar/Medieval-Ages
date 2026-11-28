@@ -306,7 +306,7 @@
       var x = Math.round(u.x) + i2, y = Math.round(u.y) + j; if (x < 0 || y < 0 || x >= MAP || y >= MAP) continue;
       if (!isW(x + 0.5, y + 0.5)) return r; }
     return 0; }
-  function farOff(u) { if (u.sh) { u.sh.fx = u.sh.fy = undefined; u.sh.fbt = 0; u.sh.fbn = 0; } }
+  function farOff(u) { if (u.sh) { u.sh.fx = u.sh.fy = undefined; u.sh.fbt = 0; u.sh.fbn = 0; u.sh.fbw = undefined; } }
   function waterNear(tx, ty, gx, gy, R) {   /* the water tile nearest (gx, gy) on the nearest ring around (tx, ty) that holds any: all in window tiles */
     var best = null, bd = 1e9;
     for (var r = 0; r <= R; r++) {
@@ -352,24 +352,29 @@
     if (cw) {
       var cd = Math.hypot(cw[0] + 0.5 + st.ox - S.fx, cw[1] + 0.5 + st.oy - S.fy), cg = Math.hypot(cw[0] + 0.5 - u.x, cw[1] + 0.5 - u.y);
       if (cd < d - 0.75 && cg > 1 && setRoute(u, cw[0], cw[1])) { S.fbn = 0; return true; }
-      if (!(cd < d - 0.75)) {   /* no water anywhere brings her nearer */
-        /* Lying against a coast is the end of the voyage, whatever the window is showing: that is the shore the men land on. Only in open water, with the
-           goal past the edge of a window that is following someone else, is it a wait (the window comes back to her; see the pull in window.js tick). */
-        if (landNear4(u)) { S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }
-        if (!goalInWin(st, S)) { S.fbt = 0.6; u.order = { type: "move" }; return true; }
-        S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }
+      /* A route that came back false is water she cannot reach, a lake inside the window or a bay cut off from her. That is
+         not a landing and it is not the end of the voyage: fall through to the stall beat below, which plans again. */
     }
-    if (landNear4(u)) { S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }   /* against a coast: this is the landing, not a failure */
-    if (!goalInWin(st, S)) { S.fbt = 0.6; u.order = { type: "move" }; return true; }   /* in open water, the goal past a window that is following something else: wait for it */
-    S.fbn = (S.fbn || 0) + 1; S.fbt = 0.6; u.order = { type: 'move' };   /* still under way: waiting out the beat keeps the order a voyage (X.upd plans the next hop) */
-    if (S.fbn > 3) { S.fend = 'fail'; farOff(u); u.order = { type: 'idle' }; u.path = null; farFail(u, 'No sea route there'); return false; }
+    /* Land within unloading reach is the ONLY way a voyage ends as a landing, whatever the window is showing. Open water is
+       never the shore, however far the goal has been dragged past the edge of a window that is following someone else. */
+    if (landNear4(u)) { S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }
+    /* Not the shore and no water brings her nearer: wait one beat and plan again. Two states are waits and are not judged,
+       because each is progress the player can see: the window MOVED since the last stall (the pull in window.js tick is
+       carrying her toward her goal), or she is at the window EDGE with a unit the player picked holding the window back,
+       so the voyage is intact and sails on when the window returns. A ship stalled in open water with a still window and
+       not at its edge has no sea route, and says so once. */
+    var edge = u.x < 2 * m || u.x > MAP - 2 * m || u.y < 2 * m || u.y > MAP - 2 * m;
+    var wkey = st.ox * 4096 + st.oy;
+    if (edge || S.fbw !== wkey) { S.fbw = wkey; S.fbn = 0; }
+    S.fbn = (S.fbn || 0) + 1; S.fbt = 0.6; u.order = { type: 'move' };   /* waiting out the beat keeps the order a voyage (X.upd plans the next hop) */
+    if (S.fbn > 6) { S.fend = 'fail'; farOff(u); u.order = { type: 'idle' }; u.path = null; farFail(u, 'No sea route there'); return false; }
     return true;
   }
   /* a long voyage: a GLOBAL water goal (window coords would be shifted under the ship as the window follows). quiet: no toast (a rally or a mixed order). */
   X.far = function (u, gx, gy, quiet) {
     if (!u || !u.ship || u.dead || !winSt()) return false;
     var S = u.sh || (u.sh = { h: 0, cd: {}, fc: 0 });
-    S.fx = gx; S.fy = gy; S.fbt = 0; S.fbn = 0; S.fq = quiet ? 1 : 0; S.fend = null; u.path = null; u.pi = 0;
+    S.fx = gx; S.fy = gy; S.fbt = 0; S.fbn = 0; S.fbw = undefined; S.fq = quiet ? 1 : 0; S.fend = null; u.path = null; u.pi = 0;
     farHop(u, 0);
     /* true unless no sea route exists: a ship already at the shore nearest the goal has taken the order, and stays there, which is what X.move does inside the window */
     return S.fend !== 'fail';
