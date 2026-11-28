@@ -31,9 +31,11 @@
     spa: { cloth: '#b3262e', metal: 'blued', plume: { style: 'spa', colors: ['#c02631', '#d8b04a'] }, pattern: 'semy' },
     hre: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' },   /* the Empire: its own team colour (gold) on the cloth and the pennon, black + yellow feathers */
     ita: { cloth: '#8e1f27', metal: 'milan', plume: null, pattern: 'none' },   /* Italy (owner reference 2026-11-22, art/source/gendarme_civs/italy_reference.png): Milanese plate, the finest steel (the brightest, slightly warm grade), only restrained deep-red trim, no plume (the etched harness and the comb carry it) */
-    ger: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' }
+    ger: { cloth: 'team', metal: 'polished', plume: { style: 'hre', colors: ['#16130f', '#e6c230', '#16130f'] }, pattern: 'none' },
+    gilt: { cloth: 'team', metal: 'gilt', plume: null, pattern: 'none' }   /* not a civ: the king's Gilded Plate asks for it by this name (king.js), so the gold goes only where the metal mask says steel */
   };
-  var GRADE = { bright: null, blued: 'rgb(150,164,198)', polished: 'rgb(246,247,251)', milan: 'rgb(255,250,240)' };
+  var GRADE = { bright: null, blued: 'rgb(150,164,198)', polished: 'rgb(246,247,251)', milan: 'rgb(255,250,240)',
+    gilt: 'rgb(226,181,74)' };   /* the king's gilded harness: steel multiplied to gold, everything else untouched (a multiply leaves black black and a highlight bright) */
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   K.variantFor = function (civ, type) {

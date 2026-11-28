@@ -302,7 +302,7 @@
       set = fighter ? body.set : armor.foot; sx = fighter ? body.sx : (body.sx > 1 ? 1.06 : 1); sy = fighter ? body.sy : 1; strut = body.strut || 0;
     } else { set = body.set; if (!have(set) && body.alt) set = body.alt; sx = body.sx; sy = body.sy; waddle = body.waddle; strut = body.strut || 0; }
     if (!have(set)) set = 'man_at_arms';
-    return { set: set, sx: sx, sy: sy, waddle: waddle, strut: strut, mounted: mounted, tier: tierOf(l), variantCiv: mount.variant || armor.variant || null, steel: armor.steel || null, gilt: !!armor.gilt, tint: armor.tint || null, tintA: armor.tintA || 0.3, robe: !!armor.robe,
+    return { set: set, sx: sx, sy: sy, waddle: waddle, strut: strut, mounted: mounted, tier: tierOf(l), variantCiv: (armor.gilt && set === 'gendarme') ? 'gilt' : (mount.variant || armor.variant || null), steel: armor.steel || null, gilt: !!armor.gilt,   /* a gilded harness on a mounted king is graded through the metal mask (knight_variants 'gilt'), not washed over the whole frame: before this the wash never ran for a mounted king, so 560 silver bought nothing */ tint: armor.tint || null, tintA: armor.tintA || 0.3, robe: !!armor.robe,
       pauldrons: !!body.pauldrons, crown: I[l.head].v.crown, cape: I[l.cloak].v, banner: I[l.banner].v.banner || null, weapon: I[l.weapon].v.glyph || null, shield: I[l.shield].v.shield || null,
       squires: I[l.squires].v.n | 0, guards: I[l.guards].v.n | 0, birds: I[l.squires].v.birds || null, ship: mount.kind === 'ship', styleSet: styleOf(l) };
   }

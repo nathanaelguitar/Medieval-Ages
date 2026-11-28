@@ -141,6 +141,50 @@ def main():
         p.screenshot(path=os.path.join(a.out, 'wardrobe.png'))
         run(p, "PE_KING.wdClose()")
 
+        # ---- j. Gilded Plate on a mounted Gendarme. The bug: draw() only applied the whole-frame gilt wash inside `if (!done)`, and the Gendarme knights
+        # hook sets done = true, so 560 silver bought nothing. The fix sends the mounted king's Gilded Plate through the metal-mask grade ('gilt') instead.
+        jctx, jp = game('?king'); begin(jp); run(jp, STEP, 1)
+        # The GRADE table must resolve the gilt variant's metal to the exact gold. Draw a white 32x32 "steel" through a half-covering metal mask with the real
+        # PE_KNIGHTS.draw path (no file:// image touches this canvas, so getImageData is allowed): white x grade = the grade, and the unmasked half must stay clear.
+        g = run(jp, """(() => {
+          const W = 32, c = document.createElement('canvas'); c.width = W; c.height = W; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, W);
+          const m = document.createElement('canvas'); m.width = W; m.height = W; const mg = m.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(0, 0, W / 2, W);
+          const out = document.createElement('canvas'); out.width = W; out.height = W; const og = out.getContext('2d');
+          const v = PE_KNIGHTS.variantFor('gilt', 'gendarme');
+          PE_KNIGHTS.draw(og, { img: c, entry: null, dx: 0, dy: 0, scale: 1, dir: 0, t: 0, variant: v, mask: null, metalMask: { img: m, bb: [0, 0, W, W, 0, 0, W, W] }, k: 1 });
+          const L = og.getImageData(8, 8, 1, 1).data, R = og.getImageData(24, 8, 1, 1).data;
+          return { v: v, left: [L[0], L[1], L[2], L[3]], right: [R[0], R[1], R[2], R[3]] };
+        })()""")
+        check(g['v']['metal'] == 'gilt' and g['v']['cloth'] == 'team' and g['v']['plume'] is None and g['v']['pattern'] == 'none', f"j. the gilt variant changes only the steel grade (cloth stays team, no plume, no pattern): {g['v']}")
+        check(g['left'] == [226, 181, 74, 255], f"j. the gilt grade resolves to rgb(226,181,74) (white steel x grade): {g['left']}")
+        check(g['right'] == [0, 0, 0, 0], f"j. the grade touches only metal-masked pixels; the unmasked half is untouched: {g['right']}")
+        # The player path: dev preview grants every item, then the king wears the Gendarme charger and the Gilded Plate. Then the two controls.
+        r = run(jp, """(() => {
+          const k = units.find(u => u.king && u.team === 0);
+          PE_KING.devAll(true);
+          PE_KING.equip('mount_gendarme'); PE_KING.equip('armor_gilded');
+          const gilt = PE_KING.look(k);
+          PE_KING.equip('armor_plate_fra');                        // mounted, no Gilded Plate
+          const plain = PE_KING.look(k);
+          PE_KING.equip('mount_none'); PE_KING.equip('armor_gilded');   // unmounted, Gilded Plate on the feet
+          const foot = PE_KING.look(k);
+          return {
+            gilt: { set: gilt.set, mounted: !!gilt.mounted, variantCiv: gilt.variantCiv, gilt: !!gilt.gilt },
+            plain: { set: plain.set, mounted: !!plain.mounted, variantCiv: plain.variantCiv, gilt: !!plain.gilt },
+            foot: { set: foot.set, mounted: !!foot.mounted, variantCiv: foot.variantCiv, gilt: !!foot.gilt },
+            basePlain: (PE_KING.ITEMS['mount_gendarme'].v.variant || PE_KING.ITEMS['armor_plate_fra'].v.variant || null),
+            baseFoot: (PE_KING.ITEMS['mount_none'].v.variant || PE_KING.ITEMS['armor_gilded'].v.variant || null),
+            cost: PE_KING.ITEMS['armor_gilded'].silver, name: PE_KING.ITEMS['armor_gilded'].name,
+            giltArmors: Object.keys(PE_KING.ITEMS).filter(id => PE_KING.ITEMS[id].slot === 'armor' && PE_KING.ITEMS[id].v && PE_KING.ITEMS[id].v.gilt)
+          };
+        })()""")
+        check(r['gilt']['set'] == 'gendarme' and r['gilt']['mounted'] and r['gilt']['variantCiv'] == 'gilt' and r['gilt']['gilt'], f"j. a gendarme-mounted king in armor_gilded renders gilt: {r['gilt']}")
+        check(r['plain']['set'] == 'gendarme' and r['plain']['variantCiv'] == r['basePlain'] and r['plain']['variantCiv'] != 'gilt', f"j. the same king without the item is unchanged (variantCiv {r['plain']['variantCiv']} = pre-fix {r['basePlain']}): {r['plain']}")
+        check(r['foot']['set'] != 'gendarme' and r['foot']['variantCiv'] == r['baseFoot'] and r['foot']['variantCiv'] != 'gilt' and r['foot']['gilt'], f"j. an unmounted king in armor_gilded is unchanged (the foot wash path and its variant stay): {r['foot']}")
+        check(r['cost'] == 560 and r['name'] == 'Gilded Plate', f"j. balance: Gilded Plate still costs 560 silver and keeps its name: {r['cost']} {r['name']}")
+        check(r['giltArmors'] == ['armor_gilded'], f"j. only armor_gilded carries gilt, so every other item's look() is unchanged: {r['giltArmors']}")
+        jctx.close()
+
         # ---- i. perf
         perf = run(p, """(() => { PE_KING.wdClose(); const k = units.find(u => u.king), m = mkUnit(0, 'swords', k.x + 2, k.y); for (let i = 0; i < 8; i++) { drawUnit(k); drawUnit(m) }
           const t0 = performance.now(); for (let i = 0; i < 600; i++) drawUnit(k); const tk = (performance.now() - t0) / 600; const t1 = performance.now(); for (let i = 0; i < 600; i++) drawUnit(m); const tm = (performance.now() - t1) / 600;
