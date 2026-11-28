@@ -468,7 +468,15 @@
     hushToast();                      // and its words: a dry march must not leave the old water note on screen
     var w = S.w, W = w.W;
     if (S.sailing) { toast(T('The army is at sea.')); return { ok: false, reason: 'sailing' }; }
-    if (!w.isWalk(cx, cy)) { toast(T('Armies march on land only.')); return { ok: false, reason: 'water' }; }
+    if (!w.isWalk(cx, cy)) {
+      /* A tap that lands on water. The old answer was a flat refusal ("Armies march on land only") and
+         no order at all, which is the owner's own request answered backwards: he picks a spot with
+         water in the way and expects a word about it, not a rejected tap. The roam world is the one
+         that walks by hops and can make honest progress toward a shore, so there the order stands and
+         the water is named. Outside the roam world nothing can cross, so the refusal still holds. */
+      if (!ROAM) { toast(T('Armies march on land only.')); return { ok: false, reason: 'water' }; }
+      return orderOverWater(cx, cy);
+    }
     var a = S.army, ai = Math.floor(a.y) * W + Math.floor(a.x), ti = cy * W + cx, pts = null, route = 'walk', partial = false, wait = 0;
     /* An army standing on a cell that is not walkable (just off a pier, say) belongs to no land
        component: send it from the last ground it held instead of treating the whole sea as home. */
@@ -519,6 +527,42 @@
     S.path = { pts: pts, i: 0, hold: wait };
     S.route = route; if (route === 'walk') S.routeInfo = null;
     startMotion(); return partial ? { ok: false, reason: 'noport', route: route, partial: true } : { ok: true, route: route };
+  }
+  /* The land component of the nearest shore beyond a point: what a tap on water is aiming AT. A tap in
+     open sea has no far shore, and that is the honest answer (nothing to land at), not a silence. */
+  function shoreCompNear(cx, cy, r) {
+    var w = S.w;
+    for (var d = 1; d <= r; d++) {
+      for (var j = -d; j <= d; j++) for (var i = -d; i <= d; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue;
+        var x = cx + i, y = cy + j; if (!w.isWalk(x, y)) continue;
+        var c = S.comp[y * w.W + x]; if (c) return c;
+      }
+    }
+    return 0;
+  }
+  /* A tap on water, in the roam world: the men march to the shore of the land they stand on, and the
+     comment says what is in the way and what would carry them over it. This is the order the owner
+     asked for ("a little comment about it before I start marching"), not the refusal that was here. */
+  function orderOverWater(cx, cy) {
+    var w = S.w, W = w.W, a = S.army, ai = Math.floor(a.y) * W + Math.floor(a.x), ac = S.comp[ai];
+    if (!ac && S.lastLand) ac = S.comp[Math.floor(S.lastLand.y) * W + Math.floor(S.lastLand.x)];
+    var near = ac ? nearestComp(ac, cx + 0.5, cy + 0.5) : null;
+    if (!near) { toast(T('No way through to that ground from here.')); return { ok: false, reason: 'noroute' }; }
+    var pts = walkPath(a.x, a.y, near[0], near[1]), gw = gapWord(a.x, a.y, cx + 0.5, cy + 0.5);
+    if (gw === 'land') gw = 'water';
+    var farC = shoreCompNear(cx, cy, 12), nearP = 0, farP = 0, ps = portList();
+    for (var pi = 0; pi < ps.length; pi++) {
+      var pp = ps[pi], pc = S.comp[pp.y * W + pp.x];
+      if (pc === ac) nearP++; else if (farC && pc === farC) farP++;
+    }
+    toast(noportLine(gw, nearP, farP, hasCarrier()));
+    S.pend = null; syncPend(); S.enterOn = null; S.steer = false;
+    S.dest = { x: cx + 0.5, y: cy + 0.5 };          // the tapped water stays the order, so the roam walk aims there
+    S.path = pts && pts.length ? { pts: pts, i: 0, hold: TUNE.crossHold } : null;
+    S.route = 'walk'; S.routeInfo = null; S.sailing = false;
+    startMotion();
+    return { ok: false, reason: 'noport', route: 'walk', partial: true };
   }
   function armyGoal() {               // where the Map last sent the army: the ordered ground, else the route end, else where it stands
     if (S.dest) return { x: S.dest.x, y: S.dest.y };

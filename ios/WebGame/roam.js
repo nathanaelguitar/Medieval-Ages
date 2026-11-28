@@ -223,13 +223,19 @@
     var all = units.filter(liveOwn).filter(function (u) { return !u.ship; }), free = all.filter(function (u) { return !busyWorker(u) && !(u.sc && u.sc.m); });
     return free.length ? free : all.filter(function (u) { return !(u.sc && u.sc.m); }).length ? all.filter(function (u) { return !(u.sc && u.sc.m); }) : all;
   }
+  var HOLD_S = 0.9;              // the readable beat before a march that has something to say about water
   function startWalk(goal, walkers, opts) {
     var set = walkers.slice();
     if (R.goal && R.walkers) { var left = R.walkers.filter(function (u) { return liveOwn(u) && set.indexOf(u) < 0; }); if (left.length && set.length && (Math.abs(R.goal.x - goal.x) > 1 || Math.abs(R.goal.y - goal.y) > 1)) R.xw.push({ goal: R.goal, walkers: left, gw: null, need: true }); }
     R.xw.forEach(function (w) { w.walkers = w.walkers.filter(function (u) { return set.indexOf(u) < 0; }); }); R.xw = R.xw.filter(function (w) { return w.walkers.length; });
     R.goal = goal; R.walkers = set; R.gw = null; R.camFree = false; R.need = true;
     if (!goal.wp) goal.wp = routeFor(goal, set);
-    return !(opts && opts.quiet) && noteWater(goal, set);   /* one short comment before the march, once per order */
+    var spoke = !(opts && opts.quiet) && noteWater(goal, set);   /* one short comment before the march, once per order */
+    /* The comment comes BEFORE the march, as the owner asked: a walk that spoke for water holds still a
+       beat so the words are read while the men are still standing. A new order replaces R.goal and with
+       it the hold, so an abandoned comment can never delay a later march. */
+    if (spoke && typeof time === 'number') goal.holdUntil = time + HOLD_S;
+    return spoke;
   }
   function sendScouts(list, gx, gy) { list.forEach(function (u) { if (root.PE_SCOUT) PE_SCOUT.walk(u, gx, gy); }); }
   R.go = function (gx, gy, quiet) { var st = PW.state(), pt = orderPoint(clampTo(gx, 6, st.G - 6), clampTo(gy, 6, st.G - 6));
@@ -560,8 +566,18 @@
   }
   /* one step of a walk: its walkers (and only they) hop toward the goal; a command a walker was given (build, gather, attack, a move of his own) cancels THIS walk, an order
      given to anyone else never does */
+  /* Why a march stopped short. A march stopped by water is not "no way through": the men did what men on
+     foot can do, holding the shore, and the words should say that rather than blame the ground. */
+  function stallWhy(w) {
+    var k = w && w.goal && w.goal.wk;
+    return k === 'sea' || k === 'lake' || k === 'river' ? waterLine(k) + ' ' + waterWay(k) : 'No way through to that ground from here.';
+  }
   function steerWalk(w, main) {
     var st = PW.state(), g = walkGroup(main ? null : w), done = 0, blocked = 0;
+    /* The comment comes before the march (owner, 2026-11-28): a walk that spoke for water stands still for
+       a beat, so the words are read before anyone moves. The hold lives on the goal, so replacing the goal
+       replaces the hold too, and an abandoned order can never leave a later march waiting. */
+    if (w.goal && w.goal.holdUntil && typeof time === 'number' && time < w.goal.holdUntil) return;
     function cancel(why) { if (main) { cancelMain(); try { if (why) toast(T(why)); } catch (_) {} } else { haltWalkers(w.walkers); w.walkers = []; try { if (why) toast(T(why)); } catch (_) {} } }
     /* Arriving ends the WALK, not the order: a plain march is idled at the point, but an attack-move keeps its
        last hop's amove so the party engages what stands there (before, the walk left the amove alone; idling it
@@ -578,7 +594,7 @@
          shuffle in front of a wall is not) */
       if (!w.gw || w.gw.goal !== w.goal) w.gw = { goal: w.goal, t: time, x: cxg, y: cyg };
       else if (time - w.gw.t > 14) {
-        if (Math.hypot(cxg - w.gw.x, cyg - w.gw.y) < 3) { cancel('No way through to that ground from here.'); return; }
+        if (Math.hypot(cxg - w.gw.x, cyg - w.gw.y) < 3) { cancel(stallWhy(w)); return; }
         w.gw.t = time; w.gw.x = cxg; w.gw.y = cyg;
       }
     }
@@ -586,7 +602,7 @@
     w.need = false;
     /* every man blocked is still not a verdict: a camp, a gate or a crowd can hold them for a moment.
        The same 14 s as the no-progress rule, or the walk would give up on ground the old code crossed. */
-    if (g.length && blocked === g.length) { if (!w.blkT) w.blkT = time; else if (time - w.blkT > 14) { cancel('No way through to that ground from here.'); return; } } else w.blkT = 0;
+    if (g.length && blocked === g.length) { if (!w.blkT) w.blkT = time; else if (time - w.blkT > 14) { cancel(stallWhy(w)); return; } } else w.blkT = 0;
     if (g.length && done === g.length) finish();
   }
   function steer() {
@@ -620,6 +636,7 @@
     return r;
   };
   R.ff = function (steps, dt) { dt = dt || 0.05; for (var i = 0; i < steps; i++) { time += dt; update(dt); R.tick(); } return PW.state().shifts; };
+  R.stallWhy = stallWhy;   /* test hook: the words a march stopped short by water gives, without waiting out the 14 s rule */
   /* jump the group to a global tile (test hook; the Map's "Go" could use it too): the group is moved first, then the window is re-centred on it, so
      it stays awake; everything else of yours (the Town Center, the buildings) sleeps in its chunk */
   R.teleport = function (gx, gy) {
