@@ -1154,7 +1154,7 @@ const sNo=b=>b.scenery&&!(b.fort&&!b.neu);   /* roam: city scenery is not a targ
 const shootR2=b=>(DEFS[b.type].range||36)+(window.PE_IMP?PE_IMP.dRange2(b):0);
 const KCT={tree:'w',berry:'f',gold:'g',stone:'s',farm:'f',boar:'f',sheep:'f'};
 const CTI={w:'🪵',f:'🍖',g:'🪙',s:'🪨'};
-const RESNAME={tree:tr('Wood'),berry:tr('Food'),gold:tr('Gold mine'),stone:tr('Stone mine'),boar:tr('Boar'),sheep:tr('Sheep')};
+const RESNAME={tree:tr('Wood'),berry:tr('Food'),gold:tr('Gold mine'),stone:tr('Stone mine'),boar:tr('Boar'),sheep:tr('Sheep'),fish:tr('Fish shoal')};
 const ICO={
  w:'<svg viewBox="0 0 14 14"><rect x="1.5" y="5" width="11" height="4.6" rx="2.3" fill="#b07a3e"/><ellipse cx="12" cy="7.3" rx="1.6" ry="2.3" fill="#e6c690"/></svg>',
  f:'<svg viewBox="0 0 14 14"><circle cx="7" cy="8" r="4.4" fill="#d0544a"/><path d="M7 3.6C7 2.4 8 1.6 9.2 1.6" stroke="#6f9c47" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>',
@@ -1673,7 +1673,7 @@ function genResources(){
 /* ============ entities ============ */
 function mkUnit(team,type,x,y){const d=DEFS[type];const hp0=d.hp+(type==='archer'?civ(team,'archerHp',0):type==='swords'?swLine(team,'swordsHp',0):0)+(window.PE_IMP?PE_IMP.dHp(team,type):0);const u={kind:'unit',id:uid++,team,type,x,y,hp:hp0,maxhp:hp0,cd:rnd(0.3),order:{type:'idle'},lastTask:null,path:null,pi:0,dx:0,dy:0,carry:0,gt:0,gres:null,lastRes:null,face:1,anim:rnd(9),stuck:0,retries:0,lx:x,ly:y,flash:0,nT:0,fleeT:0,moving:false,engaged:-9,fire:-9};
  if(type==='vill')u.sex=Math.random()<0.5?'f':'m';
- if(d.gcap){u.garrison=[];u.gcap=d.gcap}   /* a ram carries foot soldiers (the building garrison code, with the ram as the holder) */
+ if(d.gcap||d.ship){u.garrison=[];u.gcap=d.gcap||0}   /* a ram carries foot soldiers (the building garrison code, with the ram as the holder); every ship carries the list, even a fishing boat with no deck slots */
  if(d.ship&&window.PE_SHIPS)PE_SHIPS.init(u);   /* ships.js: a ship carries its own state (u.sh) */
  units.push(u);return u}
 /* Farms are open ground: they claim their tiles (grid value 2) so nothing is built on them, but
@@ -2506,8 +2506,9 @@ function claimFree(b){b.team=0;b.scenery=false;b.free=false;b.claimed=true;b.hp=
 function deplete(r){mapRev++;r.amt=0;
  if(r.kind==='bld'){r.dead=true;gridBlock(r,false)}
  /* Game animals never claimed a grid tile or a resMap slot, so they must not release one
-    either: clearing the tile they happen to stand on would unblock real terrain. */
- else if(r.animal){r.dead=true}
+    either: clearing the tile they happen to stand on would unblock real terrain. A fish
+    shoal is the same case on water (window.js rebuildIndex skips it). */
+ else if(r.animal||r.kind==='fish'){r.dead=true}
  else{r.dead=true;resMap.delete(r.ty*MAP+r.tx);grid[r.ty*MAP+r.tx]=1}}
 /* Nearest node of this kind the villager can actually stand beside. findResByKind already refuses a
    node with no passable neighbour, so widening the radius is the whole search: 12 tiles first because
@@ -2519,6 +2520,7 @@ function reachableKind(kind,x,y,skip){return findResByKind(kind,x,y,12,skip)||fi
    and never mined and never counted as idle (owner report 2026-11-24: a villager on gold that never
    delivered). Farms and animals are exempt: a farm is worked from the field itself and a boar is shot. */
 function setGather(u,r){u.wallQ=null;
+ if(r&&r.kind==='fish'){if(u.team===LT){toast(tr('A fishing boat works a shoal'));sfx('no')}return}   /* a shoal is worked from the water (ships.js), never by a villager */
  if(r&&!r.animal&&r.kind!=='bld'&&!openBeside(r)){const alt=reachableKind(r.kind,r.gx,r.gy,[r]);if(alt)r=alt}
  u.lastTask={type:'gather',res:r};u.order={type:'gather',res:r,kind:r.kind==='bld'?'farm':r.kind,ctype:KCT[r.kind]||'f',phase:'go'};u.path=null;u.nT=0;setPath(u,r.gx,r.gy)}
 function afterBuild(u){
@@ -5092,6 +5094,24 @@ function drawRes(r){
   ctx.beginPath();ctx.arc(sx-5+sway,sy-13,6.5,0,7);ctx.arc(sx+5+sway,sy-14,6,0,7);ctx.fill();
   ctx.fillStyle=['#387033','#3f7a39','#468140'][v];
   ctx.beginPath();ctx.arc(sx+sway,sy-19,7.5,0,7);ctx.fill();
+ }else if(r.kind==='fish'){
+  /* A fish shoal (fishing, queue item 34): dark water over a school, ripple rings that spread and fade, and small fish that turn as they swim round the tile.
+     The school shrinks as the shoal is fished out, so a worked-out tile reads as empty water. Vector art on purpose: no baked shoal exists yet, and the water
+     is a pattern, so a small vector school sits on it without a cut-out. window.__shoalDrawn counts the draws (tests/test_fishing.py). */
+  const base=(r.amt0||(window.PE_WINDOW&&PE_WINDOW.FISH?PE_WINDOW.FISH.tile:250)),k=Math.max(0,Math.min(1,r.amt/base)),ph=(r.tx*3.1+r.ty*1.7)%6.283,n=Math.max(1,Math.round(1+6*k));
+  window.__shoalDrawn=(window.__shoalDrawn|0)+1;
+  ctx.save();
+  ctx.fillStyle='rgba(8,36,60,.22)';ctx.beginPath();ctx.ellipse(sx,sy+1,15,7.5,0,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(214,240,252,.36)';ctx.lineWidth=1;
+  for(let q=0;q<2;q++){const rr=(time*0.42+q*0.5+ph)%1;ctx.globalAlpha=0.55*(1-rr);ctx.beginPath();ctx.ellipse(sx,sy+1,4+rr*13,(4+rr*13)*0.46,0,0,7);ctx.stroke()}
+  for(let q=0;q<n;q++){
+   const a=time*0.42+ph+q*2.399,rad=2.6+((q*2.7)%6.5),fx=sx+Math.cos(a)*rad,fy=sy+Math.sin(a)*rad*0.5,f=Math.cos(a)>=0?1:-1;
+   ctx.globalAlpha=1;ctx.fillStyle='#1d3b52';
+   ctx.beginPath();ctx.ellipse(fx,fy,2.6,1.15,0,0,7);ctx.fill();
+   ctx.beginPath();ctx.moveTo(fx-f*2.4,fy);ctx.lineTo(fx-f*4.3,fy-1.7);ctx.lineTo(fx-f*4.3,fy+1.7);ctx.closePath();ctx.fill();
+   ctx.fillStyle='rgba(190,222,236,.5)';ctx.beginPath();ctx.ellipse(fx,fy+0.5,1.6,0.4,0,0,7);ctx.fill();
+  }
+  ctx.restore();
  }else if((r.kind==='gold'||r.kind==='stone'||r.kind==='berry')&&drawSpr('res_'+r.kind,sx,sy,TW*0.9)){
   /* photoreal ore outcrops and berry bush; the vector art below is the fallback */
  }else if(r.kind==='gold'){
@@ -5846,7 +5866,7 @@ function renderMM(){
  mctx.beginPath();mctx.moveTo(mX(0),mY(0));mctx.lineTo(mX(1792),mY(896));mctx.lineTo(mX(0),mY(1792));mctx.lineTo(mX(-1792),mY(896));mctx.closePath();mctx.fill()}
  for(const r of resources){if(r.dead||(FOG&&!fogShows(r)))continue;
   mctx.fillStyle=r.kind==='tree'?'#173316':r.kind==='gold'?'#c9a53e':r.kind==='stone'?'#aeb6bd'
-   :r.kind==='boar'?'#7d4a33':r.kind==='sheep'?'#ded6c4':'#a33c46';
+   :r.kind==='boar'?'#7d4a33':r.kind==='sheep'?'#ded6c4':r.kind==='fish'?'#8fd6f0':'#a33c46';
   mctx.fillRect(mX((r.tx-r.ty)*TW2)-1,mY((r.tx+r.ty)*TH2)-1,2,2)}
  if(FOG){mctx.save();mctx.imageSmoothingEnabled=true;mctx.setTransform(k*TW2/FOG_R,k*TH2/FOG_R,-k*TW2/FOG_R,k*TH2/FOG_R,MAP*TW2*k,4);mctx.drawImage(FOG.cv,0,0);mctx.restore()}
  for(const b of buildings){if(b.dead||(FOG&&!fogShows(b)))continue;

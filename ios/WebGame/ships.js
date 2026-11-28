@@ -19,8 +19,17 @@
     caravel: { name: 'Caravel', es: 'Carabela', hp: 260, cost: { w: 150, g: 60 },   t: 30, minAge: 3, spd: 5.0, turn: 2.6, cap: 24, atk: 12, rng: 6,   cdr: 2.5, ring: 5.4, guns: 1, splash: 0.8, bld: 0.5, note: 'Scout' },
     /* the Viking longboat: not yet buildable (hidden: no Harbor button); no guns, so it shoots ARROWS from its own crew (a bow, `bow: true`) like an unarmed-by-guns ship should; the cog has no weapon and invents none */
     longboat:{ name: 'Longboat', es: 'Drakkar', hidden: true, hp: 150, cost: { w: 100 }, t: 25, minAge: 2, spd: 4.2, turn: 2.2, cap: 20, atk: 5, rng: 6, cdr: 1.4, ring: 5.4, guns: 0, bow: true, note: 'Raider' },
-    carrack: { name: 'Carrack', es: 'Carraca',  hp: 600, cost: { w: 220, g: 180 },  t: 48, minAge: 4, spd: 3.6, turn: 1.5, cap: 60, atk: 22, rng: 10,  cdr: 6.0, ring: 7.4, guns: 3, splash: 1.2, bld: 1.0, note: 'Gun ports' }
+    carrack: { name: 'Carrack', es: 'Carraca',  hp: 600, cost: { w: 220, g: 180 },  t: 48, minAge: 4, spd: 3.6, turn: 1.5, cap: 60, atk: 22, rng: 10,  cdr: 6.0, ring: 7.4, guns: 3, splash: 1.2, bld: 1.0, note: 'Gun ports' },
+    /* the fishing boat (docs/SHIPS_GAMEPLAY.md 3.11; docs/UNFINISHED.md item 34): a small unarmed skiff, no deck slots. It is the only ship that takes a `fish`
+       order: sail to a shoal, work it (rate FISH.rate, the villager gather rate + 10%), carry 20 food back to a Harbor. Drawn with the cog's baked set at hull 3.4
+       tiles and bare poles (see DECKART), so it reads as a small open boat among the cogs. A shoal tile holds 250 food (window.js FISH.tile). */
+    fish:    { name: 'Fishing boat', es: 'Barco pesquero', hp: 90, cost: { w: 75 }, t: 20, minAge: 2, spd: 2.7, turn: 2.2, cap: 0, atk: 0, rng: 0, cdr: 0, ring: 3.6, guns: 0, fish: true, hull: 3.4, note: 'Fishing' }
   };
+  /* the fishing numbers, in one place: rate = the villager GATHER_RATE (1.1 food/s) + 10% (docs 3.11 "same rate as a forager plus 10%"); carry 20 (3.11); seek = how far a
+     boat looks for another shoal tile when its own is worked out. A shoal tile's 250 food is FISH.tile in window.js (the generator), read here for the HUD only. */
+  var FISH = X.FISH = { carry: 20, rate: 1.21, seek: 26, tile: 250 };
+  /* the small bake the fishing boat wears: the cog set, cog-hull scaled to its own 3.4 tiles, no sails and no pennant (an open working boat) */
+  var DECKART = { fish: { set: 'cog', sails: false, flags: false } };
   var DOCK = { name: 'Harbor', es: 'Puerto', hp: 700, size: 3, hh: 30, t: 35, cost: { w: 150 }, minAge: 2 };
   /* THE GUN PROFILES (docs/SHIPS_GAMEPLAY.md "Ship guns"): chosen from history, period before 1600. shot 'ball' = one iron / stone ball: long range, one blast, strong against buildings and hulls, scatters with range
      (the cannon-type guns: ATTACK GROUND, T, takes only these); 'grape' = a canister / langrage / hailshot charge: short range, a wide spread that hits every man in it, little against buildings and hulls, auto-fired at men only;
@@ -61,7 +70,10 @@
     'The ship is full · {0}/{1}': 'El barco está lleno · {0}/{1}', 'Bring the ship to the shore': 'Lleva el barco a la orilla', 'Bring the ship within 3 tiles of land': 'Lleva el barco a menos de 3 casillas de tierra',
     '{0} boarded · {1}/{2} aboard': '{0} a bordo · {1}/{2} embarcados', '{0} landed · {1}/{2} aboard': '{0} desembarcados · {1}/{2} a bordo', 'No sea route there': 'No hay ruta por mar',
     'Tap the ship to board': 'Toca el barco para embarcar', 'Board cancelled': 'Embarque cancelado', 'Nobody is aboard': 'Nadie está a bordo', '{0} aboard': '{0} a bordo', 'The ship went down · {0} lost': 'El barco se hundió · {0} perdidos',
-    'Ships sail on water': 'Los barcos navegan por el agua', 'Out of reach: no water within gun range of that spot': 'Fuera de alcance: no hay agua a tiro de ca\u00f1\u00f3n de ese punto', 'Deck': 'Cubierta', 'Needs water nearby': 'Hace falta agua cerca'
+    'Ships sail on water': 'Los barcos navegan por el agua', 'Out of reach: no water within gun range of that spot': 'Fuera de alcance: no hay agua a tiro de ca\u00f1\u00f3n de ese punto', 'Deck': 'Cubierta', 'Needs water nearby': 'Hace falta agua cerca',
+    'Fishing boat': 'Barco pesquero', 'Fishing': 'Pesca', 'Fish': 'Pescar', 'Catch': 'Captura', 'Fish shoal': 'Banco de peces',
+    'No shoal in these waters': 'No hay bancos de peces en estas aguas', 'The shoal is fished out': 'El banco se ha agotado',
+    'A fishing boat lands its catch at a Harbor': 'El barco pesquero descarga la captura en un Puerto', 'A fishing boat works a shoal': 'Un barco pesquero trabaja el banco'
   };
   X.ES = ES;
 
@@ -184,7 +196,7 @@
   X.used = usedBy;
   function civOf(team) { try { return TEAM_CIV[team]; } catch (_) { return ''; } }
   function teamHex(team) { try { return TEAMC[team].m; } catch (_) { return '#4d84dd'; } }
-  function hullTiles(type) { try { var m = POCKET_EMPIRES_SPRITES[type]; if (m && m.hull_tiles) return m.hull_tiles; } catch (_) {} return { cog: 6.6, caravel: 6.0, carrack: 8.5 }[type] || 6; }
+  function hullTiles(type) { try { var m = POCKET_EMPIRES_SPRITES[type]; if (m && m.hull_tiles) return m.hull_tiles; } catch (_) {} var d = SHIPS[type]; if (d && d.hull) return d.hull; return { cog: 6.6, caravel: 6.0, carrack: 8.5, fish: 3.4 }[type] || 6; }
   X.canBoard = function (u) { return !!u && u.kind === 'unit' && !u.ship && !u.dead && !u.garrisoned && u.team === 0 && !u.animal; };
   X.repairable = function (u) { return !!(u && u.ship && !u.dead && u.hp < u.maxhp); };   /* the generic hook for the Repair feature */
 
@@ -197,13 +209,16 @@
     try { BLD.dock = { w1: '#b9915e', w2: '#8e673e', roof: '#6d4326', trim: '#4f301e' }; } catch (_) {}
     try {
       HK.dock = 'V'; HK.cog = 'Q'; HK.caravel = 'W'; HK.carrack = 'E'; HK.boardship = 'B';
+      HK.fish = 'R';
       ICON.dock = '<svg viewBox="0 0 20 20"><path d="M2 14.5c2.2 1.4 3.8 1.4 6 0s3.8-1.4 6 0 2.6 1 4 0" fill="none" stroke="#7fb4e6" stroke-width="1.5" stroke-linecap="round"/><path d="M3 11.5h14M5 11.5v4M10 11.5v4M15 11.5v4" stroke="#c89b52" stroke-width="1.6" stroke-linecap="round"/><path d="M6 11.5V6.5L10 4l4 2.5v5" fill="none" stroke="#e8e2d2" stroke-width="1.4" stroke-linejoin="round"/></svg>';
       var hull = function (sail) { return '<svg viewBox="0 0 20 20"><path d="M2.5 12.5h15l-2.2 4H4.7z" fill="#c89b52" stroke="#e8e2d2" stroke-width="1"/><path d="M10 12V3.2" stroke="#e8e2d2" stroke-width="1.4"/>' + sail + '</svg>'; };
       ICON.cog = hull('<path d="M10.4 4.2h5.2v6.6h-5.2z" fill="#e8e2d2"/><path d="M3 12.5V9.5h3v3" fill="none" stroke="#e8e2d2" stroke-width="1"/>');
       ICON.caravel = hull('<path d="M10.4 4 16 10.8h-5.6z" fill="#e8e2d2"/><path d="M9.6 5.5 5.5 10.8h4.1z" fill="#d9cfae"/>');
       ICON.carrack = hull('<path d="M5 6h4.6v5H5zM10.4 4h5.2v7h-5.2z" fill="#e8e2d2"/><path d="M3.2 12.5V8.8h2.4" fill="none" stroke="#e8e2d2" stroke-width="1"/>');
+      /* the fishing boat: a low open hull under a net, no sail */
+      ICON.fish = '<svg viewBox="0 0 20 20"><path d="M3 12.5h14l-2 3.5H5z" fill="#c89b52" stroke="#e8e2d2" stroke-width="1"/><path d="M6 9.5c2.6-1.6 5.4-1.6 8 0" fill="none" stroke="#8fd6f0" stroke-width="1.4" stroke-dasharray="2 1.2"/><path d="M12 6.2c1.4-.9 2.6-.9 3.6-.2-1 .8-2.2 1-3.6.2z" fill="#8fd6f0"/><path d="M4.6 12.5 3.4 6" stroke="#e8e2d2" stroke-width="1.1" stroke-linecap="round"/></svg>';
     } catch (_) {}
-    try { SIGHT.cog = 7; SIGHT.caravel = 10; SIGHT.carrack = 8; } catch (_) {}   /* how far a ship sees (the fog) */
+    try { SIGHT.cog = 7; SIGHT.caravel = 10; SIGHT.carrack = 8; SIGHT.fish = 6; } catch (_) {}   /* how far a ship sees (the fog) */
     try { if (root.PE_SAILS) ['cog', 'caravel', 'carrack'].forEach(function (s) { root.PE_SAILS.ready(s); }); } catch (_) {}   /* the manifests load now, the frames when a ship is drawn */
   }
   X.install = install;
@@ -308,19 +323,21 @@
     var S = u.sh || (u.sh = { h: 0, cd: {}, fc: 0 }), D = SHIPS[u.type] || { spd: 2, turn: 2 };
     u.moving = false;
     if (!isW(u.x, u.y)) { var nw = core.nearestWater(water, MAP, MAP, u.x, u.y, 6, false); if (nw) { u.x = nw[0] + 0.5; u.y = nw[1] + 0.5; u.path = null; } }   /* a safety net: a ship that ended up on land goes back to the nearest water */
-    var ot = u.order && u.order.type, gunO = ot === 'agnd' || (ot === 'attack' && !u.order.auto && SHIPS[u.type] && SHIPS[u.type].atk > 0);
-    if (u.order && ot !== 'move' && !gunO) u.order = { type: 'idle' };   /* a ship takes no other order but a gun order (a foe's blow sets 'attack' on it: that is dropped) */
+    var ot = u.order && u.order.type, gunO = ot === 'agnd' || (ot === 'attack' && !u.order.auto && SHIPS[u.type] && SHIPS[u.type].atk > 0),
+        fishO = ot === 'fish' && !!u.order.res && !!(SHIPS[u.type] && SHIPS[u.type].fish);   /* a fishing boat's shoal order (below); any other ship drops it like any non-gun order */
+    if (u.order && ot !== 'move' && !gunO && !fishO) u.order = { type: 'idle' };   /* a ship takes no other order but a gun order or a shoal (a foe's blow sets 'attack' on it: that is dropped) */
     if (gunO) gunOrder(u, dt);
+    if (fishO) fishStep(u, dt);
     var wp = u.path && u.path[u.pi];
     if (wp && !isW(Math.floor(wp[0]), Math.floor(wp[1])) && u.path.length) {   /* a LAND path put there by a generic move order (setPath): a ship never follows it */
       u.path = null; wp = null;
       /* ...and it never stands still holding the order either: re-plan the sea route to its own goal, or stop (before, the order stayed 'move' with no path and the ship froze
          for good: roam.js's regroup / walk hops could hand a ship among your men a land path). */
-      if (!gunO) { if (S.gx === undefined || !setRoute(u, Math.floor(S.gx), Math.floor(S.gy))) u.order = { type: 'idle' }; }
+      if (!gunO && !fishO) { if (S.gx === undefined || !setRoute(u, Math.floor(S.gx), Math.floor(S.gy))) u.order = { type: 'idle' }; }
     }
     if (wp) {
       var dx = wp[0] - u.x, dy = wp[1] - u.y, d = Math.hypot(dx, dy);
-      if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; if (!gunO) u.order = { type: 'idle' }; } }
+      if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; if (!gunO && !fishO) u.order = { type: 'idle' }; } }
       else {
         var want = Math.atan2(dy, dx), df = core.angDiff(S.h, want), st = Math.min(Math.abs(df), D.turn * dt);
         S.h += (df < 0 ? -1 : 1) * st;
@@ -330,8 +347,8 @@
         else {   /* a land tile ahead: re-plan from here, or stop at the shore */
           S.blk = (S.blk || 0) + 1;
           if (d < 1.3 && u.pi < u.path.length - 1) { u.pi++; S.blk = 0; }   /* the bow is over a corner just past this waypoint: it counts as reached (else the ship waits for a turn it cannot start) */
-          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; if (!gunO) u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
-          else if (S.blk > 6) { S.blk = 0; var ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; if (!gunO) u.order = { type: 'idle' }; } }
+          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; if (!gunO && !fishO) u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
+          else if (S.blk > 6) { S.blk = 0; var keepO = u.order, ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; if (!gunO && !fishO) u.order = { type: 'idle' }; } else if (fishO && keepO) u.order = keepO; }
         }
       }
     }
@@ -341,6 +358,87 @@
     deck(u, dt);
   };
   X.trUnit = function (u, dx, dy) { if (u.sh && u.sh.gx !== undefined) { u.sh.gx += dx; u.sh.gy += dy; } };
+
+  /* ---------------------------------------------------------------- fishing (docs/SHIPS_GAMEPLAY.md 3.11; docs/UNFINISHED.md item 34) ----------------------------------------------------------------
+     A fishing boat sails to a fish shoal (a `fish` resource on water tiles, window.js chunkRes), works it into u.carry at FISH.rate while it stands over the shoal,
+     and at 20 food sails back to a finished Harbor and lands it in the food store (the resource bar ticks up, and a +N label rises over the Harbor). A shoal tile
+     that runs out is deplete()d like a felled tree, and the boat moves to the next tile of the shoal; with no fish left near it, it stands down. The order is
+     {type:'fish', res: <shoal tile>, phase: 'go' | 'work' | 'ret'}: a resource reference the save code already round-trips, and window.js rebinds it across a shift. */
+  function fishRate() { try { return (typeof GATHER_RATE === 'number' ? GATHER_RATE : FISH.rate) * 1.1; } catch (_) { return FISH.rate; } }
+  X.fishRate = fishRate;
+  function shoalNear(x, y, r) {   /* the nearest live shoal tile within r tiles (no openBeside test: a shoal's neighbours are water) */
+    if (typeof resources === 'undefined') return null;
+    var best = null, bd = (r || FISH.seek) * (r || FISH.seek), i, q, d;
+    for (i = 0; i < resources.length; i++) { q = resources[i]; if (q.dead || q.kind !== 'fish' || !(q.amt > 0)) continue; d = (q.gx - x) * (q.gx - x) + (q.gy - y) * (q.gy - y); if (d <= bd) { bd = d; best = q; } }
+    return best;
+  }
+  X.shoalNear = shoalNear;
+  function dockFor(u) {   /* where the catch is landed: the Harbor the boat lies against, else the nearest finished Harbor of its team */
+    var near = X.dockOf(u); if (near) return near;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead || !b.done || b.type !== 'dock' || b.team !== u.team) continue; var d = (b.cx - u.x) * (b.cx - u.x) + (b.cy - u.y) * (b.cy - u.y); if (d < bd) { bd = d; best = b; } }
+    return best;
+  }
+  function sailTo(u, tx, ty) { var keep = u.order, ok = setRoute(u, tx, ty); if (ok && keep) u.order = keep; return ok; }   /* setRoute writes a 'move' order: the shoal order is kept */
+  function fishSay(s) { if (now() < (fishSay.t || 0)) return; fishSay.t = now() + 8; toast(T(s)); sfx('no'); }   /* one word a beat, whatever the fleet size */
+  function fishStep(u, dt) {
+    var o = u.order; if (!o || o.type !== 'fish') return;
+    var S = u.sh = u.sh || {}, r = o.res;
+    if (u.carry > FISH.carry) u.carry = FISH.carry;
+    if (!r || r.dead || !(r.amt > 0)) {   /* that tile is worked out: land a full hold, else the next one of the shoal, else land what there is, else stand down */
+      if (u.carry >= FISH.carry - 1e-3) { o.phase = 'ret'; u.path = null; }
+      else {
+        r = shoalNear(r ? r.gx : u.x, r ? r.gy : u.y, FISH.seek) || shoalNear(u.x, u.y, FISH.seek);
+        if (r) { o.res = r; o.phase = 'go'; u.path = null; }
+        else if (u.carry >= 1) { o.phase = 'ret'; u.path = null; }
+        else { u.order = { type: 'idle' }; u.path = null; if (u.team === 0) fishSay('The shoal is fished out'); return; }
+      }
+    }
+    if (o.phase === 'ret') {   /* home with the catch */
+      var d = dockFor(u);
+      if (!d) { u.order = { type: 'idle' }; u.path = null; if (u.carry >= 1 && u.team === 0) fishSay('A fishing boat lands its catch at a Harbor'); return; }
+      if (X.dockOf(u)) {   /* alongside the Harbor: the catch goes into the store */
+        var amt = Math.floor(u.carry); u.carry = 0;
+        if (amt > 0) {
+          res[u.team].f += amt;
+          if (u.team === 0) { try { texts.push({ x: d.cx, y: d.cy - 1, str: String(amt), ic: CTI.f, t: 0 }); } catch (_) {} sfx('ok'); }
+        }
+        o.phase = 'go'; u.path = null; S.gt = 0;
+        if (!o.res || o.res.dead || !(o.res.amt > 0) || resources.indexOf(o.res) < 0) o.res = shoalNear(u.x, u.y, 200);
+        if (!o.res) u.order = { type: 'idle' };
+        return;
+      }
+      if (!u.path && now() >= (S.gt || 0)) {
+        S.gt = now() + 1.5;
+        var w = X.spawnTile(d);   /* the open water out from the Harbor, where its own ships launch */
+        if (!w || !sailTo(u, w[0], w[1])) { u.order = { type: 'idle' }; u.path = null; }
+      }
+      return;
+    }
+    var far = Math.hypot(r.gx - u.x, r.gy - u.y);
+    if (o.phase === 'work' && far <= 2.4) {   /* over the shoal: the catch grows, the shoal shrinks */
+      u.path = null; u.moving = false;
+      var take = Math.min(fishRate() * dt, r.amt);
+      r.amt -= take; u.carry += take;
+      if (r.amt <= 0) deplete(r);
+      if (u.carry >= FISH.carry - 1e-3 || r.dead || r.amt <= 0) { o.phase = 'ret'; u.path = null; }
+      return;
+    }
+    if (far <= 1.2) { o.phase = 'work'; u.path = null; S.gt = 0; return; }
+    o.phase = 'go';
+    if (!u.path && now() >= (S.gt || 0)) {
+      S.gt = now() + 1.5;
+      if (!sailTo(u, Math.floor(r.gx), Math.floor(r.gy))) { u.order = { type: 'idle' }; u.path = null; }
+    }
+  }
+  X.fishStep = fishStep;
+  /* order your fishing boats onto a shoal: the tap on it, the Fish button, a test. Returns how many boats took the order. */
+  X.fish = function (list, r) {
+    if (!E() || !r || r.kind !== 'fish' || r.dead || !(r.amt > 0)) return 0;
+    var boats = (list || []).filter(function (u) { return u && u.ship && !u.dead && u.team === 0 && u.type === 'fish'; });
+    boats.forEach(function (u) { u.order = { type: 'fish', res: r, phase: u.carry >= FISH.carry - 1e-3 ? 'ret' : 'go' }; u.path = null; u.sh = u.sh || {}; u.sh.gt = 0; });   /* a full hold goes straight home */
+    return boats.length;
+  };
 
   /* ---------------------------------------------------------------- boarding and unloading ---------------------------------------------------------------- */
   function shorePoint(s) {   /* the land tile a man walks to: beside the dock the ship lies against, else the walkable tile nearest the ship's middle within the boarding reach */
@@ -586,7 +684,8 @@
 
   /* ---------------------------------------------------------------- drawing ---------------------------------------------------------------- */
   X.draw = function (u, sx, sy) {
-    var S = u.sh || (u.sh = { h: 0 }), D = SHIPS[u.type], set = u.type, bob = Math.sin(now() * 1.7 + u.id) * (u.moving ? 1.6 : 1.1);
+    var S = u.sh || (u.sh = { h: 0 }), D = SHIPS[u.type], set = u.type, art = DECKART[u.type] || null, bob = Math.sin(now() * 1.7 + u.id) * (u.moving ? 1.6 : 1.1);
+    var bake = art ? art.set : set, working = !!u.order && u.order.type === 'fish' && u.order.phase === 'work';
     var hx = Math.cos(S.h), hy = Math.sin(S.h), dir = 0, ok = false;
     try { dir = root.PE_SAILS.dirFor(w2s, u.x, u.y, hx, hy); } catch (_) {}
     /* team ring on the water: whose ship it is, from far off */
@@ -594,7 +693,8 @@
     ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = teamHex(u.team); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx, sy + 2, 11 * rz * 0.72, 5.5 * rz * 0.72, 0, 0, 7); ctx.stroke(); ctx.restore();
     wake(u, sx, sy, u.moving);
     try {
-      ok = root.PE_SAILS.draw(ctx, set, sx, sy + bob, dir, now() + u.id * 0.37, { team: teamHex(u.team), civ: civOf(u.team), clip: u.moving || now() < (u.sh.sa || 0) ? 'sail' : 'moored', still: !(u.moving || now() < (u.sh.sa || 0)) });
+      ok = root.PE_SAILS.draw(ctx, bake, sx, sy + bob, dir, now() + u.id * 0.37, { team: teamHex(u.team), civ: civOf(u.team), clip: u.moving || now() < (u.sh.sa || 0) ? 'sail' : 'moored', still: !(u.moving || now() < (u.sh.sa || 0)),
+        tiles: art ? D.hull : undefined, sails: art ? art.sails : undefined, flags: art ? art.flags : undefined });
       if (u.moving) u.sh.sa = now() + 0.6;
     } catch (_) { ok = false; }
     if (!ok) {   /* the set's frames are still loading: a plain hull, counted so a test can see it */
@@ -602,13 +702,27 @@
       ctx.save(); ctx.translate(sx, sy + bob); ctx.fillStyle = '#7a5a36'; ctx.strokeStyle = '#2b1d10'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.ellipse(0, -6, 11 * rz * 0.8, 5.5 * rz * 0.7, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     } else root.__shipDrawn = (root.__shipDrawn | 0) + 1;
+    if (u.type === 'fish' && ok) {   /* the working boat: a hoop net over the side and two creels, and a splash where the net breaks the water */
+      var net = 0.5 + 0.5 * Math.sin(now() * 1.3 + u.id);
+      ctx.save(); ctx.strokeStyle = '#d8cba6'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(sx + 6, sy - 2 + bob, 4.5, Math.PI * 0.15, Math.PI * 1.1); ctx.stroke();
+      ctx.fillStyle = '#6b4a2b'; ctx.fillRect(sx - 9, sy - 4 + bob, 3.4, 2.6); ctx.fillRect(sx - 5, sy - 3 + bob, 3.4, 2.6);
+      if (working) {
+        ctx.fillStyle = 'rgba(226,244,252,.6)';
+        for (var f = 0; f < 3; f++) { var a = now() * 2.4 + f * 2.1; ctx.beginPath(); ctx.arc(sx + 7 + Math.cos(a) * 3.2, sy + Math.sin(a) * 1.6 + bob, 1 + net * 0.7, 0, 7); ctx.fill(); }
+      }
+      ctx.restore();
+    }
     var top = hullTiles(u.type) * 8 + 14;
     if (u.flash > 0) { ctx.globalAlpha = Math.min(0.5, u.flash * 4); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(sx, sy - 16, 11 * rz * 0.7, 6 * rz * 0.6, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     if (showHP(u)) drawBar(sx, sy - top, 40, u.hp / u.maxhp);
-    var n = usedBy(u);
-    if (u.team === 0 && (n > 0 || selection.indexOf(u) >= 0)) {   /* the cargo count: 12/34 */
-      var tx = n + '/' + u.gcap; ctx.save(); ctx.font = 'bold 10px system-ui,sans-serif'; var w = ctx.measureText(tx).width + 8;
-      ctx.fillStyle = 'rgba(20,16,10,.72)'; ctx.fillRect(sx - w / 2, sy - top - 14, w, 13); ctx.fillStyle = n >= u.gcap ? '#ffb070' : '#f0e6c8'; ctx.textAlign = 'center'; ctx.fillText(tx, sx, sy - top - 4); ctx.restore();
+    var n = usedBy(u), lab = null, full = false;
+    if (u.type === 'fish') {   /* the fishing boat carries food, not men: its catch over the cap (the HUD's half of the progress, beside the food pill itself) */
+      if (u.carry >= 0.5 || (u.team === 0 && selection.indexOf(u) >= 0)) { lab = Math.floor(u.carry) + '/' + FISH.carry; full = u.carry >= FISH.carry - 0.5; }
+    } else if (u.team === 0 && (n > 0 || selection.indexOf(u) >= 0)) { lab = n + '/' + u.gcap; full = n >= u.gcap; }
+    if (lab !== null) {   /* the cargo count: 12/34; the fishing boat's catch: 13/20 */
+      var tx = lab; ctx.save(); ctx.font = 'bold 10px system-ui,sans-serif'; var w = ctx.measureText(tx).width + 8;
+      ctx.fillStyle = 'rgba(20,16,10,.72)'; ctx.fillRect(sx - w / 2, sy - top - 14, w, 13); ctx.fillStyle = full ? '#ffb070' : '#f0e6c8'; ctx.textAlign = 'center'; ctx.fillText(tx, sx, sy - top - 4); ctx.restore();
     }
   };
   /* the Harbor drawn over the water (the engine draws nothing else for it): a deck of planks on posts covering the footprint, water showing in the gaps and between the posts, the land end touching the
@@ -670,15 +784,21 @@
     if (!mine.length) return out;
     if (counts.vill && hasWater() && !(typeof CAMP !== 'undefined' && CAMP)) out.push({ l: 'Harbor', s: 'Harbor', c: '150w', t: 'dock' });
     if (counts.dock && first.kind === 'bld' && first.done && mine.every(function (s) { return s.type === 'dock'; })) {
-      Object.keys(SHIPS).filter(function (k) { return !SHIPS[k].hidden; }).forEach(function (k) { out.push({ l: SHIPS[k].name, s: SHIPS[k].name, c: costStr(SHIPS[k].cost), t: k, q: 1 }); });
+      Object.keys(SHIPS).filter(function (k) { return !SHIPS[k].hidden; }).forEach(function (k) { out.push({ l: SHIPS[k].name, s: SHIPS[k].name, c: costStr(SHIPS[k].cost), t: k, q: 1 }); });   /* the fishing boat is offered like the other hulls; the Fish button says when there is no shoal near */
     }
     var ships = mine.filter(function (s) { return s.kind === 'unit' && s.ship; });
+    var boats = ships.filter(function (s) { return s.type === 'fish'; });
+    if (boats.length) out.push({ l: 'Fish', s: 'Fish', c: '', t: 'fish', ic: ICON.fish, fn: function () {   /* work the nearest shoal: no fishing ground on this water says so */
+      var r = shoalNear(boats[0].x, boats[0].y, 220);
+      if (!r) { toast(T('No shoal in these waters')); sfx('no'); return; }
+      X.fish(boats, r); ping(r.gx, r.gy, '#8fd6f0'); sfx('ok'); refreshPanel(true);
+    } });
     if (ships.length === 1 && ships[0].garrison.length) {
       out.push({ l: 'Unload all', s: 'Unload all', c: '', t: 'ungarrison', fn: function () { var u = X.unload(ships[0], true); if (u.length) selection = u; refreshPanel(true); } },
         { l: 'Unload', s: 'Unload', c: '', t: 'unloadone', ic: ICON.ungarrison, fn: function () { var u = X.unload(ships[0], false, 1); if (u.length) selection = u; refreshPanel(true); } });
     }
     var land = mine.filter(X.canBoard);
-    if (land.length && units.some(function (u) { return u.ship && u.team === 0 && !u.dead; })) {
+    if (land.length && units.some(function (u) { return u.ship && u.team === 0 && !u.dead && !(SHIPS[u.type] && SHIPS[u.type].fish); })) {   /* a fishing boat has no deck: never a boarding target */
       out.push({ l: 'Board', s: 'Board', c: '', t: 'boardship', ic: ICON.cog, fn: function () { pickBoard = !pickBoard; if (pickBoard) { placing = null; toast(T('Tap the ship to board')); } refreshPanel(true); } });
     }
     return out;
@@ -690,11 +810,17 @@
     var sel = selUnits(0), ships = sel.filter(function (u) { return u.ship; }), land = sel.filter(X.canBoard);
     if (pickBoard) {
       pickBoard = false;
-      if (e && e.kind === 'unit' && e.ship && e.team === 0) { X.board(land, e); ping(e.x, e.y, '#7fd4ff'); } else { toast(T('Board cancelled')); sfx('no'); }
+      if (e && e.kind === 'unit' && e.ship && e.team === 0 && !(SHIPS[e.type] && SHIPS[e.type].fish)) { X.board(land, e); ping(e.x, e.y, '#7fd4ff'); } else { toast(T('Board cancelled')); sfx('no'); }
       refreshPanel(true); return true;
     }
     if (mode === 'sel') return false;
-    if (e && e.kind === 'unit' && e.ship && e.team === 0 && mode === 'cmd' && land.length && ships.indexOf(e) < 0) { X.board(land, e); ping(e.x, e.y, '#7fd4ff'); refreshPanel(true); return true; }
+    if (e && e.kind === 'fish') {   /* a shoal: your fishing boats work it (a villager or a cog alone gets the ordinary tap) */
+      var boats = sel.filter(function (u) { return u.ship && u.type === 'fish'; });
+      if (!boats.length) return false;
+      if (X.fish(boats, e)) { ping(e.gx, e.gy, '#8fd6f0'); sfx('ok'); refreshPanel(true); return true; }
+      return false;
+    }
+    if (e && e.kind === 'unit' && e.ship && e.team === 0 && !(SHIPS[e.type] && SHIPS[e.type].fish) && mode === 'cmd' && land.length && ships.indexOf(e) < 0) { X.board(land, e); ping(e.x, e.y, '#7fd4ff'); refreshPanel(true); return true; }
     if (!ships.length) return false;
     if (e && ((e.kind === 'unit' && e.team === 1) || (e.kind === 'bld' && e.team === 1) || (e.kind === 'unit' && e.team === 0))) return false;   /* an enemy or one of your own: the normal tap (attack, select) */
     if (e && e.kind === 'bld') return false;
@@ -705,6 +831,7 @@
   };
   X.stats = function (u) {
     var D = SHIPS[u.type], n = usedBy(u);
+    if (u.type === 'fish') return '<span class="pst" title="' + T('Catch') + '">' + Math.floor(u.carry) + '/' + FISH.carry + '</span><span class="pst">' + (Math.round(D.spd * 10) / 10) + '</span>';
     return '<span class="pst" title="' + T('Deck') + '">' + n + '/' + u.gcap + '</span>' + (D && D.atk ? '<span class="pst">' + D.atk + '</span>' : '') + '<span class="pst">' + (Math.round(D.spd * 10) / 10) + '</span>';
   };
 

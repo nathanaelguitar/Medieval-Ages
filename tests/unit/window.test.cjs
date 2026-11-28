@@ -138,15 +138,16 @@ test('cities on the global map: parts on land, never overlapping another city, n
   t.eq(PW.cityOf(st, st.sites[0]), PW.cityOf(st, st.sites[0]), 'cityOf is cached');
 });
 
-test('resources: never on water, river, sand, rock, a city part or next to a site; inside their chunk; no tile twice; deterministic', async function (t) {
-  await setup(); var c = freshCtx(), st = inst(c), PW = H.ev(c, 'PE_WINDOW'), bad = [], dup = [], all = 0, onHill = 0, kinds = {};
+test('resources: never on water, river, sand, rock, a city part or next to a site (a fish shoal is the one water resource); inside their chunk; no tile twice; deterministic', async function (t) {
+  await setup(); var c = freshCtx(), st = inst(c), PW = H.ev(c, 'PE_WINDOW'), bad = [], dup = [], all = 0, onHill = 0, kinds = {}, fish = 0, fishDry = [], fishRiver = [];
   var mask = new Set(); st.sites.forEach(function (s) { PW.cityOf(st, s).mask.forEach(function (k) { mask.add(k); }); });
   for (var cy = 0; cy < NC; cy++) for (var cx = 0; cx < NC; cx++) {
     var l = PW.chunkRes(st, cx, cy), seen = new Set();
     l.forEach(function (d) {
       all++; kinds[d.kind] = (kinds[d.kind] || 0) + 1; var q = d.y * G + d.x, key = d.x + ',' + d.y;
       if (seen.has(key)) dup.push(key); seen.add(key);
-      if (st.T[q] >= 2 || (st.FL[q] & 1) || (st.FL[q] & 4)) bad.push(d.kind + ' on T' + st.T[q] + ' FL' + st.FL[q] + ' ' + key);
+      if (d.kind === 'fish') { fish++; if (st.T[q] !== 2) fishDry.push(key + ' T' + st.T[q]); if (st.FL[q] & 1) fishRiver.push(key); }   /* a shoal lives ON sea/lake water (queue item 34), never on a river tile */
+      else if (st.T[q] >= 2 || (st.FL[q] & 1) || (st.FL[q] & 4)) bad.push(d.kind + ' on T' + st.T[q] + ' FL' + st.FL[q] + ' ' + key);
       if (d.x < cx * CH + 1 || d.y < cy * CH + 1 || d.x >= cx * CH + CH - 1 || d.y >= cy * CH + CH - 1) bad.push('outside chunk ' + key);
       if (mask.has(q)) bad.push('on a city ' + key);
       st.sites.forEach(function (s) { if (Math.abs(s.gx - d.x) <= 2 && Math.abs(s.gy - d.y) <= 2) bad.push('next to site ' + s.id + ' ' + key); });
@@ -156,6 +157,7 @@ test('resources: never on water, river, sand, rock, a city part or next to a sit
     t.eq(PW.resSum(PW.chunkRes(st, cx, cy)), PW.resSum(l), 'chunkRes twice ' + cx + ',' + cy);
   }
   t.gt(all, 500, 'resources placed'); t.none(dup, 'duplicate tiles'); t.none(bad, 'misplaced resources');
+  t.gt(fish, 0, 'fish shoals present'); t.none(fishDry, 'shoals on dry land'); t.none(fishRiver, 'shoals on a river');
   ['tree', 'gold', 'stone', 'berry'].forEach(function (k) { t.gt(kinds[k] || 0, 0, k + ' present'); });
   /* order independence across instances */
   var c2 = freshCtx(), s2 = inst(c2), P2 = H.ev(c2, 'PE_WINDOW');

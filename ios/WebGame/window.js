@@ -215,11 +215,12 @@
   function cityBlocked(st, list, x, y) { var k = y * st.G + x; for (var i = 0; i < list.length; i++) if (cityOf(st, list[i]).mask.has(k)) return true; return false; }
 
   /* resources of one chunk: a pure list of descriptors {kind,x,y,amt,animal} in GLOBAL tile coordinates. Seeded from (seed, chunk) only. */
+  var FISH = { tile: 250 };   /* food in one shoal tile (a shoal is 4 to 6 tiles: 1 000 to 1 500 food); the boat's rate and carry live in ships.js */
   function chunkRes(st, cx, cy) {
     ensure(st, cx, cy);
     var CH = st.CH, G = st.G, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(G, x0 + CH), y1 = Math.min(G, y0 + CH), R = mulberry((Math.imul(cx + 1, 73856093) ^ Math.imul(cy + 1, 19349663) ^ Math.imul(st.seed, 83492791)) >>> 0);
-    var out = [], taken = new Set(), x, y, i, sumFD = 0, hillN = 0, land = 0, sites = (st.siteB.get(cy * st.NC + cx) || []).filter(function (s) { return s.gx >= x0 && s.gx < x1 && s.gy >= y0 && s.gy < y1; });
-    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var gi = y * G + x; if (st.T[gi] < 2) { land++; sumFD += st.FD[gi] / 255; if (st.E[gi]) hillN++; } }
+    var out = [], taken = new Set(), x, y, i, sumFD = 0, hillN = 0, land = 0, water = 0, sites = (st.siteB.get(cy * st.NC + cx) || []).filter(function (s) { return s.gx >= x0 && s.gx < x1 && s.gy >= y0 && s.gy < y1; });
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { var gi = y * G + x; if (st.T[gi] < 2) { land++; sumFD += st.FD[gi] / 255; if (st.E[gi]) hillN++; } else water++; }
     var near = st.siteB.get(cy * st.NC + cx) || [];
     var encRes = root.PE_RENC && root.PE_RENC.reserved ? root.PE_RENC.reserved(st, cx, cy) : null;   /* the camps, monasteries and shrines of this chunk keep their ground clear */
     function ok(x, y) {
@@ -257,6 +258,37 @@
     for (i = 0; i < nStone; i++) patch('stone', 500, x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6);
     if (R() < 0.65) berries(x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6);
     if (R() < 0.55) around(x0 + CH / 2, y0 + CH / 2, 2, CH * 0.6, 60, function (x, y) { if (!ok(x, y)) return false; [[0, 0], [1, 0], [0, 1]].forEach(function (d) { if (ok(x + d[0], y + d[1])) put('boar', x + d[0], y + d[1], 300, true); }); return true; });
+
+    /* FISH SHOALS (queue item 34; docs/SHIPS_GAMEPLAY.md 3.11): a fishing boat works them and they run out. One or two per chunk that holds both sea and shore,
+       each a small cluster of water tiles far enough from land for a hull to lie over it and close enough to a shore to read as a fishing ground. They are drawn
+       from their OWN seeded stream, so every land resource above sits exactly where it did before; and they claim no resMap / grid slot (like game animals), so a
+       shoal never blocks a Harbor's pad or a villager's path. */
+    function fishOk(x, y) {
+      if (x < x0 + 1 || y < y0 + 1 || x >= x1 - 1 || y >= y1 - 1) return false;
+      var gi = y * G + x; if (st.T[gi] !== 2 || (st.FL[gi] & 1) || taken.has(x + ',' + y)) return false;   /* sea or lake water, never a river tile */
+      var wet = 0, j, i2;
+      for (j = -1; j <= 1; j++) for (i2 = -1; i2 <= 1; i2++) { if (!i2 && !j) continue; var nx = x + i2, ny = y + j; if (nx >= 0 && ny >= 0 && nx < G && ny < G && st.T[ny * G + nx] === 2) wet++; }
+      if (wet < 5) return false;                                                                          /* open water: a hull has room to lie there */
+      var shore = false;
+      for (j = -2; j <= 2 && !shore; j++) for (i2 = -2; i2 <= 2 && !shore; i2++) { var mx = x + i2, my = y + j; if (!i2 && !j) continue; if (mx >= 0 && my >= 0 && mx < G && my < G && st.T[my * G + mx] < 2) shore = true; }
+      if (!shore) return false;                                                                           /* a shoal lies near a shore, as the owner sees it */
+      return !cityBlocked(st, near, x, y);                                                                /* not under a town's harbour works */
+    }
+    if (water >= 8 && land >= 8) {
+      var FR = mulberry((Math.imul(cx + 7, 2654435761) ^ Math.imul(cy + 13, 40503) ^ Math.imul(st.seed, 97531)) >>> 0);
+      for (var nSh = 1 + (FR() < 0.45 ? 1 : 0); nSh > 0; nSh--) {
+        var c0 = null, t;
+        for (t = 0; t < 50 && !c0; t++) { var fx = x0 + 1 + ((FR() * (x1 - x0 - 2)) | 0), fy = y0 + 1 + ((FR() * (y1 - y0 - 2)) | 0); if (fishOk(fx, fy)) c0 = [fx, fy]; }
+        if (!c0) continue;
+        var cells = [c0], want = 4 + ((FR() * 3) | 0);                                                    /* 4 to 6 tiles */
+        for (t = 0; t < 30 && cells.length < want; t++) {
+          var b = cells[(FR() * cells.length) | 0], dx = ((FR() * 3) | 0) - 1, dy = ((FR() * 3) | 0) - 1, q = [b[0] + dx, b[1] + dy];
+          if ((!dx && !dy) || !fishOk(q[0], q[1])) continue;
+          if (!cells.some(function (c) { return c[0] === q[0] && c[1] === q[1]; })) cells.push(q);
+        }
+        cells.forEach(function (c) { put('fish', c[0], c[1], FISH.tile); });
+      }
+    }
     return out;
   }
   function resSum(list) { var s = 2166136261; list.forEach(function (d) { for (var c = 0; c < d.kind.length; c++) s = fnv(s, d.kind.charCodeAt(c)); s = fnv(s, d.x); s = fnv(s, d.y); s = fnv(s, d.amt); }); return s; }
@@ -292,7 +324,7 @@
     var k, i;
     if (typeof mapRev === 'number') mapRev++;   /* every walkable tile is recomputed below from tiles and FL */
     for (k = 0; k < MAP * MAP; k++) grid[k] = (tiles[k] === 2 || (S.FL[(S.oy + ((k / MAP) | 0)) * S.G + S.ox + (k % MAP)] & 4)) ? 0 : 1;
-    for (i = 0; i < resources.length; i++) { var r = resources[i]; if (r.dead || r.animal) continue; k = r.ty * MAP + r.tx; resMap.set(k, r); grid[k] = 0; }
+    for (i = 0; i < resources.length; i++) { var r = resources[i]; if (r.dead || r.animal || r.kind === 'fish') continue; k = r.ty * MAP + r.tx; resMap.set(k, r); grid[k] = 0; }   /* a shoal is water and never claims the tile (like game animals) */
     for (i = 0; i < buildings.length; i++) { var b = buildings[i]; if (b.dead) continue; if (b.type === 'gate') { if (!b.scenery || b.fclosed) gateBlock(b, true); } else gridBlock(b, true); }   /* a city gate is an open arch: everyone walks through */
   }
   /* SCENERY RULE (deterministic, tested): a city part exists in the engine iff its whole footprint lies inside the active window. Scenery is never
@@ -399,6 +431,15 @@
         u.job = { t: 'g', k: o.kind, c: o.ctype || 'f', x: ax + nox, y: ay + noy }; return false;
       }
       if (o.type === 'build' && b && !b.dead && !b.done && b.tx !== undefined && !(buildings.indexOf(b) >= 0)) { u.job = { t: 'b', x: b.tx, y: b.ty }; return false; }
+      if (o.type === 'fish') {   /* a fishing boat whose shoal fell out of the window keeps fishing the nearest one it can still see (ships.js owns the order) */
+        if ((!r || r.dead || !(r.amt > 0) || resources.indexOf(r) < 0) && o.phase !== 'ret') {   /* a parked shoal is no longer in resources (it carries global coords): rebind to a live one */
+          var ax2 = r && r.gx !== undefined ? r.gx - nox : u.x, ay2 = r && r.gy !== undefined ? r.gy - noy : u.y, f2 = null, fbd = 14 * 14;
+          for (var fi = 0; fi < resources.length; fi++) { var fq = resources[fi]; if (fq.dead || fq.kind !== 'fish' || !(fq.amt > 0)) continue; var fd = (fq.gx - ax2) * (fq.gx - ax2) + (fq.gy - ay2) * (fq.gy - ay2); if (fd < fbd) { fbd = fd; f2 = fq; } }   /* not findResByKind: its openBeside test wants a land neighbour, and a shoal sits in the water */
+          if (!f2) return false;
+          u.order = { type: 'fish', res: f2, phase: 'go' }; u.path = null; u.nT = 0;
+        }
+        return true;
+      }
     } catch (e) {}
     return false;
   }
@@ -624,7 +665,7 @@
   root.PE_WINDOW = {
     on: ON, create: create, open: open, shiftTo: shiftTo, tick: tick, group: group, genChunk: genChunk, ensure: ensure, chunkSum: chunkSum, chunkRes: chunkRes, resSum: resSum,
     exportDormant: exportDormant, importDormant: importDormant, dormantCounts: dormantCounts, memory: memory, siteNear: siteNear, buildAll: buildAll,
-    hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks,
+    hash2: hash2, vn: vn, state: function () { return S; }, fillWindow: function () { fillWindow(S); }, rebuildIndex: rebuildIndex, clearWorld: clearWorld, spawnRes: spawnRes, winChunks: winChunks, FISH: FISH,
     hp: hp, encSpot: encSpot, spawnAnimal: function (d) { var st = S; if (!st) return null; var r = instRes(d, st.ox, st.oy); resources.push(r); return r; }, dormantPop: dormantPop, wakeUnits: wakeUnits, wakeBuildings: wakeBuildings, parkUnit: parkUnit, moveUnit: moveUnit, recOf: function (k) { return recOf(S, k); }, trUnit: trUnit, cityOf: cityOf, spawnScenery: spawnScenery, claim: claimField, sceneryParts: sceneryParts, baseKind: baseKind
   };
 })(typeof self !== 'undefined' ? self : this);

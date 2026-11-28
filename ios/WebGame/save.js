@@ -465,7 +465,7 @@
 
       /* 5. derived structures */
       grid.set(unpackBytes(t.grid, n));                       /* exact: constructors above painted it, the snapshot is the truth */
-      resources.forEach(function (r) { if (!r.animal && !r.dead) resMap.set(r.ty * MAP + r.tx, r); });
+      resources.forEach(function (r) { if (!r.animal && r.kind !== 'fish' && !r.dead) resMap.set(r.ty * MAP + r.tx, r); });   /* a shoal is water: it claims no tile (window.js rebuildIndex) */
       /* the build-time shortcuts to each side's Town Center (read only by applyLevel, but kept honest) */
       setTC(buildings.find(function (b) { return b.team === 0 && b.type === 'tc'; }) || null, buildings.find(function (b) { return b.team === 1 && b.type === 'tc'; }) || null);
       uid = m.uid;

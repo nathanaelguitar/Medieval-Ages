@@ -1472,6 +1472,10 @@ window.ES=Object.assign(window.ES||{},{
 "That match has ended or expired.": "Esa partida terminó o venció.",
 "Too many tries. Wait a minute and try again.": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
 "Multiplayer is not available right now.": "El multijugador no está disponible por ahora.",
+"Fishing boat":"Barco pesquero","Fishing":"Pesca","Fish":"Pescar","Catch":"Captura","Fish shoal":"Banco de peces",
+"No shoal in these waters":"No hay bancos de peces en estas aguas","The shoal is fished out":"El banco se ha agotado",
+"A fishing boat lands its catch at a Harbor":"El barco pesquero descarga la captura en un Puerto",
+"A fishing boat works a shoal":"Un barco pesquero trabaja el banco",
 "No connection to the game server. Check your network.": "Sin conexión con el servidor del juego. Revisa tu red.",
 "Could not connect. Try again.": "No se pudo conectar. Inténtalo de nuevo.",
 "Time limit: this match ends in {0} min":"Límite de tiempo: esta partida termina en {0} min","The time limit was reached.":"Se alcanzó el límite de tiempo.","Enter the code and PIN from your friend, or paste the invitation.":"Escribe el código y el PIN de tu amigo, o pega la invitación.","PIN":"PIN","Not available in multiplayer yet": "Aún no disponible en multijugador"
