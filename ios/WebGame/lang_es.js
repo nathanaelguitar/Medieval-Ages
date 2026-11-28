@@ -1487,4 +1487,6 @@ window.ES=Object.assign(window.ES||{},{
 "No connection to the game server. Check your network.": "Sin conexión con el servidor del juego. Revisa tu red.",
 "Could not connect. Try again.": "No se pudo conectar. Inténtalo de nuevo.",
 "Time limit: this match ends in {0} min":"Límite de tiempo: esta partida termina en {0} min","The time limit was reached.":"Se alcanzó el límite de tiempo.","Enter the code and PIN from your friend, or paste the invitation.":"Escribe el código y el PIN de tu amigo, o pega la invitación.","PIN":"PIN","Not available in multiplayer yet": "Aún no disponible en multijugador"
+,"Grapple! Board her.":"¡Abordaje! ¡Al abordaje!","No men aboard to board with.":"No hay hombres a bordo para abordar.","We cannot reach her to grapple.":"No podemos alcanzarla para abordar."
+,"We took the ship!":"¡Hemos tomado el barco!","Our boarding party was lost.":"Hemos perdido la partida de abordaje."
 });   /* private multiplayer (mpui.js, mpnet.js) */

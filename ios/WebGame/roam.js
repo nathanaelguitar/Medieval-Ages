@@ -294,7 +294,9 @@
     if (tx >= 1 && ty >= 1 && tx < MAP - 1 && ty < MAP - 1) return false;
     var st = PW.state(), pt = orderPoint(clampTo(tx + st.ox, 6, st.G - 6), clampTo(ty + st.oy, 6, st.G - 6)), gx = pt.x, gy = pt.y, am = !!(u.order && u.order.type === 'amove');
     if (u.sc && root.PE_SCOUT) { PE_SCOUT.walk(u, gx, gy); return true; }                       // the Hobelar scout: his own walk (scout.js)
-    if (u.ship) { if (root.PE_SHIPS && root.PE_SHIPS.move) root.PE_SHIPS.move([u], clampTo(tx, 2, MAP - 3), clampTo(ty, 2, MAP - 3), true); return true; }   // a ship never joins a land walk: it sails to the nearest water inside the window (PE_SHIPS.move)
+    if (u.ship) {   // a ship never joins a land walk. A goal past the window is a long voyage, sailed by hops with the window following (PE_SHIPS.far, docs/UNFINISHED.md item 35: compressed like land); inside the window, the nearest water is the goal
+      if (root.PE_SHIPS && root.PE_SHIPS.far) { root.PE_SHIPS.far(u, clampTo(tx + st.ox, 2, st.G - 3), clampTo(ty + st.oy, 2, st.G - 3)); return true; }   /* the order is the voyage either way: a refused one must not fall through to a clamped window goal */
+      if (root.PE_SHIPS && root.PE_SHIPS.move) root.PE_SHIPS.move([u], clampTo(tx, 2, MAP - 3), clampTo(ty, 2, MAP - 3), true); return true; }
     if (!(R.farAt && R.farAt.t === time && Math.hypot(R.farAt.x - gx, R.farAt.y - gy) < 8)) {   // the first unit of an order sets the goal of the units that were sent; the others share it
       var set = sendSet().filter(function (e) { return !e.sc; }); if (set.indexOf(u) < 0) set.push(u);
       startWalk({ x: gx, y: gy, am: am, water: pt.water, wk: pt.wk }, set); R.farAt = { t: time, x: gx, y: gy }; R.fars = (R.fars || 0) + 1;

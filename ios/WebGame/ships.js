@@ -1,12 +1,14 @@
 /* Medieval Ages: SHIPS, phase A (docs/SHIPS_GAMEPLAY.md "Phase A done"). Classic script, loaded after the game script (it needs DEFS, units, tiles ...) and after ship_sails.js / ship_sail_render.js.
  *
  *   WHAT   the Harbor (DEFS.dock, 'Puerto'): a coast-only building that trains the three ships; the ships (cog, caravel, carrack) as ordinary units (u.ship = true, u.sh = the ship's own state) that sail on WATER tiles only;
- *          land units board a ship at the shore (right-click it, or the Board button) and step off at a shore (Unload buttons); ranged men aboard and the ship's own bow / guns fire at foes in range.
+ *          land units board a ship at the shore (right-click it, or the Board button) and step off at a shore (Unload buttons); ranged men aboard and the ship's own bow / guns fire at foes in range;
+ *          a ship grapples an enemy hull (right-click it, or tap it, with only ships selected), closes, throws the grapnel and fights the deck melee; the winner takes the prize.
  *   WHERE  one table, SHIPS, below. Everything the engine needs is attached to it at load (install()): DEFS rows, icons, hotkeys, Spanish strings.
  *   HOW    pure functions first (PE_SHIPS.core: slot math, the water A* route, coast test, loading plan; node-testable, tests/unit/ships.test.cjs); the engine glue after them reaches the game's bindings at call time.
  *   HOOKS  index.html: spawnFrom, updUnit (PE_SHIPS.upd, the 'boardship' order), drawUnit (PE_SHIPS.draw), drawBuilding (PE_SHIPS.pier), canPlace (dock on a coast), tap (PE_SHIPS.tap), the command card (PE_SHIPS.acts),
  *          kill (PE_SHIPS.onSink), mkUnit (PE_SHIPS.init), ungarrison (PE_SHIPS.unload). window.js trUnit shifts the ship's goal and exportDormant / importDormant carry cargo by id. save.js saves `sh`.
- *   NOT    grapple / boarding fights, galleys / nef / galleon, trade, fishing (docs/SHIPS_GAMEPLAY.md phase B); siege fires from the deck only in phase B; the realistic cog_r / longboat_r sets are NOT used.
+ *   NOT    galleys / nef / galleon, trade (docs/SHIPS_GAMEPLAY.md phase B); the grapple and boarding fight is item 33 slice 1 (no plank crossing, no deck crowding cap,
+ *          no cut-free and no high-deck bonus yet); siege fires from the deck only in phase B; the realistic cog_r / longboat_r sets are NOT used.
  * Repair hook: PE_SHIPS.repairable(u) is the generic test the Repair feature plugs ships into (true for a hurt ship of yours). */
 (function (root) {
   'use strict';
@@ -287,11 +289,86 @@
     u.path = r; u.pi = 0; u.dx = tx + 0.5; u.dy = ty + 0.5; u.sh.gx = tx + 0.5; u.sh.gy = ty + 0.5; u.sh.blk = 0; u.order = { type: 'move' }; u.nT = 0;
     return true;
   }
+  /* ------------------------------------------------ long voyages: sail by hops ------------------------------------------------
+     docs/UNFINISHED.md item 35 ("Long voyages stay compressed"): the owner rejected real-time sea passages ("no. let's make it
+     compressed like on land"). A ship ordered PAST the window therefore sails the way a man walks the land (roam.js hopFor): each
+     hop is routed on the window's own water to a point about HOP tiles toward the ship's GLOBAL goal, and the window follows the
+     ship (it is the group: window.js tick), so a Channel crossing is minutes of play, never a real-time passage. The hop keeps the
+     ship's own speed (SHIPS[type].spd), so a long leg takes no longer than a march of the same length and nothing on land changes.
+     The goal is GLOBAL, so trUnit must never shift it (it shifts only S.gx/gy). sh is a saved field, so a ship that sleeps in a
+     dormant chunk or comes back from a save keeps its goal and sails on; any other order than 'move' ends the voyage (farOff). */
+  var HOP = 24;   /* tiles per hop */
+  function winSt() { try { return root.PE_WINDOW && root.PE_WINDOW.state ? root.PE_WINDOW.state() : null; } catch (_) { return null; } }
+  function farOn(u) { return !!(u.sh && u.sh.fx !== undefined && u.sh.fy !== undefined); }
+  function farOff(u) { if (u.sh) { u.sh.fx = u.sh.fy = undefined; u.sh.fbt = 0; u.sh.fbn = 0; } }
+  function waterNear(tx, ty, gx, gy, R) {   /* the water tile nearest (gx, gy) on the nearest ring around (tx, ty) that holds any: all in window tiles */
+    var best = null, bd = 1e9;
+    for (var r = 0; r <= R; r++) {
+      for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        var x = tx + i, y = ty + j; if (x < 2 || y < 2 || x > MAP - 3 || y > MAP - 3) continue;   /* the window's own margin, as the land hop (roam.js hopFor) */
+        if (!isW(x + 0.5, y + 0.5)) continue;
+        var d = Math.hypot(x + 0.5 - gx, y + 0.5 - gy); if (d < bd) { bd = d; best = [x, y]; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  function farFail(u, m) { try { if (!(u.sh && u.sh.fq)) { toast(T(m)); sfx('no'); } } catch (_) {} }
+  /* one hop toward the ship's global goal: writes its own 'move' order and path. Returns false when the voyage cannot go on
+     (the ship is at the goal, or no water leads toward it after a few tries). dt paces the retry beat. */
+  function farHop(u, dt) {
+    var st = winSt(); if (!st) return false;
+    var S = u.sh, gx = u.x + st.ox, gy = u.y + st.oy, d = Math.hypot(S.fx - gx, S.fy - gy);
+    if (d < 2.5) { S.fend = 'goal'; farOff(u); u.order = { type: 'idle' }; u.path = null; return false; }   /* arrived: the men unload from here */
+    S.fbt = Math.max(0, (S.fbt || 0) - (dt || 0));
+    if (S.fbt > 0) { if (!u.order || u.order.type !== 'move') u.order = { type: 'move' }; return true; }   /* a hop that failed waits out its beat instead of planning 20 times a second; the order stays a voyage, so an idle frame is never read as a cancel */
+    /* The aim must land PAST the follow line: window.js tick shifts when the group's centre passes MAP - margin, so the aim is clamped to
+       MAP - lim with lim < margin. lim also keeps it off the window edge. (With margin 12 the aim reaches 40, with margin 8 it reaches 44.) */
+    var m = Math.max(6, st.margin || 8), lim = Math.max(4, Math.min(9, m - 4));
+    var ang = Math.atan2(S.fy - gy, S.fx - gx), tries = [HOP, HOP / 2, HOP / 4], i;
+    for (i = 0; i < tries.length; i++) {
+      var want = Math.min(tries[i], d - 1); if (want < 6) break;
+      var tx = Math.round(gx + Math.cos(ang) * want - st.ox), ty = Math.round(gy + Math.sin(ang) * want - st.oy);
+      tx = Math.max(lim, Math.min(MAP - lim, tx)); ty = Math.max(lim, Math.min(MAP - lim, ty));
+      var w = waterNear(tx, ty, S.fx - st.ox, S.fy - st.oy, i === 0 ? 8 : 12);   /* water on the rings around the hop target, the one nearest the GOAL (window coords, like tx/ty) */
+      if (!w) continue;
+      var wd = Math.hypot(w[0] + 0.5 + st.ox - S.fx, w[1] + 0.5 + st.oy - S.fy);
+      if (!(wd < d - 0.75)) continue;   /* this water is no closer to the goal than the ship is */
+      if (setRoute(u, w[0], w[1])) { S.fbn = 0; return true; }
+    }
+    /* The hop aim lies past the sea (a goal inland, or a shore past a headland): the water nearest the GOAL is the sea's nearest approach,
+       found from the goal clamped into the window. Aiming that (not the water around the ship) is what puts her against the coast the men land on. */
+    var gwx = Math.max(2, Math.min(MAP - 3, Math.round(S.fx - st.ox))), gwy = Math.max(2, Math.min(MAP - 3, Math.round(S.fy - st.oy)));
+    var cw = null; try { cw = core.nearestWater(water, MAP, MAP, gwx, gwy, 16, false); } catch (_) { cw = null; }
+    if (cw) {
+      var cd = Math.hypot(cw[0] + 0.5 + st.ox - S.fx, cw[1] + 0.5 + st.oy - S.fy), cg = Math.hypot(cw[0] + 0.5 - u.x, cw[1] + 0.5 - u.y);
+      if (cd < d - 0.75 && cg > 1 && setRoute(u, cw[0], cw[1])) { S.fbn = 0; return true; }
+      if (!(cd < d - 0.75)) {   /* no water anywhere brings her nearer: she is at the shore nearest the goal, as X.move inside the window stops */
+        S.fend = 'shore'; farOff(u); u.order = { type: 'idle' }; u.path = null; return false; }
+    }
+    S.fbn = (S.fbn || 0) + 1; S.fbt = 0.6; u.order = { type: 'move' };   /* still under way: waiting out the beat keeps the order a voyage (X.upd plans the next hop) */
+    if (S.fbn > 3) { S.fend = 'fail'; farOff(u); u.order = { type: 'idle' }; u.path = null; farFail(u, 'No sea route there'); return false; }
+    return true;
+  }
+  /* a long voyage: a GLOBAL water goal (window coords would be shifted under the ship as the window follows). quiet: no toast (a rally or a mixed order). */
+  X.far = function (u, gx, gy, quiet) {
+    if (!u || !u.ship || u.dead || !winSt()) return false;
+    var S = u.sh || (u.sh = { h: 0, cd: {}, fc: 0 });
+    S.fx = gx; S.fy = gy; S.fbt = 0; S.fbn = 0; S.fq = quiet ? 1 : 0; S.fend = null; u.path = null; u.pi = 0;
+    farHop(u, 0);
+    /* true unless no sea route exists: a ship already at the shore nearest the goal has taken the order, and stays there, which is what X.move does inside the window */
+    return S.fend !== 'fail';
+  };
   /* list of ships to a point (tile coordinates, float): a land point sails to the nearest water (the ship stops at the shore); several ships take different water tiles around it */
   X.move = function (list, wx, wy, quiet) {
-    var taken = {}, n = 0, fail = 0;
+    var taken = {}, n = 0, fail = 0, st = winSt();
     list.forEach(function (u, i) {
       if (!u.ship || u.dead) return;
+      farOff(u);   /* a plain order replaces a long voyage */
+      if (st && (wx < 0 || wy < 0 || wx > MAP - 1 || wy > MAP - 1)) {   /* a goal past the window (a tap on the far shore): sail to it by hops. A tap ON the rim is an ordinary tap */
+        if (X.far(u, wx + st.ox, wy + st.oy, quiet)) n++; else fail++; return;
+      }
       var cand = core.nearestWater(water, MAP, MAP, Math.floor(wx), Math.floor(wy), 10, false), goal = null;
       if (cand) {
         goal = cand;
@@ -324,20 +401,24 @@
     u.moving = false;
     if (!isW(u.x, u.y)) { var nw = core.nearestWater(water, MAP, MAP, u.x, u.y, 6, false); if (nw) { u.x = nw[0] + 0.5; u.y = nw[1] + 0.5; u.path = null; } }   /* a safety net: a ship that ended up on land goes back to the nearest water */
     var ot = u.order && u.order.type, gunO = ot === 'agnd' || (ot === 'attack' && !u.order.auto && SHIPS[u.type] && SHIPS[u.type].atk > 0),
-        fishO = ot === 'fish' && !!u.order.res && !!(SHIPS[u.type] && SHIPS[u.type].fish);   /* a fishing boat's shoal order (below); any other ship drops it like any non-gun order */
-    if (u.order && ot !== 'move' && !gunO && !fishO) u.order = { type: 'idle' };   /* a ship takes no other order but a gun order or a shoal (a foe's blow sets 'attack' on it: that is dropped) */
-    if (gunO) gunOrder(u, dt);
-    if (fishO) fishStep(u, dt);
+        fishO = ot === 'fish' && !!u.order.res && !!(SHIPS[u.type] && SHIPS[u.type].fish),   /* a fishing boat's shoal order (below); any other ship drops it like any non-gun order */
+        grO = ot === 'grapple' && !!u.order.target;   /* the player's grapple and boarding order (below) */
+    if (u.order && ot !== 'move' && !gunO && !fishO && !grO) { farOff(u); u.order = { type: 'idle' }; }   /* any other order ends a long voyage (a ship asleep mid-voyage comes back as 'move': window.js importDormant) */   /* a ship takes no other order but a gun order, a shoal or a grapple (a foe's blow sets 'attack' on it: that is dropped), and any other order ends a long voyage */
+    var held = grO ? null : grapplerOf(u);   /* the grapnel has landed on us: both hulls heave to, but gunStep and deck below still run so guns and bows keep firing at point blank */
+    if (held) { u.path = null; u.moving = false; }
+    if (gunO && !held) gunOrder(u, dt);
+    if (fishO && !held) fishStep(u, dt);
+    if (grO) grappleStep(u, dt);
     var wp = u.path && u.path[u.pi];
     if (wp && !isW(Math.floor(wp[0]), Math.floor(wp[1])) && u.path.length) {   /* a LAND path put there by a generic move order (setPath): a ship never follows it */
       u.path = null; wp = null;
       /* ...and it never stands still holding the order either: re-plan the sea route to its own goal, or stop (before, the order stayed 'move' with no path and the ship froze
          for good: roam.js's regroup / walk hops could hand a ship among your men a land path). */
-      if (!gunO && !fishO) { if (S.gx === undefined || !setRoute(u, Math.floor(S.gx), Math.floor(S.gy))) u.order = { type: 'idle' }; }
+      if (!gunO && !fishO && !grO) { if (S.gx === undefined || !setRoute(u, Math.floor(S.gx), Math.floor(S.gy))) u.order = { type: 'idle' }; }
     }
     if (wp) {
       var dx = wp[0] - u.x, dy = wp[1] - u.y, d = Math.hypot(dx, dy);
-      if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; if (!gunO && !fishO) u.order = { type: 'idle' }; } }
+      if (d < 0.5 + (u.pi === u.path.length - 1 ? 0 : 0.35)) { u.pi++; if (u.pi >= u.path.length) { u.path = null; if (!gunO && !fishO && !grO) u.order = { type: 'idle' }; } }
       else {
         var want = Math.atan2(dy, dx), df = core.angDiff(S.h, want), st = Math.min(Math.abs(df), D.turn * dt);
         S.h += (df < 0 ? -1 : 1) * st;
@@ -347,11 +428,13 @@
         else {   /* a land tile ahead: re-plan from here, or stop at the shore */
           S.blk = (S.blk || 0) + 1;
           if (d < 1.3 && u.pi < u.path.length - 1) { u.pi++; S.blk = 0; }   /* the bow is over a corner just past this waypoint: it counts as reached (else the ship waits for a turn it cannot start) */
-          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; if (!gunO && !fishO) u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
-          else if (S.blk > 6) { S.blk = 0; var keepO = u.order, ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; if (!gunO && !fishO) u.order = { type: 'idle' }; } else if (fishO && keepO) u.order = keepO; }
+          else if (u.pi >= u.path.length - 1 && d < 1.8) { u.path = null; if (!gunO && !fishO && !grO) u.order = { type: 'idle' }; S.blk = 0; }   /* the last leg ends at a shore: the ship has arrived (it stops at the shore) */
+          else if (S.blk > 6) { S.blk = 0; var keepO = u.order, ok = S.gx !== undefined && setRoute(u, Math.floor(S.gx), Math.floor(S.gy)); if (!ok) { u.path = null; if (!gunO && !fishO && !grO) u.order = { type: 'idle' }; } else if ((fishO || grO) && keepO) u.order = keepO; }
         }
       }
     }
+    /* a long voyage with no hop in hand: plan the next one (or arrive). Only a ship with a GLOBAL goal. */
+    if (!u.path && farOn(u) && !gunO && !fishO && !grO) farHop(u, dt);
     if (u.moving) u.anim += dt;
     S.hz = now();
     gunStep(u, dt);
@@ -439,6 +522,124 @@
     boats.forEach(function (u) { u.order = { type: 'fish', res: r, phase: u.carry >= FISH.carry - 1e-3 ? 'ret' : 'go' }; u.path = null; u.sh = u.sh || {}; u.sh.gt = 0; });   /* a full hold goes straight home */
     return boats.length;
   };
+
+  /* ---------------------------------------------------------------- grapple and boarding (docs/SHIPS_GAMEPLAY.md 3.6; docs/UNFINISHED.md item 33) ----------------------------------------------------------------
+     The player's order on an enemy ship: {type:'grapple', target:<ship>, phase:'close'|'throw'|'fight', t, nt}. The ship plans a water station
+     beside the target every GR.replan seconds (sailTo keeps the order), heaves to once the pair is within reach and throws the grapnel for
+     GR.throwT. All of it lives on u.order (the target saves as @u) and nothing is added to the unit itself: save.js's field list is explicit and
+     audit() reports any field it does not know. The defender carries no state of its own (see grapplerOf). */
+  var GR = { throwT: 2.0, replan: 1.2 };
+  function defOf(m) { return m && !m.dead && DEFS[m.type] ? DEFS[m.type] : null; }
+  function meleeMan(m) {   /* a man who fights on a deck: foot, not a bow / crossbow / gun / siege engine / horse, and not the villager or the monk */
+    var d = defOf(m); if (!d) return false;
+    return m.type !== 'vill' && m.type !== 'monk' && !d.ranged && !d.siege && !d.engine && !d.mounted && !d.gun;
+  }
+  X.meleeMan = meleeMan;
+  function meleeAboard(s) { var g = (s && s.garrison) || []; for (var i = 0; i < g.length; i++) if (meleeMan(g[i])) return true; return false; }
+  function reachOf(u) { return core.reach(hullTiles(u.type)); }
+  X.reach = reachOf;
+  function grappledBy(u) {   /* the enemy ship whose grapple order has u as its prize, in any phase */
+    for (var i = 0; i < units.length; i++) { var a = units[i]; if (!a.dead && a !== u && a.order && a.order.type === 'grapple' && a.order.target === u) return a; }
+    return null;
+  }
+  X.grappledBy = grappledBy;
+  function grapplerOf(u) {   /* the grapnel has landed: the enemy ship holding u in a grapple (throw or fight). The defender carries no state of its own */
+    var a = grappledBy(u);
+    return a && (a.order.phase === 'throw' || a.order.phase === 'fight') ? a : null;
+  }
+  X.grapplerOf = grapplerOf;
+  function grappleStation(u, t, R) {   /* the water tile nearest this ship whose centre is within R of the target and has a sea route: where the grapnel is thrown from */
+    var c = [], r = Math.ceil(R), x, y, i, x0 = Math.floor(t.x), y0 = Math.floor(t.y);
+    for (y = y0 - r; y <= y0 + r; y++) for (x = x0 - r; x <= x0 + r; x++) {
+      if (!isW(x, y)) continue;
+      var d = Math.hypot(x + 0.5 - t.x, y + 0.5 - t.y); if (d > R || d < 1.4) continue;
+      c.push([x, y, Math.hypot(x + 0.5 - u.x, y + 0.5 - u.y)]);
+    }
+    c.sort(function (p, q) { return p[2] - q[2]; });
+    for (i = 0; i < Math.min(c.length, 6); i++) if (core.route(water, MAP, MAP, u.x, u.y, c[i][0], c[i][1])) return c[i];
+    return null;
+  }
+  X.grappleStation = grappleStation;
+  /* order ships to take an enemy hull: the tap, the test, mp.js's `grapple` handler. Returns how many took the order. */
+  X.grapple = function (list, t) {
+    if (!t || t.dead || !t.ship || t.garrisoned || !SHIPS[t.type] || SHIPS[t.type].fish) return 0;
+    var n = 0;
+    (list || []).forEach(function (u) {
+      if (!u || u === t || u.dead || !u.ship || u.team === t.team || !SHIPS[u.type] || SHIPS[u.type].fish) return;
+      if (!meleeAboard(u) || grappledBy(u) || grappledBy(t)) return;   /* no boarding party, or a grapnel is already in: one grapple a pair */
+      farOff(u); u.order = { type: 'grapple', target: t, phase: 'close', t: now(), nt: 0 };
+      u.path = null; u.moving = false; u.nT = 0;
+      n++;
+    });
+    return n;
+  };
+  /* the player's order (X.tap, one branch for touch and right click): multiplayer first, then the local sim */
+  X.grappleOrder = function (list, t) {
+    var mine = (list || []).filter(function (u) { return u && u.ship && !u.dead && u.team === 0 && !(SHIPS[u.type] && SHIPS[u.type].fish); });
+    if (!mine.length || !t || t.dead || !t.ship || t.team !== 1) return false;
+    if (!SHIPS[t.type] || SHIPS[t.type].fish) return false;   /* a fishing boat is not worth boarding: the ordinary tap */
+    var able = mine.filter(meleeAboard);
+    if (!able.length) { toast(T('No men aboard to board with.')); sfx('no'); return false; }   /* today's behaviour: the ordinary attack */
+    if (grappledBy(t)) return false;                          /* she is already being taken (or taking): the ordinary attack */
+    if (MPC('grapple', { target: t.id, ids: MPI(able) })) { toast(T('Grapple! Board her.')); sfx('ok'); return true; }
+    if (!X.grapple(able, t)) return false;
+    toast(T('Grapple! Board her.')); sfx('ok');
+    return true;
+  };
+  function grappleStep(u, dt) {   /* the attacker's own tick: plan the station, heave to, throw */
+    var o = u.order, t = o.target;
+    if (!t || t.dead || t.hp <= 0 || !t.ship || t.team === u.team || units.indexOf(t) < 0) { u.order = { type: 'idle' }; u.path = null; return; }
+    if (!meleeAboard(u)) { u.order = { type: 'idle' }; u.path = null; return; }   /* the boarding party is gone */
+    var R = reachOf(u) + reachOf(t), d = Math.hypot(t.x - u.x, t.y - u.y);
+    if (o.phase !== 'throw' && o.phase !== 'fight') {
+      if (d <= R) { o.phase = 'throw'; o.t = now(); o.nt = now() + GR.throwT; u.path = null; u.moving = false; return; }   /* the grapnel is thrown from here */
+      if (!u.path || now() >= (o.nt || 0)) {   /* re-plan every GR.replan s: the target moves */
+        var st = grappleStation(u, t, R - 0.4);
+        if (!st) { toast(T('We cannot reach her to grapple.')); sfx('no'); u.order = { type: 'idle' }; u.path = null; return; }
+        o.nt = now() + GR.replan;
+        sailTo(u, st[0], st[1]);
+      }
+      return;
+    }
+    u.path = null; u.moving = false;   /* a grapnel in the air or in the rail: heave to */
+    if (o.phase === 'throw') { if (now() >= (o.nt || 0)) { o.phase = 'fight'; o.t = now(); } return; }
+    /* fight: only the attacker's tick resolves the pair, so two upd calls never fight the same melee twice */
+    meleePair(u, t); dropDead(u); dropDead(t);
+    if (!firstLiving(t.garrison || [])) {   /* her deck is cleared: the prize is ours (docs/SHIPS_GAMEPLAY.md 3.6 "Win") */
+      var boarders = (u.garrison || []).slice();
+      u.garrison.length = 0;
+      t.team = u.team; t.hp = Math.max(t.hp, t.maxhp * 0.25);
+      boarders.forEach(function (m) { if (!m.dead) enterGarrison(m, t); });   /* the living boarding party walks aboard the prize */
+      u.order = { type: 'idle' }; t.order = { type: 'idle' };
+      u.path = null; t.path = null; u.moving = false; t.moving = false;
+      toast(T('We took the ship!')); sfx('ok');
+      return;
+    }
+    if (!firstLiving(u.garrison || [])) {   /* our boarding party is gone: the line is cut */
+      u.order = { type: 'idle' }; t.order = { type: 'idle' };
+      toast(T('Our boarding party was lost.')); sfx('no');
+      return;
+    }
+  }
+  X.grappleStep = grappleStep;
+  function firstLiving(g) { for (var i = 0; i < g.length; i++) if (g[i] && !g[i].dead && g[i].hp > 0) return g[i]; return null; }
+  function strike(a, t) {   /* one beat of one deck: every ready melee man of a hits the first living man of t, at land cadence (his own m.cd through ucdr) */
+    var src = a.garrison || [], dst = t.garrison || [], i, m, v;
+    for (i = 0; i < src.length; i++) {
+      m = src[i]; if (!meleeMan(m) || m.cd > 0) continue;
+      v = firstLiving(dst); if (!v) return;
+      m.cd = ucdr(m); m.fire = now();
+      damage(v, uatk(m), m.team, m);   /* the existing damage(): bonus, armour and height rules, no copies of anything */
+      try { playAt('sword_hit', t.x, t.y, 0.7); } catch (_) {}
+    }
+  }
+  function meleePair(a, t) { strike(a, t); strike(t, a); }
+  X.meleePair = function (a, t) { meleePair(a, t); dropDead(a); dropDead(t); };
+  function dropDead(s) {   /* a man killed on deck leaves the muster: usedBy counts the array, and kill() does not take him out of a unit holder */
+    var g = s.garrison; if (!g) return;
+    for (var i = g.length - 1; i >= 0; i--) { var m = g[i]; if (m && !m.dead) continue; g.splice(i, 1); if (m && m.garrisoned === s) m.garrisoned = null; }
+  }
+  X.dropDead = dropDead;
 
   /* ---------------------------------------------------------------- boarding and unloading ---------------------------------------------------------------- */
   function shorePoint(s) {   /* the land tile a man walks to: beside the dock the ship lies against, else the walkable tile nearest the ship's middle within the boarding reach */
@@ -536,7 +737,9 @@
         try { var sx = m.x, sy = m.y; m.x = u.x; m.y = u.y; spawnArrow(m, t, uatk(m) * 0.85, 'shot'); gunShot({ x: u.x, y: u.y }, tcp); m.x = sx; m.y = sy; } catch (_) {}
         root.__shipDeckGun = (root.__shipDeckGun | 0) + 1;
       } else {
-        try { spawnArrow(m, t, uatk(m) * 0.85); playAt('bow_release', u.x, u.y, 0.6); } catch (_) {}
+        /* spawnArrow reads the SHOOTER's x/y, and updUnit snaps a garrisoned man to his holder once a tick: a ship that has
+           just moved would loose the arrow from where the man was last tick. The bow leaves the hull, as the hand gun above does. */
+        try { var ax = m.x, ay = m.y; m.x = u.x; m.y = u.y; spawnArrow(m, t, uatk(m) * 0.85); playAt('bow_release', u.x, u.y, 0.6); m.x = ax; m.y = ay; } catch (_) {}
         root.__shipDeckArrow = (root.__shipDeckArrow | 0) + 1;
       }
     }
@@ -823,6 +1026,9 @@
     }
     if (e && e.kind === 'unit' && e.ship && e.team === 0 && !(SHIPS[e.type] && SHIPS[e.type].fish) && mode === 'cmd' && land.length && ships.indexOf(e) < 0) { X.board(land, e); ping(e.x, e.y, '#7fd4ff'); refreshPanel(true); return true; }
     if (!ships.length) return false;
+    if (!land.length && e && e.kind === 'unit' && e.ship && e.team === 1 && !e.dead) {   /* an enemy ship with only ships selected: grapple her. No mode test, so touch and right click both come here */
+      if (X.grappleOrder(ships, e)) { ping(e.x, e.y, '#ff8a7a'); refreshPanel(true); return true; }
+    }
     if (e && ((e.kind === 'unit' && e.team === 1) || (e.kind === 'bld' && e.team === 1) || (e.kind === 'unit' && e.team === 0))) return false;   /* an enemy or one of your own: the normal tap (attack, select) */
     if (e && e.kind === 'bld') return false;
     var toWater = isW(Math.floor(wx), Math.floor(wy)), n = X.move(ships, wx, wy, land.length > 0);

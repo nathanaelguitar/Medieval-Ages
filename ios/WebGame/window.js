@@ -583,6 +583,7 @@
     var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map(); S.dp = null;
     o.chunks.forEach(function (c) { var r = { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }; if (c.sl !== undefined && typeof time === 'number') r.t = time - c.sl; S.dormant.set(c.k, r); });
     var byId = {}; S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship || (u.type === 'ram' && u.gcap)) { byId[u.id] = u; u.garrison = []; } }); });   /* ships.js: relink the men aboard a parked ship (or the crew in a parked ram) */
+    S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship && u.sh && u.sh.fx !== undefined && (!u.order || u.order.type !== 'move')) u.order = { type: 'move' }; }); });   /* a ship asleep mid-voyage comes back as 'move' (exportDormant writes 'idle'), so her global goal sails on */
     S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.abd !== undefined && byId[u.abd]) { u.garrisoned = byId[u.abd]; byId[u.abd].garrison.push(u); if (byId[u.abd].type === 'ram') u.order = { type: 'garrison', building: byId[u.abd] }; } delete u.abd; }); });
     return S.dormant.size;
   }
