@@ -381,11 +381,17 @@ redo anything in their area.
     Done when: a ship carries troops, they shoot from the deck, garrisoned archers add
     arrows, and a grapple starts a melee.
 
-34. **Fishing boat and fish shoals.**  
+34. **DONE in `73ce15a9`. Fishing boat and fish shoals.**  
     What: new art and a food mechanic for fishing.  
     Why: "we haven't even made a fishing ship or fish yet lol".  
     Where: new asset bake, resource and AI code.  
-    Done when: a fishing boat gathers from a shoal and the shoal depletes.
+    Done when: a fishing boat gathers from a shoal and the shoal depletes.  
+    Landed: `SHIPS.fish` (75 wood, 20 s, Feudal Age), a `fish` order that works a shoal
+    and lands 20 food at the nearest finished Harbour, shoals generated on sea and lake
+    water near a shore in `window.js` on their own seeded stream, depleting 250 food a
+    tile like a felled tree. A Harbour offers the boat only when a shoal is within 200
+    tiles, so a skirmish map never sells a boat that cannot fish (`74f00ebb`).
+    `tests/test_fishing.py` is new. Details in `docs/SHIPS_GAMEPLAY.md` 3.11.
 
 35. **Long voyages stay compressed.**  
     What: keep sea travel fast, like land travel.  
@@ -598,10 +604,20 @@ redo anything in their area.
     Done when: a review covers the rest of the range or a written decision says the one
     scoped review is enough.
 
-61. **The branch has no remote.**\
+61. **DONE in `3c68544c`. The branch has no remote, and now has a second copy.**\
     What: push `feature/far-tap-and-point-blank` to `origin`, or write down where the
     only copy is backed up.\
     Why: `git branch -r` does not list the branch and it has no upstream, so this Mac
-    clone is its only known copy.\
-    Where: `mac:~/ma-work`, `origin`.\
-    Done when: `origin` has the branch or a written decision names the backup.
+    clone was its only known copy. Decisions on 2026-11-28: still do not push (no
+    remote is configured and nobody has decided where this branch belongs), and keep a
+    verified second copy instead.\
+    Where: `mac:~/ma-work`, `origin`, `spark:~/ma-backup.git`.\
+    Done when: `origin` has the branch or a written decision names the backup.\
+    Landed: `spark:~/ma-backup.git` is a bare repository holding the branch. It was built
+    from `spark:~/ma-mirror-objects`, a hardlinked copy of this worktree's object store
+    (the store lives in `Documents/.../Medieval-Ages/.git`, not in `~/ma-work`, because
+    `~/ma-work` is a git worktree, and a plain clone of the worktree stalls). Verified:
+    `git fsck --connectivity-only` reports no missing objects, 400 of the 40,119 objects
+    reachable from HEAD were sampled present, and a fresh clone of it produces an
+    `index.html` with the same md5 as this tree. Refresh with `spark:~/bin/ma-backup-refresh.sh`
+    after any commit; it is not automatic.
