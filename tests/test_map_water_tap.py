@@ -110,11 +110,18 @@ def main():
         check('lake' in lake.lower(), 'e. a march stopped by a lake names the lake: %r' % lake)
         check('river' in river.lower(), 'e. a march stopped by a river names the river: %r' % river)
         check(none == 'No way through to that ground from here.', 'e. a march stopped by rock keeps the old line: %r' % none)
+        # The stall line is composed from a water line and a way round it, each translated on its own,
+        # so the check is that every sentence in it has an entry (a single-sentence line is itself).
         for s in (sea, lake, river, none):
-            has = ev('(s) => !!(window.ES && ES[s])', s)
-            check(has, 'f. Spanish exists for %r' % s[:48])
+            parts = [x.strip() for x in s.split('. ') if x.strip()]
+            parts = [x if x.endswith('.') else x + '.' for x in parts]
+            missing = ev('(ps) => ps.filter(p => !(window.ES && ES[p]))', parts)
+            check(not missing, 'f. Spanish exists for every sentence of %r (%s)' % (s[:44], missing))
 
-        # ---- the tap itself
+        # ---- the tap itself (the Map is open first: PE_OW.world() exists once the overlay prepared)
+        opened = ev('PE_ROAM.openMap()')
+        pg.wait_for_function('window.PE_OW && PE_OW.state().open', timeout=60000)
+        check(bool(opened), 'the big Map opens on the army')
         ptr = ev(FIND_WATER)
         if not ptr:
             print('FAIL no deep water cell found; cannot test the water tap')
@@ -123,9 +130,6 @@ def main():
             print('water cell %s  far shore %s  kind %s  tapSnap %s'
                   % (ptr['cell'], ptr['far'], ptr['kind'], ptr['tapSnap']))
             px, py = ptr['cell']
-            opened = ev('PE_ROAM.openMap()')
-            pg.wait_for_function('window.PE_OW && PE_OW.state().open', timeout=60000)
-            check(bool(opened), 'the big Map opens on the army')
             before = ev('() => PE_OW.state().toast')
             r = ev('([x, y]) => PE_OW.orderTo(x, y)', [px, py])
             toast = ev('() => PE_OW.state().toast') or ''
