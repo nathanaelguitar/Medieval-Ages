@@ -117,25 +117,35 @@ lands on team 1 only.
 
 What: the king screen's missing art, then the open art list.
 Why: it is the visible part of the one system that is already coded.
-Where: `art/source/`, `ios/WebGame/sprites/`.
+Where: `art/source/`, `ios/WebGame/sprites/`, `art/pipeline/`.
+State: the pipeline is known end to end and a bake is now possible, where yesterday it was not.
+`art/pipeline/bake_sprites.py` renders Cycles tiles and `sprites_post.py` posts them,
+`install_unit_sprites.py` writes `manifest_<unit>.js`, then `make_team_masks.py` and
+`quantize_sprites.py` finish the set, and the tag goes in `index.html`. Blender was not on any
+reachable machine; it is now installed and proven on the Colab L4, with OptiX and CUDA both
+rendering (see section 27 of the handoff). The monk rig at
+`~/wt/monk/art/models/monk_v1/monk_rig.blend` on the Spark is the starting point a king set
+would modify. No `king_*` sprite exists and there is no `manifest_king.js`; `king.js` composes
+from `monk`, `man_at_arms`, `villager_m`, `two_hander`, `berserker`, `highlander` plus canvas
+glyphs, and says so at `docs/KING_SYSTEM.md:22`.
 Done when: the art is in the tree, baked, referenced, and the Spanish strings for any new
-label are in `lang_es.js` in the same commit.
+label are in `lang_es.js` in the same commit. The list at
+`docs/HANDOFF_2026-11-24.md:607-611` is partly stale: the harbour, the longboat dragon head,
+the jinete javelins and the Onager size are already done.
 
 ### B4. Chant wiring (item 47)
 
-What: the chant audio exists under `art/source/chant` and is not wired to the moments it
-was recorded for.
-Why: it is the cheapest remaining atmosphere win, and the audio is already paid for.
-Done when: the chants fire at their moments on a real device, with a mute that works.
+Done for the two jobs that needed no new audio (`edc658e4`): a full piece every ten passes and
+no dice in the selection. What is left needs the owner's ear or his unpacked recordings, and is
+recorded at the bottom of `docs/CHANT_AUDIO.md`. There is no day/night state to vary the gain
+by, and none was invented.
 
 ### B5. The D1 and receipt backend, up to the credential line
 
-What: items 30 and 31's mechanical half: schema, migrations, the receipt check, tests
-against a local D1. Stop where a real Cloudflare account or an Apple/Google credential
-would be needed.
-Why: it unblocks the store the day he has the entitlements.
-Done when: the schema and the receipt path pass locally, and the remaining work is a
-credentials list.
+Done (`a1d6d51e`): a D1-shaped local harness, the receipt path proven end to end on it, a
+migration that is safe to apply twice, and `king-worker/README.md` holding the credential list,
+names only. 38 tests pass there. What is left needs a real Cloudflare account or an Apple or
+Google credential, and the other half of item 31 is the owner's relic and auction policy.
 
 ### B6. Keep this file and the handoff honest
 
