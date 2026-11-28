@@ -56,6 +56,13 @@ def main():
                 if s["sc"] < 12: ev("([x, y]) => PE_OW.setView(x, y, 12)", [s["army"]["x"], s["army"]["y"]]); p.wait_for_timeout(200)
             def tap(x, y):
                 p.mouse.move(x, y); p.mouse.down(); p.wait_for_timeout(40); p.mouse.up()
+            def double_tap(x, y):
+                # two taps 100 ms apart, dispatched together in the page: Playwright's input round trips
+                # behind a busy renderer stretched the gap past the game's 280 ms window (555-642 ms here),
+                # which is a slow rig, not a slow double tap
+                ev("""([x, y]) => new Promise(done => { const cv = document.getElementById('owCv');
+                  const P = t => cv.dispatchEvent(new PointerEvent(t, { pointerId: 21, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true }));
+                  P('pointerdown'); setTimeout(() => P('pointerup'), 40); setTimeout(() => P('pointerdown'), 100); setTimeout(() => { P('pointerup'); done(); }, 140); })""", [x, y])
             def drag(x0, y0, x1, y1, steps=8, pause=15):
                 p.mouse.move(x0, y0); p.mouse.down()
                 for i in range(1, steps + 1):
@@ -146,8 +153,19 @@ def main():
             ev("PE_OW.setFollow(true)"); p.wait_for_timeout(250)
             closeup(); sp6 = free_spot(2, 5); a3 = st()["army"]
             if sp6:
-                sC = st(); tap(sp6[0], sp6[1]); p.wait_for_timeout(60); tap(sp6[0], sp6[1]); p.wait_for_timeout(600); sD = st()
+                sC = st(); double_tap(sp6[0], sp6[1]); p.wait_for_timeout(600); sD = st()
                 check((sD["sc"] > sC["sc"] * 1.6 or sD["sc"] >= sD["maxSc"] - 1e-6) and not sD["moving"] and sD["army"] == a3, f"{name}: a double tap zooms in at the point and does not march ({sC['sc']:.2f} -> {sD['sc']:.2f})")
+                # a second press inside the window holds the first tap's order: its march timer must not
+                # fire while that finger is still down (a slow second press used to march, then march again)
+                ev("([x, y]) => PE_OW.setView(x, y, 12)", [a3["x"], a3["y"]]); p.wait_for_timeout(200)
+                sP = st()
+                ev("""([x, y]) => { const cv = document.getElementById('owCv');
+                  const P = t => cv.dispatchEvent(new PointerEvent(t, { pointerId: 22, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true }));
+                  P('pointerdown'); setTimeout(() => P('pointerup'), 40); setTimeout(() => P('pointerdown'), 80); }""", [sp6[0], sp6[1]])
+                p.wait_for_timeout(600); sQ = st()
+                check(not sQ["moving"] and sQ["army"] == a3 and sQ["sc"] == sP["sc"], f"{name}: a second press inside the window holds the first tap's march while it is down")
+                ev("""([x, y]) => document.getElementById('owCv').dispatchEvent(new PointerEvent('pointerup', { pointerId: 22, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true }))""", [sp6[0], sp6[1]])
+                p.wait_for_timeout(300)
             # clamp: drag far in every direction, the centre stays inside the known area plus its margin
             ev("PE_OW.setFollow(true)"); p.wait_for_timeout(200)
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):

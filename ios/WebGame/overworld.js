@@ -159,7 +159,7 @@
   var S = { ready: false, loading: null, open: false, w: null, cv: null, ctx: null, vw: 0, vh: 0, dpr: 1, cx: 0, cy: 0, sc: 1, minSc: 0.5,
             dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null,
             army: null, civ: 'sco', disc: {}, path: null, dest: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
-            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null, tapP: null };
+            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null, tapP: null, dbl: null };
   var el = {};
 
   function loadScript(src) {
@@ -1139,9 +1139,15 @@
     S.inertia = null;
     try { el.cv.setPointerCapture(e.pointerId); } catch (_) {}
     var p = pos(e); S.pointers[e.pointerId] = p;
-    var n = Object.keys(S.pointers).length;
-    S.tap = n === 1 ? { x: p[0], y: p[1], moved: false, t: now() } : null;
-    S.vel = { x: 0, y: 0, t: now() };
+    var n = Object.keys(S.pointers).length, t = now();
+    S.tap = n === 1 ? { x: p[0], y: p[1], moved: false, t: t } : null;
+    /* A press that starts soon after the last tap is the start of a double tap: hold the first tap's
+       march now, so its timer cannot fire while this finger is still down, and zoom on its release
+       (onUp). A slower press is a new single tap and marches as before. */
+    S.dbl = S.tap && S.lastTap && t - S.lastTap.t < DBLMS && Math.hypot(p[0] - S.lastTap.x, p[1] - S.lastTap.y) < 30
+      ? { x: p[0], y: p[1] } : null;
+    if (S.dbl) { S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; }
+    S.vel = { x: 0, y: 0, t: t };
     S.pd = pdist(); e.preventDefault();
   }
   function onMove(e) {
@@ -1189,11 +1195,8 @@
        any distance; the only thing that still says anything before it goes is water, in orderTo. */
     S.pend = null; syncPend(); orderTo(cx, cy);
   }
-  function tapAt(px, py) {             // a settlement card first; a double tap zooms in; land waits out the double-tap window, then marches
-    var t = now(), lt = S.lastTap, n = hit(px, py);
-    if (lt && t - lt.t < DBLMS && Math.hypot(px - lt.x, py - lt.y) < 30) {
-      S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; zoomAt(2, px, py, true); return;
-    }
+  function tapAt(px, py) {             // a settlement card first; land waits out the double-tap window, then marches
+    var t = now(), n = hit(px, py);
     S.lastTap = { x: px, y: py, t: t };
     cancelHold();                     // a new tap abandons a crossing still waiting out its comment, at once
     if (n) { clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; showCard(n); return; }
@@ -1204,12 +1207,16 @@
     var p = S.pointers[e.pointerId]; if (!p) return;
     delete S.pointers[e.pointerId];
     if (S.steer) { S.steer = false; S.steerP = null; saveState(); }
-    var none = Object.keys(S.pointers).length === 0, tp = S.tap;
+    var none = Object.keys(S.pointers).length === 0, tp = S.tap, db = S.dbl;
     if (e.type === 'pointerup' && tp && none) {
-      if (!tp.moved && now() - tp.t < TAPMS) tapAt(tp.x, tp.y);
-      else if (tp.moved && now() - S.vel.t < 90 && Math.hypot(S.vel.x, S.vel.y) > 0.1) { var vm = Math.hypot(S.vel.x, S.vel.y), vk = vm > 3 ? 3 / vm : 1; S.inertia = { vx: S.vel.x * vk, vy: S.vel.y * vk, t: now() }; root.requestAnimationFrame(inertiaTick); }
+      if (db) {
+        if (!tp.moved && now() - tp.t < TAPMS) { S.tap = null; S.dbl = null; zoomAt(2, db.x, db.y, true); return; }
+        /* the second press became a drag or a long press: it was not a double tap, and the held order is dropped */
+      }
+      else if (!tp.moved && now() - tp.t < TAPMS) tapAt(tp.x, tp.y);
+      if (tp.moved && now() - S.vel.t < 90 && Math.hypot(S.vel.x, S.vel.y) > 0.1) { var vm = Math.hypot(S.vel.x, S.vel.y), vk = vm > 3 ? 3 / vm : 1; S.inertia = { vx: S.vel.x * vk, vy: S.vel.y * vk, t: now() }; root.requestAnimationFrame(inertiaTick); }
     }
-    if (none) S.tap = null;
+    if (none) { S.tap = null; S.dbl = null; }
   }
   function onWheel(e) {
     if (!S.ready) return; var p = pos(e);
@@ -1300,7 +1307,7 @@
        order (owner's live far-tap bug). Flush it now, while the view still says which cell it was. */
     var tp = S.tapP; S.tapP = null;
     if (wasOpen && S.tapT) { clearTimeout(S.tapT); S.tapT = 0; if (tp) landTap(tp[0], tp[1]); }
-    saveState(); S.open = false; S.pointers = {}; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
+    saveState(); S.open = false; S.pointers = {}; S.dbl = null; S.steer = false; S.steerP = null; S.inertia = null; S.pend = null; clearTimeout(S.pendT); if (el.goM) el.goM.style.display = 'none'; if (el.ov) el.ov.style.display = 'none'; if (el.card) el.card.hidden = true; if (el.prompt) el.prompt.style.display = 'none'; S.sel = null; if (el.merc) el.merc.style.display = 'none';
     if (S.raf) { root.cancelAnimationFrame(S.raf); S.raf = 0; }
     if (wasOpen) for (var ci = 0; ci < CLOSES.length; ci++) { try { CLOSES[ci](); } catch (_) {} }
   }
