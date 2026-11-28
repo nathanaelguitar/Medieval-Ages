@@ -137,6 +137,7 @@ def main():
         ev("PE_SCOUT.stop(PE_SCOUT.units()[0]); 0"); ff(10)
         ev("""() => { const h = PE_SCOUT.units()[0], st = PE_WINDOW.state(); if (!units.includes(h)) PE_WINDOW.wakeUnits([h]); PE_SCOUT.explore([h]); }""")
         ff(5); ev("""() => { const h = PE_SCOUT.units()[0]; if (units.includes(h)) { h.order = { type: 'move' }; h.path = null; setPath(h, Math.min(MAP - 6, Math.round(h.x) + 3), Math.round(h.y)); } }""")
+        check(ev("PE_SCOUT.info()[0].m") == "", "the move order clears Explore at once, without waiting for the scout tick")
         ff(10); check(ev("PE_SCOUT.info()[0].m") == "", "a manual move order cancels Explore")
         ev("""() => { const h = PE_SCOUT.units()[0]; selection = [h]; const g = PE_ROAM.info().home; PE_ROAM.go(g.x + 44, g.y); }""")
         check(ev("PE_SCOUT.info()[0].m") == "w", "'Go there' for the Hobelar is his own long walk")

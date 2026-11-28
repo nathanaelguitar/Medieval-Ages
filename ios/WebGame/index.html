@@ -1950,6 +1950,8 @@ function applyNear(u,gx,gy,wt){
    Sets u.partial (went as close as it could), u.water (water in between) and u.here (already there). */
 function setPath(u,tx,ty){
  if(window.PE_ROAM&&PE_ROAM.far&&PE_ROAM.far(u,tx,ty))return;   /* roam: a target past the window is walked to by hops (the window follows) */
+ /* a plain order of the player cancels an Explore / walk / return (the unit then obeys the order); the scout engine's own order carries sc:1 */
+ if(u.sc&&u.team===0&&window.PE_SCOUT&&PE_SCOUT.cancel&&!(u.order&&u.order.sc))PE_SCOUT.cancel(u);
  const g=clampWorld(tx,ty);u.dx=g[0];u.dy=g[1];
  u.partial=false;u.here=false;u.water=false;u.waitT=0;
  const gx=Math.floor(g[0]),gy=Math.floor(g[1]);

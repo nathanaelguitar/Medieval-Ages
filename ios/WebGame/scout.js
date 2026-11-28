@@ -131,6 +131,11 @@
     list.forEach(function (u) { begin(u); }); if (list.length) { try { toast(T('Exploring...')); } catch (_) {} refresh(); } return list.length;
   };
   S.stop = function (u) { if (u && u.sc && u.sc.m) { u.sc.m = ''; u.sc.then = 0; rtOf(u).path = null; if (isLive(u)) { u.order = { type: 'idle' }; u.path = null; } refresh(); return true; } return false; };
+  /* a plain order of the player (index.html setPath) wins over an Explore / walk / return: the mission clears and the unit obeys the order it was just given */
+  S.cancel = function (u) {
+    if (!u || !u.sc || !u.sc.m) return false;
+    u.sc.m = ''; u.sc.then = 0; u.sc.tx = u.sc.ty = u.sc.gx = u.sc.gy = undefined; rtOf(u).path = null; refresh(); return true;
+  };
   /* a long walk the player ordered, carried out by the scout engine (so it goes on as a marching party when he leaves the window) */
   S.walk = function (u, gx, gy) {
     if (!u || !u.sc) return false; var sc = u.sc, rt = rtOf(u), st = PW.state();
