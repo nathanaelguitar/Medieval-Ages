@@ -37,6 +37,25 @@ python3 tests/test_voice_de.py                    # on the Spark: ~/bin/spark-cl
 Re-pick a take: add `--pick soldier_de/attack/0=t3,t7` to the `post` run. `art/out/voice_de/preview.html` lists every candidate.
 To re-render one voice from scratch delete `out_de/refs/<v>_seed*.wav` and `out_de/candidates/<v>/`.
 
+## The Teutonic Knight's Sassa cry (2026-11-27, queue item 48)
+The Teutonic Knight hired at a monastery speaks his own line: one of the two Sassa takes the owner recorded, kept in
+`art/out/voice_de/gemini/custom/` as `soldier_de_attack_8_g10.wav` and `soldier_de_attack_8_g11.wav`. The trimmed, picked
+copy `soldier_de_attack_8_g11.wav` (24 kHz mono, 1.36 s, peak -1.8 dBFS) is the one in the bank; its envelope matches the
+`soldier_de_attack` clip at index 8 of `voice_de_bank.js` (score 1.011 against 0.909 for the other take at a 1.1x stretch).
+
+It ships as its own small bank, `ios/WebGame/audio/voice_teutonic_bank.js` (`window.PE_AUDIO["voice_teutonic"]`, key
+`soldier_de_sassa`), packed from `art/out/voice_de/gemini/custom/teutonic_manifest.json`:
+
+```
+python3 art/pipeline/pack_audio.py voice_teutonic art/out/voice_de/gemini/custom/teutonic_manifest.json
+```
+
+`voice()` in `index.html` asks for `soldier_de_sassa` when a Teutonic Knight gets an attack order, for every civ, and falls
+back to the civ's own line when the bank or the clip is missing. The take is German, not English, so it keeps playing in the
+Spanish UI the way the French and German sets do. Every match start loads the bank (`loadBank('voice_teutonic')` in
+`index.html` for skirmish and campaign, `roam.js` for the roam world, `village.js` and `save.js` for instances and restored
+saves). The full German unit bank is unchanged: still 9 attack cries.
+
 ## War cries and tails (2026-11-20)
 `soldier_de` / `soldier_es` attack cries are Gemini TTS takes (Charon) via `art/pipeline/gemini_battlecries.py` (local takes kept in `game_local_attack/`).
 Free tier = 10 requests per model per day: the Sadachbia and designed-voice comparison takes resume after the reset

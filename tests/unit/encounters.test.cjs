@@ -328,6 +328,26 @@ test('interact: monastery rest heals wounded, grants relic once, and hires monk'
   assert.strictEqual(r4.ok, false);
 });
 
+test('interact: a monastery hires one Teutonic Knight for gold, then refuses', function () {
+  var mon = { id: 'monastery-tk', kind: 'monastery', x: 20, y: 20, tier: 1, data: { monksAvailable: 0, monkCost: 100, teutonicPrice: 185 } };
+  var r1 = ENC.interact(mon, ENC.newState(), {}, { g: 400, f: 0, w: 0, s: 0 }, { action: 'hireTeutonic' });
+  assert.strictEqual(r1.ok, true);
+  assert.strictEqual(r1.roster.teutonic, 1);
+  assert.strictEqual(r1.treasury.g, 215);
+  assert.ok(/Teutonic Knight/.test(r1.msg));
+
+  // One per house: the second hire is refused and the purse is untouched
+  var r2 = ENC.interact(mon, r1.state, r1.roster, r1.treasury, { action: 'hireTeutonic' });
+  assert.strictEqual(r2.ok, false);
+  assert.strictEqual(r2.treasury.g, 215);
+
+  // The default price (185) is charged when the place carries none
+  var r3 = ENC.interact({ id: 'monastery-tk-2', kind: 'monastery', data: {} }, ENC.newState(), {}, { g: 184, f: 0, w: 0, s: 0 }, { action: 'hireTeutonic' });
+  assert.strictEqual(r3.ok, false);
+  assert.strictEqual(r3.treasury.g, 184);
+  assert.deepStrictEqual(ENC.newState().teutonicHired, {});
+});
+
 test('interact: relic pickup, ruin gold cache, hunt food, and merchant trade offers', function () {
   var st = ENC.newState();
   var ros = { swords: 5 };

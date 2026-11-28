@@ -15,6 +15,12 @@ window.ES=Object.assign(window.ES||{},{
 "You need soldiers: hire some or train them":"Necesitas soldados: contrata o entrena algunos",
 "Rest":"Descansar",
 "Hire a monk":"Contratar un monje",
+"Hire a Teutonic Knight":"Contratar un caballero teut\u00f3nico",
+"Teutonic Knight":"Caballero teut\u00f3nico",
+"No more Teutonic Knights here":"Aqu\u00ed no quedan m\u00e1s caballeros teut\u00f3nicos",
+"No more Teutonic Knights available to hire here.":"No quedan m\u00e1s caballeros teut\u00f3nicos que contratar aqu\u00ed.",
+"Need {0} gold to hire a Teutonic Knight.":"Necesitas {0} de oro para contratar un caballero teut\u00f3nico.",
+"Hired a Teutonic Knight for {0} gold.":"Has contratado un caballero teut\u00f3nico por {0} de oro.",
 "Wounded: {0}":"Heridos: {0}",
 "Collect":"Recoger",
 "Search":"Registrar",
@@ -1169,7 +1175,7 @@ window.ES=Object.assign(window.ES||{},{
 "Nearby targets":"Objetivos cercanos","Deploying: {0}":"Desplegando: {0}","Quick attack":"Ataque rápido","Attack":"Atacar","Attacking {0}":"Atacando {0}","Send scout":"Enviar explorador",
 "Easy":"Fácil","Fair":"Parejo","Hard":"Difícil","Deadly":"Mortal","(surprise attack)":"(ataque por sorpresa)","(breaks the alliance)":"(rompe la alianza)",
 "No good targets nearby: explore with your scout":"No hay buenos objetivos cerca: explora con tu explorador","No targets discovered yet. Explore to find them.":"Aún no hay objetivos descubiertos. Explora para encontrarlos.","Loot {0}":"Botín {0}","Close":"Cerrar",
-"Heal":"Curar","Heals wounded soldiers":"Cura a los soldados heridos","btn::Monk":"Monje","btn::Monastery":"Monasterio"
+"Heal":"Curar","Heals wounded soldiers":"Cura a los soldados heridos","btn::Monk":"Monje","btn::Monastery":"Monasterio","btn::Teutonic Knight":"Cab. teut\u00f3nico"
 });
 
 /* Vikings (slice D3, ios/WebGame/viking.js, docs/VIKINGS.md) */

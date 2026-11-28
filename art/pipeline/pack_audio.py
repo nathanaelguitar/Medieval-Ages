@@ -7,6 +7,7 @@
     python3 art/pipeline/pack_audio.py voice_sco art/out/voice_sco/game/voice_manifest.json   (Early Scots unit voices, audio/voice_sco_bank.js)
     python3 art/pipeline/pack_audio.py voice_fr art/out/voice_fr/game/voice_manifest.json   (Old French unit voices for the François, audio/voice_fr_bank.js)
     python3 art/pipeline/pack_audio.py voice_de art/out/voice_de/game/voice_manifest.json   (German unit voices for the Holy Roman Empire / Doppelsoeldner, audio/voice_de_bank.js; not wired to a civ yet)
+    python3 art/pipeline/pack_audio.py voice_teutonic art/out/voice_de/gemini/custom/teutonic_manifest.json   (the Teutonic Knight's Sassa war cry, audio/voice_teutonic_bank.js; one clip for every civ)
     python3 art/pipeline/pack_audio.py voice_pt art/out/voice_pt/game/voice_manifest.json   (Portuguese unit voices for the Arcabuzeiro, audio/voice_pt_bank.js; not wired to a civ yet)
     python3 art/pipeline/pack_audio.py voice_it art/out/voice_it/game/voice_manifest.json   (Italian unit voices for the Condottiero / Genoese Crossbowman, audio/voice_it_bank.js; not wired to a civ yet)
     python3 art/pipeline/pack_audio.py narr  art/out/narr/game/voice_manifest.json   (tutorial narrator)
@@ -59,7 +60,7 @@ def entries(node):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "ui", "voice", "voice_sco", "voice_fr", "voice_es", "voice_de", "voice_pt", "voice_it", "narr", "camp", "es_narr", "es_camp"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("sfx", "ui", "voice", "voice_sco", "voice_fr", "voice_es", "voice_de", "voice_teutonic", "voice_pt", "voice_it", "narr", "camp", "es_narr", "es_camp"):
         sys.exit(__doc__)
     bank, man_path = sys.argv[1], os.path.abspath(sys.argv[2])
     if bank in ("camp", "es_camp"):

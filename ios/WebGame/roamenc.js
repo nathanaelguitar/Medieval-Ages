@@ -46,7 +46,7 @@
   function blank() { return { v: 1, rec: {}, seen: {}, relics: [], visited: {}, inc: 0, gr: { ca: 0, sn: 0, ts: 0 } }; }   // gr: the awareness clock of the home grace period (ca = second the Castle Age was reached, sn = second the first camp was seen, ts = its toast was shown); absent in old saves
   function clean(o) {
     var s = blank(), k;
-    for (k in (o.rec || {})) { var r = o.rec[k]; if (r && typeof r === 'object') s.rec[k] = { sp: r.sp ? 1 : 0, cl: isFinite(r.cl) ? r.cl : 0, us: isFinite(r.us) ? r.us : 0 }; }
+    for (k in (o.rec || {})) { var r = o.rec[k]; if (r && typeof r === 'object') s.rec[k] = { sp: r.sp ? 1 : 0, cl: isFinite(r.cl) ? r.cl : 0, us: isFinite(r.us) ? r.us : 0, tk: r.tk ? 1 : 0 }; }
     for (k in (o.seen || {})) s.seen[k] = 1;
     s.relics = Array.isArray(o.relics) ? o.relics.filter(function (x) { return typeof x === 'string'; }) : [];
     for (k in (o.visited || {})) s.visited[k] = 1;
@@ -55,7 +55,7 @@
     else s.gr.ts = 1;                                                      // an old save (no awareness clock): the grace follows the cap, but no 'camp spotted' toast for ground it already knew
     return s;
   }
-  function rec(id) { return S.rec[id] || (S.rec[id] = { sp: 0, cl: 0, us: 0 }); }
+  function rec(id) { return S.rec[id] || (S.rec[id] = { sp: 0, cl: 0, us: 0, tk: 0 }); }
 
   /* ------------------------------------------------------------------ init */
   X.init = function (o) {
@@ -272,6 +272,15 @@
     selection = grp; say(T('Hired {0} {1}', o.n, unitLbl(o.type, o.n).toLowerCase())); try { sfx('ok'); } catch (_) {}
     afterUse(); return made.length;
   }
+  /* the monastery's Teutonic Knight (queue item 48): one per house, hired for gold from the Castle Age. hire() does the gate,
+     the price, the free-spot search and the save; this wrapper owns the once-only mark. */
+  function hireTeutonic(b, P) {
+    if (!root.PE_TEUTONIC) return false;
+    if (rec(P.id).tk) { say(T('No more Teutonic Knights here')); try { sfx('no'); } catch (_) {} return false; }
+    var n = hire(b, P, PE_TEUTONIC.offer());
+    if (n) { rec(P.id).tk = 1; try { if (root.PE_ROAM && PE_ROAM.save) PE_ROAM.save(); } catch (_) {} }
+    return n;
+  }
   function rest(b) {
     if (!gate(b)) return false; var n = 0, hr = kn('healR', 14);
     units.forEach(function (u) { if (u.team === 0 && !u.dead && Math.hypot(u.x - b.cx, u.y - b.cy) <= hr && u.hp < u.maxhp) { u.hp = u.maxhp; n++; } });
@@ -321,6 +330,10 @@
     } else if (P.kind === 'monastery') {
       acts.push({ l: T('Rest'), s: T('Rest'), c: '', t: 'enc', ic: IC.rest, fn: function () { rest(b); } });
       if (P.data.relicId && !S.visited[P.id]) acts.push({ l: T('Take relic'), s: T('Relic'), c: '', t: 'enc', ic: IC.relic, fn: function () { takeRelic(b, P); } });
+      if (root.PE_TEUTONIC && PE_TEUTONIC.ready && typeof AGE !== 'undefined' && AGE[0] >= PE_TEUTONIC.K.minAge && !(S.rec[P.id] && S.rec[P.id].tk)) {
+        var to = PE_TEUTONIC.offer();
+        acts.push({ l: T('Hire {0} {1}: {2}g', to.n, unitLbl(to.type, to.n), to.price), s: T('Teutonic Knight'), c: to.price + 'g', t: 'enc', ic: (typeof ICON !== 'undefined' && ICON.teutonic) || undefined, off: res[0].g < to.price, offf: function () { return res[0].g < to.price; }, fn: function () { hireTeutonic(b, P); } });
+      }
     } else if (P.kind === 'relic') {
       if (!X.cleared(P.id)) acts.push({ l: T('Take relic'), s: T('Relic'), c: '', t: 'enc', ic: IC.relic, fn: function () { takeRelic(b, P); } });
     } else if (P.kind === 'ruin') {

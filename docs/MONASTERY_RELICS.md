@@ -46,3 +46,31 @@ UI: the Targets list shows the two nearest found stations as "Healing station" (
 Tagging along: a hired monk is an ordinary unit of the group. He auto-follows the most wounded soldier within 8 tiles (unchanged), heals while he walks with the army on a march (a `move` order with `rg`), flees from enemies as before, and on a long march (roam.js `hopFor`) he is a plain walker that stops 2.5 tiles short of each hop, so he trails at the back; a monk's own heal walk does not cancel the army's march. The marching party (home.js) takes any unit that is not a villager, so a hired monk walks with it too (at the party's slowest speed).
 
 Tests: `tests/unit/monk.test.cjs` (switch off, station math, merc offer), `tests/unit/encounters.test.cjs` (station placement), `tests/test_monastery_stations.py` (the whole thing in WebKit).
+
+## The Teutonic Knight at a monastery (2026-11-27, queue item 48)
+Owner: he asked for the Teutonic Knights and said "Sassa is what teutonic knights say". Item 48 in `docs/UNFINISHED.md`.
+
+**The unit** is `ios/WebGame/teutonic.js` (`DEFS.teutonic`, registered through `PE_CONTENT` and a zero-delay timer like `viking.js` and `hre.js`,
+so the multiplayer fingerprint always settles the same rows): 120 hp, 12 attack, 1.1 tile reach, 1.1 s swing, 1.8 speed, Castle Age.
+That sits between the Long Swordsman (100 hp, 11 attack, 2.1 speed) and the Berserker (140 hp, 15 attack, 2.8 speed), so it is heavy but never
+the best unit in its tier. It has no `BONUS` row, like the Berserker, the Highlander and the Doppelsoldner, so archers do not get their
+x3 against him and he adds no new counter. He draws the `longsword` set (the Castle Age heavy foot set) and falls back to `man_at_arms`;
+a real Teutonic set is still an art job.
+
+**Hiring.** One knight per monastery, 185 gold, from the Castle Age (the same age gate as the mercenary monks). 185 is the world economy's own
+price for the row: `cost {f:70, g:80}` at `resValue` f 0.5 / g 1 times the 1.6 camp markup is 184, rounded to 5. He costs 2.3x a hired
+man-at-arms (80 gold) while carrying 1.26x its hp and 1.33x its damage, so buying him is a choice, not a cheaper way to win.
+Two paths, one rule:
+- the roam world: `roamenc.js` adds the row to a monastery's panel and keeps the once-only mark in the world save as `rec[id].tk`
+  (`clean()` carries it, so an old save simply has no knight yet);
+- the walk view: `livingroad.js` adds the row to the prompt and `encounters.js` handles `hireTeutonic` (validates the once-only count
+  `st.teutonicHired[place]` and the 185 gold) exactly like `hireMonk`.
+Spanish strings are in `lang_es.js` ("Caballero teutónico", "Contratar 1 Caballero teutónico: 185g").
+
+**The voice.** The owner's own Sassa take, `art/out/voice_de/gemini/custom/soldier_de_attack_8_g11.wav`, is packed into its own small
+bank `ios/WebGame/audio/voice_teutonic_bank.js` (`soldier_de_sassa`) with `python3 art/pipeline/pack_audio.py voice_teutonic art/out/voice_de/gemini/custom/teutonic_manifest.json`.
+`voice()` in `index.html` plays it when a Teutonic Knight gets an attack order, for every civ, and falls through to the civ's own line when
+the bank or the clip is missing. Details in `docs/VOICES_DE.md`.
+
+**Tests**: `tests/test_teutonic.py` (stats, the Feudal gate, the 185 gold hire, one per house, a 12-damage blow and an ordered fight, the
+Sassa hook and the Spanish row), the hire test in `tests/unit/encounters.test.cjs`, and the monastery section of `tests/test_living_road.py`.

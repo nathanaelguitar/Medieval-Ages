@@ -507,11 +507,17 @@ redo anything in their area.
     Done when: walking near a monastery plays the right chant, fades with distance, and
     never triggers from hired units.
 
-48. **Teutonic Knights at monasteries.**  
+48. **DONE (2026-11-27). Teutonic Knights at monasteries.**  
     What: hire Teutonic Knights at monasteries, with their chant line.  
     Why: he asked for the unit and said "Sassa is what teutonic knights say".  
     Where: monastery code, unit defs, audio.  
-    Done when: a monastery offers the unit and it fights and speaks.
+    Done when: a monastery offers the unit and it fights and speaks.  
+    Landed: `ios/WebGame/teutonic.js` defines the unit (120 hp, 12 attack, 1.1 s swing, 1.8 speed, Castle Age), one knight per
+    monastery for 185 gold, offered in the roam world (`roamenc.js`) and in the walk view (`livingroad.js` through `encounters.js`).
+    The Sassa cry is the owner's own take in `audio/voice_teutonic_bank.js`; `voice()` plays it for Teutonic Knights in every civ
+    and falls back to the civ line if the bank is missing. Proof: `tests/test_teutonic.py`, the hire test in
+    `tests/unit/encounters.test.cjs`, and the monastery section of `tests/test_living_road.py`. The commit hash is in the log
+    under the message that starts "Teutonic Knights at monasteries".  
 
 49. **The breath letter.**  
     What: ask which cut he picked (A to H), then wire it.  

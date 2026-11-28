@@ -176,7 +176,10 @@ def main():
 
         # ---------------------------------------------------------------- monastery: rest heals, hire a monk, one relic only
         mo = pick(kinds["monastery"], lambda q: q["d"] > 20 and q["data"]["relicId"] and q["data"]["relicId"] != rl["data"]["relicId"])   # (relic ids repeat across the map, F7: a monastery whose relic the shrine already gave would add none)
+        age0 = ev("AGE[0]")
         ev("PE_OW.econ.ext().enc.wd = 3; PE_OW.econ.setGold(400)")
+        warp(P, mo); check(not any("Teutonic" in r for r in rows(P)), "Feudal Age: the monastery does not offer the knight %s" % rows(P))
+        ev("AGE[0] = 3; 0")
         warp(P, mo); r0 = rows(P)
         check(r0[0] == "Rest" and r0[1].startswith("Hire a monk"), "monastery prompt: Rest and Hire a monk %s" % r0)
         P.screenshot(path=str(out / "road_monastery_prompt.png"))
@@ -185,10 +188,21 @@ def main():
         check(e["wd"] == 0 and mo["data"]["relicId"] in e["st"]["relics"] and chip(P) == "Relics 2", "Rest: the wounded are healed and the monastery hands over its relic")
         ev("PE_OW.econ.ext().enc.wd = 2"); warp(P, mo); click_row(P, 0)
         check(len(ext(P)["st"]["relics"]) == 2 and ext(P)["wd"] == 0, "a second Rest heals again but gives no second relic")
-        warp(P, mo); check([r[:11] for r in rows(P)] == ["Hire a monk"], "healthy army, relic given: only Hire a monk is left")
+        tk = ev("PE_TEUTONIC.K.price")
+        warp(P, mo); check([r[:11] for r in rows(P)] == ["Hire a monk", "Hire a Teut"] and rows(P)[1].endswith(str(tk)),
+                           "healthy army, relic given: only Hire a monk and Hire a Teutonic Knight are left %s" % rows(P))
         g0 = gold(P); click_row(P, 0)
         check(ev("PE_OW.econ.roster().monk") == 1 and gold(P) == g0 - mo["data"]["monkCost"], "hire a monk: -%d gold, 1 monk in the roster" % mo["data"]["monkCost"])
         check(ext(P)["st"]["monasteryVisited"].get(mo["id"]) == 1, "the monastery is recorded as used")
+        ros0 = ev("PE_OW.econ.roster()")
+        warp(P, mo); g0 = gold(P); click_row(P, 0)
+        check(ev("PE_OW.econ.roster().teutonic") == 1 and gold(P) == g0 - tk, "hire a Teutonic Knight: -%d gold, 1 in the roster" % tk)
+        check(ext(P)["st"]["teutonicHired"].get(mo["id"]) == 1, "the knight is recorded at this house")
+        check(ev("PE_LIVINGROAD.isSoldier('teutonic') && PE_LIVINGROAD.soldiers().teutonic === 1"),
+              "the hired knight counts as a soldier in the world army")
+        ev("(r) => PE_OW.econ.setRoster(r)", ros0)
+        warp(P, mo); check(prompt(P) is None, "one knight per monastery: the offer is gone")
+        ev("(a) => { AGE[0] = a; }", age0)
 
         # ---------------------------------------------------------------- bandits: prompt, disabled Attack, a screenshot of a busy stretch of road
         ev("PE_OW.econ.ext().enc.wd = 0")
@@ -223,6 +237,7 @@ def main():
         info = ev("({ mine: units.filter(u => u.team === 0 && !u.dead).length, villagers: units.filter(u => u.team === 0 && u.type === 'vill').length, foes: units.filter(u => u.team === 1 && !u.dead).length, hold: units.filter(u => u.team === 1).every(u => u.hold), mapsz: MAP, pic: units.filter(u => u.team === 0).map(u => u.type).sort().join(',') })")
         check(info["mine"] == 6 and info["villagers"] == 0 and info["pic"] == "archer,archer,swords,swords,swords,swords", "battle: the roster's 6 soldiers spawn, no villagers, no monk (%s)" % info["pic"])
         check(info["foes"] == nforce and info["hold"] and info["mapsz"] == 56, "battle: %d bandits (the prompt's force) on hold on the 56x56 map" % nforce)
+        check(ev("!!(BANK.soldier_de_sassa && BANK.soldier_de_sassa.bufs.length)"), "the battle instance has the Teutonic voice bank")
         check(ev("document.getElementById('btRetreat').className") == "on" and not ev("PE_OW.isOpen()"), "a Retreat button is on screen; the walk view is closed")
         pos0 = ev("units.filter(u => u.team === 1).map(u => u.x.toFixed(2) + ',' + u.y.toFixed(2)).join('|')")
         ev(STEP, 25)

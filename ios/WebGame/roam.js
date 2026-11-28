@@ -174,7 +174,7 @@
       selection = units.filter(function (u) { return u.team === 0 && !u.dead; });
       try { $('pmLevel').textContent = T('World'); } catch (_) {}
       try { nativeGameActivity(true); } catch (_) {}
-      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); var vk = civ_(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (_) {}
+      try { initAudio(); acResume(); initMusic(); loadBank('sfx'); loadBank('voice'); loadBank('voice_sco'); loadBank('voice_teutonic'); var vk = civ_(0, 'voice'); if (vk) loadBank('voice_' + vk); } catch (_) {}
       setPaused(false); try { refreshPanel(true); } catch (e) {}
       try { PELoad.warm(); PELoad.gate(T('World'), function () {}); } catch (e) {}
       wrapPathfinding(); hud(); R.ready = true; if (!R.looping) { R.looping = true; loop(); }

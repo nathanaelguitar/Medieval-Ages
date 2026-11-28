@@ -5,7 +5,7 @@
  * playable from the WALK view: when the army comes within the interact radius a small non-blocking prompt opens (the same style as the mercenary
  * camp's), and nothing is ever automatic except what the world economy already does.
  *
- *   monastery   Rest (heals the wounded; the first visit may hand over a relic), Hire a monk for gold.
+ *   monastery   Rest (heals the wounded; the first visit may hand over a relic), Hire a monk or a Teutonic Knight for gold.
  *   relic       Collect (once). Collected relics show as a "Relics N" chip in the top bar (tap it for the list).
  *   ruin        Search: a gold cache into the treasury (once).      hunt  Hunt: food into a simple world stock (once; shown only if non-zero).
  *   merchant    one tap per offer; gold and the world stock change; a toast refuses when short.
@@ -177,9 +177,13 @@
     }
     if (p.kind === 'monastery') {
       var firstRelic = d.relicId && !e.st.monasteryVisited[p.id], left = (d.monksAvailable != null ? d.monksAvailable : 1) - (e.st.monksHired[p.id] || 0);
+      var tkPrice = (root.PE_TEUTONIC && PE_TEUTONIC.K.price) || 185;
+      var tkLeft = (d.teutonicAvailable != null ? d.teutonicAvailable : 1) - ((e.st.teutonicHired && e.st.teutonicHired[p.id]) || 0);
+      var tkMin = (root.PE_TEUTONIC && PE_TEUTONIC.K.minAge) || 3, tkOld = typeof AGE === 'undefined' || AGE[0] >= tkMin;   /* Castle Age, as in roamenc.js */
       if (e.wd > 0) line = T('Wounded: {0}', e.wd);
       if (e.wd > 0 || firstRelic) rows.push({ text: T('Rest'), fn: function () { act(p, {}); } });
       if (left > 0) rows.push({ text: T('Hire a monk'), price: d.monkCost, off: E.gold() < d.monkCost, soft: true, fn: function () { act(p, { action: 'hireMonk' }); } });
+      if (tkLeft > 0 && tkOld) rows.push({ text: T('Hire a Teutonic Knight'), price: tkPrice, off: E.gold() < tkPrice, soft: true, fn: function () { act(p, { action: 'hireTeutonic' }); } });
       return rows.length ? { title: title, line: line, rows: rows } : null;
     }
     if (cleared(p)) return null;
@@ -240,6 +244,7 @@
     else if (p.kind === 'relic') msg = T('Relic: {0}', T(relicName(r.relicId)));
     else if (p.kind === 'merchant') { var o = r.offer; msg = resText(o.give) + ' → ' + resText(o.get); }
     else if (opts.action === 'hireMonk') msg = T('Hired {0} {1}', 1, T('Monk'));
+    else if (opts.action === 'hireTeutonic') msg = T('Hired {0} {1}', 1, T('Teutonic Knight'));
     else if (r.relicId) msg = T('The monks entrust you with the {0}', T(relicName(r.relicId)));
     else msg = r.healed > 0 ? T('Rested: the wounded are healed') : T('Rested');
     commit(r); E.toast(msg); E.save(); refreshHud(); scan();

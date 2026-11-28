@@ -70,6 +70,7 @@
     roadMaxLinkDist: 75,        // maximum cell length for an approximated settlement link
     monasteryRelicChance: 0.45, // probability a placed monastery holds a relic to grant on first visit
     monkCost: 100,              // gold to hire a monk at a monastery (docs/MONASTERY_RELICS.md)
+    teutonicPrice: 185,         // gold to hire one Teutonic Knight at a monastery (queue item 48; PE_TEUTONIC.K.price when loaded)
     withStations: false,        // true (the roam world, roamenc.js) adds the abbey-site and extra open-country monasteries (placeStations)
     stationPer1000: 3.0,        // extra open-country monasteries (healing stations) per 1000 land cells, besides the old ones and the abbey sites
     stationMin: 10,             // cells (4 km each): minimum spacing between two monasteries of the extra set (40 km)
@@ -788,6 +789,7 @@
       relics: [],
       monasteryVisited: {},
       monksHired: {},
+      teutonicHired: {},
       armyLost: false,
       gameOver: false,
       skirmishesWon: 0,
@@ -805,6 +807,7 @@
     if (!Array.isArray(out.relics)) out.relics = [];
     if (!out.monasteryVisited) out.monasteryVisited = {};
     if (!out.monksHired) out.monksHired = {};
+    if (!out.teutonicHired) out.teutonicHired = {};
     out.armyLost = !!out.armyLost;
     out.gameOver = false;   // design doc: losing an army or encounter is NEVER game over
     out.skirmishesWon = out.skirmishesWon | 0;
@@ -916,6 +919,21 @@
         ros.monk = (Number(ros.monk) || 0) + 1;
         st.monksHired[place.id] = hired + 1;
         return { ok: true, msg: 'Hired a monk for ' + cost + ' gold.', roster: ros, treasury: tr, state: st };
+      }
+      if (o.action === 'hireTeutonic') {
+        var tAvail = data.teutonicAvailable != null ? data.teutonicAvailable : 1;
+        var tHired = st.teutonicHired[place.id] || 0;
+        if (tHired >= tAvail) {
+          return { ok: false, msg: 'No more Teutonic Knights available to hire here.', roster: ros, treasury: tr, state: st };
+        }
+        var tCost = data.teutonicPrice != null ? data.teutonicPrice : TUNE_DEFAULT.teutonicPrice;
+        if (getRes(tr, 'g') < tCost) {
+          return { ok: false, msg: 'Need ' + tCost + ' gold to hire a Teutonic Knight.', roster: ros, treasury: tr, state: st };
+        }
+        addRes(tr, 'g', -tCost);
+        ros.teutonic = (Number(ros.teutonic) || 0) + 1;
+        st.teutonicHired[place.id] = tHired + 1;
+        return { ok: true, msg: 'Hired a Teutonic Knight for ' + tCost + ' gold.', roster: ros, treasury: tr, state: st };
       }
 
       // Default monastery interaction: rest and heal wounded back to 0; may grant a relic on first visit.
