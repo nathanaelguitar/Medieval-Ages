@@ -288,3 +288,24 @@ shuffle). Join them with 3-5 s of rest (a timer, not silence in the file), start
 pauses (the dip times listed above) instead of always at its beginning, shift the playback rate by a random +-2 % per
 play, and swap the order after every full pass. Once per about 10 passes substitute a full piece for a loop. The
 rendered short loops (a, b, c, d, e) remain the default for monasteries that are not special.
+
+## Wired in the game (2026-11-27, queue item 47)
+
+`ios/WebGame/chant.js` uses the existing WebAudio path (`initAudio`, `loadBank`, `BANK`,
+`audioGateG`) and is packed by `art/pipeline/pack_chant.py` into
+`ios/WebGame/audio/chant_bank.js`. The tick runs from `PE_RENC.tick`, so it exists only in the
+roam world, where the map monasteries are.
+
+- Files: the four loop recordings named for this item, `a_monks_unison_loop.ogg`,
+  `a_monks_unison_logic_loop.ogg`, `b_drone_unison_loop.ogg` and
+  `b_drone_unison_logic_loop.ogg`. One pass per play; no-repeat-in-2 shuffle.
+- Distance: measured from the monastery walls (centre distance minus half the 3x3 footprint).
+  Full gain within 3 tiles, silent beyond 16 tiles, smoothstep between; the gain moves over
+  1.1 s, so leaving fades instead of cutting. Peak gain 0.20 on top of the Sound slider.
+- Rest: 3-5 s between plays (`PE_CHANT.K.restMin/restMax`), playback rate +-2%.
+- Gating: only team 0 units that are alive, out of a garrison and not `hired` or `conscript`;
+  enemies never count. Hired mercenaries and monks are tagged in `roamenc.js hire()`.
+- Not wired yet: `c_muffled_far`, the Teutonic `d`/`e` clips and the owner near loops
+  (`b_owner_kyrie_eleison`, `d_owner_christ_erstanden`, `f_owner_custodi_hanc_domum`,
+  `g_owner_ave_mater_lumen_pacis`), the full-piece substitution once per ~10 passes, and the
+  day/night gain variants. No monastery in the world carries a Teutonic civ flag yet.

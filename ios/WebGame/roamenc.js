@@ -78,7 +78,7 @@
       return id;
     });
   }
-  X.stop = function () { X.on = false; S = null; };
+  X.stop = function () { if (root.PE_CHANT) { try { PE_CHANT.stop(); } catch (_) { } } X.on = false; S = null; };
   X.active = function () { return X.on && !!S; };
   X.export = function () { return S ? JSON.parse(JSON.stringify({ v: 1, rec: S.rec, seen: S.seen, relics: S.relics, visited: S.visited, inc: S.inc, gr: S.gr })) : null; };
   X.state = X.export;
@@ -267,7 +267,7 @@
     /* owner decision 2026-11-21: mercenaries may exceed the population cap (pop 55/50 is fine); only TRAINING in buildings checks the cap */
     var own = nearestOwn(b) || { x: b.cx, y: b.cy + b.size }, spots = freeSpots(own.x, own.y, o.n), made = [];
     res[0].g -= o.price;
-    for (var i = 0; i < o.n; i++) { var s = spots[i] || spots[0] || [Math.floor(own.x), Math.floor(own.y)]; made.push(mkUnit(0, playable(o.type), s[0] + 0.5, s[1] + 0.5)); }
+    for (var i = 0; i < o.n; i++) { var s = spots[i] || spots[0] || [Math.floor(own.x), Math.floor(own.y)]; var hu = mkUnit(0, playable(o.type), s[0] + 0.5, s[1] + 0.5); hu.hired = 1; made.push(hu); }
     var grp = units.filter(function (u) { return u.team === 0 && !u.dead && !u.garrisoned && Math.hypot(u.x - b.cx, u.y - b.cy) < 16; });
     selection = grp; say(T('Hired {0} {1}', o.n, unitLbl(o.type, o.n).toLowerCase())); try { sfx('ok'); } catch (_) {}
     afterUse(); return made.length;
@@ -355,6 +355,7 @@
   X.tick = function () {
     if (!S || !X.on || typeof time === 'undefined') return; var st = PW.state(); if (!st || st.busy) return;
     var dt = time - S.lastT; S.lastT = time; relicIncome(dt); awareness(); stationHeal(dt);
+    if (root.PE_CHANT) { try { PE_CHANT.tick(); } catch (_) { } }   /* monastery-proximity chant (chant.js): audio never breaks the world */
     var ox = st.ox / st.CH, oy = st.oy / st.CH, n = st.WIN / st.CH, cx, cy;
     if (time >= S.fxT || S.fxT - time > 1) { S.fxT = time + 0.12; for (cy = oy; cy < oy + n; cy++) for (cx = ox; cx < ox + n; cx++) placedIn(st, cx, cy).forEach(function (P) { if (P.fires.length && burning(P)) flame(st, P); }); }
     if (time < S.tkT && S.tkT - time < 1) return; S.tkT = time + 0.5;
