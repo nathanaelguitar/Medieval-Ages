@@ -212,11 +212,19 @@ def main():
         ev("PE_ROAM.begin({ fresh: true })"); p.wait_for_function("PE_ROAM.ready || PE_ROAM.err", timeout=120000); p.wait_for_timeout(1000)
         ev(TUNE_FAST)
         import math
+        # "Empty" means empty where the sim fights, not an empty world. The sim builds its own
+        # men, so the only thing a stray party can spoil is the ground it uses. Demanding zero
+        # enemies on the whole map made this row depend on luck, and one teleport is not enough
+        # to shake a party off: walk the group around until the ring it needs is clear.
+        ARENA = """(r) => {
+            const g = PE_WINDOW.group(); if (!g.length) return -1;
+            const cx = g.reduce((a, u) => a + u.x, 0) / g.length, cy = g.reduce((a, u) => a + u.y, 0) / g.length;
+            return units.filter(u => u.team === 1 && !u.dead && Math.hypot(u.x - cx, u.y - cy) < r).length; }"""
         ok_arena = False
         for k in range(20):
             ang = k * 0.7; rad = 90 + 30 * (k % 4)
             ev("(g) => { PE_ROAM.teleport(g[0], g[1]); PE_ROAM.ff(30, 0.25); }", [ev("PE_ROAM.home.x") + rad * math.cos(ang), ev("PE_ROAM.home.y") + rad * math.sin(ang)])
-            if ev("() => PE_WINDOW.group().length > 0 && units.filter(u => u.team === 1).length === 0"):
+            if ev(ARENA, 34) == 0:
                 ok_arena = True; break
         check(ok_arena, "an empty arena for the balance sim")
         BAL = """(o) => {
