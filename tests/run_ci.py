@@ -14,7 +14,7 @@ import argparse, concurrent.futures as cf, glob, json, os, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "tests")
 # Timing/frame-cost tests: serial, alone, never in the parallel pool (docs/PRODUCTION_READINESS.md section 5, flaky list).
-SERIAL = ["test_roam_perf", "test_knight_variants", "test_roam_world", "test_roam_home", "test_queue", "test_world_bake"]
+SERIAL = ["test_roam_perf", "test_knight_variants", "test_roam_world", "test_roam_home", "test_roam_home_sight", "test_roam_endless", "test_roam_fog_ghost", "test_world_economy", "test_queue", "test_world_bake"]
 # Not tests: helpers and probes.
 SKIP = {"_probe_home", "_retention_helpers", "banner_tint_probe", "diag_mask"}
 TIMEOUT = {"default": 600, "test_roam_world": 1200, "test_roam_perf": 900}
