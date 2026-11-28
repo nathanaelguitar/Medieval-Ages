@@ -300,6 +300,12 @@
   var HOP = 24;   /* tiles per hop */
   function winSt() { try { return root.PE_WINDOW && root.PE_WINDOW.state ? root.PE_WINDOW.state() : null; } catch (_) { return null; } }
   function farOn(u) { return !!(u.sh && u.sh.fx !== undefined && u.sh.fy !== undefined); }
+  function goalInWin(st, S) { return S.fx >= st.ox && S.fy >= st.oy && S.fx < st.ox + MAP && S.fy < st.oy + MAP; }   /* is the GLOBAL goal inside the window this hop is planned in */
+  function landNear4(u) {   /* the nearest non-water tile within four tiles of her, or 0: is she lying against a coast */
+    for (var r = 1; r <= 4; r++) for (var j = -r; j <= r; j++) for (var i2 = -r; i2 <= r; i2++) {
+      var x = Math.round(u.x) + i2, y = Math.round(u.y) + j; if (x < 0 || y < 0 || x >= MAP || y >= MAP) continue;
+      if (!isW(x + 0.5, y + 0.5)) return r; }
+    return 0; }
   function farOff(u) { if (u.sh) { u.sh.fx = u.sh.fy = undefined; u.sh.fbt = 0; u.sh.fbn = 0; } }
   function waterNear(tx, ty, gx, gy, R) {   /* the water tile nearest (gx, gy) on the nearest ring around (tx, ty) that holds any: all in window tiles */
     var best = null, bd = 1e9;
@@ -340,13 +346,21 @@
     /* The hop aim lies past the sea (a goal inland, or a shore past a headland): the water nearest the GOAL is the sea's nearest approach,
        found from the goal clamped into the window. Aiming that (not the water around the ship) is what puts her against the coast the men land on. */
     var gwx = Math.max(2, Math.min(MAP - 3, Math.round(S.fx - st.ox))), gwy = Math.max(2, Math.min(MAP - 3, Math.round(S.fy - st.oy)));
-    var cw = null; try { cw = core.nearestWater(water, MAP, MAP, gwx, gwy, 16, false); } catch (_) { cw = null; }
+    /* The radius must reach the coast from a goal well inland (a town fifty tiles up a valley): 16 rings was short, and the voyage then failed with
+       "No sea route there" while she lay against the very shore the men would land on. 36 rings is one lookup per hop, not per frame. */
+    var cw = null; try { cw = core.nearestWater(water, MAP, MAP, gwx, gwy, goalInWin(st, S) ? 36 : 16, false); } catch (_) { cw = null; }
     if (cw) {
       var cd = Math.hypot(cw[0] + 0.5 + st.ox - S.fx, cw[1] + 0.5 + st.oy - S.fy), cg = Math.hypot(cw[0] + 0.5 - u.x, cw[1] + 0.5 - u.y);
       if (cd < d - 0.75 && cg > 1 && setRoute(u, cw[0], cw[1])) { S.fbn = 0; return true; }
-      if (!(cd < d - 0.75)) {   /* no water anywhere brings her nearer: she is at the shore nearest the goal, as X.move inside the window stops */
-        S.fend = 'shore'; farOff(u); u.order = { type: 'idle' }; u.path = null; return false; }
+      if (!(cd < d - 0.75)) {   /* no water anywhere brings her nearer */
+        /* Lying against a coast is the end of the voyage, whatever the window is showing: that is the shore the men land on. Only in open water, with the
+           goal past the edge of a window that is following someone else, is it a wait (the window comes back to her; see the pull in window.js tick). */
+        if (landNear4(u)) { S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }
+        if (!goalInWin(st, S)) { S.fbt = 0.6; u.order = { type: "move" }; return true; }
+        S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }
     }
+    if (landNear4(u)) { S.fend = "shore"; farOff(u); u.order = { type: "idle" }; u.path = null; return false; }   /* against a coast: this is the landing, not a failure */
+    if (!goalInWin(st, S)) { S.fbt = 0.6; u.order = { type: "move" }; return true; }   /* in open water, the goal past a window that is following something else: wait for it */
     S.fbn = (S.fbn || 0) + 1; S.fbt = 0.6; u.order = { type: 'move' };   /* still under way: waiting out the beat keeps the order a voyage (X.upd plans the next hop) */
     if (S.fbn > 3) { S.fend = 'fail'; farOff(u); u.order = { type: 'idle' }; u.path = null; farFail(u, 'No sea route there'); return false; }
     return true;
@@ -403,7 +417,9 @@
     var ot = u.order && u.order.type, gunO = ot === 'agnd' || (ot === 'attack' && !u.order.auto && SHIPS[u.type] && SHIPS[u.type].atk > 0),
         fishO = ot === 'fish' && !!u.order.res && !!(SHIPS[u.type] && SHIPS[u.type].fish),   /* a fishing boat's shoal order (below); any other ship drops it like any non-gun order */
         grO = ot === 'grapple' && !!u.order.target;   /* the player's grapple and boarding order (below) */
-    if (u.order && ot !== 'move' && !gunO && !fishO && !grO) { farOff(u); u.order = { type: 'idle' }; }   /* any other order ends a long voyage (a ship asleep mid-voyage comes back as 'move': window.js importDormant) */   /* a ship takes no other order but a gun order, a shoal or a grapple (a foe's blow sets 'attack' on it: that is dropped), and any other order ends a long voyage */
+    /* Any other order ends a long voyage, and a gun or shoal order does too: she is not sailing to that shore any more, so the goal is cleared even though the
+       order itself stays (gunStep and fishStep run on it). That is what keeps "a goal in sh means a live voyage" true for the dormant save, the park and the hop. */
+    if (u.order && ot !== 'move' && !grO) { farOff(u); if (!gunO && !fishO) u.order = { type: 'idle' }; }   /* a ship takes no other order but a gun order, a shoal or a grapple (a foe's blow sets 'attack' on it: that is dropped) */
     var held = grO ? null : grapplerOf(u);   /* the grapnel has landed on us: both hulls heave to, but gunStep and deck below still run so guns and bows keep firing at point blank */
     if (held) { u.path = null; u.moving = false; }
     if (gunO && !held) gunOrder(u, dt);

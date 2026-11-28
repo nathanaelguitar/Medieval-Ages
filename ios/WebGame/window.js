@@ -544,7 +544,8 @@
   /* a live unit of the player leaves the active window and sleeps in its chunk (a scout that rode to the edge; scout.js carries it on as its own marching party) */
   function parkUnit(u) {
     var st = S, i = units.indexOf(u); if (!st || i < 0 || u.dead) return false;
-    units.splice(i, 1); u.order = { type: 'idle' }; u.path = null; u.nT = 0; u.moving = false; u.job = null; u.lastTask = null;
+    units.splice(i, 1); var voy = !!(u.ship && u.sh && u.sh.fx !== undefined && u.sh.fy !== undefined);   /* a ship under a long voyage (ships.js) resumes it when the window comes back */
+    u.order = voy ? { type: 'move' } : { type: 'idle' }; u.path = null; u.nT = 0; u.moving = false; u.job = null; u.lastTask = null;
     trUnit(u, st.ox, st.oy); parkRec(st, chunkKey(Math.floor(u.x / st.CH), Math.floor(u.y / st.CH))).units.push(u);
     selection = selection.filter(function (e) { return e !== u; });
     for (var k = 0; k < groups.length; k++) if (Array.isArray(groups[k])) groups[k] = groups[k].filter(function (e) { return e !== u; });
@@ -554,8 +555,15 @@
   function tick() {
     var st = S; if (!st || st.busy || !started) return null;
     var g = group(); if (!g.length) return null;
+    /* A ship under a long voyage (ships.js X.far) is a marching party: the window follows her too, or a hop planned in a window she is leaving
+       finds no water nearer her goal and she stops in open sea. She is one more member of the centre, so a villager the player picked stays in view. */
+    var fg = units.filter(function (u) { return u.ship && u.team === 0 && !u.dead && u.sh && u.sh.fx !== undefined && u.sh.fy !== undefined; });
+    for (var fi = 0; fi < fg.length; fi++) if (g.indexOf(fg[fi]) < 0) g = g.concat([fg[fi]]);
     var cx = 0, cy = 0; g.forEach(function (u) { cx += u.x; cy += u.y; }); cx /= g.length; cy /= g.length;
     var m = st.margin, sx = cx < m ? -1 : cx > MAP - m ? 1 : 0, sy = cy < m ? -1 : cy > MAP - m ? 1 : 0;
+    /* a ship under a long voyage pulls the window herself when the average does not reach the line (she is one unit among a party that is standing still, so
+       the average never gets there and she would hover at the window edge). One chunk per tick, as any shift, and the rest of the party stays in view. */
+    if (!sx && !sy) for (var vi = 0; vi < fg.length; vi++) { var vu = fg[vi]; if (vu.x < m) sx = -1; else if (vu.x > MAP - m) sx = 1; if (vu.y < m) sy = -1; else if (vu.y > MAP - m) sy = 1; if (sx || sy) break; }
     if (sx || sy) return shiftTo(st.ox + sx * st.CH, st.oy + sy * st.CH);
     /* idle time: warm the chunks the group is heading for, one per tick, so the shift itself is cheap */
     var px = st.ox / st.CH, py = st.oy / st.CH, n = st.WIN / st.CH;
@@ -583,7 +591,7 @@
     var o = typeof json === 'string' ? JSON.parse(json) : json; S.dormant = new Map(); S.dp = null;
     o.chunks.forEach(function (c) { var r = { units: c.units, buildings: c.buildings, res: c.res, resGen: !!c.resGen }; if (c.sl !== undefined && typeof time === 'number') r.t = time - c.sl; S.dormant.set(c.k, r); });
     var byId = {}; S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship || (u.type === 'ram' && u.gcap)) { byId[u.id] = u; u.garrison = []; } }); });   /* ships.js: relink the men aboard a parked ship (or the crew in a parked ram) */
-    S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship && u.sh && u.sh.fx !== undefined && (!u.order || u.order.type !== 'move')) u.order = { type: 'move' }; }); });   /* a ship asleep mid-voyage comes back as 'move' (exportDormant writes 'idle'), so her global goal sails on */
+    S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.ship && u.sh && u.sh.fx !== undefined && (!u.order || u.order.type !== 'move')) u.order = { type: 'move' }; }); });   /* a ship asleep mid-voyage comes back as 'move' (exportDormant writes 'idle'), so her global goal sails on. A shoal or gun order cleared her goal when it was given (ships.js X.upd), so she cannot be revived as a voyage */
     S.dormant.forEach(function (rec) { rec.units.forEach(function (u) { if (u.abd !== undefined && byId[u.abd]) { u.garrisoned = byId[u.abd]; byId[u.abd].garrison.push(u); if (byId[u.abd].type === 'ram') u.order = { type: 'garrison', building: byId[u.abd] }; } delete u.abd; }); });
     return S.dormant.size;
   }
