@@ -114,6 +114,8 @@ def main():
         # ================================================================== b. the boat is trained at the Harbour
         acts = ev("(() => { selection = [__dock]; refreshPanel(true); return pActs.map(a => a.t); })()")
         check("fish" in acts and "cog" in acts, "the Harbour's command card offers the fishing boat beside the cog (%s)" % acts)
+        nofish = ev("""(() => { const a = resources.filter(r => r.kind === 'fish'); a.forEach(r => { r.dead = true; }); selection = [__dock]; refreshPanel(true); const t = pActs.map(x => x.t); a.forEach(r => { r.dead = false; }); refreshPanel(true); return t; })()""")
+        check("fish" not in nofish and "cog" in nofish, "with no shoal anywhere (a skirmish map) the Harbour offers no fishing boat, only the other hulls (%s)" % nofish)
         w0 = ev("res[0].w")
         ev("tryQueue(__dock, 'fish'); 0")
         check(ev("res[0].w") == w0 - 75, "queueing the fishing boat costs 75 wood (%d -> %d)" % (w0, ev("res[0].w")))

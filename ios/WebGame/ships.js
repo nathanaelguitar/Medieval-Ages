@@ -784,7 +784,8 @@
     if (!mine.length) return out;
     if (counts.vill && hasWater() && !(typeof CAMP !== 'undefined' && CAMP)) out.push({ l: 'Harbor', s: 'Harbor', c: '150w', t: 'dock' });
     if (counts.dock && first.kind === 'bld' && first.done && mine.every(function (s) { return s.type === 'dock'; })) {
-      Object.keys(SHIPS).filter(function (k) { return !SHIPS[k].hidden; }).forEach(function (k) { out.push({ l: SHIPS[k].name, s: SHIPS[k].name, c: costStr(SHIPS[k].cost), t: k, q: 1 }); });   /* the fishing boat is offered like the other hulls; the Fish button says when there is no shoal near */
+      var canFish = !!shoalNear(first.cx, first.cy, 200);   /* a shoal this boat could actually reach: a skirmish map has none, so no dead-end fishing boat there */
+      Object.keys(SHIPS).filter(function (k) { return !SHIPS[k].hidden && (k !== 'fish' || canFish); }).forEach(function (k) { out.push({ l: SHIPS[k].name, s: SHIPS[k].name, c: costStr(SHIPS[k].cost), t: k, q: 1 }); });
     }
     var ships = mine.filter(function (s) { return s.kind === 'unit' && s.ship; });
     var boats = ships.filter(function (s) { return s.type === 'fish'; });
