@@ -106,8 +106,8 @@
     stance: [13, function (p) { return [['def', 'agg', 'stand'].indexOf(p.stance)].concat(p.ids); }, function (t, a) { var st = ['def', 'agg', 'stand'][a[0]]; if (st) setStance(mine(t, a.slice(1)).filter(function (u) { return u.type !== 'vill'; }), st); }],
     del:    [14, function (p) { return p.ids.slice(); }, function (t, a) { a.forEach(function (id) { var e = byId(id); if (!e || e.team !== t) return; if (e.kind === 'bld') destroyBuilding(e); else kill(e); }); }],
     repeat: [15, function (p) { return [p.bld, nameIx(p.type), p.on ? 1 : 0]; }, function (t, a) { var b = mineB(t, [a[0]])[0]; var ty = typeOf(a[1]); if (b && ty) setRepeat(b, ty, !!a[2]); }],
-    trade:  [16, function (p) { return [p.bld, ['w', 'f', 'g', 's'].indexOf(p.res), p.sell ? 1 : 0]; }, function (t, a) {
-      var m = mineB(t, [a[0]])[0], k = ['w', 'f', 'g', 's'][a[1]]; if (!m || !m.done || m.type !== 'market' || !k) return;
+    trade:  [16, function (p) { return [p.bld, ['w', 'f', 's'].indexOf(p.res), p.sell ? 1 : 0]; }, function (t, a) {
+      var m = mineB(t, [a[0]])[0], k = ['w', 'f', 's'][a[1]]; if (!m || !m.done || m.type !== 'market' || !k) return;
       if (a[2]) { if (res[t][k] < 100) return; var g = mktSell(k); res[t][k] -= 100; res[t].g += g; MKT[k] = Math.max(25, MKT[k] - 5); }
       else { var c = mktBuy(k); if (res[t].g < c) return; res[t].g -= c; res[t][k] += 100; MKT[k] = Math.min(400, MKT[k] + 5); } }],
     ground: [17, function (p) { return [Q(p.x), Q(p.y)].concat(p.ids); }, function (t, a) { var x = U(a[0]), y = U(a[1]); mine(t, a.slice(2)).filter(canGroundT).forEach(function (u) { u.oq = null; u.order = { type: 'agnd', x: x, y: y, pt: { kind: 'pt', x: x, y: y } }; u.path = null; u.nT = 0; }); }],
@@ -153,12 +153,15 @@
     X.mp_hash_begin(); fi = 0;
     for (i = 0; i < units.length; i++) { e = units[i]; put(e.id); put(e.team); put(sc(e.type)); put(e.x); put(e.y); put(e.hp); put(e.cd); put(sc(e.order.type)); put(e.carry || 0); put(e.garrisoned ? 1 : 0); put(e.dead ? 1 : 0); }
     put(-1);
-    for (i = 0; i < buildings.length; i++) { e = buildings[i]; put(e.id); put(e.team); put(sc(e.type)); put(e.hp); put(e.progress || 0); put(e.done ? 1 : 0); put(e.queue.length); put(e.queue[0] ? e.queue[0].t : 0); put(e.cd || 0); put(e.dead ? 1 : 0); }
+    for (i = 0; i < buildings.length; i++) { e = buildings[i]; put(e.id); put(e.team); put(sc(e.type)); put(e.hp); put(e.progress || 0); put(e.done ? 1 : 0); put(e.queue.length); put(e.queue[0] ? e.queue[0].t : 0); put(e.queue[0] ? sc(e.queue[0].type) : 0); put(e.cd || 0); put(e.dead ? 1 : 0); }
     put(-2);
     for (i = 0; i < resources.length; i++) { put(resources[i].amt || 0); put(resources[i].dead ? 1 : 0); }
     for (j = 0; j < 2; j++) { put(res[j].w); put(res[j].f); put(res[j].g); put(res[j].s); put(popCap[j]); put(AGE[j]); }
+    /* researched upgrades and techs, both teams: sorted so insertion order never moves the hash */
+    for (j = 0; j < 2; j++) { var ids = root.PE_IMP ? root.PE_IMP.exportState(j) : []; ids.sort(); put(ids.length); for (i = 0; i < ids.length; i++) put(sc(ids[i])); }
     put(time); put(uid); put(arrows.length); for (i = 0; i < arrows.length; i++) { put(arrows[i].x); put(arrows[i].y); put(arrows[i].dmg || 0); }
-    put(typeof MKT === 'object' ? (MKT.w || 0) + (MKT.f || 0) * 1000 + (MKT.s || 0) * 1e6 : 0); put(X.mp_rng_calls());
+    if (typeof MKT === 'object') { put(MKT.w || 0); put(MKT.f || 0); put(MKT.s || 0); } else put(0);
+    put(X.mp_rng_calls());
     X.mp_hash_f64s(fi, 0); fi = 0;
     return { lo: X.mp_hash_end() >>> 0, hi: X.mp_hash_end_hi() >>> 0 };
   };

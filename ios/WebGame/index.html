@@ -1816,7 +1816,7 @@ const RESLABEL={w:tr('wood'),f:tr('food'),g:tr('gold'),s:tr('stone')};
 const MKT={w:100,f:100,s:130};
 const mktSell=k=>Math.round(MKT[k]*0.85),mktBuy=k=>Math.round(MKT[k]*1.15);
 function tradeMarket(m,a){
- if(MPON()&&!PE_MP.inSim){MPNO();return}   /* market prices are not in the snapshot yet */
+ if(MPON()&&!PE_MP.inSim){MPNO();return}   /* market prices are in the snapshot now, but the market stays closed in multiplayer pending a decision */
  if(!m||m.dead||!m.done||m.team!==LT||m.type!=='market')return;
  const k=a.k;
  if(a.sell){

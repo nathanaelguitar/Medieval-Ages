@@ -115,6 +115,34 @@ def main():
         else:
             check(False, "the age prerequisites could be placed (%s)" % json.dumps(setup))
 
+        # ---- 5. the market price is in the snapshot and comes back on apply
+        market0 = ev("(() => { MKT.w = 177; return PE_MP.hash(); })()")
+        packed = ev("PE_MP.snapshotPack().then(function (s) { return { chunks: s.chunks, bytes: s.bytes }; })")
+        ev("MKT.w = 333")
+        market1 = ev("PE_MP.snapshotApply(0, 1).then(function (r) { return { ok: !!(r && r.ok), w: MKT.w, hash: PE_MP.hash() }; })")
+        print("market:", json.dumps({"pack": packed, "after": market1}))
+        check(market1["w"] == 177, "a market price is restored by the snapshot (177 -> %s)" % market1["w"])
+        check(market1["hash"] == market0, "the market price round trip leaves the hash unchanged (%s vs %s)" % (json.dumps(market0), json.dumps(market1["hash"])))
+
+        # ---- 6. both teams' researched sets are in the canonical hash
+        rh = ev("""(() => { const id = 'cavalier';
+          PE_IMP.ungrant(1, [id]);
+          const before = PE_MP.hash();
+          const n = PE_IMP.grant(1, [id], false);
+          const after = PE_MP.hash();
+          return { id: id, n: n, before: before, after: after, has1: PE_IMP.has(1, id) }; })()""")
+        print("research hash:", json.dumps(rh))
+        check(rh["n"] == 1 and rh["has1"] is True and rh["before"] != rh["after"],
+              "a team-1 research moves the canonical hash (%s -> %s)" % (json.dumps(rh["before"]), json.dumps(rh["after"])))
+
+        # ---- 7. a snapshot keeps team 1's research (hydrate used to wipe it)
+        rt = ev("""(() => { const id = 'cavalier';
+          PE_IMP.ungrant(1, [id]); PE_IMP.grant(1, [id], false);
+          return PE_MP.snapshotPack().then(function () { return PE_MP.snapshotApply(0, 1); }).then(function (r) {
+            return { ok: !!(r && r.ok), has1: PE_IMP.has(1, id), has0: PE_IMP.has(0, id) }; }); })()""")
+        print("research round trip:", json.dumps(rt))
+        check(rt["ok"] is True and rt["has1"] is True, "team 1 keeps its research through a snapshot round trip (%s)" % json.dumps(rt))
+
         check(not errors, "no page errors (%s)" % errors[:3])
         br.close()
     print("FAILED: %d" % len(fails) if fails else "ALL PASS")

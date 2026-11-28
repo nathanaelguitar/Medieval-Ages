@@ -8,6 +8,7 @@ A real world is played for 30 s and saved (slot `pe_save_v1:roam`, sidecar `pe_r
   old_sidecar_no_home_seed   sidecar without hid / hs (the world's home node and seed: first sidecar version)
   old_sidecar_no_modules     sidecar without the module keys added later (dip, sx, rd, vk, sc, hm, imp, ag, enc, rz, ow) - every one 'an old save has none'
   old_slot_no_new_fields     slot snapshot without building face / rep, meta.imp and the other fields added after v1 (stripped recursively by name)
+  legacy_flat_imp            slot snapshot whose meta.imp is the old flat list of team 0's ids and whose meta has no market prices
   future_version             slot version 2 and sidecar v 2 (a newer build's save): refused cleanly -> fresh world
   unknown_unit_type          one unit of a type this build does not know (a newer build's unit): refused or skipped, never a throw
   truncated_slot             the slot text cut in half: corrupt -> the previous good save or a fresh world
@@ -23,7 +24,7 @@ from test_mounted_shooters import URL
 
 SKIP = "try{localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_civ','sco');localStorage.setItem('pe_foe','eng')}catch(_){};window.PE_SKIP_INTRO=true;window.PE_SKIP_CIVPICK=true;"
 SIDE_NEW = ["dip", "sx", "rd", "vk", "sc", "hm", "imp", "ag", "enc", "rz", "ow", "rl"]
-SLOT_NEW = ["face", "rep", "imp", "dustT", "smk", "axis", "axisHint", "stakeT"]
+SLOT_NEW = ["face", "rep", "imp", "mkt", "dustT", "smk", "axis", "axisHint", "stakeT"]
 
 
 def strip(o, names):
@@ -53,10 +54,17 @@ def main():
           let s = strip(JSON.parse(txt)); if (unitType) { const us = s.units || (s.ents && s.ents.units) || []; if (us.length) us[0].type = unitType; }
           delete s.check; const str = JSON.stringify(s); let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
           s.check = h.toString(16); return JSON.stringify(s); }"""
+        # a save from before imp became [team 0, team 1]: flatten it and drop the market prices, the two shapes the loader must still accept
+        FLAT_IMP = """(txt) => { const s = JSON.parse(txt); if (!s.meta) return txt;
+          const im = s.meta.imp; if (Array.isArray(im) && Array.isArray(im[0])) s.meta.imp = im[0];
+          delete s.meta.mkt; delete s.check; const str = JSON.stringify(s); let h = 0x811c9dc5;
+          for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+          s.check = h.toString(16); return JSON.stringify(s); }"""
         restamp = lambda txt, names, ut=None: p.evaluate(RESTAMP, [txt, names, ut])
         slot_k0 = next((k for k in raw if k == "pe_save_v1:roam"), None)
         stripped = restamp(raw[slot_k0], SLOT_NEW) if slot_k0 else None
         alien = restamp(raw[slot_k0], [], "zz_future_unit") if slot_k0 else None
+        flatimp = p.evaluate(FLAT_IMP, raw[slot_k0]) if slot_k0 else None
         sum_alien = None
         ctx.close()
         check("pe_roam_v1" in raw and any(k.startswith("pe_save_v1") for k in raw) and not errs, "baseline world saved: keys %s, %d units, errors %s" % (sorted(raw), n0, errs[:2]))
@@ -91,6 +99,7 @@ def main():
         variant("old_sidecar_no_modules", dict(plain, pe_roam_v1=json.dumps(s2)), True)
         if snap is not None:
             variant("old_slot_no_new_fields", dict(plain, **{slot_k: stripped}), True)
+            variant("legacy_flat_imp", dict(plain, **{slot_k: flatimp}), True)
             sf = dict(snap); sf["v"] = 2; sf["version"] = 2
             variant("future_version", dict(plain, **{slot_k: json.dumps(sf)}, pe_roam_v1=json.dumps(dict(side, v=2))))
             variant("unknown_unit_type", dict(plain, **{slot_k: alien}))

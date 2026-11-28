@@ -259,7 +259,9 @@
       snap.meta = {
         game: (root.OE_VERSION !== undefined ? root.OE_VERSION : null), savedAt: Date.now(),
         civ: [TEAM_CIV[0], TEAM_CIV[1]], col: [TEAM_COL[0], TEAM_COL[1]], level: level,
-        age: [AGE[0], AGE[1]], imp: root.PE_IMP ? root.PE_IMP.exportState() : undefined, res: [Object.assign({}, res[0]), Object.assign({}, res[1])], popCap: [popCap[0], popCap[1]],
+        age: [AGE[0], AGE[1]], imp: root.PE_IMP ? [root.PE_IMP.exportState(0), root.PE_IMP.exportState(1)] : undefined,
+        mkt: typeof MKT === 'object' ? Object.assign({}, MKT) : undefined,
+        res: [Object.assign({}, res[0]), Object.assign({}, res[1])], popCap: [popCap[0], popCap[1]],
         time: time, uid: uid, map: MAP, ai: Object.assign({}, ai),
         /* reserved: the engine draws from Math.random today (rnd()); a seeded generator will put its algorithm and state here */
         rng: { algo: null, seed: null, state: null }
@@ -366,7 +368,8 @@
       elev: elev.slice(), tileCol: tileCol.slice(), uid: uid, age: AGE.slice(), res: [Object.assign({}, res[0]), Object.assign({}, res[1])],
       popCap: popCap.slice(), time: time, ai: Object.assign({}, ai), level: level, LV: LV, FOG: FOG, selection: selection.slice(),
       groups: groups.slice(), started: started, paused: paused, over: over, myCiv: myCiv, foeCiv: foeCiv, cam: [camX, camY, zoom],
-      stains: stains, corpses: corpses, sheepSel: sheepSel, tc: getTC()
+      stains: stains, corpses: corpses, sheepSel: sheepSel, mkt: typeof MKT === 'object' ? Object.assign({}, MKT) : null,
+      imp: root.PE_IMP ? [root.PE_IMP.exportState(0), root.PE_IMP.exportState(1)] : null, tc: getTC()
     };
     return bk;
   }
@@ -384,6 +387,8 @@
     started = bk.started; paused = bk.paused; over = bk.over;
     setCivs(bk.myCiv, bk.foeCiv); camX = bk.cam[0]; camY = bk.cam[1]; zoom = bk.cam[2];
     stains = bk.stains; corpses = bk.corpses; sheepSel = bk.sheepSel; if (bk.tc) setTC(bk.tc[0], bk.tc[1]);
+    if (typeof MKT === 'object' && bk.mkt) { MKT.w = bk.mkt.w; MKT.f = bk.mkt.f; MKT.s = bk.mkt.s; }
+    if (root.PE_IMP && bk.imp) root.PE_IMP.load(bk.imp);   /* a failed hydrate must not leave the new research applied */
     rebuildVH();
   }
 
@@ -422,8 +427,12 @@
       setCivs(m.civ[0], m.civ[1]);
       level = m.level; LV = LEVELS[level - 1];
       AGE[0] = m.age[0]; AGE[1] = m.age[1];
-      if (root.PE_IMP) root.PE_IMP.load(m.imp);   /* the Imperial upgrades / techs researched (an old save has none) */
+      if (root.PE_IMP) root.PE_IMP.load(m.imp);   /* both teams' researched upgrades and techs (a flat list is an old save) */
       res[0] = Object.assign({}, m.res[0]); res[1] = Object.assign({}, m.res[1]);
+      if (m.mkt && typeof m.mkt === 'object' && typeof MKT === 'object') {
+        /* a hand-edited save may carry one key or none: only a number replaces a price, never undefined */
+        ['w', 'f', 's'].forEach(function (k) { if (typeof m.mkt[k] === 'number' && isFinite(m.mkt[k])) MKT[k] = m.mkt[k]; });
+      }
       time = m.time;
       Object.keys(ai).forEach(function (k) { delete ai[k]; });
       Object.assign(ai, m.ai || {});

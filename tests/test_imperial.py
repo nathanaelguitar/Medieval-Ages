@@ -345,7 +345,7 @@ def main():
         side = p.evaluate("JSON.parse(localStorage.getItem('pe_roam_v1'))")
         check(side.get("ag") == 4 and "cavalier" in side.get("imp", []) and "bodkin" in side.get("imp", []), "the sidecar holds age 4 and the researched ids %s" % (side.get("imp"),))
         meta = p.evaluate("(() => { const s = JSON.parse(localStorage.getItem('pe_save_v1:roam')); return s && s.meta ? [s.meta.age, s.meta.imp] : null })()")
-        check(meta and meta[0][0] == 4 and "plate" in (meta[1] or []), "the slot snapshot holds age 4 and imp %s" % (meta,))
+        check(meta and meta[0][0] == 4 and "plate" in ((meta[1] or [[]])[0]), "the slot snapshot holds age 4 and team 0's imp %s" % (meta,))
         ids = sorted(p.evaluate("PE_IMP.up()[0]"))
         p.reload(); err = world(p)
         check(not err and p.evaluate("PE_ROAM.restored") and p.evaluate("AGE[0]") == 4, "reload: the world restores at age 4")

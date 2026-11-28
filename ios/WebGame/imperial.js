@@ -137,9 +137,10 @@
     loaded = true;
     try { if (!(root.PE_ROAM && root.PE_ROAM.active) && root.PE_VILLAGE && root.PE_VILLAGE.active && root.PE_VILLAGE.active()) { var o = readSide(); if (o) merge(o.imp); } } catch (_) {}
   }
-  function exportState() { return Object.keys(up[0]).filter(function (k) { return ALL[k]; }); }
-  function load(list) {   /* SaveV1 hydrate: replaces the player's researched set (undefined = an old save: none), then the world's sidecar adds to it in an instance */
-    up = [toSet(list), {}]; loaded = true; rebuild();
+  function exportState(team) { return Object.keys(up[team === 1 ? 1 : 0]).filter(function (k) { return ALL[k]; }); }
+  function load(list) {   /* SaveV1 hydrate: [team 0, team 1] (a flat list is an old save: team 0 only, team 1 empty), then the world's sidecar adds to it in an instance */
+    var pair = Array.isArray(list) && list.length && Array.isArray(list[0]) ? list : [list, []];
+    up = [toSet(pair[0]), toSet(pair[1])]; loaded = true; rebuild();
     try { if (!(root.PE_ROAM && root.PE_ROAM.active) && inWorld()) { var o = readSide(); if (o) merge(o.imp); } } catch (_) {}
   }
   function reset() { up = [{}, {}]; eff = [{}, {}]; loaded = true; }
