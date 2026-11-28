@@ -79,6 +79,12 @@ def parse_args():
     ap.add_argument("--size", type=int, default=72)
     ap.add_argument("--supersample", type=int, default=2)
     ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--id-head", metavar="SUFFIX", default=None,
+                    help="also render a material-ID pass into <out>/_tiles_id: the material whose name ends "
+                         "with SUFFIX emits white, every other surface black, so each frame's prop pixels "
+                         "are recorded exactly (recolour_axe_head.py and its test measure through it)")
+    ap.add_argument("--id-only", action="store_true",
+                    help="render only the --id-head pass: no beauty tiles, no manifest (a mask pass takes seconds)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", help="debug: 'team,clip,dir,frame' to render a single tile")
     ap.add_argument("--no-resume", action="store_true",
@@ -442,13 +448,15 @@ def main():
     if a.dry_run:
         print("== dry run: stopping before the render" + (" (something clips)" if clipped else ""))
         return
+    if a.id_only and not a.id_head:
+        sys.exit("--id-only needs --id-head SUFFIX")
 
     # ---- render
     meta = {"name": a.name, "size": size, "supersample": ss, "dirs": a.dirs, "yaw0": ISO_YAW,
             "pitch": ISO_PITCH, "frames": []}
     n_done = 0
     only = a.only.split(",") if a.only else None
-    for team in teams:
+    for team in ([] if a.id_only else teams):
         set_texture(body, team)
         for p in bodies2 + props:
             set_texture(p, team)
@@ -515,9 +523,72 @@ def main():
                         **({"head_x": hxy[0], "head_y": hxy[1]} if hxy else {})})
                     if n_done % 16 == 1:
                         print(f"   [{n_done}] {fn} {time.time()-t0:.1f}s", flush=True)
+
+    # ---- material-ID pass (--id-head): the named material emits white, everything else black,
+    # with no ground and no world, so a frame's head pixels are recorded exactly. Same camera
+    # placements, so the ID tile lines up 1:1 with the beauty tile.
+    if a.id_head:
+        id_dir = os.path.join(a.out, "_tiles_id")
+        os.makedirs(id_dir, exist_ok=True)
+        white = bpy.data.materials.new("ID_head")
+        white.use_nodes = True
+        wnt = white.node_tree
+        wnt.nodes.clear()
+        we = wnt.nodes.new("ShaderNodeEmission")
+        we.inputs[0].default_value = (1, 1, 1, 1)
+        we.inputs[1].default_value = 1.0
+        wo = wnt.nodes.new("ShaderNodeOutputMaterial")
+        wnt.links.new(we.outputs[0], wo.inputs[0])
+        black = bpy.data.materials.new("ID_other")
+        black.use_nodes = True
+        bnt = black.node_tree
+        bnt.nodes.clear()
+        be = bnt.nodes.new("ShaderNodeEmission")
+        be.inputs[0].default_value = (0, 0, 0, 1)
+        be.inputs[1].default_value = 1.0
+        bo = bnt.nodes.new("ShaderNodeOutputMaterial")
+        bnt.links.new(be.outputs[0], bo.inputs[0])
+        n_head = 0
+        for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
+            for slot in obj.material_slots:
+                if slot.material is None:
+                    continue
+                is_head = slot.material.name.endswith(a.id_head)
+                n_head += int(is_head)
+                slot.material = white if is_head else black
+        ground.hide_render = True
+        scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
+        # emission-only visibility mask: one sample is exact, and it keeps the pass at seconds
+        scene.cycles.samples = 1
+        scene.cycles.use_denoising = False
+        print(f"== ID pass: {n_head} head slots end with {a.id_head!r} -> {id_dir}")
+        n_id = 0
+        for team in teams:
+            for name, n, act, cell in clips:
+                bind_clip(name, act)
+                show_props(name)
+                scene.render.resolution_x = scene.render.resolution_y = cell * ss
+                cam.data.ortho_scale = ortho_of[name]
+                for (cname, i, f, pts, _, bpts) in [s for s in samples if s[0] == name]:
+                    scene.frame_set(int(f), subframe=f - int(f))
+                    bpy.context.view_layer.update()
+                    for k in range(a.dirs):
+                        if only and [team, name, str(k), str(i)] != only:
+                            continue
+                        cam_pos, rot, _, _ = placements[(name, k)]
+                        cam.location, cam.rotation_euler = cam_pos, rot
+                        fn = f"{a.name}_{team}_{name}_d{k}_{i}.png"
+                        scene.render.filepath = os.path.join(id_dir, fn)
+                        if a.no_resume or not os.path.exists(scene.render.filepath):
+                            bpy.ops.render.render(write_still=True)
+                            n_id += 1
+        print(f"== {n_id} ID tiles -> {id_dir}")
+
     with open(os.path.join(tiles_dir, "tiles.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
     print(f"== {n_done} tiles rendered in {time.time()-t_start:.0f}s -> {tiles_dir}")
+    if a.id_only:
+        return          # nothing to composite or install: the ID tiles are the output
 
     # ---- downsample + manifest in the system python
     post = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sprites_post.py")
