@@ -93,6 +93,7 @@
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     (void)navigation;
+    [self pushThermalState];
     [webView evaluateJavaScript:@"JSON.stringify((()=>{const c=document.querySelector('canvas');return {title:document.title,canvas:!!c,width:c?.width||0,height:c?.height||0}})())"
                completionHandler:^(id result, NSError *error) {
         if (error) NSLog(@"OpenEmpire Mobile: page validation failed: %@",error.localizedDescription);
@@ -146,6 +147,10 @@
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
 
     self.webView=[[WKWebView alloc] initWithFrame:host.bounds configuration:configuration];
+    /* Thermal and low-power changes are pushed to the page (UNBUILT here: this host has no iOS toolchain). The JS guard makes an
+       old bundle without thermal.js harmless: no PE_THERMAL means the page keeps its nominal default. */
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(thermalOrPowerChanged:) name:NSProcessInfoThermalStateDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(thermalOrPowerChanged:) name:NSProcessInfoPowerStateDidChangeNotification object:nil];
 #if DEBUG
     if (@available(iOS 16.4,*)) self.webView.inspectable=YES;   /* lets Safari's Web Inspector attach */
 #endif
@@ -174,6 +179,8 @@
 
 - (void)stop {
     if (!self.running) return;
+    [NSNotificationCenter.defaultCenter removeObserver:self name:NSProcessInfoThermalStateDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter removeObserver:self name:NSProcessInfoPowerStateDidChangeNotification object:nil];
 #if OE_CLOUD_KVS
     if (self.cloudObserver) { [NSNotificationCenter.defaultCenter removeObserver:self.cloudObserver]; self.cloudObserver=nil; }
 #endif
@@ -188,6 +195,21 @@
     NSString *js=[NSString stringWithFormat:@"window.OE_INTRO={skip:%d,t:%.1f};dispatchEvent(new Event('oe-intro-done'))",
                   skipped?1:0, isfinite(seconds)?seconds:0.0];
     [self.webView evaluateJavaScript:js completionHandler:nil];
+}
+
+/* Thermal / low-power reporting for the in-match banner (ios/WebGame/thermal.js, consumed by mpui.js poll).
+   NSProcessInfo.thermalState is an integer: 0 nominal, 1 fair, 2 serious, 3 critical. UNBUILT: the Objective-C side of this
+   change was never compiled or run (no iOS toolchain in this workspace); it follows the existing evaluateJavaScript pattern. */
+- (void)pushThermalState {
+    NSProcessInfo *pi=NSProcessInfo.processInfo;
+    NSString *js=[NSString stringWithFormat:@"(function(){var t=window.PE_THERMAL;if(t&&t.set)t.set(%ld,%d)})()",
+                  (long)pi.thermalState, pi.isLowPowerModeEnabled?1:0];
+    [self.webView evaluateJavaScript:js completionHandler:nil];
+}
+
+- (void)thermalOrPowerChanged:(NSNotification *)note {
+    (void)note;
+    [self pushThermalState];
 }
 
 - (void)setActive:(BOOL)active {

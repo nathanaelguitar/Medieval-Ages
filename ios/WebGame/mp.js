@@ -17,6 +17,30 @@
   var X = null, io8 = null, io32 = null, f64 = null;
   var MP = root.PE_MP = { on: false, fxRand: Math.random.bind(Math), ready: null, STEP: 0.05, tpt: 2, seat: 0, stats: { ticks: 0, stalls: 0, packetsOut: 0, packetsIn: 0, fast: 0 }, desync: null, inSim: false, fast: false };   /* inSim: true only while a turn is being applied / a tick is running: UI order handlers (PE_MPUI.cmd) route to PE_MP.cmd whenever it is false */
 
+  /* ---------------- display-only interpolation (index.html drawUnit / depth sort / cull) ----------------
+     The sim steps at 20 Hz (MP.STEP) while the page paints at 60: a unit held its position for about three frames and then jumped a
+     whole step. MP.prev keeps the position from BEFORE the last step, and MP.alpha() is the fraction of the NEXT step the accumulator
+     has already covered, so the page draws prev + (now - prev) * alpha between two states. This is a copy that no sim code reads:
+     PE_MP.hash() hashes the live unit fields only, so recording it cannot move the lockstep hash. Single-player never runs stepOnce
+     (PE_MP.on is false there); MP.lerp=false is the same switch for tests. */
+  MP.lerp = true;
+  MP.prev = Object.create(null);
+  MP.prevN = 0;
+  MP.gen = 0;
+  MP.alpha = function () { var a = MP.acc / MP.STEP; return a > 0 ? (a > 1 ? 1 : a) : 0; };
+  MP.prevOf = function (id) { return MP.lerp ? MP.prev[id] : null; };
+  MP.clearPrev = function () { MP.prev = Object.create(null); MP.prevN = 0; };
+  MP.remember = function () {
+    var P = MP.prev, g = ++MP.gen, n = 0, i, u, e, k;
+    for (i = 0; i < units.length; i++) {
+      u = units[i]; if (u.dead) continue;
+      e = P[u.id]; if (!e) e = P[u.id] = [0, 0, 0];
+      e[0] = u.x; e[1] = u.y; e[2] = g; n++;
+    }
+    for (k in P) if (P[k][2] !== g) delete P[k];   /* prune ids that died: a 3 hour match must not grow this map (one pass over the live units) */
+    MP.prevN = n;
+  };
+
   function b64(s) { var b = root.atob(s), u = new Uint8Array(b.length), i; for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   MP.load = function () {
     if (MP.ready) return MP.ready;
@@ -137,7 +161,7 @@
   MP.init = function (o) {
     if (!X) throw new Error('PE_MP.load() first');
     MP.seat = o.seat | 0; MP.tpt = o.tpt || 2; MP.STEP = o.step || 0.05; MP.hashEvery = o.hashEvery || 10;
-    MP.relay = !!o.relay; MP.onPayload = o.onPayload || null; MP.onHash = o.onHash || null; MP.hold = false; MP.applied = []; MP.hashes = {}; MP.send = o.send || null; MP.onDesync = o.onDesync || null; MP.onResult = o.onResult || null; MP.resigned = -1; MP.desync = null; MP.acc = 0; MP.pend = [];
+    MP.relay = !!o.relay; MP.onPayload = o.onPayload || null; MP.onHash = o.onHash || null; MP.hold = false; MP.applied = []; MP.hashes = {}; MP.send = o.send || null; MP.onDesync = o.onDesync || null; MP.onResult = o.onResult || null; MP.resigned = -1; MP.desync = null; MP.acc = 0; MP.pend = []; MP.clearPrev();
     X.mp_run_init(o.seats || 2, MP.seat, o.delay || 2, MP.tpt);
     var s = o.seed >>> 0; X.mp_rng_seed(s, (o.seedHi || 0) >>> 0);
     LV = Object.assign({}, LV, { gather: 1, econ: 0 });   /* both seats are people: no AI bonuses, no AI income */
@@ -183,6 +207,7 @@
         if (MP.relay) { var pn = X.mp_payload_take(); if (MP.onPayload) MP.onPayload({ turn: X.mp_payload_turn(), cmdSeq: X.mp_payload_cmdseq(), bytes: io8.slice(0, pn) }); X.mp_pkt_take(); }
         else out(X.mp_pkt_take());
       }
+      if (MP.lerp) MP.remember();   /* before the step: prev is the state the page is still drawing from */
       time += MP.STEP; update(MP.STEP);
     } finally { MP.inSim = false; MP.leave(); }
     X.mp_run_tick_done(); MP.stats.ticks++; if (MP.onTick) MP.onTick(root.performance.now() - tk0); return true;
@@ -234,7 +259,7 @@
   MP.turn = function () { return X.mp_run_turn(); };
   function MP_DELAY0() { return X.mp_run_delay(); }
   MP.atBoundary = function () { return X.mp_run_at_boundary() === 1; };
-  MP.seek = function (turn, epoch) { X.mp_run_seek(turn, epoch); MP.desync = null; MP.hashes = {}; MP.pend = MP.pend.filter(function (r) { return r.n >= turn; }); };
+  MP.seek = function (turn, epoch) { X.mp_run_seek(turn, epoch); MP.desync = null; MP.hashes = {}; MP.pend = MP.pend.filter(function (r) { return r.n >= turn; }); MP.clearPrev(); };
   MP.stallMs = function () { return X.mp_stall_ms(); };
   MP.delay = function () { return X.mp_run_delay(); };
   MP.setDelay = function (turns) { return X.mp_cmd.length >= 0 && (io32[0] = turns, X.mp_cmd(255, 1)); };
@@ -272,7 +297,7 @@
            next unsent turn, and those turns carry the peer's real commands, which the replay must still apply. */
         if (turn === 0) for (t = turn; t < exp && t < d; t++) { X.mp_payload_in(0, t, 0); X.mp_payload_in(1, t, 0); }
       } else X.mp_run_seek(turn, epoch);
-      MP.desync = null; MP.hashes = {}; MP.pend = MP.pend.filter(function (q) { return q.n >= turn; }); return r;
+      MP.desync = null; MP.hashes = {}; MP.pend = MP.pend.filter(function (q) { return q.n >= turn; }); MP.clearPrev(); return r;   /* a snapshot jumps the world: draw the new position, never a smear from the old one */
     });
   };
 })(window);

@@ -2,6 +2,8 @@
    tr(s) falls back to the English when a key is missing. {0}, {1}... are filled at run time; trn() lines carry numbers as {0}.. too.
    Keys "btn::X" are the short label under a command-bar icon (trx). Audit: tests/i18n/es_audit.cjs. */
 window.ES=Object.assign(window.ES||{},{
+"The device is warm. Set it down to cool.": "El dispositivo está caliente. Déjalo reposar para que se enfríe.",
+"This battle has run long. The hour grows late.": "Esta batalla se ha alargado mucho. La hora se hace tarde.",
 "Banner":"Estandarte","Your banner":"Tu estandarte","Civ banner":"Estandarte de la civilización","Initials":"Iniciales","Colour":"Color","Shape":"Forma","Trim":"Ribete","Swallowtail":"Cola de golondrina","Rectangle":"Rectángulo","Pennant":"Banderín","None":"Ninguno","Silver":"Plata","Save":"Guardar","Saved":"Guardado","Please choose other initials.":"Elige otras iniciales.","Type 1 to 3 letters.":"Escribe de 1 a 3 letras.","Crimson":"Carmesí","Azure":"Azur","Vert":"Sinople","Sable":"Sable","Purpure":"Púrpura","Tenne":"Tenné","Argent":"Plata","Ochre":"Ocre","Brown":"Pardo","Teal":"Verdemar","Grey":"Gris",
 "Diplomacy":"Diplomacia","Enemy":"Enemigo","Neutral":"Neutral","Ally":"Aliado","Yours":"Tuyo","mutual":"mutuo","refuses":"rechaza","Trade allowed":"Comercio permitido","1 town":"1 ciudad","{0} towns":"{0} ciudades","No other realms found yet. Explore to meet them.":"Aún no hay otros reinos. Explora para conocerlos.",
 "Bandits (tier {0}): their force {1}":"Bandidos (nivel {0}): su fuerza {1}",

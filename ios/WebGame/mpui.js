@@ -180,14 +180,18 @@
 
   /* ---------------- in-match banner ---------------- */
   function fmt(ms) { return Math.max(0, Math.ceil(ms / 1000)); }
-  function poll() {
-    var S = N.S, now = Date.now(), msg = '';
+  U.LONG_MS = 90 * 60000;   /* a 3 hour match is the relay's cap; say plainly when one has run well past a normal sitting */
+  /* S and now are optional only so tests can drive the bar without a relay (U._test.poll). */
+  function poll(Sarg, nowArg) {
+    var S = Sarg || (N && N.S) || {}, now = nowArg || Date.now(), msg = '';
     if (S.state === 'ended') { msg = ''; }
     else if (S.bg) msg = '';
     else if (S.myDropAt) msg = T('Reconnecting... you will forfeit in {0} s', fmt(S.myDropAt + S.graceMs - now));
     else if (S.peer && !S.peer.online && S.forfeitAt) msg = T('Your opponent is away: {0} s before the match is forfeited', fmt(S.forfeitAt - now));
     else if (S.peer && !S.peer.online) msg = T('Your opponent is away...');
+    else if (root.PE_THERMAL && PE_THERMAL.hot && PE_THERMAL.hot()) msg = T('The device is warm. Set it down to cool.');
     else if (U.capAt && U.capAt - now < 16 * 60000 && U.capAt > now) msg = T('Time limit: this match ends in {0} min', Math.ceil((U.capAt - now) / 60000));
+    else if (U.matchT0 && now - U.matchT0 > U.LONG_MS) msg = T('This battle has run long. The hour grows late.');
     else { var w = 0; try { w = PE_MP.stallMs(); } catch (_) { } if (w > 1500) msg = T('Waiting for the slower device...'); }
     if (U.catchUp) msg = T('Catching up...');
     if (bar) { bar.style.display = msg ? 'block' : 'none'; if (bar.textContent !== msg) bar.textContent = msg; }
@@ -288,5 +292,5 @@
   function boot() { try { if (!U.enabled()) { U.st = 'off'; return; } wire(); addCard(); css(); U.st = 'menu0'; var m = /[#&?]join=/.test(root.location.hash + root.location.search); if (m) { var t = setInterval(function () { if ($('mmSkir')) { clearInterval(t); U.open(); joinUi(); } }, 300); } } catch (e) { if (root.console) console.error('mpui boot', e); } }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
   if (root.PE_CFG && root.PE_CFG.onChange) root.PE_CFG.onChange(function () { try { if (!U.enabled()) return; if (!N) wire(); addCard(); } catch (_) { } });
-  U._test = { fp: function () { return fp; }, st: function () { return U.st; }, epoch: function () { return epoch; } };
+  U._test = { fp: function () { return fp; }, st: function () { return U.st; }, epoch: function () { return epoch; }, mk: mk, poll: function (S, now) { poll(S, now); } };
 })(window);

@@ -884,6 +884,7 @@ const PET=(()=>{
 <script src="campaign_hyw.js"></script>
 <script src="save.js"></script>
 <script src="mpcore_wasm.js"></script>
+<script src="thermal.js"></script>   <!-- PE_THERMAL: thermal / low-power state pushed by the iOS host (OEWebGame.m); nominal in a browser -->
 <script src="mp.js"></script><script src="mpstat.js"></script><script src="mpnet.js"></script><script src="mpui.js"></script>   <!-- multiplayer lockstep glue (mp-core wasm); dormant unless the mp_realtime path calls PE_MP.init -->
 <script src="overworld.js"></script>
 <script src="encounters.js"></script>
@@ -954,6 +955,11 @@ function elevPx(x,y){
  const a=vh(i,j),b=vh(i+1,j),c=vh(i,j+1),d=vh(i+1,j+1);
  return (a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy)*ELEV_PX}
 const w2s=(x,y)=>[(x-y)*TW2,(x+y)*TH2-elevPx(x,y)];
+/* Realtime multiplayer draws between the last two sim states: MP.prev is copied before each 20 Hz step and MP.alpha() is the
+   fraction of the next step already accumulated, so a unit glides instead of holding still for three frames and jumping. Display
+   only: the map in mp.js is never read by the sim or by PE_MP.hash(). Single-player has PE_MP.on false and draws the raw position
+   (its frame loop already runs update() at the display rate). */
+function mpDrawPos(u){const M=window.PE_MP;if(M&&M.on&&M.prevOf){const p=M.prevOf(u.id);if(p){const a=M.alpha();return[p[0]+(u.x-p[0])*a,p[1]+(u.y-p[1])*a]}}return[u.x,u.y]}
 const SIDE_C=[{m:'#4d84dd',d:'#2c5aa6',s:'#9dbcf0'},{m:'#d85048',d:'#a02f2c',s:'#f0a09a'}];
 const TEAMC=[SIDE_C[0],SIDE_C[1]];   /* indexed by team (0 = you, 1 = the AI); setSide() maps teams onto the Blue/Red banners */
 const BLD={tc:{w1:'#dcbd82',w2:'#c2a468',roof:'#a06a35',trim:'#7c4f24'},
@@ -2785,7 +2791,7 @@ function drawRepairRings(){
  for(const t of list){
   ctx.strokeStyle='rgba(140,235,120,'+pu+')';ctx.fillStyle='rgba(140,235,120,.13)';
   if(t.kind==='bld'){const A=w2s(t.tx,t.ty),B=w2s(t.tx+t.size,t.ty),C=w2s(t.tx+t.size,t.ty+t.size),D=w2s(t.tx,t.ty+t.size);poly4(A,B,C,D);ctx.fill();ctx.stroke()}
-  else{const[sx,sy]=w2s(t.x,t.y),rz=t.type==='treb'?2.3:1.9;ctx.beginPath();ctx.ellipse(sx,sy,11*rz,5.5*rz,0,0,7);ctx.fill();ctx.stroke()}}}
+  else{const[sx,sy]=w2s(...mpDrawPos(t)),rz=t.type==='treb'?2.3:1.9;ctx.beginPath();ctx.ellipse(sx,sy,11*rz,5.5*rz,0,0,7);ctx.fill();ctx.stroke()}}}
 /* the skirmish AI's villagers repair what the fight has damaged (REPAIR.ai): idle ones, one thing at a time, never into a fight, never when the stockpile cannot pay. Not in the roam world: neutral towns and realm garrisons do not repair. */
 function aiRepair(vills){
  const A=REPAIR.ai;
@@ -5245,7 +5251,7 @@ function drawStandards(){
  const k=Math.max(1,0.95/zoom);
  for(const g of companies()){
   if(FOG&&g[0].team!==LT&&!g.some(m=>fogSees(m.x,m.y)))continue;
-  const u=g[0],[sx,sy]=w2s(u.x,u.y),top=sy-46*k-18,bx=sx+5,c=TEAMC[u.team],sway=Math.sin(time*2.2+u.id)*1.2*k;
+  const u=g[0],[sx,sy]=w2s(...mpDrawPos(u)),top=sy-46*k-18,bx=sx+5,c=TEAMC[u.team],sway=Math.sin(time*2.2+u.id)*1.2*k;   /* the standard rides with the drawn unit, not one lockstep ahead of it */
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#2e2114';ctx.lineWidth=1.7*k;ctx.beginPath();ctx.moveTo(bx,sy-14);ctx.lineTo(bx,top-13*k);ctx.stroke();
   /* team pennant at the head of the pole: the side's colour reads even when both banners are red and gold */
@@ -5522,9 +5528,10 @@ function drawLoadingFigure(u,sx,sy){
  ctx.restore();
  if(showHP(u))drawBar(sx,sy-(u.type==='knight'?HP_KNIGHT:mt?HP_HOB:eng?HP_ENGINE:33)*k,mt?20:16,u.hp/u.maxhp)}
 function drawUnit(u){
- if(u.garrisoned)return;
- if(u.ship&&window.PE_SHIPS){const sp=w2s(u.x,u.y);PE_SHIPS.draw(u,sp[0],sp[1]);return}   /* a ship: its baked hull, runtime sails, wake (ships.js) */
- const[sx,sy]=w2s(u.x,u.y),tc=TEAMC[u.team];
+if(u.garrisoned)return;
+const[ux,uy]=mpDrawPos(u);   /* display-only: smooth between lockstep steps (mp.js MP.prev), raw in single-player */
+if(u.ship&&window.PE_SHIPS){const sp=w2s(ux,uy);PE_SHIPS.draw(u,sp[0],sp[1]);return}   /* a ship: its baked hull, runtime sails, wake (ships.js) */
+const[sx,sy]=w2s(ux,uy),tc=TEAMC[u.team];
  /* Directional units bake their own body bob into the walk, so the procedural one would double it. */
  const bob=u._dir?0:u.moving?Math.abs(Math.sin(u.anim*2))*1.8:Math.sin(time*2+u.id)*0.5;
  const INK='#1b140d',SKIN='#e9ba8e';
@@ -5963,7 +5970,7 @@ function render(){
  drawStains();
  // ground marks
  for(const s of selection){if(s.dead)continue;
-  if(s.kind==='unit'){const[sx,sy]=w2s(s.x,s.y);
+  if(s.kind==='unit'){const[sx,sy]=w2s(...mpDrawPos(s));   /* the ring follows the drawn unit, not the raw lockstep position */
    const pu=1+Math.sin(time*3.6+s.id)*0.07;   // gentle breathing pulse on the selection ring
    ctx.strokeStyle=s.team===LT?'rgba(240,255,240,.95)':TEAMSEL[ET];ctx.lineWidth=1.6;
    const rz=s.ship?(DEFS[s.type].ring||5):s.type==='treb'?2.1:isEngine(s)?1.7:1;ctx.beginPath();ctx.ellipse(sx,sy,11*pu*rz,5.5*pu*rz,0,0,7);ctx.stroke();
@@ -6032,17 +6039,18 @@ function render(){
  if(RE&&window.PE_HOME){for(const b of PE_HOME.ghostB(L,R,T,B,zoom))dl.push([b.type==='farm'?b.tx+b.ty-0.5:b.tx+b.ty+b.size+0.6,1,b]);   /* roam: the sleeping village of the player, read-only */
   for(const u of PE_HOME.ghostU(L,R,T,B,zoom))dl.push([u.x+u.y,2,u])}
  for(const u of units){if(u.dead)continue;
-  const sx=(u.x-u.y)*TW2,sy=(u.x+u.y)*TH2;
+  const[ux,uy]=mpDrawPos(u);   /* the same interpolated point drawUnit blits: sort and cull must not disagree with the draw */
+  const sx=(ux-uy)*TW2,sy=(ux+uy)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;
   if(FOG&&u.team!==LT&&!fogSees(u.x,u.y))continue;
   if(RE&&PE_ENDLESS.hides(u))continue;
-  dl.push([u.x+u.y,2,u])}
+  dl.push([ux+uy,2,u])}
  corpses=corpses.filter(c=>time-c.born<CORPSE_LIFE);
  for(const c of corpses){const sx=(c.x-c.y)*TW2,sy=(c.x+c.y)*TH2;
   if(sx<L||sx>R||sy<T||sy>B)continue;if(FOG&&!fogSees(c.x,c.y))continue;dl.push([c.x+c.y-0.05,3,c])}
  dl.sort((a,b)=>a[0]-b[0]);const silB=PERF.sil;
  /* units a building or tree will hide, with the occluders in front of them */
- const hid=[];for(const d of dl)if(d[1]===2&&!d[2].garrisoned){const[sx,sy]=w2s(d[2].x,d[2].y);hid.push({u:d[2],z:d[0],x0:sx-10,x1:sx+10,y0:sy-42,y1:sy+2})}
+ const hid=[];for(const d of dl)if(d[1]===2&&!d[2].garrisoned){const[sx,sy]=w2s(...mpDrawPos(d[2]));hid.push({u:d[2],z:d[0],x0:sx-10,x1:sx+10,y0:sy-42,y1:sy+2})}
  for(const d of dl){if(d[1]===0)drawRes(d[2]);else if(d[1]===1)drawBuilding(d[2]);else if(d[1]===3)drawCorpse(d[2]);else drawUnit(d[2]);   /* roam: your sleeping people are drawn like live ones (full opacity, normal colour): you see them, the fog lets them be seen */
   if(hid.length&&(d[1]===1||(d[1]===0&&d[2].kind==='tree'))){const bb=occBox(d[2]);
    if(bb)for(const h of hid)if(h.z<d[0]&&h.x1>bb[0]&&h.x0<bb[1]&&h.y1>bb[2]&&h.y0<bb[3]){try{silhouette(h,d[2])}catch(_){ctx=mainCtx}}}}
