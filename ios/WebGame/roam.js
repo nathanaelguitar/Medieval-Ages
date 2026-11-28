@@ -228,6 +228,7 @@
     if (R.goal && R.walkers) { var left = R.walkers.filter(function (u) { return liveOwn(u) && set.indexOf(u) < 0; }); if (left.length && set.length && (Math.abs(R.goal.x - goal.x) > 1 || Math.abs(R.goal.y - goal.y) > 1)) R.xw.push({ goal: R.goal, walkers: left, gw: null, need: true }); }
     R.xw.forEach(function (w) { w.walkers = w.walkers.filter(function (u) { return set.indexOf(u) < 0; }); }); R.xw = R.xw.filter(function (w) { return w.walkers.length; });
     R.goal = goal; R.walkers = set; R.gw = null; R.camFree = false; R.need = true;
+    if (!goal.wp) goal.wp = routeFor(goal, set);
     return !(opts && opts.quiet) && noteWater(goal, set);   /* one short comment before the march, once per order */
   }
   function sendScouts(list, gx, gy) { list.forEach(function (u) { if (root.PE_SCOUT) PE_SCOUT.walk(u, gx, gy); }); }
@@ -453,23 +454,80 @@
     var path = []; for (var q = best; q !== start && q >= 0; q = nbPar[q]) path.push([q % MAP + 0.5, Math.floor(q / MAP) + 0.5]);
     return path.reverse();
   }
+  /* A far march follows the baked world's own land route (the same A* the Map draws), not a
+     straight greedy line. From a window beside a bay the straight line to the goal runs across
+     the water; the first ray that finds any path then points sideways or back, so the group
+     shuffles in a pocket until the 14 s no-progress rule cancels the whole order. The route is
+     global, so it survives every window shift (window.js trUnit translates unit paths, never a
+     goal). */
+  function routeFor(goal, set) {
+    var st = PW.state(), P = root.PE_OW;
+    if (!st || !st.world || !P || typeof P.walkPath !== 'function' || !set.length) return null;
+    var sx = 0, sy = 0; set.forEach(function (u) { sx += u.x + st.ox; sy += u.y + st.oy; });
+    var cx = sx / set.length, cy = sy / set.length;
+    if (Math.hypot(goal.x - cx, goal.y - cy) < MAP) return null;            /* a walk inside the window is findPath's work */
+    var a = worldCell(st, cx, cy), b = worldCell(st, goal.x, goal.y);
+    if (!a || !b) return null;
+    var cells;
+    try { cells = P.walkPath(a.x + 0.5, a.y + 0.5, b.x, b.y); } catch (_) { return null; }
+    if (!cells || !cells.length) return null;
+    var out = [], last = null;
+    for (var i = 0; i < cells.length; i++) {
+      var gx = (cells[i].x - st.c0x) * st.F - 0.5, gy = (cells[i].y - st.c0y) * st.F - 0.5;
+      if (last && Math.hypot(gx - last.x, gy - last.y) < 3) continue;
+      out.push({ x: gx, y: gy }); last = out[out.length - 1];
+    }
+    if (!out.length) return null;
+    out.push({ x: goal.x, y: goal.y });
+    return out;
+  }
+  /* the point `ahead` tiles along the route from where u stands now: the aim of this hop */
+  function routeAim(u, st, wp, ahead) {
+    var n = wp.length; if (!n) return null; if (n < 2) return wp[0];
+    var gx = u.x + st.ox, gy = u.y + st.oy, cum = [0], i;
+    for (i = 0; i < n - 1; i++) cum.push(cum[i] + Math.hypot(wp[i + 1].x - wp[i].x, wp[i + 1].y - wp[i].y));
+    var bd = Infinity, bi = 0, bt = 0;
+    for (i = 0; i < n - 1; i++) {
+      var dx = wp[i + 1].x - wp[i].x, dy = wp[i + 1].y - wp[i].y, l2 = dx * dx + dy * dy;
+      var t = l2 > 0 ? ((gx - wp[i].x) * dx + (gy - wp[i].y) * dy) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var qx = wp[i].x + dx * t - gx, qy = wp[i].y + dy * t - gy, d2 = qx * qx + qy * qy;
+      if (d2 < bd) { bd = d2; bi = i; bt = t; }
+    }
+    var at = cum[bi] + (cum[bi + 1] - cum[bi]) * bt + Math.max(0, ahead);
+    if (at >= cum[n - 1]) return wp[n - 1];
+    for (i = 0; i < n - 1; i++) if (cum[i + 1] >= at) {
+      var f = (at - cum[i]) / Math.max(1e-9, cum[i + 1] - cum[i]);
+      return { x: wp[i].x + (wp[i + 1].x - wp[i].x) * f, y: wp[i].y + (wp[i + 1].y - wp[i].y) * f };
+    }
+    return wp[n - 1];
+  }
   /* plan one hop (20 tiles) of u toward the group's global goal; 'done' when it has arrived */
   function hopFor(u, idx, n, st, w) {
     w = w || mainW; var G = w.goal, hop = MAP >= 90 ? 30 : 20, gl = { x: G.x - st.ox, y: G.y - st.oy }, vx = gl.x - u.x, vy = gl.y - u.y, L = Math.hypot(vx, vy);
     if (L < 2.5 && gl.x > 2 && gl.y > 2 && gl.x < MAP - 2 && gl.y < MAP - 2) return 'done';
     if (!w.need && u.path && u.path.length) return false;
     var monk = u.type === 'monk', D = Math.min(L, hop), ux = vx / L, uy = vy / L, off = monk ? 0 : (idx - (n - 1) / 2) * 0.9;
+    /* the aim of this hop: the next stretch of the world route if there is one, else the goal itself */
+    var aim = G.wp ? routeAim(u, st, G.wp, hop) : null, ax = gl.x, ay = gl.y;
+    if (aim) {
+      ax = aim.x - st.ox; ay = aim.y - st.oy;
+      var lx = ax - u.x, ly = ay - u.y, l2 = Math.hypot(lx, ly);
+      if (l2 > 0.5) { ux = lx / l2; uy = ly / l2; D = Math.min(l2, hop); }
+    }
     if (monk) D = Math.max(1, D - 2.5);   /* monks tag along at the back of the army: each hop ends a few tiles short of the others' (monk.js heals as he walks) */
     for (var a = 0; a < ANG.length; a++) {
       var c = Math.cos(ANG[a]), s = Math.sin(ANG[a]), tx = u.x + (ux * c - uy * s) * D - uy * off, ty = u.y + (ux * s + uy * c) * D + ux * off;
+      if (c <= 0) continue;   /* a hop that points sideways or back is no progress: let nearPath find the way round */
       tx = clampTo(tx, 2, MAP - 3); ty = clampTo(ty, 2, MAP - 3);
       var t = passTile(Math.floor(tx), Math.floor(ty)); if (!t) continue;
       var p = findPath(Math.floor(u.x), Math.floor(u.y), t[0], t[1], 0);
       if (p && p.length) { u.order = G.am && !monk ? { type: 'amove', rg: 1, x: t[0] + 0.5, y: t[1] + 0.5, tgt: null } : { type: 'move', rg: 1 }; u.path = p; u.pi = 0; u.dx = t[0] + 0.5; u.dy = t[1] + 0.5; u.nT = 0; return false; }
     }
-    /* every fixed length ray lands across the water or the rock: walk the reachable ground toward the
-       goal instead (a ford or bridge on that ground is found by the flood itself) */
-    var p2 = nearPath(u, gl.x, gl.y);
+    /* every fixed length ray lands across the water or the rock: walk the reachable ground toward
+       the aim instead (a ford or bridge on that ground is found by the flood itself) */
+    var p2 = aim ? nearPath(u, clampTo(ax, 2, MAP - 3), clampTo(ay, 2, MAP - 3)) : null;
+    if (!p2) p2 = nearPath(u, gl.x, gl.y);   /* the route's next corner is across this window's water: the reachable ground nearest the goal still makes progress */
     if (p2 && p2.length) {
       var end = p2[p2.length - 1];
       u.order = G.am && !monk ? { type: 'amove', rg: 1, x: end[0], y: end[1], tgt: null } : { type: 'move', rg: 1 };
