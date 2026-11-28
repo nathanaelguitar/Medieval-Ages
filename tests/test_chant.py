@@ -14,6 +14,9 @@ d. Leaving sets a 3-5 s rest; re-entering during it stays silent, and the next p
 e. A hired mercenary beside a monastery never starts a chant; an enemy beside one does not
    either. Only team 0, trained, living, ungarrisoned units count.
 f. A suspended AudioContext and an empty bank leave the game running and silent (no page error).
+g. Every ~10 passes (the first at pass 10, then 8 to 12 apart) a full-piece pass plays the longest
+   render of a different piece from the one just heard, at rate 1.0, using only bank keys.
+h. The same game state replays the same key/full/rate sequence: selection is seeded, not Math.random.
 """
 import argparse
 import math
@@ -168,6 +171,62 @@ def main():
         repeat = [i for i in range(2, len(keys)) if keys[i] in keys[i - 2:i]]
         check(not repeat and all(k in [t["key"] for t in tracks] for k in keys),
               "no recording repeats within the last two picks: %s" % keys)
+
+        # ------------------------------------------------ g. full-piece substitution every ~10 passes
+        longest = ev("""() => { const m = {};
+            for (const t of PE_CHANT.tracks) { const e = BANK[t.key]; const d = e && e.bufs && e.bufs[0] ? e.bufs[0].duration : 0;
+              const p = t.key.split('_')[0]; if (!m[p] || d > m[p].d) m[p] = { key: t.key, d: d }; }
+            return m; }""")
+        ev("paused = true; PE_CHANT._reset(); 0")
+        last_piece, last_plays = "", 0
+        seq = []
+        for _ in range(24):
+            ev("PE_CHANT._end(); 0")
+            ff(130)
+            st = state()
+            if not st["playing"]:
+                ff(60); st = state()
+            if st["plays"] > last_plays:
+                seq.append(st)
+                last_plays = st["plays"]
+        check(len(seq) >= 22, "24 forced ends started %d passes" % len(seq))
+        subs = [s for s in seq if s["fullPass"]]
+        check(len(subs) >= 2, "a full piece substitutes about every ten passes (%d in %d)" % (len(subs), len(seq)))
+        check(bool(subs) and subs[0]["plays"] == 10,
+              "the first substitution is the 10th pass (%s)" % (subs[0]["plays"] if subs else "-"))
+        gaps = [subs[i]["plays"] - subs[i - 1]["plays"] for i in range(1, len(subs))]
+        check(all(8 <= g <= 12 for g in gaps), "later substitutions are 8 to 12 passes apart: %s" % gaps)
+        bad = []
+        for s in seq:
+            pc = s["piece"]
+            if s["fullPass"]:
+                exp = longest.get(pc, {}).get("key")
+                if not (pc != last_piece and s["key"] == exp and abs(s["rate"] - 1.0) < 1e-9):
+                    bad.append((last_piece, s["key"], s["rate"]))
+            last_piece = pc
+        check(not bad, "each full piece is the longest render of a different piece, at rate 1.0 (bad: %s)" % bad[:2])
+        plain = [s for s in seq if not s["fullPass"]]
+        check(all(0.98 - 1e-9 <= s["rate"] <= 1.02 + 1e-9 for s in plain) and
+              all(s["key"] in [t["key"] for t in tracks] for s in seq),
+              "ordinary passes keep the +-2% jitter and every key is in the bank")
+
+        # ------------------------------------------------ h. the same game state replays the same chant
+        def twelve():
+            ev("PE_CHANT._reset(); 0")
+            ff(30)                      # pass 1, whether a render frame or this ff started it
+            ev("PE_CHANT._end(); 0")    # consume it, so both runs start at pass 2
+            out = []
+            for _ in range(12):
+                ff(130)
+                st = state()
+                out.append([st["key"], st["fullPass"], round(st["rate"], 6), st["plays"], st["subs"]])
+                ev("PE_CHANT._end(); 0")
+            return out
+        run1 = twelve()
+        run2 = twelve()
+        check(len(run1) == 12 and run1 == run2,
+              "the same game state replays the same 12 passes (%s)" % (run1[:2],))
+        ev("paused = false; 0")
 
         # ---------------------------------------------------------------- e. hired, then enemy
         merc = ev("""() => { const l = PE_RENC.list('merc').filter(q => PE_RENC.place(q.id)).sort((a, b) => a.d - b.d);

@@ -11,6 +11,15 @@
  * than cut. A missing bank, a decode failure or a blocked AudioContext leaves the game running
  * and silent; nothing here throws out of tick().
  *
+ * Every ~10 passes (the first at pass 10, then 8 to 12 apart) a full-piece pass substitutes the
+ * longest render of a piece other than the one just heard, played from its start at rate 1.0.
+ * The bank holds only the four loop recordings, so that longest render is the fullest piece
+ * available; no key outside audio/chant_bank.js is referenced and no file is downloaded.
+ *
+ * Selection is deterministic: each draw hashes the world seed (PE_WINDOW.state().seed), the
+ * monastery the listener is near (its encounter id, or its global cell) and the pass number.
+ * There is no Math.random here, so replaying the same game state hears the same chant.
+ *
  * Test hooks: PE_CHANT.state(), PE_CHANT.ready(), PE_CHANT._end(), PE_CHANT._reset().
  */
 (function (root) {
@@ -23,25 +32,25 @@
     restMin: 3,        // seconds of rest between two plays ...
     restMax: 5,        // ... picked uniformly in [restMin, restMax)
     rateJitter: 0.02,  // playback rate +-2% per play, as the doc asks
+    subEvery: 10,      // passes between full-piece substitutions ...
+    subJitter: 2,      // ... 8 to 12 apart after the first, which lands on pass 10
     scan: 0.25         // seconds between monastery-list refreshes
   };
-  /* the four loop recordings named in the task: the two pieces and their Logic renders */
+  /* the four loop recordings named in the task: the two pieces and their Logic renders.
+     piece is the chant a file renders, so a substitution can avoid the piece just heard. */
   var TRACKS = [
-    { key: 'a_monks_unison_loop', file: 'a_monks_unison_loop.ogg', what: 'Salve Regina, six monks' },
-    { key: 'a_monks_unison_logic_loop', file: 'a_monks_unison_logic_loop.ogg', what: 'Salve Regina, Logic render' },
-    { key: 'b_drone_unison_loop', file: 'b_drone_unison_loop.ogg', what: 'Kyrie over the D drone' },
-    { key: 'b_drone_unison_logic_loop', file: 'b_drone_unison_logic_loop.ogg', what: 'Kyrie, Logic render' }
+    { key: 'a_monks_unison_loop', piece: 'a', file: 'a_monks_unison_loop.ogg', what: 'Salve Regina, six monks' },
+    { key: 'a_monks_unison_logic_loop', piece: 'a', file: 'a_monks_unison_logic_loop.ogg', what: 'Salve Regina, Logic render' },
+    { key: 'b_drone_unison_loop', piece: 'b', file: 'b_drone_unison_loop.ogg', what: 'Kyrie over the D drone' },
+    { key: 'b_drone_unison_logic_loop', piece: 'b', file: 'b_drone_unison_logic_loop.ogg', what: 'Kyrie, Logic render' }
   ];
   var S = {
     src: null, gain: null, key: null, level: 0, target: 0, endsAt: 0, restUntil: 0,
-    plays: 0, hist: [], rate: 1, prevT: 0, scanT: 0, list: null, bankAsked: false
+    plays: 0, hist: [], rate: 1, prevT: 0, scanT: 0, list: null, bankAsked: false,
+    full: false, subs: 0, nextSub: K.subEvery, lastKey: null, near: null, mono: '', base: 0
   };
 
   function now() { return typeof time === 'number' ? time : 0; }
-  function rnd() {
-    try { if (root.PE_MP && PE_MP.fxRand) return PE_MP.fxRand(); } catch (_) { }
-    return Math.random();
-  }
   function ctx() { try { return typeof AC !== 'undefined' ? AC : null; } catch (_) { return null; } }
   function running() { var a = ctx(); return !!(a && a.state === 'running'); }
   function volScale() { try { return (typeof volSfx === 'number' ? volSfx : 70) / 70; } catch (_) { return 1; } }
@@ -68,6 +77,40 @@
   function fileOf(key) {
     for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].key === key) return TRACKS[i].file;
     return null;
+  }
+  function pieceOf(key) {
+    if (!key) return '';
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].key === key) return TRACKS[i].piece;
+    return key.split('_')[0];            /* a future b_owner_* key still groups by its first field */
+  }
+
+  /* ---- deterministic draws: a pure hash of (world seed, monastery, pass number) ---- */
+  function worldSeed() {
+    try {
+      var st = root.PE_WINDOW && root.PE_WINDOW.state();
+      if (st && st.seed != null) return st.seed | 0;
+    } catch (_) { }
+    return 1415;                         /* the same default PE_WINDOW.create uses */
+  }
+  function strHash(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+  function h2(a, b) {
+    var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  function monoKey(b) {
+    if (!b) return '-';
+    if (b.enc != null) return 'e' + b.enc;
+    return 'p' + Math.round(b.cx) + ':' + Math.round(b.cy);
+  }
+  function draw(n, purpose) {
+    var k = monoKey(S.near && S.near.b);
+    if (S.mono !== k) { S.mono = k; S.base = (worldSeed() ^ strHash(k)) >>> 0; }
+    return h2(S.base ^ Math.imul(n | 0, 2654435761), purpose | 0);
   }
 
   /* the monasteries of the running world: player-built ones and the map stations (scenery + use) */
@@ -126,27 +169,58 @@
       S.src = null;
     }
     S.key = null;
+    S.full = false;
   }
   function restart() {
     stopSource();
-    S.restUntil = now() + K.restMin + rnd() * (K.restMax - K.restMin);
+    S.restUntil = now() + K.restMin + draw(S.plays, 3) * (K.restMax - K.restMin);
+  }
+  /* the longest render of any loaded piece other than the one just heard */
+  function fullPool(lastKey) {
+    var lp = pieceOf(lastKey), pool = [];
+    for (var i = 0; i < TRACKS.length; i++) {
+      var t = TRACKS[i];
+      if (entry(t.key) && t.key !== lastKey && pieceOf(t.key) !== lp) pool.push(t);
+    }
+    return pool;
+  }
+  function longest(list) {
+    var best = null;
+    for (var i = 0; i < list.length; i++) {
+      var e = entry(list[i].key);
+      if (!e) continue;
+      for (var j = 0; j < e.bufs.length; j++) {
+        var b = e.bufs[j], dur = b.duration || 0;
+        if (!best || dur > best.dur) best = { t: list[i], buf: b, dur: dur };
+      }
+    }
+    return best;
   }
   function start() {
     if (!running() || ready() < 1 || !ensureGain()) { askBank(); return false; }
-    var last2 = S.hist.slice(-2), pool = [];
-    for (var i = 0; i < TRACKS.length; i++) {
-      var t = TRACKS[i];
-      if (entry(t.key) && last2.indexOf(t.key) < 0) pool.push(t);
+    var n = S.plays + 1, full = false, pick = null, buf = null;
+    if (n >= S.nextSub) {
+      var f = longest(fullPool(S.lastKey));   /* due: substitute a different full piece */
+      if (f) { pick = f.t; buf = f.buf; full = true; }
     }
-    if (!pool.length) for (var j = 0; j < TRACKS.length; j++) if (entry(TRACKS[j].key)) pool.push(TRACKS[j]);
-    if (!pool.length) return false;
-    var pick = pool[Math.floor(rnd() * pool.length) % pool.length], e = entry(pick.key);
-    var buf = e.bufs[Math.floor(rnd() * e.bufs.length) % e.bufs.length];
+    if (!full) {
+      var last2 = S.hist.slice(-2), pool = [];
+      for (var i = 0; i < TRACKS.length; i++) {
+        var t = TRACKS[i];
+        if (entry(t.key) && last2.indexOf(t.key) < 0) pool.push(t);
+      }
+      if (!pool.length) for (var j = 0; j < TRACKS.length; j++) if (entry(TRACKS[j].key)) pool.push(TRACKS[j]);
+      if (!pool.length) return false;
+      pick = pool[Math.floor(draw(n, 1) * pool.length) % pool.length];
+      var e = entry(pick.key);
+      buf = e.bufs[Math.floor(draw(n, 5) * e.bufs.length) % e.bufs.length];
+      if (n >= S.nextSub) S.nextSub = n;   /* due, but no other piece is loaded: try again next pass */
+    }
     var src;
     try { src = ctx().createBufferSource(); } catch (_) { return false; }
     src.buffer = buf;
     src.loop = false;
-    S.rate = 1 + (rnd() * 2 - 1) * K.rateJitter;
+    S.rate = full ? 1 : 1 + (draw(n, 2) * 2 - 1) * K.rateJitter;
     try { src.playbackRate.value = S.rate; } catch (_) { }
     S.level = 0;                              /* the source starts under a faded-in gain, never at full */
     if (S.gain) { try { S.gain.gain.value = 0; } catch (_) { } }
@@ -156,9 +230,15 @@
     }
     S.src = src;
     S.key = pick.key;
+    S.lastKey = pick.key;
+    S.full = full;
+    if (full) {
+      S.subs++;
+      S.nextSub = n + K.subEvery + (Math.floor(draw(n, 4) * (K.subJitter * 2 + 1)) - K.subJitter);
+    }
     S.endsAt = now() + (buf.duration || 0) / S.rate;
     S.restUntil = 0;
-    S.plays++;
+    S.plays = n;
     S.hist.push(pick.key);
     if (S.hist.length > 2) S.hist.shift();
     return true;
@@ -176,7 +256,8 @@
       }
       if (!S.list || t >= S.scanT || S.scanT - t > 2) { scan(); S.scanT = t + K.scan; }
       if (!S.list.length) { restart(); S.level = 0; if (S.gain) S.gain.gain.value = 0; return; }
-      var near = closest(), inside = !!(near && near.d <= K.radius);
+      var near = closest(); S.near = near;
+      var inside = !!(near && near.d <= K.radius);
       if (inside) askBank();
 
       var dt = S.prevT ? t - S.prevT : 0.05;
@@ -208,28 +289,29 @@
   function state() {
     return {
       active: !!S.src, playing: !!S.src, key: S.key, file: fileOf(S.key),
-      level: S.level, target: S.target, restUntil: S.restUntil, plays: S.plays,
-      history: S.hist.slice(), rate: S.rate, ready: ready(), audio: running(),
-      radius: K.radius, full: K.full, restMin: K.restMin, restMax: K.restMax,
-      time: now(), endsAt: S.endsAt
+      piece: pieceOf(S.key), level: S.level, target: S.target, restUntil: S.restUntil,
+      plays: S.plays, history: S.hist.slice(), rate: S.rate, ready: ready(), audio: running(),
+      radius: K.radius, full: K.full, fullPass: S.full, subs: S.subs, nextSub: S.nextSub,
+      restMin: K.restMin, restMax: K.restMax, time: now(), endsAt: S.endsAt
     };
   }
   function endNow() { if (S.src) restart(); }
   function stop() {
     stopSource();
     S.level = 0; S.target = 0; S.endsAt = 0; S.restUntil = 0;
-    S.list = null; S.scanT = 0; S.prevT = 0;
+    S.list = null; S.scanT = 0; S.prevT = 0; S.near = null;
     if (S.gain) { try { S.gain.gain.value = 0; } catch (_) { } }
   }
   function reset() {
     stop();
-    S.plays = 0;
-    S.hist = []; S.prevT = 0; S.scanT = 0; S.list = null; S.bankAsked = ready() > 0;
+    S.plays = 0; S.subs = 0; S.nextSub = K.subEvery; S.full = false; S.lastKey = null;
+    S.hist = []; S.prevT = 0; S.scanT = 0; S.list = null; S.mono = ''; S.base = 0;
+    S.bankAsked = ready() > 0;
   }
 
   root.PE_CHANT = {
     K: K,
-    tracks: TRACKS.map(function (t) { return { key: t.key, file: t.file, what: t.what }; }),
+    tracks: TRACKS.map(function (t) { return { key: t.key, piece: t.piece, file: t.file, what: t.what }; }),
     tick: tick,
     state: state,
     ready: ready,

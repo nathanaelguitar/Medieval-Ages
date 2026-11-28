@@ -299,6 +299,14 @@ roam world, where the map monasteries are.
 - Files: the four loop recordings named for this item, `a_monks_unison_loop.ogg`,
   `a_monks_unison_logic_loop.ogg`, `b_drone_unison_loop.ogg` and
   `b_drone_unison_logic_loop.ogg`. One pass per play; no-repeat-in-2 shuffle.
+- Determinism: every draw is a pure hash of the world seed (`PE_WINDOW.state().seed`), the
+  neighbouring monastery (its encounter id, or its global cell) and the pass number. There is
+  no `Math.random` in the selection, so a replay of the same game state hears the same chant.
+- Full-piece substitution: the first at pass 10, then 8 to 12 passes apart
+  (`PE_CHANT.K.subEvery/subJitter`). That pass plays the longest render of a piece other than
+  the one just heard, from its start at playback rate 1.0. The bank holds only the four loop
+  files, so the longest renders available are the 44 s `a` and 48 s `b` main mixes; the true
+  full recordings listed above are not packed. No key outside `audio/chant_bank.js` is used.
 - Distance: measured from the monastery walls (centre distance minus half the 3x3 footprint).
   Full gain within 3 tiles, silent beyond 16 tiles, smoothstep between; the gain moves over
   1.1 s, so leaving fades instead of cutting. Peak gain 0.20 on top of the Sound slider.
@@ -307,5 +315,9 @@ roam world, where the map monasteries are.
   enemies never count. Hired mercenaries and monks are tagged in `roamenc.js hire()`.
 - Not wired yet: `c_muffled_far`, the Teutonic `d`/`e` clips and the owner near loops
   (`b_owner_kyrie_eleison`, `d_owner_christ_erstanden`, `f_owner_custodi_hanc_domum`,
-  `g_owner_ave_mater_lumen_pacis`), the full-piece substitution once per ~10 passes, and the
-  day/night gain variants. No monastery in the world carries a Teutonic civ flag yet.
+  `g_owner_ave_mater_lumen_pacis`). No monastery in the world carries a Teutonic civ flag yet.
+- Day/night gain variants: NOT added. The game has no day/night state to read. `roam.js`,
+  `window.js` and `chant.js` carry no time-of-day flag, and the warm light in the `index.html`
+  render() is a constant afternoon grade. The "Village at Dusk" pieces in `index.html` are
+  music track names, not a world state. Inventing a clock would be a new system, so the gain
+  stays one value until a world clock exists.
