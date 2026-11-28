@@ -665,5 +665,21 @@ redo anything in their area.
     and the flaw is invisible to `git cat-file -p`, which pads modes on output anyway.
     Where: `mac:~/ma-work` object store, `/tmp/commitH.py` (now writes the canonical mode,
     so `e9bfded2` and later are clean).
+    Decision 2026-11-28: not rewritten. The branch has no remote (item 61), so nothing is
+    pushed through them, and rewriting four commits would invalidate every hash that
+    sections 11 and 12 of `docs/HANDOFF_2026-11-28.md` and this file quote. Every commit
+    from `e9bfded2` on is canonical, so the branch is clean going forward. Whoever pushes
+    the branch should rewrite the four first, with `/tmp/commitH.py` as the model.
     Done when: the four commits are rewritten with canonical trees and every doc that
     names them is updated, or a written decision says padded modes are acceptable.
+
+63. **The tailnet join waits on the owner's two-factor.**\
+    What: `ma-vm` is `Logged out` and `NeedsLogin`, and Colab has no tailnet auth key.\
+    Why: the owner allowed both nodes onto the tailnet on 2026-11-28. The VM's login URL
+    opens the Tailscale sign-in, which lands on the account's SSO and then a GitHub
+    two-factor prompt; auth keys are minted only from the admin console behind that same
+    sign-in. Nothing was attempted past the sign-in page.\
+    Where: `ma-vm` tailscaled, `spark:~/bin/colab-tailnet-up.sh`.\
+    Done when: he approves the device once, or mints an auth key where the script reads
+    it. Nothing in the current queue depends on it: the VM is reached through the Spark's
+    port-2223 forward and Colab through its ADC token.
