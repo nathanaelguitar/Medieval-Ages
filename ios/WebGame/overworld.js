@@ -1098,11 +1098,14 @@
     if (ROAM && root.PE_REALM) { var rl = el.card.querySelector('#owRealm'); if (!rl) { rl = doc.createElement('span'); rl.id = 'owRealm'; rl.style.color = '#f0b0a8'; el.cPort.parentNode.insertBefore(rl, el.cPort.nextSibling); } rl.textContent = PE_REALM.cardLine(n.id); rl.style.display = rl.textContent ? '' : 'none'; }   // the realm, garrison and tribute of an enemy town (realm.js)
     el.card.hidden = false; syncEnter(); dirty();
   }
+  /* A settlement is picked by its own drawn dot plus a finger's pad. The old flat 26 px radius
+     was about a sixth of the whole-map canvas, so a tap on empty ground near a town opened its
+     card instead of ordering the march the player aimed at (owner: "my army doesn't even go there"). */
   function hit(px, py) {
-    var best = null, bd = 26 * 26;
+    var best = null, bd = Infinity;
     for (var i = 0; i < S.drawn.length; i++) {
-      var d = S.drawn[i], dx = d.x - px, dy = d.y - py, dd = dx * dx + dy * dy;
-      if (dd < bd) { bd = dd; best = d; }
+      var d = S.drawn[i], dx = d.x - px, dy = d.y - py, dd = dx * dx + dy * dy, rr = Math.max(8, (d.r || 0) + 6);
+      if (dd <= rr * rr && dd < bd) { bd = dd; best = d; }
     }
     return best ? S.ids[best.id] : null;
   }
@@ -1134,17 +1137,27 @@
     dirty();
   }
   function confirmMarch() { var p = S.pend; if (!p) return; S.pend = null; syncPend(); orderTo(Math.floor(p.x), Math.floor(p.y)); }
+  /* How long ago a finger touched, in ms, from the event stamps. A browser that stamps a pointer
+     event against the epoch instead of performance.now() would make every subtraction enormous,
+     so a negative or absurd reading falls back to the wall clock this page kept at the touch. */
+  function since(stamp, tp) {
+    var d = stamp - tp.t, dn = now() - tp.tn;
+    return d >= 0 && d < 1e5 ? d : dn;
+  }
   function onDown(e) {
     if (!S.ready) return;
     S.inertia = null;
     try { el.cv.setPointerCapture(e.pointerId); } catch (_) {}
     var p = pos(e); S.pointers[e.pointerId] = p;
     var n = Object.keys(S.pointers).length, t = now();
-    S.tap = n === 1 ? { x: p[0], y: p[1], moved: false, t: t } : null;
+    /* The tap's own clock: the pointer event stamps its creation in the browser, not the moment
+       the main thread gets round to it. A busy frame (the Map still drawing in) used to stretch a
+       100 ms tap past TAPMS, so the tap read as a long press and the order was dropped. */
+    S.tap = n === 1 ? { x: p[0], y: p[1], moved: false, t: e.timeStamp, tn: t } : null;
     /* A press that starts soon after the last tap is the start of a double tap: hold the first tap's
        march now, so its timer cannot fire while this finger is still down, and zoom on its release
        (onUp). A slower press is a new single tap and marches as before. */
-    S.dbl = S.tap && S.lastTap && t - S.lastTap.t < DBLMS && Math.hypot(p[0] - S.lastTap.x, p[1] - S.lastTap.y) < 30
+    S.dbl = S.tap && S.lastTap && since(e.timeStamp, S.lastTap) < DBLMS && Math.hypot(p[0] - S.lastTap.x, p[1] - S.lastTap.y) < 30
       ? { x: p[0], y: p[1] } : null;
     if (S.dbl) { S.lastTap = null; clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; }
     S.vel = { x: 0, y: 0, t: t };
@@ -1195,9 +1208,9 @@
        any distance; the only thing that still says anything before it goes is water, in orderTo. */
     S.pend = null; syncPend(); orderTo(cx, cy);
   }
-  function tapAt(px, py) {             // a settlement card first; land waits out the double-tap window, then marches
-    var t = now(), n = hit(px, py);
-    S.lastTap = { x: px, y: py, t: t };
+  function tapAt(px, py, stamp) {      // a settlement card first; land waits out the double-tap window, then marches
+    var t = stamp == null ? now() : stamp, n = hit(px, py);
+    S.lastTap = { x: px, y: py, t: t, tn: now() };
     cancelHold();                     // a new tap abandons a crossing still waiting out its comment, at once
     if (n) { clearTimeout(S.tapT); S.tapT = 0; S.tapP = null; showCard(n); return; }
     clearTimeout(S.tapT); S.tapP = [px, py];     // kept so close() can flush a tap that lands inside the window
@@ -1210,10 +1223,10 @@
     var none = Object.keys(S.pointers).length === 0, tp = S.tap, db = S.dbl;
     if (e.type === 'pointerup' && tp && none) {
       if (db) {
-        if (!tp.moved && now() - tp.t < TAPMS) { S.tap = null; S.dbl = null; zoomAt(2, db.x, db.y, true); return; }
+        if (!tp.moved && since(e.timeStamp, tp) < TAPMS) { S.tap = null; S.dbl = null; zoomAt(2, db.x, db.y, true); return; }
         /* the second press became a drag or a long press: it was not a double tap, and the held order is dropped */
       }
-      else if (!tp.moved && now() - tp.t < TAPMS) tapAt(tp.x, tp.y);
+      else if (!tp.moved && since(e.timeStamp, tp) < TAPMS) tapAt(tp.x, tp.y, e.timeStamp);
       if (tp.moved && now() - S.vel.t < 90 && Math.hypot(S.vel.x, S.vel.y) > 0.1) { var vm = Math.hypot(S.vel.x, S.vel.y), vk = vm > 3 ? 3 / vm : 1; S.inertia = { vx: S.vel.x * vk, vy: S.vel.y * vk, t: now() }; root.requestAnimationFrame(inertiaTick); }
     }
     if (none) { S.tap = null; S.dbl = null; }

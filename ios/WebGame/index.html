@@ -906,7 +906,6 @@ const PET=(()=>{
 <script src="longboat_sail.js"></script><!-- LONGBOAT-SAIL: the Viking longboat's baked hull with the sail drawn at runtime -->
 <script src="ship_sail_render.js"></script><!-- SHIP-SAILS-RENDER: PE_SAILS draws the cloth-less ship sets (caravel, cog, carrack) with runtime sails; it loads each set's manifest on first use -->
 <script src="monk.js"></script>
-<script src="teutonic.js"></script>   <!-- the monastery's Teutonic Knight (queue item 48) and his Sassa war cry -->
 <script src="chant.js"></script>   <!-- monastery-proximity chant (queue item 47, docs/CHANT_AUDIO.md); reads PE_RENC's monasteries from its tick -->
 <script src="king.js"></script>   <!-- the king (docs/KING_SYSTEM.md): dormant unless the king_system flag or ?king is on -->
 <script src="repair.js"></script>   <!-- Repair: the REPAIR table + pure model (docs/REPAIR.md); villagers repair buildings, siege engines and (later) ships for half their build cost -->
@@ -1559,10 +1558,6 @@ function playAt(k,wx,wy,vol=1){
 let voiceT=0;
 function voice(set,u){
  if(!u||u.team!==LT)return;const now=performance.now();if(now<voiceT)return;
- /* Teutonic Knights (queue item 48): the owner's Sassa war cry lives in its own small bank so every civ hears it.
-    The take is German, not English, so the Spanish UI keeps it like the French and German sets. A missing bank
-    or clip falls through to the civ's own line below. */
- if(u.type==='teutonic'&&set==='attack'&&playS('soldier_de_sassa',1,0.5)){voiceT=now+1300;return}
  const v=u.type==='vill'?(u.sex==='f'?'vill_f':'vill_m'):'soldier',cv=civ(u.team,'voice');
  /* ES-AUDIO: the base set, England's Middle English and Scotland's Early Scots are English speech: silent in Spanish (unit barks have no Spanish set).
     France's Old French set (voice_fr) is not English and keeps playing. */
@@ -2328,7 +2323,7 @@ function damage(t,amt,fromTeam,src){if(t.neu&&fromTeam===0&&window.PE_REALM)PE_R
   const wx=t.x!==undefined?t.x:t.cx, wy=t.y!==undefined?t.y:t.cy;
   texts.push({x:wx,y:wy,str:String(Math.round(amt)),plain:true,t:0,
    col:t.team===LT?'#ff9a8a':'#ffe08a'})}
- if(t.kind==='unit'&&t.type==='vill'&&t.team!==fromTeam&&t.hp<t.maxhp*0.5&&time>t.fleeT){
+ if(t.kind==='unit'&&t.type==='vill'&&t.team!==fromTeam&&t.hp<t.maxhp*0.5&&time>t.fleeT&&!(t.order&&t.order.rg)){   /* a man ordered on a long march holds his place in it: his own run for a drop-off used to replace that order, and the march then read it as a new player order and stopped 20 km short (roam.js steerWalk) */
   const d=findDrop(t);if(d){t.order={type:'move'};setPath(t,d.cx,d.cy);t.fleeT=time+8}}
  if(t.team===1&&fromTeam===0&&!t.fort&&time>t.alertT){   /* a hit fortress wall does not call the garrison out: it holds behind the walls (fortify.js) */
   t.alertT=time+5;
@@ -7284,7 +7279,7 @@ $('bfVoice').addEventListener('click',e=>{e.stopPropagation();campVoice=!campVoi
  if(!campVoice)campHush();else if(BF.open){BF.said=false;campSay(`camp_${CAMP.m}${CAMP.side[0]}_brief`)&&(BF.said=true)}bfVoiceBtn()});
 function campBegin(){
  if(!BF.open)return;BF.open=false;campHush();$('briefOv').style.display='none';
- initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_teutonic');
+ initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');
  /* The player's own civ speaks its own language. This was missing here, so a French campaign
     player heard the Middle English set: voice() tries <base>_<civ>_<set> and falls back to the
     English clip when the bank was never loaded. The bank is named for the civ's VOICE key, not
@@ -7569,7 +7564,7 @@ if(!CAMP){const c=w2s(11,43);camX=c[0];camY=c[1];clampCam()}
    if(L.getItem('pe_tut_go')){L.removeItem('pe_tut_go');setTimeout(()=>$('tutBtn').click(),400)}}catch(_){}}
  $('startBtn').addEventListener('click',()=>{
   if(started||PELoad.busy())return;
-  themeReset();initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');loadBank('voice_teutonic');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
+  themeReset();initAudio();acResume();initMusic();loadBank('sfx');loadBank('voice');loadBank('voice_sco');{const vk=civ(0,'voice');if(vk)loadBank('voice_'+vk)}   /* only the player's units speak */
   if(picked!==level)applyLevel(picked);
   /* the match starts once the sprites it opens on are in (PELoad): at once if the menu was up long enough */
   PELoad.gate(tr(wantTut?'Learn to Play':'Skirmish'),()=>{
