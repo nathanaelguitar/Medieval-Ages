@@ -26,6 +26,7 @@ SEED = """try{if(!sessionStorage.getItem('__cs_seed')){sessionStorage.setItem('_
  localStorage.setItem('pe_tutorial_done','1');localStorage.setItem('pe_first_run','1');localStorage.setItem('pe_world','1');
  localStorage.setItem('pe_cfg',JSON.stringify({t:Date.now(),c:{cloud_save:%FLAG%}}));%EXTRA%}}catch(_){};
 window.PE_SKIP_INTRO=true;window.PE_SKIP_CIVPICK=true;
+window.__csDoc=Math.random().toString(36).slice(2);
 %ADAPTER%"""
 ADAPTER = """window.OE_CLOUD_ADAPTER={
  info:()=>window.__cs('info').then(r=>{if(r&&r.err)throw new Error(r.err);return r}),
@@ -82,6 +83,21 @@ def main():
         # "GUARDADO EN LA NUBE" for a Spanish string that is written "Guardado en la nube".
         def card_text(p): return p.evaluate("document.getElementById('csCard')?document.getElementById('csCard').textContent:''")
         def open_card(p): p.evaluate("(document.getElementById('pmCloud')||document.getElementById('mmCloud')).click()"); p.wait_for_timeout(500)
+        # The card applies "Use cloud" and reloads the page 400 ms later. The old fixed 2.5 s wait is shorter than that takes on a busy
+        # machine (a resolve was measured at 9.2 s while four copies shared two cores), so wait for the new document itself.
+        def use_cloud_and_wait(p):
+            doc = p.evaluate("window.__csDoc")
+            p.evaluate("document.getElementById('csUseCloud').click()")
+            try:
+                p.wait_for_function("d => window.__csDoc !== d", arg=doc, timeout=30000)
+            except Exception:
+                print('WARN the card did not reload; it says: %s' % card_text(p)[-200:])
+            engine_ready(p)
+        # The background 20 s autosave rewrites the world with a new savedAt, so the bytes change even when the kingdom did not. The
+        # byte-for-byte checks in section d compare a snapshot taken before "Keep both" with what rev 4 holds, so both devices save only
+        # when the test says so. The game is right to keep autosaving a device that is playing; this is the control the test already put on A
+        # after its rev 1 upload (the 20 s autosave would make it 'changed'). Explicit PE_ROAM.save() calls are not affected.
+        def freeze_autosave(p): p.evaluate("window.autosaveNow=function(){}")
 
         # ------------------------------------------------------------------------------------------ a. flag off
         cloud = Cloud(); p = device(cloud, flag=False)
@@ -111,7 +127,7 @@ def main():
         check(len(cloud.kv['env']) < 900 * 1024, 'A: envelope %d bytes (cap 921600)' % len(cloud.kv['env']))
         check(st(A)['status'] == 'synced', 'A: status synced')
         a_world = ls(A, 'pe_save_v1:roam')
-        A.evaluate("window.autosaveNow=function(){}")      # A keeps its world as uploaded (the 20 s autosave would make it 'changed')
+        freeze_autosave(A)                             # A keeps its world as uploaded (the 20 s autosave would make it 'changed')
 
         # ------------------------------------------------------------------------------------------ c. new device B restores
         B = device(cloud, url_hash='#menu')
@@ -125,6 +141,7 @@ def main():
         check(ls(B, 'pe_civ_owned') is None and ls(B, 'pe_sess') is None, 'B: entitlement and session keys were not carried over')
         B.wait_for_timeout(1500)                       # the card reloads the page to the menu
         engine_ready(B)
+        freeze_autosave(B)                             # the reload above started a fresh 20 s autosave timer
         check(B.evaluate("PE_SAVE.has('roam')") is True and B.evaluate("PE_CLOUD.engine.isPending()") is False, 'B: after the reload the world is there and the restore-pending guard is clear')
         world_ready(B)
         check(B.evaluate("PE_ROAM.restored") is True, 'B: the game LOADED the restored kingdom (restored=true), it did not start a new one')
@@ -139,8 +156,9 @@ def main():
         check(not card_open(A), 'A: no modal during a match')
         # take the pull on A through the pause-menu card, then go offline on both
         A.evaluate("setPaused(true)"); open_card(A); check(card_open(A) and 'Load cloud progress' in card_text(A), 'A: the card (opened from the pause menu) offers "Load cloud progress"')
-        A.evaluate("document.getElementById('csUseCloud').click()"); A.wait_for_timeout(2500); engine_ready(A)
+        use_cloud_and_wait(A)
         check(A.evaluate("PE_CLOUD.engine.state().base.rev") == 2, 'A: loaded rev 2')
+        freeze_autosave(A)                             # the reload above started a fresh 20 s autosave timer
         world_ready(A); cloud.online = False
         A.evaluate("PE_ROAM.ff(800)"); A.evaluate("PE_ROAM.save()"); B.evaluate("PE_ROAM.ff(900)"); B.evaluate("PE_ROAM.save()")
         ra = sync(A); rb = sync(B)
@@ -159,10 +177,10 @@ def main():
         kept = B.evaluate("PE_CLOUD.engine.backups().filter(e=>e.kind==='kept').length")
         check(kept == 1 and cloud.env()['rev'] == 4 and ls(B, 'pe_save_v1:roam') == b_local, 'Keep both: the cloud side is in the backup list, B continues and uploads rev 4')
         # A now sees B's rev 4 as a fast-forward but A has been playing: conflict, then "Use cloud" on A
-        A.evaluate("PE_ROAM.ff(200)"); A.evaluate("PE_ROAM.save()"); A.evaluate("window.autosaveNow=function(){}"); a_local2 = ls(A, 'pe_save_v1:roam')
+        A.evaluate("PE_ROAM.ff(200)"); A.evaluate("PE_ROAM.save()"); freeze_autosave(A); a_local2 = ls(A, 'pe_save_v1:roam')
         ra = sync(A); check(ra.get('action') == 'fork', 'A (played on): conflict with B rev 4 (%s)' % ra)
         pre0 = A.evaluate("PE_CLOUD.engine.backups().filter(e=>e.kind==='pre').length")
-        A.evaluate("setPaused(true)"); open_card(A); A.evaluate("document.getElementById('csUseCloud').click()"); A.wait_for_timeout(2500); engine_ready(A)
+        A.evaluate("setPaused(true)"); open_card(A); use_cloud_and_wait(A)
         check(ls(A, 'pe_save_v1:roam') == b_local, 'Use cloud: A now has exactly B\'s world')
         pre = A.evaluate("PE_CLOUD.engine.backups().filter(e=>e.kind==='pre').length")
         check(pre == pre0 + 1, 'Use cloud: A\'s own state was saved as a safety copy first (%d before, %d after)' % (pre0, pre))
