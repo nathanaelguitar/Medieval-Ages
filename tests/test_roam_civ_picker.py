@@ -53,6 +53,16 @@ def main():
 
         def ready(p): p.wait_for_function("PE_ROAM && PE_ROAM.ready && PE_ROAM.active", timeout=120000); p.wait_for_timeout(800)
 
+        def reload_ready(p):
+            """after a reload: wait for the fresh page to have built its menu card, instead of hoping 1.5 s is enough"""
+            p.reload()
+            p.wait_for_function("window.PE_ROAM && window.PE_CIVPICK && window.PE_HOMEPICK && (() => { const b = document.getElementById('mmWorld'); return !!b && getComputedStyle(b).display !== 'none'; })()", timeout=120000)
+
+        def restored(p):
+            """the sidecar's world is back. A deadline, not a sleep; on timeout the check that follows reports it"""
+            try: p.wait_for_function("PE_ROAM && PE_ROAM.restored === true", timeout=60000)
+            except Exception: pass
+
         # ---------------------------------------------------------------- a. the list, first launch
         p = page(1280, 720)
         civs = p.evaluate("Object.keys(CIV).filter(k => k !== '_all')")
@@ -74,7 +84,7 @@ def main():
 
         # preselected + keyboard + Spanish
         p = page(1280, 720, CLEAN + "try{if(sessionStorage.getItem('__cp')==='1'){sessionStorage.setItem('__cp','2');localStorage.setItem('pe_civ','fra');localStorage.setItem('pe_foe','eng');localStorage.setItem('pe_lang','es')}}catch(_){}")
-        p.reload(); p.wait_for_timeout(1500); tap_world(p)
+        reload_ready(p); tap_world(p)
         check(p.evaluate("[...document.querySelectorAll('.cpCard.on')].map(c => c.dataset.civ)") == ["fra"], "pe_civ stored: France preselected and highlighted")
         check(p.evaluate("document.getElementById('cpTitle').textContent") == "Elige tu reino" and p.evaluate("document.querySelector('.cpGo').textContent") == "Empieza aquí", "Spanish: Elige tu reino / Empieza aquí")
         p.keyboard.press("ArrowRight"); p.wait_for_timeout(100)
@@ -105,11 +115,11 @@ def main():
             p.evaluate("PE_ROAM.save()"); side = p.evaluate("JSON.parse(localStorage.getItem('pe_roam_v1'))")
             check(side.get("hid") == r["site"] and side.get("hs") == r["seed"], "%s: the sidecar keeps the home id and seed" % c)
             if c in ("fra", "spa"):
-                p.reload(); p.wait_for_timeout(1500); p.click("#mmWorld"); ready(p)
+                reload_ready(p); p.click("#mmWorld"); ready(p); restored(p)
                 r2 = p.evaluate(CHECK, c)
                 check(r2["site"] == r["site"] and r2["seed"] == r["seed"] and r2["node"] == r["node"] and p.evaluate("PE_ROAM.restored") is True, "%s: Continue restores the same home %s and seed" % (c, r2["site"]))
                 # an old save has no home id: it keeps the civ's classic home
-                p.reload(); p.wait_for_timeout(1500)   # (the page's own unload save already wrote; edit the sidecar in the fresh page, before the world starts)
+                reload_ready(p)   # (the page's own unload save already wrote; edit the sidecar in the fresh page, before the world starts)
                 p.evaluate("(() => { const o = JSON.parse(localStorage.getItem('pe_roam_v1')); delete o.hid; delete o.hs; localStorage.setItem('pe_roam_v1', JSON.stringify(o)); })()")
                 p.click("#mmWorld"); ready(p)
                 r3 = p.evaluate(CHECK, c)
@@ -135,7 +145,7 @@ def main():
         p = page(844, 390); tap_world(p); p.click('.cpCard[data-civ="spa"] .cpGo'); ready(p)
         p.evaluate("PE_ROAM.save()"); sv = p.evaluate("[PE_CIVPICK.savedWorld(), !!localStorage.getItem('pe_roam_v1')]")
         check(bool(sv[0]) and sv[0]["civ"] == "spa" and sv[1], "(setup) a saved Spanish world exists")
-        p.evaluate("localStorage.setItem('pe_civ','sco')"); p.reload(); p.wait_for_timeout(1500); p.click("#mmWorld"); ready(p)
+        p.evaluate("localStorage.setItem('pe_civ','sco')"); reload_ready(p); p.click("#mmWorld"); ready(p); restored(p)
         check(p.evaluate("PE_ROAM.restored") is True and p.evaluate("PE_ROAM.civ") == "spa" and p.evaluate("localStorage.getItem('pe_civ')") == "spa", "a saved world: World opens it directly (its own civ, even though pe_civ said sco)")
         check(not p.evaluate("!!document.querySelector('.cpCard') && PE_CIVPICK.isOpen()") and p.evaluate("!document.getElementById('cpNewW') && !document.getElementById('cpAsk') && !document.getElementById('cpCont')"), "no picker, no New world, no 'Leave this world?' while a world is saved")
 
@@ -161,7 +171,7 @@ def main():
 
         # ---------------------------------------------------------------- e. layout
         for name, w, h in VIEWS:
-            p = page(w, h, CLEAN + "try{if(sessionStorage.getItem('__cp')==='1'){sessionStorage.setItem('__cp','2');localStorage.setItem('pe_civ','spa')}}catch(_){}"); p.reload(); p.wait_for_timeout(1500)
+            p = page(w, h, CLEAN + "try{if(sessionStorage.getItem('__cp')==='1'){sessionStorage.setItem('__cp','2');localStorage.setItem('pe_civ','spa')}}catch(_){}"); reload_ready(p)
             tap_world(p); p.wait_for_timeout(600)
             ov = p.evaluate("(() => { const d = document.documentElement; return { ox: d.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1, oy: d.scrollHeight > innerHeight + 1 } })()")
             check(not ov["ox"] and not ov["oy"], "%s %dx%d: the page does not overflow" % (name, w, h))
@@ -183,7 +193,7 @@ def main():
             p.context.close()
 
         # ---------------------------------------------------------------- f. direct begin and the skip switch
-        p = page(844, 390, CLEAN + "window.PE_SKIP_CIVPICK=true;try{if(sessionStorage.getItem('__cp')==='1'){sessionStorage.setItem('__cp','2');localStorage.setItem('pe_civ','eng')}}catch(_){}"); p.reload(); p.wait_for_timeout(1500)
+        p = page(844, 390, CLEAN + "window.PE_SKIP_CIVPICK=true;try{if(sessionStorage.getItem('__cp')==='1'){sessionStorage.setItem('__cp','2');localStorage.setItem('pe_civ','eng')}}catch(_){}"); reload_ready(p)
         p.click("#mmWorld"); ready(p)
         check(not picker_open(p) and p.evaluate("PE_ROAM.civ") == "eng" and p.evaluate("PE_ROAM.site.id") == "en-winchester", "PE_SKIP_CIVPICK: the World card starts the stored civ with no picker")
         p.context.close()

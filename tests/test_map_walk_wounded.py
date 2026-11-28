@@ -127,7 +127,8 @@ def main():
             br.close(); return 1
 
         p.touchscreen.tap(spot["px"], spot["py"])
-        p.wait_for_timeout(500)                                # the 280 ms double-tap window, then the order
+        try: p.wait_for_function("() => PE_OW.state().moving", timeout=15000)   # the tap order lands 280 ms after the touch
+        except Exception: pass                                                   # the check below reports it
         check(bool(ev("PE_OW.state().moving")), "the tap marches (route %r, toast %r)" % (ev("PE_OW.state().route"), ev("PE_OW.state().toast")))
         ev("() => { const b = document.getElementById('toasts'); if (b) b.textContent = ''; }")   # from here, any toast is news
         ev("PE_OW.close()")

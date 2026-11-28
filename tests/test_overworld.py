@@ -196,7 +196,8 @@ def main():
         check("Lambeth" not in card[1] and card[1].startswith("Great city"), f"great city shows the region, not a borough: {card[1]!r}")
         P.screenshot(path=str(Path(a.out) / "overworld_card.png"))
         P.mouse.click(8, 330)
-        P.wait_for_timeout(450)
+        try: P.wait_for_function("() => !PE_OW.state().cardShown", timeout=15000)   # the empty-ground tap lands 280 ms after the click
+        except Exception: pass                                                       # the check below reports it
         check(not ev(P, "PE_OW.state().cardShown"), "tapping empty ground dismisses the card")
 
         # ---------------------------------------------------------------- f. pan / zoom / bounds
@@ -308,10 +309,13 @@ def main():
             const cx = Math.floor(s.cx + (px - s.vw / 2) / s.sc), cy = Math.floor(s.cy + (py - s.vh / 2) / s.sc);
             if (W_.isWalk(cx, cy) && !W_.nodes.some(n => Math.hypot(n.x - cx, n.y - cy) < 2.5)) best.push([px, py, cx, cy]); } return best[0]; })()""")
         P.mouse.click(tap[0], tap[1])
-        P.wait_for_timeout(450)
+        try: P.wait_for_function("() => PE_OW.state().moving || PE_OW.state().pending", timeout=15000)   # the tap order lands 280 ms after the click
+        except Exception: pass                                                                            # the check below reports it
         if ev(P, "PE_OW.state().pending"):                      # a march farther than 20 km asks once: tap the same spot again
             check(not ev(P, "PE_OW.state().moving"), "a far tap only asks first")
-            P.mouse.click(tap[0], tap[1]); P.wait_for_timeout(450)
+            P.mouse.click(tap[0], tap[1])
+            try: P.wait_for_function("() => PE_OW.state().moving || PE_OW.state().pending", timeout=15000)
+            except Exception: pass
         s1 = ev(P, "PE_OW.state()")
         check(s1["moving"] and s1["route"] == "walk", f"tap on land starts a walk {s1['route']}")
         P.wait_for_timeout(2300)
@@ -457,7 +461,10 @@ def main():
           return { before, r, hold: s.hold, info: s.routeInfo, toast: s.toast, cell }; }""", par)
         check(tap2["r"]["route"] == "sail" and tap2["hold"] > 0 and tap2["cell"] is not None, "a crossing is under way and an empty-ground tap point exists")
         P.mouse.click(tap2["cell"][2], tap2["cell"][3])
-        P.wait_for_timeout(500)
+        # the tap abandons the held crossing at once (tapAt cancels it on pointerup) but the new order
+        # lands only after the 280 ms deferral: wait for the army's destination to be the tapped cell
+        try: P.wait_for_function("([x, y]) => { const g = PE_OW.armyGoal(); return !!g && Math.hypot(g.x - x, g.y - y) < 0.6; }", arg=[tap2["cell"][0] + 0.5, tap2["cell"][1] + 0.5], timeout=15000)
+        except Exception: pass                                                       # the check below reports it
         s = ev(P, "PE_OW.state()")
         gone = s["routeInfo"] is None or s["routeInfo"] != tap2["info"]
         check(gone, f"the tap drops the crossing to the abandoned ground ({tap2['info']} -> {s['routeInfo']})")

@@ -241,7 +241,8 @@ def main():
             tgt = target_global(spot)
             clear_toasts()
             tap(spot["sx"], spot["sy"])
-            p.wait_for_timeout(420)                       # the order has landed on the Map and the marker has moved a fraction of a cell
+            try: p.wait_for_function("([x, y]) => { const g = PE_OW.armyGoal(); return !!g && Math.hypot(g.x - x, g.y - y) < 1.5; }", arg=[spot["mx"] + 0.5, spot["my"] + 0.5], timeout=15000)   # the tap order lands 280 ms after the press
+            except Exception: pass                                                        # the check below reports it
             ev("() => { window.__wt = []; }")
             r = close_and_snapshot()
             check(r["goal"] is not None and math.hypot(r["goal"]["x"] - tgt["gx"], r["goal"]["y"] - tgt["gy"]) < 1.5,

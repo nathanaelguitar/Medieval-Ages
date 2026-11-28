@@ -100,7 +100,8 @@ def run_one(pw, browser, width, height, out, errors, fails):
     check(spot["gap"] >= 19, "the tap point is 20 px from the dot (%.1f px), not on it" % spot["gap"])
 
     p.touchscreen.tap(spot["px"], spot["py"])
-    p.wait_for_timeout(520)                                # the 280 ms double-tap window, then the order
+    try: p.wait_for_function("() => PE_OW.state().moving", timeout=15000)   # the tap order lands 280 ms after the touch
+    except Exception: pass                                                   # the check below reports it
     st = ev("PE_OW.state()")
     goal = ev("PE_OW.armyGoal()")
     check(not st["cardShown"], "a tap on empty ground 20 px from the town does not open its card")
