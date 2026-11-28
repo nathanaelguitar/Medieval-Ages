@@ -610,6 +610,7 @@ body.camp.hintOn #toasts{top:calc(112px + env(safe-area-inset-top))}
 </head>
 <body>
 <script src="notel.js"></script>   <!-- PE_NOTEL: the one guard that keeps automated / developer runs away from the production Workers (docs/TELEMETRY_TESTING.md). Must stay the FIRST script -->
+<script src="version.js"></script>   <!-- window.OE_VERSION: the build id the multiplayer lobby fingerprint, telemetry and cloud saves report (version.js). Before mp.js and the telemetry block below -->
 <script src="lang_es.js"></script>
 <script src="signin.js"></script>   <!-- browser build only: the sign-in gate (docs/WEB_SIGNIN_SETUP.md); a no-op in the apps, on file:// and on localhost. Must stay before the first-launch script below -->
 <script>

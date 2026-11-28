@@ -152,6 +152,15 @@ def main():
         check(fp["a"] != fp["b"], "a different hash layout changes the lobby fingerprint (%s -> %s)" % (fp["a"], fp["b"]))
         check(fp["back"] is True, "and putting the layout back restores the same fingerprint")
 
+        # ---- 9. the page carries a build id, and the lobby fingerprint reads it (window.OE_VERSION from version.js)
+        bv = ev("""(() => { const v = window.OE_VERSION, a = PE_MP.fingerprint();
+          window.OE_VERSION = ''; const b = PE_MP.fingerprint(); window.OE_VERSION = undefined; const c = PE_MP.fingerprint();
+          window.OE_VERSION = v; return { v: v, kind: typeof v, a: a, b: b, c: c, back: PE_MP.fingerprint() === a }; })()""")
+        print("build version:", json.dumps(bv))
+        check(bv["kind"] == "string" and len(bv["v"]) > 0, "the page reports a build id (%r)" % bv["v"])
+        check(bv["a"] != bv["b"] and bv["a"] != bv["c"], "without it the lobby fingerprint differs (%s vs %s vs %s)" % (bv["a"], bv["b"], bv["c"]))
+        check(bv["back"] is True, "and restoring it restores the same fingerprint")
+
         check(not errors, "no page errors (%s)" % errors[:3])
         br.close()
     print("FAILED: %d" % len(fails) if fails else "ALL PASS")

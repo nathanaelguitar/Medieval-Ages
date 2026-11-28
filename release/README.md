@@ -39,7 +39,11 @@ Mac controls:
     xcrun altool --upload-app -f "/tmp/ipa/Medieval Ages.ipa" -t ios \
       --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
 
-Bump `CURRENT_PROJECT_VERSION` in `project.yml` for every upload. The iPhone profile is
+Bump `CURRENT_PROJECT_VERSION` in `project.yml` for every upload, and copy the pair into
+`ios/WebGame/version.js` (`window.OE_VERSION = '<MARKETING_VERSION>.<CURRENT_PROJECT_VERSION>'`).
+That string is the build half of the multiplayer lobby fingerprint, so a bump that skips it lets an
+old and a new client start a match and desync; `scripts/prerelease_check.sh` fails when the two
+disagree. The iPhone profile is
 `Medieval Ages App Store 2026-10-10`; it is created through the App Store Connect API because the
 Xcode account path cannot sign that target here. The dev build in `build-ios/`
 (`com.nathanaelguitar.openempire`) is a separate app on the phone.

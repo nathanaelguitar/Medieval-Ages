@@ -109,6 +109,12 @@ def check_versions():
     print("      iOS/Mac %s (%s), Android %s (%s)" % (mv and mv.group(1), bn and bn.group(1), vn and vn.group(1), vc and vc.group(1)))
     if mv and vn and mv.group(1) != vn.group(1): say("warn", "marketing versions differ between iOS/Mac (%s) and Android (%s): fine if intended, store text must match each" % (mv.group(1), vn.group(1)))
     else: say("ok", "marketing versions agree")
+    # window.OE_VERSION (ios/WebGame/version.js): the multiplayer lobby fingerprint, telemetry, referral and cloud-save app id.
+    # A build bump that leaves it behind lets an old and a new client pass the handshake and desync at the first checkpoint.
+    got = re.search(r"window\.OE_VERSION\s*=\s*'([^']*)'", read(os.path.join(W, "version.js")))
+    want = mv and bn and mv.group(1) + "." + bn.group(1)
+    say("ok" if got and got.group(1) == want else "fail",
+        "window.OE_VERSION = %s (expected MARKETING_VERSION.CURRENT_PROJECT_VERSION %s, ios/WebGame/version.js)" % (got.group(1) if got else None, want))
 
 
 def check_size(zipit):
