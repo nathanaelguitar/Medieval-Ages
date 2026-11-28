@@ -661,33 +661,33 @@
   }
   function wdRender() {
     var ov = wd.ov; if (!ov) return; var p = P(), L = wdLoadout(), st = stats(L), tier = tierOf(L);
-    ov.querySelector('.kwName').value = p.name; ov.querySelector('.kwStats').textContent = 'HP ' + st.maxhp + '  ATK ' + st.atk + '  SPD ' + st.spd + '  ARM ' + st.def + '%  Aura +' + st.auraAtk + '% / ' + st.auraR + ' tiles';
-    ov.querySelector('.kwTier').textContent = ({ commoner: 'Free king', knight: 'Armoured king', gendarme: 'Gendarme king', legendary_gendarme: 'Legendary Gendarme' })[tier] + (wd.prev ? '  (previewing)' : '');
-    ov.querySelector('.kwMsg').textContent = wd.msg || (wd.prev ? 'Preview only until you press Equip. Items marked silver are not available yet.' : 'Drag the king to turn him. Tap him to change the pose.');
+    ov.querySelector('.kwName').value = p.name; ov.querySelector('.kwStats').textContent = tr('HP {0}  ATK {1}  SPD {2}  ARM {3}%  Aura +{4}% / {5} tiles', st.maxhp, st.atk, st.spd, st.def, st.auraAtk, st.auraR);
+    ov.querySelector('.kwTier').textContent = tr(({ commoner: 'Free king', knight: 'Armoured king', gendarme: 'Gendarme king', legendary_gendarme: 'Legendary Gendarme' })[tier]) + (wd.prev ? tr('  (previewing)') : '');
+    ov.querySelector('.kwMsg').textContent = wd.msg || (wd.prev ? tr('Preview only until you press Equip. Items marked silver are not available yet.') : tr('Drag the king to turn him. Tap him to change the pose.'));
     var tabs = ov.querySelector('.kwTabs'); tabs.innerHTML = '';
-    var T = [['looks', 'Looks']].concat(SLOTS.filter(function (s) { return s !== 'body'; }).map(function (s) { return [s, s[0].toUpperCase() + s.slice(1)]; })).concat([['body', 'Body'], ['relics', 'Relics']]);
+    var T = [['looks', tr('Looks')]].concat(SLOTS.filter(function (s) { return s !== 'body'; }).map(function (s) { return [s, tr(s[0].toUpperCase() + s.slice(1))]; })).concat([['body', tr('Body')], ['relics', tr('Relics')]]);
     T.forEach(function (t) { var b = el('button', 'kwTab' + (wd.tab === t[0] ? ' on' : ''), t[1]); b.onclick = function () { wd.tab = t[0]; wdRender(); }; tabs.appendChild(b); });
-    var fl = ov.querySelector('.kwFilter'); fl.innerHTML = ''; ['all', 'sco', 'eng', 'fra', 'spa', 'hre', 'ita', 'por'].forEach(function (k) { var b = el('button', 'kwTab small' + (wd.civ === k ? ' on' : ''), k === 'all' ? 'All realms' : CIVS[k].name); b.onclick = function () { wd.civ = k; wdRender(); }; fl.appendChild(b); });
+    var fl = ov.querySelector('.kwFilter'); fl.innerHTML = ''; ['all', 'sco', 'eng', 'fra', 'spa', 'hre', 'ita', 'por'].forEach(function (k) { var b = el('button', 'kwTab small' + (wd.civ === k ? ' on' : ''), k === 'all' ? tr('All realms') : tr(CIVS[k].name)); b.onclick = function () { wd.civ = k; wdRender(); }; fl.appendChild(b); });
     var car = ov.querySelector('.kwCar'); car.innerHTML = '';
     if (wd.tab === 'looks') {
       Object.keys(IDS).forEach(function (id) { var d = IDS[id]; if (d.later || id === 'custom' || (wd.civ !== 'all' && d.civ && d.civ !== wd.civ)) return; var l = fullLoadout(d.loadout), all = SLOTS.every(function (s) { return owned(l[s]); });
-        car.appendChild(card(tr(d.name), d.civ ? CIVS[d.civ].name : '', all ? (d.free ? 'Free' : 'Owned') : 'Silver', JSON.stringify(L) === JSON.stringify(l), !all, function () { wd.prev = l; wd.msg = tr(d.desc); wdRender(); })); });
+        car.appendChild(card(tr(d.name), d.civ ? tr(CIVS[d.civ].name) : '', all ? (d.free ? tr('Free') : tr('Owned')) : tr('Silver'), JSON.stringify(L) === JSON.stringify(l), !all, function () { wd.prev = l; wd.msg = tr(d.desc); wdRender(); })); });
     } else {
       Object.keys(I).forEach(function (id) {
         var it = I[id]; if (it.later || (wd.tab === 'relics' ? !it.relic : it.slot !== wd.tab) || (wd.civ !== 'all' && it.civ !== wd.civ && it.civ !== 'any')) return;
         var own = owned(id), worn = L[it.slot] === id;
-        car.appendChild(card(tr(it.name), it.civ !== 'any' ? CIVS[it.civ].name : '', own ? (it.silver ? 'Owned' : 'Free') : it.silver + ' silver', worn, !own, function () { wd.prev = Object.assign({}, wdLoadout()); wd.prev[it.slot] = id; wd.msg = tr(it.desc) + (own ? '' : ' ' + tr('Not available yet: silver purchases are not open.')) + (it.provenance ? ' [' + it.provenance + ']' : ''); wdRender(); }));
+        car.appendChild(card(tr(it.name), it.civ !== 'any' ? tr(CIVS[it.civ].name) : '', own ? (it.silver ? tr('Owned') : tr('Free')) : tr('{0} silver', it.silver), worn, !own, function () { wd.prev = Object.assign({}, wdLoadout()); wd.prev[it.slot] = id; wd.msg = tr(it.desc) + (own ? '' : ' ' + tr('Not available yet: silver purchases are not open.')) + (it.provenance ? ' [' + it.provenance + ']' : ''); wdRender(); }));
       });
     }
   }
   function wdEquip() {
-    if (!wd.prev) { wd.msg = 'Nothing to equip.'; wdRender(); return; }
+    if (!wd.prev) { wd.msg = tr('Nothing to equip.'); wdRender(); return; }
     var pf = P(), cur = effLoadout(), nl = Object.assign({}, cur), skipped = 0, changed = 0;
     SLOTS.forEach(function (sl) { var id = wd.prev[sl]; if (id === cur[sl]) return; if (owned(id)) { nl[sl] = id; changed++; } else skipped++; });
     if (changed) { pf.loadout = nl; pf.identity = 'custom'; save(); refresh(); }
-    wd.prev = null; wd.msg = skipped ? skipped + ' item(s) need silver and were not equipped.' + (changed ? ' The rest is equipped.' : '') : 'Equipped.'; wdRender();
+    wd.prev = null; wd.msg = skipped ? tr('{0} item(s) need silver and were not equipped.', skipped) + (changed ? tr(' The rest is equipped.') : '') : tr('Equipped.'); wdRender();
   }
-  function wdReset() { var p = P(); p.loadout = fullLoadout(null); p.identity = 'king_john'; save(); refresh(); wd.prev = null; wd.msg = 'Back to your realm\'s free king.'; wdRender(); }
+  function wdReset() { var p = P(); p.loadout = fullLoadout(null); p.identity = 'king_john'; save(); refresh(); wd.prev = null; wd.msg = tr('Back to your realm\'s free king.'); wdRender(); }
   function wdOpen() {
     if (!wd.ov) {
       var css = el('style'); css.textContent = '#kingOv{position:fixed;inset:0;display:none;z-index:31;background:#120e09;color:#f0e6c8;font-family:Palatino,Georgia,serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;touch-action:none}'
@@ -700,11 +700,11 @@
         + '#kingOv .kwMsg{font-size:12px;opacity:.85;min-height:30px}#kingOv .kwAct{display:flex;gap:8px;margin-top:auto;padding-top:4px}#kingOv .kwStats{font-size:12px}'
         + '@media (orientation:landscape){#kingOv .kwWrap{grid-template-rows:1fr;grid-template-columns:58% 1fr}}';
       document.head.appendChild(css);
-      var ov = el('div'); ov.id = 'kingOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Your King'); var wr = el('div', 'kwWrap'), stg = el('div', 'kwStage'), cv = el('canvas'); stg.appendChild(cv);
-      var hd = el('div', 'kwHead'); var nm = el('input', 'kwName'); nm.type = 'text'; nm.maxLength = 20; nm.setAttribute('aria-label', 'King name'); nm.addEventListener('keydown', function (e) { e.stopPropagation(); }); hd.appendChild(nm);
-      var sv = el('button', 'kwBtn', 'Name'); sv.onclick = function () { nm.value = setName(nm.value); wd.msg = 'Name saved (free).'; wdRender(); }; hd.appendChild(sv); var cl = el('button', 'kwBtn', 'Close'); cl.onclick = wdClose; hd.appendChild(cl); stg.appendChild(hd);
+      var ov = el('div'); ov.id = 'kingOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', tr('Your King')); var wr = el('div', 'kwWrap'), stg = el('div', 'kwStage'), cv = el('canvas'); stg.appendChild(cv);
+      var hd = el('div', 'kwHead'); var nm = el('input', 'kwName'); nm.type = 'text'; nm.maxLength = 20; nm.setAttribute('aria-label', tr('King name')); nm.addEventListener('keydown', function (e) { e.stopPropagation(); }); hd.appendChild(nm);
+      var sv = el('button', 'kwBtn', tr('Name')); sv.onclick = function () { nm.value = setName(nm.value); wd.msg = tr('Name saved (free).'); wdRender(); }; hd.appendChild(sv); var cl = el('button', 'kwBtn', tr('Close')); cl.onclick = wdClose; hd.appendChild(cl); stg.appendChild(hd);
       var inf = el('div', 'kwInfo'); inf.appendChild(el('div', 'kwTier')); inf.appendChild(el('div', 'kwStats')); stg.appendChild(inf);
-      var la = el('button', 'kwArr', '‹'), ra = el('button', 'kwArr', '›'); la.style.left = '8px'; ra.style.right = '8px'; la.setAttribute('aria-label', 'Turn left'); ra.setAttribute('aria-label', 'Turn right');
+      var la = el('button', 'kwArr', '‹'), ra = el('button', 'kwArr', '›'); la.style.left = '8px'; ra.style.right = '8px'; la.setAttribute('aria-label', tr('Turn left')); ra.setAttribute('aria-label', tr('Turn right'));
       la.onclick = function () { wd.dir = (wd.dir + 7) % 8; }; ra.onclick = function () { wd.dir = (wd.dir + 1) % 8; }; stg.appendChild(la); stg.appendChild(ra);
       /* drag = turn (one direction per 38 px), tap = next pose, double-tap = zoom, two fingers = pinch */
       var ptr = wd.ptrs, acc = 0;
@@ -715,7 +715,7 @@
       var up = function (e) { var q = ptr[e.pointerId]; delete ptr[e.pointerId]; wd.pd = 0; if (!q) return; if (Math.abs(q.x0 - e.clientX) < 8 && Math.abs(q.y0 - e.clientY) < 8 && Date.now() - q.t < 400) { var n = Date.now(); if (n - wd.lastTap < 320) { wd.zoom = wd.zoom > 1.2 ? 1 : 1.5; wd.lastTap = 0; } else { wd.lastTap = n; wd.mode = (wd.mode + 1) % 3; wd.t0 = 0; } } };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
       var pn = el('div', 'kwPanel'); pn.appendChild(el('div', 'kwTabs')); pn.appendChild(el('div', 'kwFilter')); pn.appendChild(el('div', 'kwCar')); pn.appendChild(el('div', 'kwMsg'));
-      var ac = el('div', 'kwAct'); var eq = el('button', 'kwBtn pri', 'Equip'); eq.onclick = wdEquip; var rs = el('button', 'kwBtn', 'Reset'); rs.onclick = wdReset; ac.appendChild(eq); ac.appendChild(rs); pn.appendChild(ac);
+      var ac = el('div', 'kwAct'); var eq = el('button', 'kwBtn pri', tr('Equip')); eq.onclick = wdEquip; var rs = el('button', 'kwBtn', tr('Reset')); rs.onclick = wdReset; ac.appendChild(eq); ac.appendChild(rs); pn.appendChild(ac);
       wr.appendChild(stg); wr.appendChild(pn); ov.appendChild(wr); document.body.appendChild(ov); wd.ov = ov;
     }
     wd.open = true; wd.prev = null; wd.msg = ''; wd.zoom = 1; wd.mode = 0; wd.ov.style.display = 'block'; wdRender(); cancelAnimationFrame(wd.raf); wd.raf = requestAnimationFrame(wdDraw);

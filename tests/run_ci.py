@@ -66,6 +66,7 @@ def main():
         if os.path.exists(os.path.join(TESTS, "unit", "run_all.cjs")): jobs.append(("unit (node tests/unit/run_all.cjs)", ["node", os.path.join(TESTS, "unit", "run_all.cjs")]))
         if os.path.exists(os.path.join(ROOT, "telemetry-worker", "test.mjs")): jobs.append(("telemetry-worker/test.mjs", ["node", os.path.join(ROOT, "telemetry-worker", "test.mjs")]))
         if os.path.exists(os.path.join(TESTS, "i18n", "es_audit.cjs")) and node_path(): jobs.append(("i18n es_audit.cjs", ["node", os.path.join(TESTS, "i18n", "es_audit.cjs")]))
+        if os.path.exists(os.path.join(TESTS, "i18n", "king_es.cjs")) and node_path(): jobs.append(("i18n king_es.cjs", ["node", os.path.join(TESTS, "i18n", "king_es.cjs")]))   # the king wardrobe strings live in king.js, outside the es_audit walk
         if os.path.exists(os.path.join(TESTS, "i18n", "es_audit.cjs")) and not node_path():
             rows.append(("static", "i18n es_audit.cjs (acorn and acorn-walk not found: NOT RUN, set NODE_PATH)", "FAIL", 0))   # never skipped silently
         for label, cmd in jobs:
