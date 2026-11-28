@@ -123,9 +123,13 @@ def main():
             z = ev("PE_OW.state()")
             return math.hypot(z["army"]["x"] - cell[0] - 0.5, z["army"]["y"] - cell[1] - 0.5)
 
-        def click(x, y):
+        def click(x, y, until):
+            """Tap, then wait for the state that tap produces. The game defers an empty-ground tap by
+               280 ms (DBLMS), so a fixed sleep leaves too little slack on a loaded box. A deadline that
+               passes is not an error here: the check that follows reads the real state and reports it."""
             p.mouse.click(x, y)
-            p.wait_for_timeout(460)                            # the 280 ms double-tap window, then the order
+            try: p.wait_for_function(until, timeout=15000)
+            except Exception: pass
 
         # ------------------------------------------------------------ A. one tap on far dry land
         cands = ev(FIND, ["dry"])
@@ -140,7 +144,7 @@ def main():
               (spot["d"] if spot else 0, 100 * spot["d"] / W if spot else 0, json.dumps(spot)))
         if spot:
             check(spot["d"] >= 0.40 * W, "A: the point is at least 40%% of the map width away (%.1f of %.0f cells)" % (spot["d"], W))
-            click(spot["px"], spot["py"])
+            click(spot["px"], spot["py"], "() => PE_OW.state().moving")
             st = ev("PE_OW.state()")
             goal = ev("PE_OW.armyGoal()")
             check(st["moving"] and st["route"] == "walk" and st["hold"] == 0 and not st["pending"],
@@ -170,7 +174,7 @@ def main():
         check(bool(spot), "B: found a far shore whose pixel lands on the water beside it %s" % json.dumps(spot))
         if spot:
             check(spot["d"] >= 0.40 * W, "B: that shore is at least 40%% of the map width away (%.1f of %.0f cells)" % (spot["d"], W))
-            click(spot["px"], spot["py"])
+            click(spot["px"], spot["py"], "() => PE_OW.state().moving")
             st = ev("PE_OW.state()")
             goal = ev("PE_OW.armyGoal()")
             check(st["moving"] and st["route"] in ("walk", "sail"),
@@ -196,7 +200,7 @@ def main():
         check(bool(spot), "C: found open water four or more cells from any land %s" % json.dumps(spot))
         if spot:
             before = ev("PE_OW.state().army")
-            click(spot["px"], spot["py"])
+            click(spot["px"], spot["py"], "() => PE_OW.state().toast.indexOf('land only') >= 0")
             st = ev("PE_OW.state()")
             check(not st["moving"] and st["army"] == before and "land only" in st["toast"],
                   f"C: open water is still refused and the army stays ({st['toast']!r})")

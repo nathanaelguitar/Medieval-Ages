@@ -111,7 +111,9 @@ def main():
             # SHORT tap marches at once (no confirmation)
             closeup(); sp3 = free_spot(2, 4)
             if sp3:
-                tap(sp3[0], sp3[1]); p.wait_for_timeout(450)
+                tap(sp3[0], sp3[1])
+                try: p.wait_for_function("() => PE_OW.state().moving", timeout=15000)   # the tap order lands 280 ms after the press
+                except Exception: pass                                                   # the check below reports it
                 s4 = st(); check(s4["moving"] and not s4["pending"], f"{name}: a short tap marches at once, no confirmation")
                 p.screenshot(path=str(OUT / f"mapctl_{tag}_march.png"))
                 ev("PE_OW.advance(60)"); p.wait_for_timeout(200)
@@ -122,7 +124,9 @@ def main():
             # "if I set a far point on the map, my army doesn't even go there")
             sp4 = free_spot(14, 40)
             if sp4:
-                tap(sp4[0], sp4[1]); p.wait_for_timeout(450)
+                tap(sp4[0], sp4[1])
+                try: p.wait_for_function("() => PE_OW.state().moving", timeout=15000)   # the tap order lands 280 ms after the press
+                except Exception: pass                                                   # the check below reports it
                 s5 = st(); check(s5["moving"] and not s5["pending"], f"{name}: a far tap marches at once, with no question first")
                 check("March here?" not in ev("document.getElementById('owToast').textContent") and not ev("document.getElementById('owGoM').offsetWidth > 0"), f"{name}: no question and no Go button for a far march")
                 d0 = ev("([x, y]) => { const a = PE_OW.state().army; return Math.hypot(a.x - x, a.y - y) }", [sp4[2], sp4[3]])

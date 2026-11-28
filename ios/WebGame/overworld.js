@@ -159,7 +159,7 @@
   var S = { ready: false, loading: null, open: false, w: null, cv: null, ctx: null, vw: 0, vh: 0, dpr: 1, cx: 0, cy: 0, sc: 1, minSc: 0.5,
             dirty: true, raf: 0, frames: 0, sel: null, drawn: [], lod: 0, lastMs: 0, pointers: {}, tap: null, lods: null, err: null,
             army: null, civ: 'sco', disc: {}, path: null, dest: null, route: null, steer: false, steerP: null, follow: true, followSc: 0, last: 0, pulses: [],
-            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, spr: null, adj: null, ports: null, tapP: null, dbl: null };
+            enterOn: null, enterReady: null, near: null, eco: null, places: null, pb: null, pbw: 0, home: null, floats: [], merc: null, mercOff: null, kinds: {}, chipKey: '', chip: null, fog: null, fogBase: null, fogAt: null, comp: null, lastLand: null, saveAt: 0, toastT: 0, toastC: 0, spr: null, adj: null, ports: null, tapP: null, dbl: null };
   var el = {};
 
   function loadScript(src) {
@@ -419,7 +419,7 @@
   }
   function hushToast() {              // a new order takes the screen: the old comment goes with the old order
     if (!el.toast) return;
-    clearTimeout(S.toastT);
+    clearTimeout(S.toastT); clearTimeout(S.toastC);
     el.toast.classList.remove('on');
     el.toast.textContent = '';
   }
@@ -511,7 +511,9 @@
   /* ---- discovery and fog ---- */
   function toast(msg) {
     if (!el.toast) return; el.toast.textContent = msg; el.toast.classList.add('on');
-    clearTimeout(S.toastT); S.toastT = setTimeout(function () { el.toast.classList.remove('on'); }, 2600);
+    clearTimeout(S.toastT); clearTimeout(S.toastC);
+    /* the words go when the fade is over (#owToast fades over 0.25 s), so state().toast never reports a comment the player cannot see */
+    S.toastT = setTimeout(function () { el.toast.classList.remove('on'); S.toastC = setTimeout(function () { el.toast.textContent = ''; }, 260); }, 2600);
   }
   function discoverNear(r, quiet) {
     var a = S.army, nodes = S.w.nodes, found = [];
