@@ -501,7 +501,7 @@
     R.go(pos.gx + vx / L * stop, pos.gy + vy / L * stop); return true;
   };
   var panel = null, CSS = '#rtTargets{position:absolute;right:calc(64px + env(safe-area-inset-right));top:calc(54px + env(safe-area-inset-top));width:min(260px,calc(100% - 140px - env(safe-area-inset-right)));box-sizing:border-box;background:rgba(10,14,9,.92);border:1px solid #c9a253;border-radius:12px;padding:8px 10px;z-index:2;max-height:56%;overflow:auto;font:12px/1.3 Palatino,Georgia,serif;color:#d9d1bd}' +
-    '#rtTargets h4{margin:0 0 4px;font-size:13px;color:#ecd29a;letter-spacing:.03em}#rtTargets .rtRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(201,162,83,.25)}' +
+    '#rtTargets h4{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 4px;font-size:13px;color:#ecd29a;letter-spacing:.03em}#rtTargets .rtRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(201,162,83,.25)}' +
     '#rtTargets .rtPips{color:#e5534b;letter-spacing:1px;white-space:nowrap}#rtTargets .rtRow>div:first-child{min-width:0}#rtTargets .rtNo{white-space:normal}#rtTargets .rtRow>button{flex:none}#rtTargets b{color:#f3e6c0;font-size:12px}#rtTargets button{font:700 11px Palatino,Georgia,serif;color:#fff3d0;background:#7a5a1c;border:1px solid #c9a253;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}' +
     '#rtTargets .rtNone{opacity:.7}#rtTargets .rtSiege{border-top:1px solid rgba(224,106,90,.55)}#rtTargets .rtSiege b{color:#ff9a8a}#rtTargets .rtSiege .rtPips{color:#ffb08a}';
   function renderTargets() {
@@ -512,7 +512,7 @@
       panel.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('button[data-atk]'); if (a && root.PE_ATTACK) { try { if (root.PE_OW && PE_OW.isOpen()) PE_OW.close(); } catch (_) {} PE_ATTACK.open(); return; } var so = ev.target.closest && ev.target.closest('button[data-sortie]'); if (so && root.PE_SIEGE) { try { if (root.PE_OW && PE_OW.isOpen()) PE_OW.close(); } catch (_) {} PE_SIEGE.sortie(so.getAttribute('data-sortie')); return; } var v = ev.target.closest && ev.target.closest('button[data-st]'); if (v) { X.visit(v.getAttribute('data-st')); return; } var b = ev.target.closest && ev.target.closest('button[data-id]'); if (b && !(root.PE_ATTACK && PE_ATTACK.go(b.getAttribute('data-id')))) X.send(b.getAttribute('data-id')); });
       panel.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
     }
-    var g = PE_ROAM.info().group, l = X.targets(g), h = '<h4>' + T('Targets') + (root.PE_ATTACK ? ' <button data-atk="1" style="float:right">' + T('Attack') + '</button>' : '') + '</h4>';
+    var g = PE_ROAM.info().group, l = X.targets(g), h = '<h4>' + T('Targets') + (root.PE_ATTACK ? ' <button data-atk="1">' + T('Attack') + '</button>' : '') + '</h4>';
     if (root.PE_SIEGE) PE_SIEGE.rows().slice(0, 2).forEach(function (s) {   /* a siege on your village: the alert's row, with the Sortie button (siege.js) */
       var d = Math.round(Math.hypot(s.gx - g.gx, s.gy - g.gy));
       h += '<div class="rtRow rtSiege" data-siege="' + esc(s.id) + '"><div><span class="rtPips">!</span> <b>' + esc(s.text) + '</b><br><span class="rtNo">' + T('{0} km', d) + '</span></div><button data-sortie="' + esc(s.id) + '">' + T('Sortie') + '</button></div>';
