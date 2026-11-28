@@ -1,5 +1,29 @@
 # Home view fog and ground notes (2026-11-23)
 
+## 2026-11-27, queue 51: ghost ground in the fog (DECIDED AND FIXED)
+
+Owner report, third time: in the roam map the undiscovered ground is not blank; a faint blurry ghost of the real terrain (hills, water, coastlines)
+shows under the mist. **This one was the fog overlay itself, not the blurry ghost ground**: the terrain painter was correct, the mist was translucent.
+
+- Root cause: `endless.js` `paintRange` (the fog texture, drawn over everything every frame) built the mist alpha as
+  `mist * (1 - dv) * NOISE[...]` with `mist = 1 - K.hint` and `K.hint = 0.03`. Two terms leaked: the 3 percent hint, and a per-cell `NOISE` grain that
+  darkened the alpha over land and lightened it over water. The effective alpha over fresh ground read 0.92-0.97, so 3-8 percent of the sharp ghost
+  ground showed through, in a pattern that correlates with the terrain (0.73 in the measurement below). `E.fogAt` had the same formula, so the
+  tests that sample fog alpha agreed with the leak.
+- Decision: **undiscovered ground is fully misted**. `K.hint` defaults to 0 and the `NOISE` factor is gone; `aM = mist * (1 - dv)` reads 1.0 where
+  nothing is discovered. The mist is still the same soft blue-grey (never black, per F05/F06 and the "never black" design), still feathered at the
+  discovered edge, and discovered-but-out-of-sight keeps `K.dim`. `K.hint` stays as a tuning knob for measuring the raw ground.
+- Measurements (`tests/test_roam_fog_ghost.py`, 280 x 160 px of undiscovered coast 346 tiles from home, paused board): mist alpha 0.92-0.97 -> 1.000;
+  high-pass luma sd 0.74 -> 0.33 (screenshot minus a 25 px blur, so the sun gradient is out); worst pixel deviation +4.2 / -3.1 -> +0.8 / -0.8;
+  correlation with the exposed ground 0.725 -> -0.019 (zoom 0.6) and 0.406 -> 0.041 (zoom 0.3).
+- The start region is unchanged (units pinned, so the shot is repeatable): luma sd 28.89 on both builds, mean rgb [109.0, 109.7, 63.2] on both, mean
+  |delta luma| 0.006 over the measured box (largest single pixel 4), discovered 1146 cells on both, minimap fog hash 37440474 on both.
+- Cost: unchanged. The mist is still one cached 256 x 256 `drawImage` per frame, and `paintRange` runs only over the cell box that changed; the change
+  removes one table lookup per pixel, so it is marginally cheaper (`test_roam_endless` frame cost 4.5 ms at zoom 0.3 with the ghost ring, as before).
+- Regression test: `tests/test_roam_fog_ghost.py` (fails 8 checks, including the 0.73 correlation, on the pre-fix file).
+
+## Home view, 2026-11-23
+
 Owner report (build 16, open world as Spain): "I clicked home, saw a conq there but all the place around him was blurry until I clicked him."
 
 ## Analysis (by reading, NOT reproduced)

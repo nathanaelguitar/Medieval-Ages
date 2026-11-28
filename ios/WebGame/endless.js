@@ -7,7 +7,7 @@
  *      inside the window are drawn as the real building art (zoomed in) so towns continue over the window edge. Nothing in the ghost is an entity: it
  *      cannot be selected, and a click on it is a move target (roam.js sends the group there by hops; the window follows).
  *   2. FOG OF WAR (gentle): a persistent discovered grid, 1 byte per 2x2 tiles (saved as run lengths), plus a live visibility field from the sight of
- *      your units and buildings. Undiscovered = a soft blue-grey mist with feathered edges (never black; K.hint is how much land shape shows through),
+ *      your units and buildings. Undiscovered = a flat blue-grey mist with feathered edges (never black, and no land shape shows through: queue 51),
  *      discovered but not in sight = lightly dimmed, in sight = clear. Hostile units are drawn only in sight.
  *   3. MINIMAP of the world: the baked classes at one pixel per cell (the "overview"), the discovered mask, cities, your units and buildings, the camera.
  *
@@ -20,7 +20,8 @@
   var K = {
     px: 4,              /* texture pixels per tile */
     sightMul: 2.5,      /* a km-scale world: units and buildings see this many times their engine sight radius */
-    hint: 0.03,         /* TUNING KNOB: how much land shape shows through the undiscovered mist (0 = fully misted, 0.3 = plainly readable) */
+    hint: 0,            /* TUNING KNOB: how much land shape shows through the undiscovered mist (0 = fully misted, 0.3 = plainly readable). Keep it 0: any
+                           leak of the ghost ground under the mist is the "ghost ground in the fog" the owner reported three times (queue 51) */
     dim: 0.34,          /* discovered but out of sight: how dark (alpha) */
     homeR: 36,          /* the home region is discovered at the start (tiles) */
     ext: 800,           /* how far past the global map the camera may look (tiles) */
@@ -401,7 +402,6 @@
     return Math.round((dv(ci - 1, cj - 1) + 2 * dv(ci, cj - 1) + dv(ci + 1, cj - 1) + 2 * dv(ci - 1, cj) + 4 * dv(ci, cj) + 2 * dv(ci + 1, cj) + dv(ci - 1, cj + 1) + 2 * dv(ci, cj + 1) + dv(ci + 1, cj + 1)) * 255 / 16);
   }
   function blurAll(f) { for (var j = 0; j < f.CW; j++) for (var i = 0; i < f.CW; i++) f.blur[j * f.CW + i] = blurAt(f, i, j); }
-  var NOISE = (function () { var n = new Float32Array(4096); for (var i = 0; i < 4096; i++) n[i] = 0.94 + 0.06 * hash2(i & 63, i >> 6, 17); return n; })();
   function discAt(f, ci, cj) { return f.disc[clampn(cj, 0, f.CW - 1) * f.CW + clampn(ci, 0, f.CW - 1)]; }
   /* F05: the camp's flag, banner and name need the ground to be SHOWN (discovered and the eased feather clear), so nothing is ever drawn over mist that still hides the ground */
   E.shown = function (gx, gy) { var f = F; if (!f) return true; var i = clampn(Math.floor(gx / 2), 0, f.CW - 1), j = clampn(Math.floor(gy / 2), 0, f.CW - 1); return !!f.disc[j * f.CW + i] && f.dd[j * f.CW + i] >= K.ghostShow; };
@@ -462,11 +462,13 @@
     if (i0 < 0) i0 = 0; if (j0 < 0) j0 = 0; if (i1 > N - 1) i1 = N - 1; if (j1 > N - 1) j1 = N - 1; if (i0 > i1 || j0 > j1) return false;
     var d = f.img.data, mist = 1 - K.hint, dim = K.dim, dd = f.dd, vs = f.vs, M = NO, D = ND, i, j;
     for (j = j0; j <= j1; j++) {
-      var rowc = clampn(f.cj0 + j, 0, CW - 1) * CW, nrow = ((f.cj0 + j) & 63) << 6, q = (j * N + i0) * 4;
+      var rowc = clampn(f.cj0 + j, 0, CW - 1) * CW, q = (j * N + i0) * 4;
       for (i = i0; i <= i1; i++, q += 4) {
         var ci = f.ci0 + i, c = rowc + clampn(ci, 0, CW - 1), dv = dd[c], vv = vs[c];
         if (dv > 0.996 && vv > 0.92) { d[q + 3] = 0; continue; }
-        var aM = mist * (1 - dv) * NOISE[nrow | (ci & 63)], aD = dim * dv * (1 - Math.min(1, vv * 1.1)), a = aM + aD * (1 - aM);
+        /* the mist is fully opaque where nothing is discovered (aM = mist at dv 0), so the ghost ground under it cannot show through; the grain the
+           old NOISE factor gave it was the terrain itself leaking (queue 51) */
+        var aM = mist * (1 - dv), aD = dim * dv * (1 - Math.min(1, vv * 1.1)), a = aM + aD * (1 - aM);
         if (a < 0.004) { d[q + 3] = 0; continue; }
         var wm = aM / (aM + aD * (1 - aM) + 1e-6);
         d[q] = M[0] * wm + D[0] * (1 - wm); d[q + 1] = M[1] * wm + D[1] * (1 - wm); d[q + 2] = M[2] * wm + D[2] * (1 - wm); d[q + 3] = a * 255;
@@ -496,7 +498,7 @@
   /* the fog at a GLOBAL tile as the renderer paints it: dd (discovered feather), vs (in sight), a (the overlay alpha 0..1, the very formula of paintRange); tests and tuning */
   E.fogAt = function (gx, gy) {
     var f = fogFor(PW.state()), ci = clampn(Math.floor(gx / 2), 0, f.CW - 1), cj = clampn(Math.floor(gy / 2), 0, f.CW - 1), c = cj * f.CW + ci, dv = f.dd[c], vv = f.vs[c];
-    var aM = (1 - K.hint) * (1 - dv) * NOISE[((cj & 63) << 6) | (ci & 63)], aD = K.dim * dv * (1 - Math.min(1, vv * 1.1));
+    var aM = (1 - K.hint) * (1 - dv), aD = K.dim * dv * (1 - Math.min(1, vv * 1.1));
     return { disc: f.disc[c], dd: dv, vs: vv, a: dv > 0.996 && vv > 0.92 ? 0 : aM + aD * (1 - aM) };
   };
   E.fogWindow = function () { var f = fogFor(PW.state()); return { ci0: f.ci0, cj0: f.cj0, N: f.N, ox: PW.state().ox, oy: PW.state().oy }; };

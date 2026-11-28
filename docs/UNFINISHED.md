@@ -524,7 +524,9 @@ redo anything in their area.
 51. **Fog and ghost-ground sharpness.**  
     What: decide whether the 4 px per tile ghost ground at phone zoom should change.  
     Why: he reported the blur after Home three times; the diagnosis says it is by design,
-    not fog.  
+    not fog. The separate "ghost ground in the fog" (undiscovered land showing landform)
+    was fixed on 2026-11-27: the mist was translucent (K.hint 0.03 plus a NOISE grain),
+    now fully opaque. See `docs/FOG_NOTES.md` ("2026-11-27, queue 51").  
     Where: `docs/FOG_NOTES.md`, render code.  
     Done when: a design call is recorded and the fog tests still pass.
 
