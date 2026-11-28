@@ -22,7 +22,7 @@ redo anything in their area.
    later failed `test_roam_realms` on seven raze checks; `69a4776a` fixes them. No
    full-suite run includes that commit yet.
 
-0c. **DONE in `1b4216f7`. The king economy speaks a different slot vocabulary than the client.**  
+0c. **DONE in `3209990c`. The king economy speaks a different slot vocabulary than the client.**  
    What: `king.js` `SLOTS` is `body, head, armor, cloak, weapon, shield, mount, banner,
    squires, guards`. The server catalogs use a different set. `catalog/items.json` has
    `armor` 2, `ship_skin` 2, `garment` 1, `helm` 1, `appearance` 1, `identity` 1, `ship`
