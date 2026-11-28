@@ -96,6 +96,14 @@ redo anything in their area.
    25 of 29 with four failures recorded separately; `195fc0e8` later reports 46 of 46 in
    568 s. No log is committed for either run. The CPU figure is from local workerd, not
    Cloudflare, so the last Done-when clause is still open.\
+   Update 2026-11-28: the client was already sending `{room, pin}`; the relay was not
+   reading it. `MP_CODE_ONLY` defaults to `"0"` in `src/lib.js` and was absent from
+   `wrangler.toml`, so every code and PIN join was refused `403 bad_secret`. Fixed by
+   setting `MP_CODE_ONLY = "1"` in `wrangler.toml` (`MP_DISABLED` stays `"1"`, so any
+   deploy is still inert) and by refusing a malformed PIN `400 bad_pin` before the room is
+   asked, so a typo no longer spends one of the ten tries. `mpui.js` also maps `bad_room`
+   and `expired` to their own words. The relay suite passes on the dev VM.
+   Still open: the Cloudflare CPU figure. No deploy without his approval.
    Done when: a browser join with a wrong PIN shows `bad_pin` with attempts left, a right
    PIN enters the room, and the model has measured Cloudflare CPU per invocation. No
    deploy without his approval.
@@ -228,12 +236,18 @@ redo anything in their area.
     Done when: a new player can skip the tutorial in one tap and the first match starts
     with combat available.
 
-17. **Autosave and Continue card.**  
+17. **DONE in `925a39a5`. Autosave and Continue card.**  
     What: confirm autosave and the Continue card landed as asked on 2026-11-20.  
     Why: he called it the small change that helps retention immediately.  
     Where: save code, first-launch UI.  
     Done when: kill the app mid-match, reopen it, and Continue restores the same state,
     including age and the town center cap.
+
+    **Also proved 2026-11-28** by `tests/test_save_continue.py` (20 checks, WebKit on the dev
+    VM): an empty store shows no card, a skirmish save names the civ, the foe and the men,
+    a corrupt main slot falls back to `:prev` and the card still offers it, pure garbage
+    shows no card and no error, and pressing Continue closes `#startOv`, unpauses, and
+    restores the civ, foe, level, clock, resources and men. No product change.
 
     **Settled 2026-11-27, WebKit and Chromium.** `tests/test_continue.py` a-d already proved the
     card, the leave-to-menu save, resume, the finished match and the corrupt save. New
@@ -371,13 +385,21 @@ redo anything in their area.
 
 ## F. Naval, units and combat rules
 
-33. **Ships Phase B and guns.**  
+33. **DONE in `e9bfded2` (grapple and boarding). Ships Phase B and guns.**  
     What: boarding and grapple, galley, nef, carrack and galleon art, trade, a hostile
     Viking ship, guns instead of arrows (longboat excepted), capacity by real ship size,
     and firing from inside the boat.  
     Why: he wants naval fights to work like his land fights, and he corrected the arrows
     twice.  
     Where: `docs/SHIPS_GAMEPLAY.md`, ship code, `art/source/`.  
+    Landed 2026-11-28: a ship carries troops, the deck shoots from the hull (a garrisoned
+    archer's arrow left from the man's last snapped position before, six tiles behind a
+    moored ship), and a grapple closes the pair, lands the grapnel, heaves both hulls to,
+    and fights the decks man to man on the land cadence. The loser's ship is taken with a
+    quarter of her hull and her crew walks aboard. `tests/test_grapple.py` is new (30
+    checks) and `tests/test_ships_dock.py` is green at 80.
+    Still open in this item: galley, nef and galleon art, trade, a hostile Viking ship,
+    capacity by real ship size, and guns on the remaining hulls.
     Done when: a ship carries troops, they shoot from the deck, garrisoned archers add
     arrows, and a grapple starts a melee.
 
@@ -393,10 +415,16 @@ redo anything in their area.
     tiles, so a skirmish map never sells a boat that cannot fish (`74f00ebb`).
     `tests/test_fishing.py` is new. Details in `docs/SHIPS_GAMEPLAY.md` 3.11.
 
-35. **Long voyages stay compressed.**  
+35. **DONE in `e9bfded2`. Long voyages stay compressed.**  
     What: keep sea travel fast, like land travel.  
     Why: he rejected long voyages: "no. let's make it compressed like on land".  
     Where: travel code.  
+    Landed 2026-11-28: a ship ordered past the window sails by hops of 24 tiles toward a
+    GLOBAL goal and the window follows her, as a long march does on land. A tap on the
+    window rim stays an ordinary sail; a goal far inland ends against the coast nearest the
+    goal; a voyage survives a save and a dormant chunk and an idle order cancels it.
+    `tests/test_ships_voyage.py` is new (32 checks: a 155+ tile leg, water only, the window
+    following, speed bounds, unload, a save mid-voyage, margin 8).
     Done when: a cross-Channel trip takes minutes of play, not a real-time passage.
 
 36. **DONE in `f6a7148a`. Repair everything.**\
@@ -627,3 +655,15 @@ redo anything in their area.
     reachable from HEAD were sampled present, and a fresh clone of it produces an
     `index.html` with the same md5 as this tree. Refresh with `spark:~/bin/ma-backup-refresh.sh`
     after any commit; it is not automatic.
+
+62. **Four commits on this branch store zero-padded tree modes.**\
+    What: `a9f79acc`, `1cb74f38`, `c6844309` and `9643fe27` were hand-written with
+    `git hash-object -t tree --literally` against this Mac's evicted object store, and
+    their trees carry `040000` where git wants `40000`. Every file and every path is
+    correct and git reads them; `git fsck --strict` reports `zeroPaddedFilemode`.
+    Why: a strict fsck on the branch should be clean before the branch is pushed anywhere,
+    and the flaw is invisible to `git cat-file -p`, which pads modes on output anyway.
+    Where: `mac:~/ma-work` object store, `/tmp/commitH.py` (now writes the canonical mode,
+    so `e9bfded2` and later are clean).
+    Done when: the four commits are rewritten with canonical trees and every doc that
+    names them is updated, or a written decision says padded modes are acceptable.
