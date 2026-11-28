@@ -1152,7 +1152,7 @@ const isEngine=u=>u.type==='treb'||!!(DEFS[u.type]&&DEFS[u.type].engine);
    and spdPer to its speed (capped at spdMax); base stats are untouched. Full Ram: +60% attack, +24% speed; Armoured: +60% (5 men would be +75%), +25% (+30%). A broken ram
    lets its crew out at ejectHp of their health at most. seek: how far (tiles) the Crew button looks for idle infantry. */
 const RAMX={cap:{ram:4,armoured:5},atkPer:0.15,atkMax:0.60,spdPer:0.06,spdMax:0.25,ejectHp:0.8,seek:14,
- crew:new Set(['swords','pike','highlander','dop','condottiero','vaxe','berserker','varangian'])};
+ crew:new Set(['swords','pike','highlander','dop','condottiero','vaxe','berserker','varangian','teutonic'])};
 const canRam=u=>RAMX.crew.has(u.type);
 const ramCap=r=>window.PE_IMP&&PE_IMP.has&&PE_IMP.has(r.team,'armoured_ram')?RAMX.cap.armoured:RAMX.cap.ram;
 const ramCrew=r=>{const n=Math.min(r.garrison?r.garrison.length:0,ramCap(r));return{n,cap:ramCap(r),atk:Math.min(RAMX.atkMax,RAMX.atkPer*n),spd:Math.min(RAMX.spdMax,RAMX.spdPer*n)}};
