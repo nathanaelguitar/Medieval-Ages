@@ -4274,18 +4274,20 @@ const ANIM={};
 /* Sprite loading that heals (owner's "figure bug", 2026-11-21): a PNG that fails once (an aborted or timed-out request on a slow or busy
    connection) used to leave its clip failed for good and every unit of that set on the vector figure until a reload. An Image that errors
    is now REPLACED by a fresh one the next time something wants it (healImg, called from the draw path, so only sprites in use are retried):
-   after 0.3 s, 1 s, 3 s, then every 15 s, with no upper limit. window.__imgRetries counts them. */
-const IMG_RETRY=[300,1000,3000],IMG_SLOW=15000;
+   after 0.3 s, 1 s, 3 s, then every 15 s, up to IMG_MAX times (a genuinely missing file is then left failed). window.__imgRetries counts them. */
+const IMG_RETRY=[300,1000,3000],IMG_SLOW=15000,IMG_MAX=6;
 const IMG_STALL=8000;   /* a request that never reports an error (a dropped connection) counts as failed: pending 30 s, or 8 s while no image anywhere has loaded in that time */
 let IMG_LASTOK=0;
-function imgStalled(im){if(im.complete)return false;const n=performance.now();return n-im._t0>30000||n-im._t0>IMG_STALL&&n-IMG_LASTOK>IMG_STALL}
+/* An image that finished without any pixels is a failed request even when no error event fired (WebKit drops a request it held and then let go without calling onerror), so it counts as failed at once. */
+function imgStalled(im){if(im.complete)return !im.naturalWidth;const n=performance.now();return n-im._t0>30000||n-im._t0>IMG_STALL&&n-IMG_LASTOK>IMG_STALL}
 function artImg(src,onFail){const im=new Image();im._src=src;im._t0=performance.now();
  im.onerror=()=>{im._err=1;im._t=performance.now();if(onFail)onFail(im)};
  im.onload=()=>{IMG_LASTOK=performance.now()};
  im.src=src;return im}
 function healImg(im,onFail){
- if(!im._err)return im;
+ if(!im._err||im.complete&&im.naturalWidth)return im;
  const n=im._tries||0,wait=n<IMG_RETRY.length?IMG_RETRY[n]:IMG_SLOW;
+ if(n>=IMG_MAX)return im;   /* a file that is really missing stops being fetched (about 50 s of retries), and its clip stays failed */
  if(performance.now()-im._t<wait)return im;
  window.__imgRetries=(window.__imgRetries|0)+1;
  const f=artImg(im._src,onFail);f._tries=n+1;return f}
@@ -4504,11 +4506,12 @@ let TSO=null,tbT=0,tbMs=0;
 function teamAnim(set,team,clip,d){
  const col=TEAM_COL[team]||'blue',ck=set+'|'+col+'|'+clip+'|'+d;
  let r=TANIM.get(ck),dead=false;
- /* a baked red clip the manifest lists but whose PNGs keep failing (404: mhcf_red_* were never installed) is given up after 3 retries: blue instead */
+ /* a baked red clip the manifest lists but whose PNGs keep failing (404: mhcf_red_* were never installed) is given up after 3 retries: blue instead.
+    A blue clip is its own base (own === base), so it is never given up: a request the browser held and then released keeps healing, and the unit draws its sprite again */
  if(r){if(!(r.own&&r.a.failed&&r.a.frames&&r.a.frames.some(f=>f._err&&(f._tries|0)>=3)))return r;dead=true}
  const own=`${set}_${col}_${clip}_d${d}`,base=`${set}_blue_${clip}_d${d}`,m=TMASK[set];
  const mc=col!=='blue'&&TINT_ON&&m&&m.clips&&m.clips[`${clip}_d${d}`];
- r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:!dead&&ANIM[own]?{k:own,a:ANIM[own],mc:null,own:true}:null;
+ r=mc&&ANIM[base]?{k:base,a:ANIM[base],mc,rc:tintRecipe(m,col)}:!dead&&ANIM[own]?{k:own,a:ANIM[own],mc:null,own:own!==base}:null;
  /* No mask table for this set (manifest_masks.js failed to load or lacks it) and no baked red frames: the blue frames, untinted, rather than the
     vector figure (a red unit used to turn into the cartoon puppet when the masks file was broken, 2026-11-21). Counted: window.__teamFallback. */
  if(!r&&col!=='blue'&&ANIM[base]){r={k:base,a:ANIM[base],mc:null,blueFb:true};window.__teamFallback=(window.__teamFallback|0)+1}
